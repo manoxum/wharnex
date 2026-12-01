@@ -26,6 +26,7 @@ CREATE TABLE IF NOT EXISTS harness_sessions (
     updated_at timestamptz NOT NULL DEFAULT now(),
     payload jsonb NOT NULL
 );
+ALTER TABLE harness_sessions ADD COLUMN IF NOT EXISTS slim jsonb;
 CREATE INDEX IF NOT EXISTS harness_sessions_project_created_idx
     ON harness_sessions (project_path, created_at, id);
 CREATE TABLE IF NOT EXISTS harness_known_projects (
@@ -324,7 +325,7 @@ func NewPostgresStore(ctx context.Context, databaseURL, legacyPath string) (*Sto
 		db.Close()
 		return nil, err
 	}
-	items, err := store.postgresListSlim()
+	items, missing, err := store.postgresListSlim()
 	if err != nil {
 		db.Close()
 		return nil, err
@@ -332,6 +333,9 @@ func NewPostgresStore(ctx context.Context, databaseURL, legacyPath string) (*Sto
 	store.tier = newSessionTier(true)
 	for _, item := range items {
 		store.items[item.ID] = item
+	}
+	if len(missing) > 0 {
+		go store.backfillSlim(missing)
 	}
 	return store, nil
 }

@@ -33,6 +33,7 @@ func main() {
 	stopDiagnostics := configureRuntimeDiagnostics()
 	defer stopDiagnostics()
 	cfg := config.Load()
+	startup := newStartupTimer()
 	if cfg.DatabaseURL == "" {
 		log.Fatal("HARNESS_DATABASE_URL is required; start Wharnex with the canonical Docker-backed lifecycle")
 	}
@@ -43,6 +44,7 @@ func main() {
 		log.Fatalf("session store: %v", err)
 	}
 	defer store.Close()
+	startup.phase("session store")
 	orchestratorCtx, orchestratorCancel := context.WithTimeout(context.Background(), 30*time.Second)
 	orchestratorStore, err := orchestrator.NewPostgresStore(orchestratorCtx, cfg.DatabaseURL)
 	orchestratorCancel()
@@ -50,6 +52,7 @@ func main() {
 		log.Fatalf("orchestrator store: %v", err)
 	}
 	defer orchestratorStore.Close()
+	startup.phase("orchestrator store")
 	bus := audit.NewPersistentBus(store)
 	stopOperationalLog := configureOperationalLog(store, bus)
 	defer stopOperationalLog()
@@ -86,6 +89,7 @@ func main() {
 		}
 	}
 
+	startup.phase("sandbox runner")
 	service := app.NewService(store, bus, builder, p, policies, runner)
 	if err := service.SetInternalPostgresConnectionURL(cfg.DatabaseURL); err != nil {
 		log.Fatalf("interactive database handle: %v", err)
@@ -99,7 +103,9 @@ func main() {
 	service.SetGitSurface(cfg.GitSettingsFile, pendingcommit.NewStore(cfg.GitPendingCommitsFile))
 	service.SetRuntimeInstanceID(cfg.InstanceID)
 	service.SetEnvironmentProber(sandboxenv.NewProber(cfg.RunnerImage, cfg.Sandbox))
+	startup.phase("service wiring")
 	reclaimObsoleteStorage(cfg, service)
+	startup.phase("reclaim obsolete storage")
 	stopArtifacts := configureArtifactStore(cfg, service)
 	defer stopArtifacts()
 	stopChatArchive := configureChatArchive(cfg, service)
@@ -113,10 +119,12 @@ func main() {
 	service.SetRemoteInputStore(remoteStore)
 	defer stopRemote()
 	cleanupRemote()
+	startup.phase("background services")
 	handler := httpapi.New(service, store, bus, cfg)
 	server := newHTTPServer(cfg.Addr, handler)
 
 	go func() {
+		startup.done()
 		log.Printf("kernl backend listening on %s planner=%s sandbox=%s", cfg.Addr, cfg.Planner, cfg.Sandbox)
 		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("http server: %v", err)

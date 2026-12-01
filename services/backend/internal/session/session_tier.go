@@ -3,6 +3,8 @@ package session
 import (
 	"encoding/json"
 	"fmt"
+	"log"
+	"time"
 
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/session/residency"
@@ -112,25 +114,62 @@ func (s *Store) postgresPayload(id string) ([]byte, error) {
 }
 
 // postgresListSlim loads every session's slim view for startup residency.
-func (s *Store) postgresListSlim() ([]domain.Session, error) {
-	rows, err := s.db.Query(`SELECT ` + residency.Projection + ` FROM harness_sessions ORDER BY created_at, id`)
+//
+// The slim view is stored beside the payload (`slim`, kept current by postgresPut), because deriving it from the
+// payload means reading and decompressing every session's full record at each start — about 30 s for 1.4 GB of
+// payloads. Rows written before the column existed fall back to the projection and are returned in `missing`
+// so they can be backfilled once, in the background.
+func (s *Store) postgresListSlim() (items []domain.Session, missing []domain.Session, err error) {
+	rows, err := s.db.Query(`SELECT slim IS NULL, COALESCE(slim, ` + residency.Projection + `) FROM harness_sessions ORDER BY created_at, id`)
 	if err != nil {
-		return nil, wrapPostgresError("list sessions", err)
+		return nil, nil, wrapPostgresError("list sessions", err)
 	}
 	defer rows.Close()
-	items := make([]domain.Session, 0, 256)
+	items = make([]domain.Session, 0, 256)
 	for rows.Next() {
+		var absent bool
 		var payload []byte
-		if err := rows.Scan(&payload); err != nil {
-			return nil, wrapPostgresError("scan session", err)
+		if err := rows.Scan(&absent, &payload); err != nil {
+			return nil, nil, wrapPostgresError("scan session", err)
 		}
 		item, err := decodePostgresSession(payload)
 		if err != nil {
-			return nil, err
+			return nil, nil, err
 		}
-		items = append(items, residency.Slim(item))
+		item = residency.Slim(item)
+		items = append(items, item)
+		if absent {
+			missing = append(missing, item)
+		}
 	}
-	return items, wrapPostgresError("iterate sessions", rows.Err())
+	return items, missing, wrapPostgresError("iterate sessions", rows.Err())
+}
+
+// slimPayload is the stored slim view of a session; it must stay in parity with residency.Projection.
+func slimPayload(item domain.Session) ([]byte, error) {
+	return json.Marshal(persistSession(residency.Slim(item)))
+}
+
+// backfillSlim stores the slim view of sessions that predate the column. It never overwrites a view a newer write
+// already stored (`slim IS NULL`), so it cannot go stale against concurrent updates.
+func (s *Store) backfillSlim(items []domain.Session) {
+	started := time.Now()
+	stored := 0
+	for _, item := range items {
+		payload, err := slimPayload(item)
+		if err != nil {
+			continue
+		}
+		result, err := s.db.Exec(`UPDATE harness_sessions SET slim = $2 WHERE id = $1 AND slim IS NULL`, item.ID, payload)
+		if err != nil {
+			log.Printf("session slim backfill stopped: %v", err)
+			return
+		}
+		if count, _ := result.RowsAffected(); count > 0 {
+			stored++
+		}
+	}
+	log.Printf("session slim backfill: %d of %d sessions stored in %s", stored, len(items), time.Since(started).Round(time.Millisecond))
 }
 
 // postgresPut writes the whole session and reports the size of the stored
@@ -140,6 +179,10 @@ func (s *Store) postgresPut(item domain.Session) (int64, error) {
 	if err != nil {
 		return 0, fmt.Errorf("encode session: %w", err)
 	}
-	_, err = s.db.Exec(`INSERT INTO harness_sessions (id, project_path, state, created_at, updated_at, payload) VALUES ($1, $2, $3, $4, now(), $5) ON CONFLICT (id) DO UPDATE SET project_path = EXCLUDED.project_path, state = EXCLUDED.state, created_at = EXCLUDED.created_at, updated_at = now(), payload = EXCLUDED.payload`, item.ID, item.ProjectPath, item.State, item.CreatedAt, payload)
+	slim, err := slimPayload(item)
+	if err != nil {
+		return 0, fmt.Errorf("encode slim session: %w", err)
+	}
+	_, err = s.db.Exec(`INSERT INTO harness_sessions (id, project_path, state, created_at, updated_at, payload, slim) VALUES ($1, $2, $3, $4, now(), $5, $6) ON CONFLICT (id) DO UPDATE SET project_path = EXCLUDED.project_path, state = EXCLUDED.state, created_at = EXCLUDED.created_at, updated_at = now(), payload = EXCLUDED.payload, slim = EXCLUDED.slim`, item.ID, item.ProjectPath, item.State, item.CreatedAt, payload, slim)
 	return int64(len(payload)), wrapPostgresError("persist session", err)
 }
