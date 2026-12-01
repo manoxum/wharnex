@@ -5,11 +5,6 @@
 - Abrir uma notificação reconhece a conclusão mais recente e seleciona o chat correspondente; falhas e interrupções não são anunciadas como sucesso.
 
 
-### Chat ac2c1efc-9d61-46c6-8dfa-98591271e27c (2026-10-15)
-
-_(reserved — no entries yet)_
-
-
 ### Chat 9c2ddb50-7c1f-48df-a13f-d436ed75b5f3 (2026-10-01)
 
 - Corrige as tarefas efémeras do UI Lab para usarem o próprio `task_id` como chave de cache ChatGPT, eliminando os `:` rejeitados pelo Desktop tanto na descoberta como na execução de testes.
