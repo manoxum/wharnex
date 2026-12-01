@@ -1,4 +1,4 @@
-import type { PlannerChatConfiguration } from '../../codex/contracts'
+import type { PlannerChatConfiguration } from '../../engine/contracts'
 import type { AutomationMode, EffortLevel, ChatArtifactSelection, ChatItem, ChatRequestMode, ChatTransportMode, ContextMode, ExecutionMode, HarnessEvent, ReasoningEffort, WorkspaceMode } from '../../../types'
 import { chatgptConversationURL } from '../../desktop/bridge/desktop'
 

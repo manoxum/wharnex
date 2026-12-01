@@ -1,7 +1,8 @@
 import { ComposerRequestControls, type ComposerRequestControlsProps } from './ComposerRequestControls'
 import { ComposerModelControl } from './choices'
 import type { Session } from '../../../types'
-import { CodexEngineControl, type EngineControlProps } from '../../codex/controls/engine'
+import { EngineControl, type EngineControlProps } from '../../engine/EngineControl'
+import { isCliEngine } from '../../../lib/engine'
 
 type Modes = 'automationMode' | 'effortLevel' | 'reasoningEffort' | 'contextMode' | 'chatTransportMode'
 type Props = Omit<ComposerRequestControlsProps, Modes> & Partial<Pick<ComposerRequestControlsProps, Modes>> & Partial<EngineControlProps> & {
@@ -9,18 +10,24 @@ type Props = Omit<ComposerRequestControlsProps, Modes> & Partial<Pick<ComposerRe
   workspaceChatId: string
   conversationUrl?: string
   requestActive: boolean
+  projectPath?: string
 }
 
-export function ComposerSessionControls({ session, workspaceChatId, conversationUrl, requestActive, engine = 'chatgpt', onEngine, codexModel, onCodexModel, codexEffort, onCodexEffort, codexPermission, onCodexPermission, projectPath, ...controls }: Props) {
+export function ComposerSessionControls({ session, workspaceChatId, conversationUrl, requestActive, engine, onEngine, cliPermission, onCliPermission, cliAccount, onCliAccount, onCliUpdate, hasContext, projectPath, ...controls }: Props) {
   const chatTransportMode = controls.chatTransportMode || session.chat_transport_mode || 'scraper'
+  const effective = engine ?? (chatTransportMode === 'manual' ? 'manual' : 'whx')
+  const cli = isCliEngine(effective)
+  // The engine menu belongs to chats; surfaces without engine switching (the orchestrator) keep the transport choice.
+  const engineMenu = Boolean(projectPath && onEngine)
   return <>
-    {projectPath && <CodexEngineControl projectPath={projectPath} engine={engine} onEngine={onEngine} codexModel={codexModel} onCodexModel={onCodexModel} codexEffort={codexEffort} onCodexEffort={onCodexEffort} codexPermission={codexPermission} onCodexPermission={onCodexPermission} disabled={Boolean(controls.busy) || requestActive}/>}
-    {engine !== 'codex' && <ComposerRequestControls {...controls}
+    {engineMenu && <EngineControl engine={effective} onEngine={onEngine} cliPermission={cliPermission} onCliPermission={onCliPermission} cliAccount={cliAccount} onCliAccount={onCliAccount} onCliUpdate={onCliUpdate} hasContext={hasContext} disabled={controls.busy || (requestActive && !cli)}/>}
+    {!cli && <ComposerRequestControls {...controls}
+      showChatGPTTransport={!engineMenu}
       automationMode={controls.automationMode || session.automation_mode || 'manual'}
       effortLevel={controls.effortLevel || session.effort_level || 'high'}
       reasoningEffort={controls.reasoningEffort || session.reasoning_effort || 'high'}
       contextMode={controls.contextMode || session.context_mode || 'full'}
       chatTransportMode={chatTransportMode} />}
-    {engine !== 'codex' && <ComposerModelControl workspaceChatId={workspaceChatId} url={conversationUrl} disabled={Boolean(controls.busy) || requestActive || chatTransportMode === 'manual'} />}
+    {!cli && <ComposerModelControl workspaceChatId={workspaceChatId} url={conversationUrl} disabled={Boolean(controls.busy) || requestActive || chatTransportMode === 'manual'} />}
   </>
 }

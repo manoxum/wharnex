@@ -12,7 +12,7 @@ type Group = 'development' | 'intelligence' | 'tools'
 const GROUPS: Record<Group, string> = { development: 'Desenvolvimento', intelligence: 'Inteligência artificial', tools: 'Ferramentas e recursos' }
 function toolGroup(tool: WorkspaceTool): Group {
   if (['project', 'git', 'problems', 'output', 'errors'].includes(tool)) return 'development'
-  if (['agents', 'external-agents', 'archive', 'tasks', 'evolution'].includes(tool)) return 'intelligence'
+  if (['agents', 'cli-accounts', 'archive', 'tasks', 'evolution'].includes(tool)) return 'intelligence'
   return 'tools'
 }
 

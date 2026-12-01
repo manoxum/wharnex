@@ -142,20 +142,13 @@ The effort budget applies only while the Main Request is unresolved: the initial
 
 ## AI output rule
 
-Codex Native (`adr/ADR-0098`) does not participate in this bundle protocol.
-Its input is the literal user prompt, selected attachments/artifacts and file
-references; its outputs are ordinary runtime messages and execution items.
+The `codex` and `claude` engines (`adr/ADR-0100`) do not participate in this bundle
+protocol: its input is the literal user prompt typed in the chat composer, plus
+selected project file references as absolute paths, written to the CLI terminal.
 Wharnex MUST NOT send protocol prompts, project snapshots, synthetic export
-inventories or instructions to create a response ZIP to native Codex. Questions
-use `item/tool/requestUserInput` and answers preserve question identifiers;
-native approvals are answered only for the exact outstanding owned request.
-Secret answers are ephemeral. Native completion is not Wharnex verification.
-Native permission choices map to the runtime's sandbox/approval reviewer;
-manual continuation uses the owned saved thread and explicit continuation text.
-Account quota exhaustion and session/context exhaustion are distinct native
-states. Account profiles isolate runtime credentials and never move an active
-request. Auto Evolution adds a short authoritative session-mode annotation,
-without changing the literal user prompt into a Wharnex protocol request.
+inventories or instructions to create a response ZIP to it. CLI completion is
+not Wharnex verification. The `manual` engine keeps this protocol but the human
+pastes the prepared prompt and Wharnex only captures the bundle download.
 
 The legacy Codex planner adapter (`adr/ADR-0097`), retained only for requests
 already waiting for delivery, exposes bounded request-archive

@@ -11,8 +11,7 @@ const source = [
 const routingSource = readFileSync(resolve(process.cwd(), 'src/lib/attention/center/useAttentionNavigation.ts'), 'utf8')
 
 describe('App global attention session refresh', () => {
-  it('feeds background Codex completions into the shared notification pipeline', () => {
-    expect(source).toContain("collectNativeAttentionItems(session?.project_path || '', chats, nativeThreads)")
+  it('feeds background completions into the shared notification pipeline', () => {
     expect(source).toContain("useCompletionNotifications(session?.project_path || '', attentionItems)")
   })
 

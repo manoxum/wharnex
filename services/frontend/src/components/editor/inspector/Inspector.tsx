@@ -31,7 +31,8 @@ import { ExecutionApprovalPanel } from '../../execution/controls/ExecutionApprov
 export type InspectorTab = 'files' | 'plan' | 'terminal' | 'chatgpt' | 'direct-chatgpt'
 export { TerminalView } from '../../execution/history/ExecutionHistorySurface'
 
-export function Inspector({ config, session, events, manualPrompt, busy, chat, chats, chatgptSuspended = false, activeTab, onTabChange, embedded = false, onChatGPTURL, onChatGPTActivity, onTransportFailure, onCancelPendingRequest, onResendPendingRequest, onExecute, onApproveDebug, onAdjustExecutionPlan, onRejectExecutionPlan, onRejectPendingChanges, onControlExecutionPlan, onPrepareExecutionPlanReversal, onManualPlan, onPlanFile, onBundleFile, onSession, onResolveConflictWithGPT }: {
+export function Inspector({ config, session, events, manualPrompt, busy, chat, chats, chatgptSuspended = false, activeTab, onTabChange, embedded = false, onChatGPTURL, onChatGPTActivity, onTransportFailure, onCancelPendingRequest, onResendPendingRequest, onExecute, onApproveDebug, onAdjustExecutionPlan, onRejectExecutionPlan, onRejectPendingChanges, onControlExecutionPlan, onPrepareExecutionPlanReversal, onManualPlan, onPlanFile, onBundleFile, onSession, onResolveConflictWithGPT, onChatPatch }: {
+  onChatPatch?: (patch: Partial<WorkspaceChat>) => void
   config?: AppConfig
   session: Session
   events: HarnessEvent[]
@@ -124,6 +125,7 @@ export function Inspector({ config, session, events, manualPrompt, busy, chat, c
           onResendPendingRequest={onResendPendingRequest}
           onPlanFile={importPlanFile}
           onBundleFile={onBundleFile}
+          onChatPatch={onChatPatch}
         />}
         {selectedTab === 'direct-chatgpt' && (desktop ? <DirectChatGPTPane projectPath={session.project_path} suspended={chatgptSuspended || selectedTab !== 'direct-chatgpt'}/> : <div className="provider-card warning-card">O ChatGPT livre incorporado requer Wharnex Desktop.</div>)}
       </div>

@@ -5,10 +5,10 @@ import { WorkspaceNavigation } from './WorkspaceNavigation'
 describe('grouped workbench navigation', () => {
   it('keeps customized order, groups consecutive tools, and identifies selection', () => {
     const onToggle = vi.fn()
-    const { container } = render(<WorkspaceNavigation side="left" tools={['project', 'git', 'external-agents', 'tasks', 'database']} pinnedTools={['terminal']} drawer="tasks" terminalOpen={false} pendingCommitCount={2} savedChatCount={0} onToggle={onToggle} onToggleTerminal={vi.fn()}/>)
-    expect(Array.from(container.querySelectorAll('[data-workspace-tool]')).map((node) => node.getAttribute('data-workspace-tool'))).toEqual(['project', 'git', 'external-agents', 'tasks', 'database', 'terminal'])
+    const { container } = render(<WorkspaceNavigation side="left" tools={['project', 'git', 'tasks', 'database']} pinnedTools={['terminal']} drawer="tasks" terminalOpen={false} pendingCommitCount={2} savedChatCount={0} onToggle={onToggle} onToggleTerminal={vi.fn()}/>)
+    expect(Array.from(container.querySelectorAll('[data-workspace-tool]')).map((node) => node.getAttribute('data-workspace-tool'))).toEqual(['project', 'git', 'tasks', 'database', 'terminal'])
     expect(within(screen.getByRole('group', { name: 'Desenvolvimento' })).getByRole('button', { name: 'Git do projeto' })).toBeTruthy()
-    expect(within(screen.getByRole('group', { name: 'Inteligência artificial' })).getByRole('button', { name: 'Codex' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Codex' })).toBeNull()
     expect(screen.getByRole('button', { name: 'Tarefas do projeto' }).getAttribute('aria-pressed')).toBe('true')
     fireEvent.click(screen.getByRole('button', { name: 'Git do projeto' }))
     expect(onToggle).toHaveBeenCalledWith('git')

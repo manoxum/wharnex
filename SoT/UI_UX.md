@@ -57,71 +57,17 @@ The Agent MUST expose a project-level **Centro de notificações** that aggregat
 The fixed **Ficheiros**, **Plano**, **Execução** and **Engine** surface icons belong at the far-right edge of the Agent chat switcher, after the scrollable conversation tabs; in `singlePane`, **Chat** joins the same fixed surface group. When the currently open chat owns an alert targeted at one of those surfaces, that icon MUST receive a persistent visual highlight or pulse (with reduced-motion fallback) using the alert severity; alerts from other chats MUST NOT pulse the current chat's surface icons. While a command is actively running for the current chat and **Execução** is not selected, the **Execução** icon MUST also pulse as a non-alert activity cue; selecting that surface suppresses the pulse while it is open, and command completion removes it. Conversations that do not fit in the scrollable region MUST remain reachable through a fixed overflow menu that preserves open, save/archive and the same drag-and-drop ordering model as visible tabs. Reduced-motion users receive a persistent highlight instead of animation.
 
 
-## Codex Engine presentation
+## Chat engine presentation
 
-Successful native Codex turns MUST enter the same project notification center
-and Desktop task-completion channel as Scraper, including background chats and
-Auto Evolution. The alert identifies native completion without claiming
-Protected verification, host integration or activation readiness. Completion is
-published only after native finalization settles, once per project/chat/request.
-Running, waiting, interrupted and failed turns are not successful completions.
-Restored completions remain visible in the center, but pre-start completions MUST
-NOT replay operating-system notifications. Opening an alert selects its owning
-chat and acknowledges it through the shared completion history.
-
-While a Codex turn is active, Ctrl/Cmd+Enter sends the composer text and selected
-attachments as immediate guidance to that same native turn. Plain Enter queues
-the next main request; Shift+Enter inserts a line. The composer advertises this
-distinction, and the owning chat reports delivery only after native acknowledgment.
-No Scraper queue, new turn, cancellation or invented approval may implement this
-shortcut. Stale or uncertain delivery surfaces an actionable error without retry.
-
-The Codex composer remembers the last selected/used model and the effort per
-model in local Desktop preferences. Chats with explicit durable choices retain
-them; new/unconfigured chats inherit those defaults, and submitting pins them
-to that chat. Explicit runtime-default selections remain valid choices. Loading
-or temporarily missing catalog entries must not erase the displayed selection.
-Permission levels remain per chat and are never inherited from these defaults.
-
-After a successful native change, the owning chat uses the shared changed-file
-card and Monaco diff inspector, labelled **Alterações nativas do Codex**. Its
-footer carries the native commit and canonical version, or the manual-commit
-state. It never offers Protected revert or claims Wharnex verification/Apply.
-The Engine activity also retains the final diffs and bookkeeping failures.
-These results are durable per request, including when a later turn clears the
-live activity list; hydration must not duplicate their chat cards.
-
-The explicitly selected native Codex Engine uses a restrained, readable local
-surface. Its unified header identifies Codex as a local agent, shows account,
-connection and plan information, and clearly states that it can execute commands
-and change files directly on the computer. Login, logout and refresh remain
-explicit controls. Shared workbench tabs separate conversations from usage.
-
-An Engine bound to a chat shows that conversation's title and textual state once,
-without a redundant disabled conversation selector. Unbound surfaces retain an
-explicit selector. Messages identify their author and use theme-aware, scaled
-typography. Progress, work plans, commands and file changes form one collapsible
-activity section; command output and diffs remain individually expandable.
-Native questions and permissions keep explicit, unselected answers and their
-existing scoped reply boundary. Usage separates limits, conversation tokens and
-account metrics, retaining unavailable values as unavailable. Light/Dark themes,
-UI scale, narrow containers, keyboard focus and reduced motion remain supported.
-Native work MUST NOT be presented as Wharnex-verified or Applied changes.
-The Codex composer exposes the runtime model/effort and the three native
-permission levels (Ask for approval, Approve for me, Full access), while hiding
-Wharnex context, intelligence, ZIP preview and plan-execution controls. Named
-accounts can be selected without moving a live request. Interrupted or
-quota-exhausted work offers explicit manual continuation through play; context
-exhaustion is identified separately. The authoritative Auto Evolution flag is
-visible in the owning conversation. Automatic approval decisions show only
-the public rationale, risk and outcome reported by the Codex runtime.
-Every owned native `attention` request exposes manual continuation, including
-saved snapshots predating recovery metadata. Recovery is a compact play icon
-in the conversation footer, with an accessible name and explanatory tooltip;
-it has no instruction form, heading or persistent explanatory block. Failure
-appears beside the action and leaves it retryable. Long output cannot hide it. Migrating
-recovery metadata never submits a turn; resuming still verifies the exact
-request and the runtime's live state before continuing the stored thread.
+The composer exposes one engine selector with `whx`, `Manual`, `Codex` and
+`Claude Code` (`adr/ADR-0100`). For `whx` and `Manual` the chat keeps its
+transcript and planner controls. For a CLI engine the chat body is the engine's
+interactive terminal, the composer stays below it and forwards the typed prompt
+to the CLI (Enter sends; Shift+Enter inserts a line), and the toolbar shows the
+CLI permission level and the account selector, whose "add account" action is an
+inline themed field, never a native dialog. The engine selector is an icon menu (one glyph per engine). The toolbar also holds the per-engine update setting (manual or automatic) and, for manual, an "Atualizar CLI" action with inline confirmation. Changing the engine of a chat with history first offers "Transferir contexto" or "Só mudar". For a CLI engine the terminal fills the whole Agent area and only the composer floats over it. CLI agents use terminal-framed icons, distinct from Wharnex's own agents. Permission and account apply to the
+next CLI launch; changing engine or account starts a new terminal. A "Contas CLI" workbench drawer manages the account profiles of both CLIs and shows their consumption and limits, as remaining (counting down from 100%, the default) or as used, chosen per user (`adr/ADR-0100`). The retired
+Codex side panel does not exist.
 
 ## Desktop ChatGPT composition (v1.2)
 
@@ -645,3 +591,7 @@ candidates through one Save / Discard / Cancel decision; cancellation and
 save failure leave the batch open. Closed-document history is bounded and
 local to that editor. Pinning persists per project; preview rendering is
 independent of pinning and never discards an edited document implicitly.
+
+## Window close confirmation
+
+Closing a Wharnex window asks for confirmation **only when it is the last regular window** (`services/desktop/window/lifecycle/last-window.mjs`). Any other regular window closes directly, without a modal. Transient surfaces (browser monitor, detached panels) never ask and never count as a remaining window. The single confirmation is the themed renderer modal with the background / close / close-all choices. Running terminal processes are reported in that same modal as an opt-in checkbox ("encerrar também", unchecked by default): terminals live in the durable terminal daemon and return on reopen, so they end only when ticked and never on "background". No second confirmation follows; the native dialog stays only as the fallback for a renderer that never acknowledged it.

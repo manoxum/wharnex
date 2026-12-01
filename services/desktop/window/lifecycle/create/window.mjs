@@ -1,4 +1,5 @@
 import { installLocalEditorContextMenu } from './editor-menu.mjs'
+import { isLastDesktopWindow } from '../last-window.mjs'
 
 export function createDesktopWindowCreator({
   BrowserWindow, Menu, shell, randomUUID, path, here,
@@ -135,7 +136,8 @@ export function createDesktopWindowCreator({
         win.hide()
         return
       }
-      if (!isQuitting() && !state.transientSurface && desktopWindowClose.request(state, event)) return
+      // One confirmation only, when the last Wharnex window closes.
+      if (!isQuitting() && !state.transientSurface && isLastDesktopWindow(desktopWindows, state) && desktopWindowClose.request(state, event)) return
       if (browserMonitor) releaseBrowserMonitorForWindow?.(state)
       hideChatAgentInteractionsForWindow(state)
       if (!isQuitting()) rehomeChatGPTWorkers(state)

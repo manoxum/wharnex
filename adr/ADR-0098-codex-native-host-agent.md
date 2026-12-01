@@ -1,6 +1,6 @@
 # ADR-0098 — Codex Native host agent and interactive questions
 
-Status: Accepted by explicit operator request, 2026-10-12.
+Status: Superseded by ADR-0100 (operator request, 2026-12-01).
 
 The operator requests a native local Codex agent, not a second provider for
 Wharnex's bundle planner. This supersedes ADR-0097's planner-only contract for

@@ -63,6 +63,7 @@ import {
   SquarePen,
   Sun,
   Table,
+  SquareTerminal,
   Terminal,
   Trash2,
   TriangleAlert,
@@ -73,7 +74,7 @@ import {
 
 export type IconName =
   | 'send' | 'play' | 'apply' | 'copy' | 'external' | 'download' | 'shield'
-  | 'terminal' | 'plan' | 'bridge' | 'check' | 'close' | 'file' | 'folder'
+  | 'terminal' | 'cli-agent' | 'plan' | 'bridge' | 'check' | 'close' | 'file' | 'folder'
   | 'save' | 'arrow-left' | 'arrow-right' | 'arrow-up' | 'arrow-down'
   | 'clipboard' | 'refresh' | 'code' | 'agent' | 'chatgpt' | 'reset'
   | 'chevron' | 'chevron-right' | 'network' | 'workspace' | 'plus' | 'search'
@@ -95,6 +96,7 @@ const icons: Record<IconName, LucideIcon | null> = {
   download: Download,
   shield: Shield,
   terminal: Terminal,
+  'cli-agent': SquareTerminal,
   plan: ListTodo,
   bridge: Cable,
   check: Check,

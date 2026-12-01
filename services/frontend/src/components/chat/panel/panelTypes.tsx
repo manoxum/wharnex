@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { CodexPermissionLevel, PlannerChatConfiguration, PlannerEngine } from '../../../lib/codex'
+import type { CliPermissionLevel, PlannerChatConfiguration, PlannerEngine } from '../../../lib/engine'
 import type { AutomationMode, EffortLevel, ArtifactRecord, ChatArtifactKind, ChatArtifactSelection, ChatItem, ChatRequestMode, ChatTransportMode, ExecutionMode, ExecutionPlan, QueuedChatRequest, Session } from '../../../types'
 import type { ContextMode, ReasoningEffort } from '../../../types'
 import { type WorkspaceChat } from '../../../lib/chat/history/workspaceMemory'
@@ -17,10 +17,12 @@ import { type ChatViewportStore } from './useProgressiveChatHistory'
 export type ChatPanelHandle = { getComposerEditor: () => ReturnType<ComposerRichEditorHandle['getEditor']>; prepareExecutionPlanAdjustment: (plan: ExecutionPlan) => void }
 
 export type ChatPanelProps = PlannerChatConfiguration & {
-  onEngine?: (engine: PlannerEngine) => void
-  onCodexModel?: (model: string) => void
-  onCodexEffort?: (effort: string) => void
-  onCodexPermission?: (level: CodexPermissionLevel) => void
+  /** Effective engine (whx | manual | codex | claude), resolved from the chat and the session transport. */
+  resolvedEngine?: PlannerEngine
+  onEngine?: (engine: PlannerEngine, options?: { transfer?: boolean }) => void
+  onCliPermission?: (level: CliPermissionLevel) => void
+  onCliAccount?: (accountId: string) => void
+  onCliUpdate?: () => void
   session: Session
   items: ChatItem[]
   chats: WorkspaceChat[]

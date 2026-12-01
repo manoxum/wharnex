@@ -1,6 +1,6 @@
 # ADR-0097 — Native Codex engine
 
-Status: Superseded for new requests by ADR-0098 (operator request, 2026-10-12).
+Status: Superseded by ADR-0098 and ADR-0100.
 The contract below remains only for already pending legacy planner bundles.
 
 Wharnex provides two Agent engines: ChatGPT Scraper (the existing global

@@ -1,4 +1,4 @@
-import { createCodexComposerControls, dispatchNativeCodex, useNativeActivity, preparePlannerPrompt, transportPlannerContinuation as dispatchPlannerContinuation, useCodexInbox, recoverCodexContinuation, validatePlannerBundle, type ValidatedBundleSubmit } from '../../lib/codex'
+import { buildHandoff, preparePlannerPrompt, transportPlannerContinuation as dispatchPlannerContinuation, validatePlannerBundle, resolveEngine, isCliEngine, sendCliPrompt, type PlannerEngine, type ValidatedBundleSubmit } from '../../lib/engine'
 import { WorkspaceSurfaceSplitter, WorkspaceSurfaceTabs } from '../../components/workspace/surfaces'
 import { createChatSessionActions } from '../settings'
 import { createRestartActions, useEventStreamConnection, canRetryDependencyNetwork, canRepairFailureWithGPT, recoveryHumanAction } from '../execution'
@@ -13,7 +13,7 @@ import { AgentWorkspace } from '../../components/agent'
 import { ChatPanel } from '../../components/chat'
 import { TerminalWorkspace } from '../../components/terminal'
 import { executionQueueActiveCount, executionQueueIsActive, finishExecutionQueueItem, upsertExecutionQueueItem, visibleExecutionQueueItems, type ExecutionFIFOItem, appliedChangePresentationItems, mergeAppliedChangePresentationItems, plannerDeclaredNonRetryable, promptGPTRepairDetail, errorArtifact, executionArtifact, isRestartPending, type RestartReport, executionNeedsAttention, sessionNeedsExecutionConsent, clearSelfEvolutionBlockForRetry } from '../../lib/execution'
-import { collectAttentionItems, collectNativeAttentionItems, summarizeAttention, type AttentionItem, type AttentionTarget, mergeAttentionItems, useAttentionNavigation, acknowledgeCompletedAttention, filterActiveAttentionItems, loadCompletedAttentionHistory } from '../../lib/attention'
+import { collectAttentionItems, summarizeAttention, type AttentionItem, type AttentionTarget, mergeAttentionItems, useAttentionNavigation, acknowledgeCompletedAttention, filterActiveAttentionItems, loadCompletedAttentionHistory } from '../../lib/attention'
 import { orchestratorConclusionAttentionItems } from '../../lib/orchestrator'
 import { InterruptedExecutionRecovery, type InterruptedExecutionTarget, RestartConfirmation } from '../../components/execution'
 import { DeferredEditorWorkspace } from '../../components/editor'
@@ -53,6 +53,8 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   const [config, setConfig] = useState<AppConfig>()
   const [session, setSession] = useState<Session>()
   const [chats, setChats] = useState<WorkspaceChat[]>([])
+  const latestChatsRef = useRef<WorkspaceChat[]>([])
+  latestChatsRef.current = chats
   const [savedChats, setSavedChats] = useState<WorkspaceChat[]>([])
   const [archivedChats, setArchivedChats] = useState<WorkspaceChat[]>([])
   const [activeChatId, setActiveChatId] = useState(activeAtLoad?.chatId || '')
@@ -180,8 +182,18 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   // workers finish in the background; disabling this listener in that state
   // leaves valid downloads stranded in Desktop's durable inbox until Agent is
   // opened again.
+  // A context transfer to whx/manual is sent once the chat actually runs on the new engine.
+  useEffect(() => {
+    const transfer = pendingTransferRef.current
+    if (!transfer || transfer.chatId !== activeChatId || activeBusy) return
+    if (resolveEngine(chats.find((chat) => chat.id === activeChatId), session?.chat_transport_mode) !== transfer.engine) return
+    pendingTransferRef.current = undefined
+    transferSendRef.current(transfer.text)
+  })
   const bundleRoutingReadyKey = session && chats.length > 0 ? `${session.project_path}:${chats.map((chat) => `${chat.id}:${chat.sessionId}`).join(',')}` : ''
   const chatgptHumanAction = chatgptHumanActions[activeChatId]
+  const pendingTransferRef = useRef<{ chatId: string; engine: PlannerEngine; text: string } | undefined>(undefined)
+  const transferSendRef = useRef<(text: string) => void>(() => undefined)
   const activeBusy = activeChatBusy({ activeChatId, busyChats, globalBusy: busy, globalBusyOwnerChatId: busyOwnerChatId })
   const pendingBootstrapLaunch = session ? loadPendingProjectLaunch(session.project_path) : undefined
   const pendingBootstrapPrompt = session ? loadPendingProjectPrompt(session.project_path) : ''
@@ -257,9 +269,6 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     queueMutation: queueInactiveChatMutation,
   })
 
-  const nativeThreads = useNativeActivity(session?.project_path || '', chats, mutateChatItems)
-  const activeNativeThread = nativeThreads.find((thread) => thread.chatId === activeChatId)
-  const nativeRequestActive = Boolean(activeNativeThread && ['submitting', 'running', 'waiting', 'attention'].includes(activeNativeThread.status))
 
   function queueInactiveChatMutation(chatId: string, projectPath: string, mutate: (current: ChatItem[]) => ChatItem[]) {
     const previous = transcriptMutationQueuesRef.current.get(chatId) || Promise.resolve()
@@ -1032,7 +1041,6 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     return bridge.chatgpt.onHumanAction(recordChatGPTHumanAction)
   }, [recordChatGPTHumanAction])
 
-  useCodexInbox(session?.project_path, bundleRoutingReadyKey, submitBundleFileRef, setError)
 
   useEffect(() => {
     if (!isDesktop() || !bundleRoutingReadyKey) return
@@ -1097,8 +1105,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
 			|| (candidate.state === 'awaiting_plan' && Number(candidate.remote_recovery_attempt || 0) > 0)
 		  )
 		  const continuationRequestID = candidate.state === 'conflict_resolution_pending' ? candidate.integration_conflict?.request_id : candidate.last_request_id
-          if (!cancelled && automaticContinuation && continuationRequestID) await recoverCodexContinuation(bridge, candidate, chat, () => transportPlannerContinuation(candidate, chat))
-		  if (chat.engine !== 'codex' && !cancelled && automaticContinuation && continuationRequestID) {
+		  if (!isCliEngine(chat.engine) && !cancelled && automaticContinuation && continuationRequestID) {
 			const delivery = await api.chatAgentTasksForRequest(continuationRequestID)
 			// Only a completed write for this immutable chat proves delivery.
 			// AWAIT_RESPONSE and synthetic legacy conflict chats cannot suppress recovery.
@@ -1123,7 +1130,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
           await Promise.all(requests.map(async (requestId) => {
 			const url = chat.chatgptUrl
 			const cacheKey = chat.id
-            if (chat.engine === 'codex' || !url) return
+            if (isCliEngine(chat.engine) || !url) return
 			const requestDelivery = await api.chatAgentTasksForRequest(requestId)
 			const requestWrites = requestDelivery.tasks.filter((task) => ['BOT_WRITE', 'RECOVERY_WRITE'].includes(task.type) && task.chat_id === cacheKey)
 			const requestWriteSubmitted = requestWrites.some((task) => task.status === 'DONE')
@@ -1230,21 +1237,46 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
 
   async function send(message: string, attachments: File[], projectFiles: string[], artifacts: ChatArtifactSelection, requestMode: ChatRequestMode = 'direct', continuation: 'main' | 'execution_plan_adjustment' = 'main', onAccepted?: () => void) {
     if (!session) return
-    if (attachments.length && (!isDesktop() || (chats.find((chat) => chat.id === activeChatId)?.engine !== 'codex' && config?.planner !== 'manual'))) {
+    const cliChat = chats.find((chat) => chat.id === activeChatId)
+    if (cliChat && isCliEngine(cliChat.engine)) {
+      // CLI engines (adr/ADR-0100): the prompt goes to the chat's terminal stdin as if typed.
+      // After an engine or account change the terminal restarts; wait for its id instead of failing the send.
+      let terminalId = cliChat.cliTerminalId || ''
+      for (let attempt = 0; !terminalId && attempt < 80; attempt += 1) {
+        await new Promise((resolve) => setTimeout(resolve, 150))
+        terminalId = latestChatsRef.current.find((chat) => chat.id === cliChat.id)?.cliTerminalId || ''
+      }
+      if (!terminalId) { setError('O terminal da CLI não ficou pronto. Tente novamente.'); throw new Error('Terminal da CLI indisponível.') }
+      let sent = false
+      try {
+        sent = await sendCliPrompt((data) => api.terminalInput(session.id, terminalId, data), message, projectFiles.map((file) => `${session.project_path.replace(/\/$/, '')}/${file}`))
+      } catch (failure) {
+        // The PTY is gone (daemon restarted or the CLI exited): resume the CLI session and ask for a resend instead of typing into nothing.
+        updateWorkspaceChat(cliChat.id, session.project_path, { cliRecoverRequest: Date.now() })
+        setError('A sessão da CLI tinha terminado e está a ser retomada. Envie a mensagem novamente.')
+        throw failure
+      }
+      if (sent) {
+        appendChatItem(cliChat, session.project_path, { id: crypto.randomUUID(), role: 'user', source: 'user', text: message, createdAt: new Date().toISOString() })
+      }
+      onAccepted?.()
+      return
+    }
+    if (attachments.length && (!isDesktop() || config?.planner !== 'manual')) {
       setError('Anexos diretos requerem o Wharnex Desktop com o planner manual.')
       throw new Error('Anexos diretos indisponíveis neste modo.')
     }
     const targetSession = session
     const targetChat = chats.find((chat) => chat.id === activeChatId)
     if (!targetChat) throw new Error('Harness Chat ativo não encontrado.')
-    if (targetChat.engine !== 'codex' && !await restoreChatGPTConversationAffinity(targetChat)) return
+    if (!isCliEngine(targetChat.engine) && !await restoreChatGPTConversationAffinity(targetChat)) return
     const projectPath = targetSession.project_path
 
     setChatBusy(targetChat.id, true); setError(undefined)
     const messageId = crypto.randomUUID()
     let encoded: Awaited<ReturnType<typeof encodeChatAttachments>> = []
     let persistedAttachments: ChatItem['attachments'] = undefined
-    const systemArtifacts = targetChat.engine === 'codex' ? [] : await encodeSystemArtifacts(targetSession, artifacts)
+    const systemArtifacts = await encodeSystemArtifacts(targetSession, artifacts)
     if (attachments.length) {
       try {
         encoded = await encodeChatAttachments(attachments)
@@ -1271,13 +1303,6 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
       naming: { state: 'provisional', attempts: targetChat.naming?.attempts || 0 },
     })
     try {
-      if (targetChat.engine === 'codex') {
-        const bridge = desktopBridge()
-        if (!bridge) throw new Error('Codex Native requer o Wharnex Desktop.')
-        await dispatchNativeCodex(bridge, targetSession, { ...targetChat, title: generatedChatTitle }, message, encoded, projectFiles, (selection) => updateWorkspaceChat(targetChat.id, projectPath, selection))
-        onAccepted?.()
-        return
-      }
       const requestText = canonicalizeDirectives(message) + attachmentPromptSuffix(attachments) + projectFileReferenceSuffix(projectFiles)
       const response = continuation === 'execution_plan_adjustment' ? await api.adjustExecutionPlan(targetSession.id, requestText) : await api.message(targetSession.id, requestText, requestMode)
       onAccepted?.()
@@ -1447,14 +1472,14 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   }
 
   useEffect(() => {
-    if (!session || !activeChatOwnsSession || !activeChatId || activeBusy || restartModalOpen || queueDrainRef.current || nativeRequestActive || requestChainActive(session) || preparedDrafts[activeChatId]) return
+    if (!session || !activeChatOwnsSession || !activeChatId || activeBusy || restartModalOpen || queueDrainRef.current || requestChainActive(session) || preparedDrafts[activeChatId]) return
     const next = (queuedRequestsByChat[activeChatId] || [])[0]
     if (!next) return
     queueDrainRef.current = true
     setQueuedRequestsByChat((current) => ({ ...current, [activeChatId]: (current[activeChatId] || []).filter((item) => item.id !== next.id) }))
     void send(next.message, next.attachments, next.projectFiles, next.artifacts, next.requestMode).finally(() => { queueDrainRef.current = false })
     // send intentionally stays outside the dependency array: this effect is a serialized queue dispatcher.
-  }, [activeChatId, activeChatOwnsSession, activeBusy, nativeRequestActive, preparedDrafts, queuedRequestsByChat, restartModalOpen, session?.state, session?.pending_manual_request_ids, session?.self_evolution_activation])
+  }, [activeChatId, activeChatOwnsSession, activeBusy, preparedDrafts, queuedRequestsByChat, restartModalOpen, session?.state, session?.pending_manual_request_ids, session?.self_evolution_activation])
 
   async function confirmPreparedDraft() {
     if (!activeChatId || busyChats[activeChatId]) return
@@ -1495,7 +1520,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
         setFailedPromptDeliveries((current) => { const next = { ...current }; delete next[activeChatId]; return next })
         return
       }
-      const prepared = targetChat.engine === 'codex' ? await transportPlannerContinuation(session, targetChat, { forceContext: true }) : await bridge.chatgpt.retryPreparedPrompt({ cacheKey: activeChatId, expectedRequestId: requestId, sessionId: session.id, url: targetChat.chatgptUrl, recoveryPrompt: requestId ? pendingRequestRecoveryPrompt(session, requestId) : session.last_manual_prompt, expectedFilename: requestId ? expectedResponseBundleName(session.last_manual_prompt || '', requestId) : '', reasoningEffort: session.reasoning_effort || 'high' })
+      const prepared = await bridge.chatgpt.retryPreparedPrompt({ cacheKey: activeChatId, expectedRequestId: requestId, sessionId: session.id, url: targetChat.chatgptUrl, recoveryPrompt: requestId ? pendingRequestRecoveryPrompt(session, requestId) : session.last_manual_prompt, expectedFilename: requestId ? expectedResponseBundleName(session.last_manual_prompt || '', requestId) : '', reasoningEffort: session.reasoning_effort || 'high' })
       if (prepared.alreadyDelivered) {
         setPreparedDrafts((current) => { const next = { ...current }; delete next[activeChatId]; return next })
         setFailedPromptDeliveries((current) => { const next = { ...current }; delete next[activeChatId]; return next })
@@ -1627,7 +1652,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
         }
         updateWorkspaceChat(targetChat.id, updated.project_path, { title: resultTitle, naming })
         targetChat = { ...targetChat, title: resultTitle, naming, updatedAt }
-        if (targetChat.engine !== 'codex' && targetChat.chatgptUrl && isDesktop()) {
+        if (!isCliEngine(targetChat.engine) && targetChat.chatgptUrl && isDesktop()) {
           try {
             await desktopBridge()?.chatgpt.queueRename({
               cacheKey: targetChat.id, url: targetChat.chatgptUrl, sessionId: updated.id,
@@ -2459,7 +2484,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     try {
       const bridge = desktopBridge()
       if (!bridge) throw new Error('Comentários de tarefa requerem Wharnex Desktop.')
-      const item = await sendTaskComment(bridge, session, active, activeNativeThread, message, attachments)
+      const item = await sendTaskComment(bridge, session, active, message, attachments)
       appendChatItem(active, session.project_path, item)
     } catch (error) {
       setError(messageOf(error))
@@ -2576,7 +2601,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     cancelledPromptDeliveryIdsRef.current.add(requestId)
 		setBusy(true); setError(undefined)
 		try {
-      const desktopCancellation = isDesktop() ? (targetChat.engine === 'codex' ? desktopBridge()?.codex?.cancelRequest(targetSession.project_path, targetChat.id, requestId) : desktopBridge()?.chatgpt.cancelRequest(targetChat.id, requestId)) : undefined
+      const desktopCancellation = isDesktop() ? desktopBridge()?.chatgpt.cancelRequest(targetChat.id, requestId) : undefined
       const [updated] = await Promise.all([api.cancelPendingRequest(targetSession.id, requestId), desktopCancellation || Promise.resolve(undefined)])
 			acceptSessionForChat(targetChat, updated)
 			if (activeChatIdRef.current === targetChat.id) { setManualPrompt(''); setTransportProgress('') }
@@ -2686,7 +2711,6 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   // conclusion stays singular across polls and REVIEW → COMPLETE → ARCHIVED.
   const allAttentionItems = mergeAttentionItems(
     collectAttentionItems(chats, attentionSessions, chatgptHumanActions),
-    collectNativeAttentionItems(session?.project_path || '', chats, nativeThreads),
     collectAttentionItems(orchestratorRestart.chats, orchestratorRestart.sessions).filter((item) => item.kind === 'restart-pending'),
     orchestratorConclusionAttentionItems(orchestratorConclusions),
   )
@@ -2767,6 +2791,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   const activeChat = chats.find((chat) => chat.id === activeChatId)
   const contextArtifactRequired = Boolean(activeChat && (!activeChat.lastContextSha256 || activeChat.lastContextSha256 !== sessionContextSHA(session) || activeChat.artifactSelection?.context || (activeChat.chatgptUrl && activeChat.lastContextChatgptUrl && !sameChatGPTConversation(activeChat.chatgptUrl, activeChat.lastContextChatgptUrl))))
   const errorArtifactRequired = session.state === 'repair_pending' || session.last_execution?.success === false || Boolean(session.last_repair_error)
+  transferSendRef.current = (text) => { void send(text, [], [], composerArtifacts).catch(() => undefined) }
   const composerArtifacts: ChatArtifactSelection = {
     context: contextArtifactRequired,
     prompt: true,
@@ -2774,7 +2799,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     error: errorArtifactRequired || Boolean(activeChat?.artifactSelection?.error),
   }
   const recoveryBlocksActiveChat = interruptedExecutions.some((target) => target.chat.id === activeChatId)
-  const taskInFlight = nativeRequestActive || requestChainActive(session) || restartModalOpen || recoveryBlocksActiveChat
+  const taskInFlight = requestChainActive(session) || restartModalOpen || recoveryBlocksActiveChat
   // Also a task that changed Wharnex itself: it has no chat to show the restart.
   const restartPending = isRestartPending(session) || orchestratorRestart.chats.length > 0
   // Attention routing and the side rail are shell-level. The shell owns the
@@ -2901,10 +2926,25 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   }
   const surfaceTarget = (kind: WorkspaceSurfaceTarget['kind'], detail: Pick<WorkspaceSurfaceTarget, 'chatId' | 'path'> = {}): WorkspaceSurfaceTarget => createWorkspaceSurfaceTarget(session.project_path, { kind, ...detail })
 
+  const activeEngine: PlannerEngine = resolveEngine(activeChat, session.chat_transport_mode)
+  function selectEngine(next: PlannerEngine, options?: { transfer?: boolean }) {
+    if (!activeChat || activeBusy || (taskInFlight && !isCliEngine(activeEngine)) || next === activeEngine) return
+    const previousTerminal = activeChat.cliTerminalId
+    if (previousTerminal) void api.closeTerminal(session!.id, previousTerminal).catch(() => undefined)
+    const handoff = options?.transfer ? buildHandoff({ from: activeEngine, to: next, items, project: session!.project_path.split('/').filter(Boolean).pop() }) : ''
+    if (isCliEngine(next)) { updateWorkspaceChat(activeChatId, session!.project_path, { engine: next, cliTerminalId: '', cliSessionStarted: false, cliSessionId: crypto.randomUUID(), cliHandoff: handoff }); return }
+    updateWorkspaceChat(activeChatId, session!.project_path, { engine: 'whx', cliTerminalId: '', cliHandoff: '' })
+    if (handoff) pendingTransferRef.current = { chatId: activeChatId, engine: next, text: handoff }
+    void changeChatTransportMode(next === 'manual' ? 'manual' : 'scraper')
+  }
   const sharedChatProps: ComponentProps<typeof ChatPanel> = {
     session, items, chats, archivedChats, activeChatId, busy: activeBusy, executionMode, automationMode, effortLevel, reasoningEffort: session.reasoning_effort || 'high', chatTransportMode,
-    ...createCodexComposerControls(activeChat, Boolean(taskInFlight || activeBusy), Boolean(taskInFlight || activeBusy || preparedDrafts[activeChatId]), (patch) => updateWorkspaceChat(activeChatId, session.project_path, patch)),
-    attachmentsEnabled: isDesktop() && (activeChat?.engine === 'codex' || config?.planner === 'manual'), preparedAttachmentCount: preparedDrafts[activeChatId], failedPromptDelivery: failedPromptDeliveries[activeChatId],
+    engine: activeChat?.engine, resolvedEngine: activeEngine, onEngine: selectEngine,
+    cliPermission: activeChat?.cliPermission, cliAccount: activeChat?.cliAccount,
+    onCliUpdate: () => updateWorkspaceChat(activeChatId, session.project_path, { cliUpdateRequest: Date.now() }),
+    onCliPermission: (cliPermission) => updateWorkspaceChat(activeChatId, session.project_path, { cliPermission }),
+    onCliAccount: (cliAccount) => { const previous = activeChat?.cliTerminalId; if (previous) void api.closeTerminal(session.id, previous).catch(() => undefined); updateWorkspaceChat(activeChatId, session.project_path, { cliAccount, cliTerminalId: '', cliSessionStarted: false, cliSessionId: crypto.randomUUID() }) },
+    attachmentsEnabled: isDesktop() && !isCliEngine(activeChat?.engine) && config?.planner === 'manual', preparedAttachmentCount: preparedDrafts[activeChatId], failedPromptDelivery: failedPromptDeliveries[activeChatId],
     artifactSelection: composerArtifacts, artifactRequired: { context: contextArtifactRequired, error: errorArtifactRequired },
     artifactContent: { context: contextArtifact(session), prompt: manualPrompt || session.last_manual_prompt || '', result: executionArtifact(session), error: errorArtifact(session) },
     requestMode: activeChat?.requestMode || 'direct', taskInFlight, queuedRequests: queuedRequestsByChat[activeChatId] || [], transportProgress: busyChats[activeChatId] ? transportProgress : '', transportRequestId: busyChats[activeChatId] ? activePendingRequestId(session) : '',
@@ -3089,6 +3129,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
 		  config, session, events, manualPrompt, busy: activeBusy, chat: activeChat, chats, chatgptSuspended: !shellActive || mode !== 'agent' || projectSettingsOpen || restartModalOpen,
 		  onChatGPTURL: bindChatGPTURL, onChatGPTActivity: handleChatGPTActivity, onContextSent: markContextSent, onExecute: execute, onApproveDebug: approveDebug, onRetryDependencyNetwork: retryDependencyNetwork, onRetryHostDependencyRepair: retryHostDependencyRepair, onRejectExecutionPlan: rejectExecutionPlan, onRejectPendingChanges: rejectPendingChanges, onControlExecutionPlan: controlExecutionPlan, onPrepareExecutionPlanReversal: prepareExecutionPlanReversal,
             onManualPlan: submitManualPlan, onPlanFile: submitPlanFile, onBundleFile: submitBundleFile, onTransportFailure: failRemoteInput, onCancelPendingRequest: cancelPendingRequest, onResendPendingRequest: retryPreparedPromptDelivery, onSession: setSession, onResolveConflictWithGPT: resolveConflictWithGPT,
+            onChatPatch: (patch) => updateWorkspaceChat(activeChatId, session.project_path, patch),
           }}
         />}
       </div>

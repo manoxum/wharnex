@@ -123,6 +123,9 @@ export function OrchestratorOverview({ session, overview, planningTasks = [], ch
       <div className="orchestrator-composer-shell">
         <ChatPanel
           {...chatProps}
+          engine={undefined}
+          resolvedEngine={undefined}
+          onEngine={undefined}
           session={session}
           activeChatId={`orchestrator-${session.id}`}
           busy={busy}

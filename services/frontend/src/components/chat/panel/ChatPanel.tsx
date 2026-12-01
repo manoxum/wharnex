@@ -9,7 +9,8 @@ import { COMPOSER_MAX_HEIGHT, COMPOSER_MIN_HEIGHT, clearComposerDraft, flushComp
 import { Icon } from '../../presentation/chrome/Icon'
 import { ExecutionModeControls } from '../../execution/controls/ExecutionModeControls'
 import { ComposerPlanFirstControl } from '../composer/ComposerRequestControls'
-import { ChatComposerSessionControls } from '../../codex/controls'
+import { ChatComposerSessionControls } from '../../engine'
+import { isCliEngine, resolveEngine } from '../../../lib/engine'
 import { ChatItemBoundary } from './ChatItemBoundary'
 import { addChatAttachments, encodeChatAttachments, pastedTextChatFile, uniquifyPastedChatFiles } from '../../../lib/chat/attachments/chatAttachments'
 import { ComposerAttachmentChip } from '../attachments/ChatAttachmentCard'
@@ -59,7 +60,9 @@ function contextIdentityHash(session: Session) {
   return session.context.workspace_sha256 || session.context.manifest.sha256
 }
 
-export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function ChatPanel({ session, items, chats, archivedChats, activeChatId, busy, embedded = false, hideSwitcher = false, composerOnly = false, compactComposer = false, composerPlaceholder, composerSendLabel, composerHint, executionApproval, historyViewportStore, executionMode, automationMode, effortLevel, reasoningEffort, chatTransportMode, engine = 'chatgpt', onEngine, codexModel, onCodexModel, codexEffort, onCodexEffort, codexPermission, onCodexPermission, attachmentsEnabled, preparedAttachmentCount, failedPromptDelivery, artifactSelection, artifactRequired, artifactContent, requestMode = 'direct', taskInFlight = false, queuedRequests = [], transportProgress = '', transportRequestId = '', onExecutionMode, onAutomationMode, onDebugMode, onEffortLevel, onReasoningEffort, onContextMode, onChatTransportMode, onKnowledgeSharing, onToggleArtifact, onRequestMode, onComposerTyping, onSend, onAdjustExecutionPlan, onPreviewBundle, onComment, onQueueEdit, onQueueMove, onQueueRemove, onQueueMerge, onQueuePromote, onApprovePlan, onCorrectPlan, onRejectPlan, onConfirmPrepared, onDismissPrepared, onRetryPreparedDelivery, onOpenFile, onRevertChange, onReprocessPolicyBlock, canReprocessPolicyBlock = false, onRepairWithGPT, canRepairWithGPT = false, onRetryDependencyNetwork, canRetryDependencyNetwork = false, onRetryTransportFailure, onResendPendingRequest, onCancelPendingRequest, onExportChat, onNewChat, onSelectChat, onSaveChat, onArchiveChat, onRestoreChat, onDeleteArchivedChat }, forwardedRef: ForwardedRef<ChatPanelHandle>) {
+export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function ChatPanel({ session, items, chats, archivedChats, activeChatId, busy, embedded = false, hideSwitcher = false, composerOnly = false, compactComposer = false, composerPlaceholder, composerSendLabel, composerHint, executionApproval, historyViewportStore, executionMode, automationMode, effortLevel, reasoningEffort, chatTransportMode, engine: storedEngine, resolvedEngine, onEngine, cliPermission, onCliPermission, cliAccount, onCliAccount, onCliUpdate, attachmentsEnabled, preparedAttachmentCount, failedPromptDelivery, artifactSelection, artifactRequired, artifactContent, requestMode = 'direct', taskInFlight = false, queuedRequests = [], transportProgress = '', transportRequestId = '', onExecutionMode, onAutomationMode, onDebugMode, onEffortLevel, onReasoningEffort, onContextMode, onChatTransportMode, onKnowledgeSharing, onToggleArtifact, onRequestMode, onComposerTyping, onSend, onAdjustExecutionPlan, onPreviewBundle, onComment, onQueueEdit, onQueueMove, onQueueRemove, onQueueMerge, onQueuePromote, onApprovePlan, onCorrectPlan, onRejectPlan, onConfirmPrepared, onDismissPrepared, onRetryPreparedDelivery, onOpenFile, onRevertChange, onReprocessPolicyBlock, canReprocessPolicyBlock = false, onRepairWithGPT, canRepairWithGPT = false, onRetryDependencyNetwork, canRetryDependencyNetwork = false, onRetryTransportFailure, onResendPendingRequest, onCancelPendingRequest, onExportChat, onNewChat, onSelectChat, onSaveChat, onArchiveChat, onRestoreChat, onDeleteArchivedChat }, forwardedRef: ForwardedRef<ChatPanelHandle>) {
+  const engine = resolvedEngine ?? resolveEngine({ engine: storedEngine }, chatTransportMode ?? session.chat_transport_mode)
+  const cliEngine = isCliEngine(engine) ? engine : undefined
   const [initialDraft] = useState(() => loadComposerDraft(session.project_path, activeChatId))
   const [initialFileDraft] = useState(() => loadComposerFileDraft(session.project_path, activeChatId))
   const [message, setMessage] = useState(initialDraft.message)
@@ -135,7 +138,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
   const draftPersistQueueRef = useRef<Promise<void>>(Promise.resolve())
   const draftRestoreRevisionRef = useRef(0)
   function prepareExecutionPlanAdjustment(plan: ExecutionPlan) {
-    if (engine === 'codex') return
+    if (cliEngine) return
     const safeID = plan.plan_id.replace(/[^A-Za-z0-9_-]+/g, '-').slice(0, 80) || 'atual'
     const fileName = `plano-execucao-${safeID}.md`
     const body = [
@@ -895,7 +898,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
         {canonicalReferenceDirectives.map((directive) => <ComposerReferenceThumbnail key={`${directive.kind}-${directive.start}-${directive.end}-${directive.value}`} session={session} directive={directive} attachments={attachments} chatFiles={chatFiles} libraryArtifacts={libraryArtifacts} projectTodos={projectTodos} orchestratorTasks={taskSearch.knownTasks} onRemove={() => removeDirectiveChip(directive)}/>)}
       </div> : null}
       {attachmentError && <div className="composer-error" role="alert">{attachmentError}</div>}
-      {engine !== 'codex' && bundlePreviewError && <div className="composer-error" role="alert">{bundlePreviewError}</div>}
+      {!cliEngine && bundlePreviewError && <div className="composer-error" role="alert">{bundlePreviewError}</div>}
       {attachmentsPanelOpen && <ComposerAttachmentPanel sessionId={session.id} message={message} onMessage={(value) => { composerMessageRef.current = value; setMessage(value) }} initialPath={attachmentsPanelPath} initialKind={attachmentsPanelKind} onClose={() => { setAttachmentsPanelOpen(false); setAttachmentsPanelPath(undefined) }}/>}
       <div ref={editorShellRef} className={COMPOSER_EDITOR_LAYOUT_CLASS} onPointerDown={focusComposerFromSurface}>
         <ComposerRichEditor
@@ -943,13 +946,13 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
       />}
       </div>
       <ComposerToolbar
-        configuration={(!compactComposer || engine === 'codex') ? <ChatComposerSessionControls session={session} activeChatId={activeChatId} chats={chats} taskInFlight={taskInFlight} preparedAttachmentCount={preparedAttachmentCount} automationMode={automationMode} effortLevel={effortLevel} reasoningEffort={reasoningEffort} chatTransportMode={chatTransportMode} busy={busy} onAutomationMode={onAutomationMode} onEffortLevel={onEffortLevel} onReasoningEffort={onReasoningEffort} onContextMode={onContextMode} onChatTransportMode={onChatTransportMode} engine={engine} onEngine={onEngine} codexModel={codexModel} onCodexModel={onCodexModel} codexEffort={codexEffort} onCodexEffort={onCodexEffort} codexPermission={codexPermission} onCodexPermission={onCodexPermission}/> : undefined}
+        configuration={(!compactComposer || cliEngine) ? <ChatComposerSessionControls session={session} activeChatId={activeChatId} chats={chats} taskInFlight={taskInFlight} preparedAttachmentCount={preparedAttachmentCount} automationMode={automationMode} effortLevel={effortLevel} reasoningEffort={reasoningEffort} chatTransportMode={chatTransportMode} busy={busy} onAutomationMode={onAutomationMode} onEffortLevel={onEffortLevel} onReasoningEffort={onReasoningEffort} onContextMode={onContextMode} onChatTransportMode={onChatTransportMode} engine={engine} onEngine={onEngine} cliPermission={cliPermission} onCliPermission={onCliPermission} cliAccount={cliAccount} onCliAccount={onCliAccount} onCliUpdate={onCliUpdate} hasContext={items.some((entry) => Boolean(entry.text?.trim()))}/> : undefined}
         attachments={<>
           <input ref={fileInputRef} type="file" multiple hidden onChange={(event) => addFiles(Array.from(event.target.files || []))}/>
           <IconButton label="Anexar ficheiros" icon="plus" badge={attachments.length || undefined} disabled={!attachmentsEnabled || Boolean(preparedAttachmentCount)} onClick={() => fileInputRef.current?.click()} title={attachmentsEnabled ? `Ficheiros do utilizador${attachments.length ? ` · ${attachments.length} selecionado(s)` : ''}` : 'Anexos diretos requerem o Desktop com planner manual'}/>
           {attachedPaths.length > 0 && <IconButton label="Conteúdo dos caminhos anexados" icon="folder" badge={attachedPaths.length} aria-pressed={attachmentsPanelOpen} onClick={() => { setAttachmentsPanelPath(undefined); setAttachmentsPanelKind('attach'); setAttachmentsPanelOpen((open) => !open) }}/>}
         </>}
-        context={!compactComposer && engine !== 'codex' ? (close) => <>
+        context={!compactComposer && !cliEngine ? (close) => <>
           <span className="mb-1 text-whx-caption text-whx-faint">Conteúdo enviado com a próxima request</span>
           <ArtifactToggle kind="context" label="Contexto ZIP" selected={selectedArtifacts.context} required={artifactRequired?.context} onToggle={onToggleArtifact} onInspect={setInspectedArtifact} inspectable={Boolean(artifactContent?.context)}/>
           <ArtifactToggle kind="prompt" label="Prompt" selected={selectedArtifacts.prompt} required onToggle={onToggleArtifact} onInspect={setInspectedArtifact} inspectable={Boolean(artifactContent?.prompt)}/>
@@ -960,19 +963,19 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
           <Button icon={bundlePreviewBusy ? 'refresh' : 'package'} disabled={Boolean(planAdjustment) || !onPreviewBundle || bundlePreviewBusy || commentBusy || Boolean(preparedAttachmentCount) || (!message.trim() && !attachments.length)} aria-label="Pré-visualizar próximo bundle" onClick={() => { close(); void previewMainBundle() }}>Explorar próximo bundle</Button>
           <Button icon="check" disabled={!todos.length} aria-label="Tarefas TODO" onClick={() => { setTodoOpen((open) => !open); close() }}>Tarefas da iteração · {todos.filter((todo) => !todo.done).length}</Button>
         </> : undefined}
-        safety={!compactComposer && engine !== 'codex' ? <ExecutionModeControls compact mode={currentExecutionMode} busy={busy} selfEvolution={Boolean(session.self_evolution)} onChange={onExecutionMode}/> : undefined}
-        workflow={(!compactComposer || engine === 'codex') ? <>
-          {engine !== 'codex' && <ComposerPlanFirstControl requestMode={requestMode} disabled={Boolean(planAdjustment)} onRequestMode={onRequestMode}/>}
+        safety={!compactComposer && !cliEngine ? <ExecutionModeControls compact mode={currentExecutionMode} busy={busy} selfEvolution={Boolean(session.self_evolution)} onChange={onExecutionMode}/> : undefined}
+        workflow={(!compactComposer || cliEngine) ? <>
+          {!cliEngine && <ComposerPlanFirstControl requestMode={requestMode} disabled={Boolean(planAdjustment)} onRequestMode={onRequestMode}/>}
           <IconButton label="Fila de espera" icon="clipboard" badge={queuedRequests.length || undefined} aria-pressed={queueOpen} onClick={() => setQueueOpen((open) => !open)}/>
         </> : undefined}
-        activity={planAdjustment ? <span className="text-whx-caption text-whx-faint">Ajuste do plano · use @see para referenciar a miniatura</span> : taskInFlight ? <span className="inline-flex items-center gap-2 text-whx-caption text-whx-faint"><Icon name={engine === 'codex' ? 'code' : 'chatgpt'} size={14}/>{activeComposerLabel(engine)}</span> : undefined}
+        activity={planAdjustment ? <span className="text-whx-caption text-whx-faint">Ajuste do plano · use @see para referenciar a miniatura</span> : taskInFlight ? <span className="inline-flex items-center gap-2 text-whx-caption text-whx-faint"><Icon name={cliEngine ? 'code' : 'chatgpt'} size={14}/>{activeComposerLabel(engine)}</span> : undefined}
         send={<button type="submit" disabled={commentBusy || (planAdjustment ? !message.trim() : (!message.trim() && !attachments.length)) || Boolean(preparedAttachmentCount)} aria-label={planAdjustment ? 'Enviar ajuste do plano' : composerSendLabel || (taskInFlight ? 'Adicionar request à fila' : 'Enviar ao agente')} title={planAdjustment ? 'Enviar ajuste do plano' : composerSendLabel || (taskInFlight ? 'Adicionar à fila' : 'Enviar')}><Icon name="send" size={17}/></button>}
-        hint={planAdjustment ? 'Descreva o ajuste · @see pode referenciar o plano atual · Shift+Enter cria linha' : composerHint || (taskInFlight ? engine === 'codex' ? activeComposerHint(engine) : 'Enter adiciona à fila · Ctrl+Enter envia comentário · Shift+Enter cria linha' : engine !== 'codex' && requestMode === 'plan_first' ? 'Enter inicia a próxima request · Plan first aguarda aprovação' : 'Enter inicia a próxima request · Shift+Enter cria linha')}
+        hint={planAdjustment ? 'Descreva o ajuste · @see pode referenciar o plano atual · Shift+Enter cria linha' : composerHint || (taskInFlight ? cliEngine ? activeComposerHint(engine) : 'Enter adiciona à fila · Ctrl+Enter envia comentário · Shift+Enter cria linha' : !cliEngine && requestMode === 'plan_first' ? 'Enter inicia a próxima request · Plan first aguarda aprovação' : 'Enter inicia a próxima request · Shift+Enter cria linha')}
       />
     </form>
 
-    {engine !== 'codex' && bundlePreview && <ComposerBundlePreviewExplorer sessionId={session.id} bundle={bundlePreview} onClose={closeBundlePreview} />}
-    {engine !== 'codex' && inspectedArtifact && <ArtifactInspector kind={inspectedArtifact} content={artifactContent?.[inspectedArtifact] || 'Conteúdo ainda não disponível para esta iteração.'} onClose={() => setInspectedArtifact('')} />}
+    {!cliEngine && bundlePreview && <ComposerBundlePreviewExplorer sessionId={session.id} bundle={bundlePreview} onClose={closeBundlePreview} />}
+    {!cliEngine && inspectedArtifact && <ArtifactInspector kind={inspectedArtifact} content={artifactContent?.[inspectedArtifact] || 'Conteúdo ainda não disponível para esta iteração.'} onClose={() => setInspectedArtifact('')} />}
     {inspectedChangeFile && <DiffInspector sessionId={session.id} file={inspectedChangeFile} onOpenFile={onOpenFile} onClose={() => setInspectedChangeFile(undefined)} />}
   </section>
 })

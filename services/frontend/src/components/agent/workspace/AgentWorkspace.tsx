@@ -1,3 +1,4 @@
+import { isCliEngine } from '../../../lib/engine'
 import { AgentChatSurface } from './AgentChatSurface'
 import { AgentSurfaceTabs } from './AgentSurfaceTabs'
 import { ChatTabs } from '../../chat/navigation'
@@ -179,6 +180,10 @@ export function AgentWorkspace({ session, busy, attentionItems = [], chatgptAtte
     if (singlePane) setSinglePaneSurface('inspector')
   }
 
+  // A CLI engine lives on the Engine surface: select it so the terminal fills the pane (adr/ADR-0100).
+  const activeCliEngine = isCliEngine(inspectorProps.chat?.engine)
+  useEffect(() => { if (activeCliEngine) setInspectorTab('chatgpt') }, [activeCliEngine, inspectorProps.chat?.id])
+
   function attentionTone(target: AttentionTarget): AttentionTone | undefined {
     const tones = attentionItems.filter((item) => item.chatId === chatProps.activeChatId && item.target === target).map((item) => item.tone)
     if (tones.includes('danger')) return 'danger'
@@ -260,7 +265,7 @@ export function AgentWorkspace({ session, busy, attentionItems = [], chatgptAtte
   // workbench. Standalone consumers keep the inline rail as a safe fallback.
   return <section
     ref={workspaceRef}
-    className={`agent-workspace${singlePane ? ' single-pane' : ''} ${railVisible ? 'agent-rail-unified' : ''}`.trim()}
+    className={`agent-workspace${singlePane ? ' single-pane' : ''}${activeCliEngine ? ' cli-surface' : ''} ${railVisible ? 'agent-rail-unified' : ''}`.trim()}
     data-focused-pane={focusedPane}
     data-inspector-tab={inspectorTab}
     style={chatWidth ? { '--agent-chat-width': `${chatWidth}px` } as React.CSSProperties : undefined}
@@ -300,14 +305,14 @@ export function AgentWorkspace({ session, busy, attentionItems = [], chatgptAtte
       className={`agent-chat-stage${singlePane && singlePaneSurface !== 'chat' ? ' surface-hidden' : ''}`}
       onPointerDownCapture={() => setFocusedPane('chat')}
       onFocusCapture={() => setFocusedPane('chat')}
-    ><AgentChatSurface chatProps={chatProps} inspectorProps={inspectorProps} panelRef={chatPanelRef} viewportStore={chatViewportStoreRef.current} onExportChat={onExportChat}/></div>
-    {!singlePane && (
+    ><AgentChatSurface chatProps={activeCliEngine ? { ...chatProps, composerOnly: true } : chatProps} inspectorProps={inspectorProps} panelRef={chatPanelRef} viewportStore={chatViewportStoreRef.current} onExportChat={onExportChat}/></div>
+    {!singlePane && !activeCliEngine && (
       <AgentWorkspaceSplitter onPointerDown={beginResize}/>
     )}
     <div
       className={`agent-inspector-stage${singlePane && singlePaneSurface === 'chat' ? ' surface-hidden' : ''}`}
       onPointerDownCapture={() => setFocusedPane('inspector')}
       onFocusCapture={() => setFocusedPane('inspector')}
-    ><Inspector {...inspectorProps} embedded activeTab={inspectorTab} onTabChange={openInspector} onAdjustExecutionPlan={() => { if (session.plan) chatPanelRef.current?.prepareExecutionPlanAdjustment(session.plan) }} /></div>
+    ><Inspector {...inspectorProps} embedded activeTab={activeCliEngine ? 'chatgpt' : inspectorTab} onTabChange={openInspector} onAdjustExecutionPlan={() => { if (session.plan) chatPanelRef.current?.prepareExecutionPlanAdjustment(session.plan) }} /></div>
   </section>
 }

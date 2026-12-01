@@ -1,6 +1,6 @@
 # Security Policy
 
-Wharnex is security-sensitive because it transforms AI-produced plans into local execution and can explicitly host a native Codex agent.
+Wharnex is security-sensitive because it transforms AI-produced plans into local execution and can explicitly host the Codex CLI in a human terminal.
 
 ## Supported security posture
 
@@ -34,28 +34,23 @@ Do not place secrets in bug reports. Include the session ID, plan ID, redacted l
 
 The model may be wrong or manipulated by repository prompt injection. Security therefore does not rely on model obedience. The local policy engine is authoritative in Wharnex protocol execution modes; the sandbox provides the additional containment boundary in Protected mode. Unprotected deliberately removes that containment and can leave partial host changes if a later operation fails.
 
-## Codex Native
+## Codex and Claude Code CLI terminals
 
-The explicit Codex engine follows the exception in `AGENTS.md` §2 and
-`adr/ADR-0098`; it is an independently executing local agent, outside the
-Wharnex plan/Policy/Apply pipeline. Its per-chat permission selection maps to
-the official runtime: Ask for approval (workspace-write/on-request/user),
-Approve for me (workspace-write/on-request/auto_review), or Full access
-(danger-full-access/never). Full access may modify files and use the internet
-under the Desktop user's operating-system permissions. ChatGPT's Protected
-default is unchanged.
+The `codex` and `claude` engines (`adr/ADR-0100`) are the Codex / Claude Code CLIs running in a Host PTY
+inside the chat, owned by the durable terminal sidecar. It is an explicit human
+terminal surface, outside the Wharnex plan/Policy/Apply pipeline and never
+reachable from model plans, Agent automation or generic IPC. The composer
+forwards the prompt the user typed to the PTY stdin as a bounded, session-scoped
+input; raw PTY output stays ephemeral. Its permission selection maps to CLI
+each CLI's launch options (Ask for approval, Approve for me, Full access); Full access may
+modify files and use the internet under the Wharnex user's permissions and the
+UI MUST say so. The ChatGPT Protected default is unchanged.
 
-Only trusted owning-project windows may submit, cancel, answer questions,
-select account profiles or request manual continuation. No generic RPC, human
-PTY or remote-browser credentials are exposed to Codex. Native credentials are
-managed by the official runtime; each added account has its own private
-CODEX_HOME and credential file, with no credential copying or renderer access.
-Cross-account continuation transfers only the exact owned native session
-rollout after the original runtime is no longer active. A restart or quota
-failure never grants an automatic retry. Secret answers remain ephemeral in
-Wharnex; echoed secret values are redacted from its UI, state and ledger.
-
-
+Only trusted owning-project windows may open the terminal, send input or select
+an account profile. Each account profile has its own private runtime-owned
+home directory (`CODEX_HOME`, `CLAUDE_CONFIG_DIR`); Wharnex never reads, copies, logs or exposes its credentials, and
+switching profiles never moves a running terminal. Wharnex answers no CLI
+approval or question on the user's behalf.
 ## Wharnex Desktop
 
 The embedded ChatGPT renderer is remote and untrusted. Never add a preload to it, enable Node integration, disable `contextIsolation`, disable the Chromium sandbox, disable `webSecurity`, or expose generic Electron IPC. Inside the up-whx-link network namespace (`adr/ADR-0072`) the sandbox uses Chromium's user-namespace mode instead of the setuid helper, which cannot work in a user namespace; this switches the sandbox mechanism and never disables it (`--no-sandbox` is forbidden).

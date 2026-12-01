@@ -2,91 +2,20 @@
 
 ## Macro architecture
 
-The Agent supports ChatGPT Scraper and Codex Native (`adr/ADR-0098`).
-During a native turn, explicit Ctrl/Cmd+Enter guidance is sent immediately via
-the official `turn/steer` operation, scoped to project/chat/request and the
-expected active turn on its original account. It never enters the Scraper
-comment queue or starts another turn. Duplicate deliveries converge by comment
-identity; rejected/uncertain delivery is surfaced without an automatic retry.
-Guidance and selected attachments are retained in the redacted native ledger.
-Engine/model choice is durable per workspace chat. ChatGPT uses the existing
-request/response ZIP, Policy and executor ports. Explicitly selected Codex runs
-the official app-server as a native host agent: only the user prompt and selected
-attachments/references are sent, and normal streamed messages/items complete a
-turn without a response ZIP, Wharnex plan, repair loop or Apply. Its local IPC
-is scoped to the owning project/chat; the application core stays independent
-of provider details. Earlier Codex planner ZIPs remain recoverable only for
-already pending legacy requests (`adr/ADR-0097`).
-
-Successful native turns have engine-owned Git bookkeeping: capture the initial
-HEAD and dirty paths, present the final diff for native file-change paths, and
-commit eligible changes with the canonical VERSION advanced by one patch
-(`vA.B.C.D`). Advice without changes does not bump or commit. Existing dirty
-paths, a moved HEAD, unsafe paths, missing Git identity or failed turns prevent
-automatic bookkeeping and surface an actionable result; user work is preserved.
-Automatic bookkeeping disables repository hooks and signing, and uses the
-configured Git identity; untrusted project hooks acquire no engine authority.
-This is native bookkeeping, never Protected verification or Apply. The model
-does not write VERSION. The final result is redacted, persisted and archived
-with the native transcript, and restored in the owning chat.
-The project's current Git commit mode is read from the backend at completion;
-manual mode leaves the change and version in the worktree for an operator
-commit. Overlapping native turns in one project disable automatic bookkeeping.
-Only runtime-declared file-change paths are eligible; shell-only mutations
-remain visible in Git for manual review. Scraper integration is unchanged.
-The shared chat diff card retains its existing appearance as an explicit
-styling exception: this change alters its native labels only, with no new CSS.
-
-Native manual continuation preserves thread history and explicit account
-ownership across restart and quota exhaustion. Account selection and login are
-typed Desktop operations with isolated runtime credential homes; live requests
-keep their original profile. Auto Evolution awareness is authoritative session
-metadata, not a renderer-provided instruction or a context-bundle requirement.
-
-Wharnex uses ports-and-adapters / Clean Architecture boundaries:
-
-`transport -> application -> domain <- ports <- adapters`
-
-Planner adapters and sandbox adapters are replaceable. AI providers cannot depend on Docker execution details. Executor logic cannot depend on OpenAI response formats beyond the normalized domain plan.
-
-Remote context delivery adds a storage port at the application seam. The
-application builds one provider-neutral input artifact and asks that port to
-publish/delete it; HTTP/WebDAV and rclone are adapters behind the seam. Domain,
-planner, policy, and sandbox packages do not import provider concerns.
-
-The port accepts one input artifact plus provider-neutral shape metadata. Its
-pool implementation owns priority, account-scoped quotas, durable usage,
-retention, and failover behind that single interface; application callers do
-not select adapters or accounts.
-
-Application orchestration owns one deep remote-context cache module keyed by
-canonical project and semantic context hash. Its small interface hides eager
-publication, same-hash reuse, expiry, and same-key in-flight collapse. The
-storage pool remains unaware of chats and request prompts. Request-specific
-enrichment is a separate path through the same publication port.
-
-Provider enrollment uses a separate, small application seam: catalogue,
-connect, check and disconnect. The rclone enrollment adapter maps curated
-provider ids (Drive, Dropbox, OneDrive, S3, WebDAV, Nextcloud and others) to
-provider-specific configuration and browser OAuth while the publication port
-remains provider-neutral. Transport code never constructs commands or handles
-provider semantics directly.
-
-## Core workflow
-
-`Session -> Context -> Agent Turn -> [Answer | Clarification | Investigation | Workflow Step | Change Plan]`
-
-The change branch continues through:
-
-`Change Plan -> Policy -> Informed Execution Decision -> Sandbox Execute -> Verify -> Authorized Host Integration`
-
-The iterative evidence branch is bounded and non-mutating on the host:
+The Agent supports four engines (`adr/ADR-0100`): `whx` (ChatGPT Scraper), `manual`, `codex` and `claude` (CLIs in a chat terminal).
+The engine is one durable `engine` field per workspace chat. `whx` uses the
+request/response ZIP, Policy and executor ports; `manual` keeps that contract but
+the human performs every ChatGPT interaction while Wharnex prepares prompts and
+captures validated bundles. `codex` and `claude` render their CLI in a Host PTY owned by
+the terminal daemon inside the chat; the composer forwards the typed prompt to
+its stdin, with no response ZIP, Wharnex plan, repair loop or Apply. The
+application core stays independent of provider details.
 
 `Workflow Plan -> Policy -> Disposable Protected Sandbox -> Structured Observations -> Refreshed Context -> Same Planner Conversation -> next Agent Turn`
 
-There is no direct `AI -> shell` path in the Wharnex protocol planner. Codex
-Native is the explicit host-agent exception in `AGENTS.md` §2; its own runtime
-executes its tools, independently of Wharnex's planner/executor workflow. MCP
+There is no direct `AI -> shell` path in the Wharnex protocol planner. The Codex
+CLI is a human terminal surface (`AGENTS.md` §2, `adr/ADR-0100`), independent of
+Wharnex's planner/executor workflow. MCP
 in that workflow remains an adapter behind application ports.
 
 ## Services

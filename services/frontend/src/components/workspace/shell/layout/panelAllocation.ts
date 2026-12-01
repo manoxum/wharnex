@@ -6,7 +6,7 @@ export function supportingPanelBounds(tool: Drawer): PanelBounds {
   if (tool === 'project') return { min: 200, max: 420 }
   if (tool === 'git') return { min: 320, max: 560 }
   if (tool === 'docker' || tool === 'database') return { min: 320, max: 720 }
-  if (tool === 'agents' || tool === 'external-agents') return { min: 300, max: 640 }
+  if (tool === 'agents' || tool === 'cli-accounts') return { min: 300, max: 640 }
   return { min: 260, max: 560 }
 }
 export function primaryWorkspaceReserve(width: number) { return Math.min(560, Math.max(360, Math.round(width * 0.42))) }

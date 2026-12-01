@@ -1,0 +1,72 @@
+import { useEffect, useRef, useState } from 'react'
+import { activeTerminalTheme } from '../terminal/runtime/interactiveTerminalSupport'
+import { InteractiveTerminal, type ConnectionStatus } from '../terminal/workspace/InteractiveTerminal'
+import { CLI_ENGINES, cliLaunchCommand, loadCliSettings, type CliEngine, type CliPermissionLevel, type CliUpdateStep } from '../../lib/engine'
+import type { Session, TerminalRunRequest } from '../../types'
+
+type Props = {
+  session: Session; engine: CliEngine; permission?: CliPermissionLevel; accountId?: string
+  sessionId?: string; sessionStarted?: boolean; updateRequest?: number; recoverRequest?: number
+  handoff?: string; onHandoffConsumed?: () => void
+  terminalId?: string; onTerminalId: (id: string) => void; onError: (message: string) => void
+}
+
+/**
+ * The CLI runs in this chat's durable Host PTY (adr/ADR-0100) and fills the space it is given.
+ * A reconnect never relaunches it; an expired or exited terminal is recovered by resuming the
+ * CLI's own session in a new PTY, automatically when the daemon lost it and on demand otherwise.
+ */
+export function CliTerminal({ session, engine, permission = 'full', accountId = 'default', sessionId, sessionStarted = false, updateRequest, recoverRequest, handoff, onHandoffConsumed, terminalId = '', onTerminalId, onError }: Props) {
+  const [generation, setGeneration] = useState(0)
+  const [launch, setLaunch] = useState<TerminalRunRequest | undefined>()
+  const [status, setStatus] = useState<ConnectionStatus>('connecting')
+  const [height, setHeight] = useState(320)
+  const frame = useRef<HTMLDivElement>(null)
+  const seenUpdate = useRef(updateRequest)
+  const seenRecover = useRef(recoverRequest)
+  // Automatic mode updates at most once a day on launch; an explicit request updates right away.
+  const run = (id: number, resume: boolean, forceUpdate = false) => {
+    const update: CliUpdateStep = forceUpdate ? 'now' : loadCliSettings(engine).updateMode === 'auto' ? 'throttled' : 'none'
+    setLaunch({ id, command: cliLaunchCommand(engine, permission, accountId, { sessionId, resume, update, initialPrompt: resume ? undefined : handoff }), cwd: '.' })
+  }
+
+  // A PTY that already existed keeps its running CLI; only a brand-new shell is launched.
+  useEffect(() => { if (!terminalId) { run(1, sessionStarted); if (handoff && !sessionStarted) onHandoffConsumed?.() } }, [])
+  useEffect(() => {
+    const element = frame.current
+    if (!element || typeof ResizeObserver === 'undefined') return
+    const observer = new ResizeObserver(() => setHeight(Math.max(160, element.clientHeight)))
+    observer.observe(element)
+    return () => observer.disconnect()
+  }, [])
+
+  const recover = (forceUpdate = false) => {
+    onTerminalId('')
+    setStatus('connecting')
+    setGeneration((current) => current + 1)
+    run(generation + 2, true, forceUpdate)
+  }
+  useEffect(() => {
+    if (updateRequest === undefined || updateRequest === seenUpdate.current) return
+    seenUpdate.current = updateRequest
+    recover(true)
+  }, [updateRequest])
+  useEffect(() => {
+    if (recoverRequest === undefined || recoverRequest === seenRecover.current) return
+    seenRecover.current = recoverRequest
+    recover()
+  }, [recoverRequest])
+  const reported = (id: string) => { if (id) onTerminalId(id); else recover() }
+
+  // The composer floats over the bottom of the terminal, so the shell keeps clear of it.
+  return <section className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden pb-[200px]" style={{ background: activeTerminalTheme().background }} aria-label={`${CLI_ENGINES[engine].label} CLI`} data-engine={engine}>
+    <div ref={frame} className="min-h-0 flex-1 overflow-hidden">
+      <InteractiveTerminal key={generation} session={session} height={height} visible onError={onError} runRequest={launch}
+        onStatusChange={setStatus} terminalID={generation === 0 ? terminalId : ''} onTerminalIDChange={reported}/>
+    </div>
+    {status === 'closed' && <div role="status" className="flex flex-none items-center gap-3 border-t border-whx-border-soft bg-whx-surface px-3 py-2 text-whx-label text-whx-soft">
+      <span className="min-w-0 flex-1">A sessão da {CLI_ENGINES[engine].label} terminou. Pode retomá-la de onde ficou.</span>
+      <button type="button" className="h-7 shrink-0 cursor-pointer rounded-md border border-whx-border-soft px-3 font-medium text-whx-text" onClick={() => recover()}>Retomar sessão</button>
+    </div>}
+  </section>
+}

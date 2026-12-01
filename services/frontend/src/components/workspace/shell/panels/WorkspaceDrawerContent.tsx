@@ -5,13 +5,13 @@ import { AttentionCenterDrawer } from './AttentionCenterDrawer'
 import { ChatManagementDrawer } from '../../../chat/panel/ChatManagementDrawer'
 import { Icon } from '../../../presentation/chrome/Icon'
 
+const CliAccountsDrawer = lazy(() => import('../../../engine/accounts/CliAccountsDrawer').then((m) => ({ default: m.CliAccountsDrawer })))
 const AgentProjectExplorer = lazy(() => import('../../../agent/explorer/AgentProjectExplorer').then((m) => ({ default: m.AgentProjectExplorer })))
 const ExecutionErrorsDrawer = lazy(() => import('../../../execution/history/ExecutionErrorsDrawer').then((m) => ({ default: m.ExecutionErrorsDrawer })))
 const EvolutionEvidenceDrawer = lazy(() => import('../../../project/knowledge/EvolutionEvidenceDrawer').then((m) => ({ default: m.EvolutionEvidenceDrawer })))
 const ProjectKnowledgeDrawer = lazy(() => import('../../../project/knowledge/ProjectKnowledgeDrawer').then((m) => ({ default: m.ProjectKnowledgeDrawer })))
 const GitDrawer = lazy(() => import('../../../git/review/GitDrawer').then((m) => ({ default: m.GitDrawer })))
 const AgentRuntimeDrawer = lazy(() => import('../../../agent/runtime/AgentRuntimeDrawer').then((m) => ({ default: m.AgentRuntimeDrawer })))
-const CodexPanel = lazy(() => import('../../../codex/surface').then((m) => ({ default: m.CodexPanel })))
 const ProjectTasksDrawer = lazy(() => import('../../../project/tasks/ProjectTasksDrawer').then((m) => ({ default: m.ProjectTasksDrawer })))
 const ArtifactExplorerPanel = lazy(() => import('../../../artifacts/explorer/ArtifactExplorerPanel').then((m) => ({ default: m.ArtifactExplorerPanel })))
 const DatabaseExplorerPanel = lazy(() => import('../../../database/browser/DatabaseExplorerPanel').then((m) => ({ default: m.DatabaseExplorerPanel })))
@@ -33,7 +33,7 @@ export function WorkspaceDrawerContent({ candidate, close, props }: { candidate:
         {candidate === 'knowledge' ? <ProjectKnowledgeDrawer session={session} busy={busy} onConsolidate={props.onConsolidateKnowledge} onClose={close}/> : null}
         {candidate === 'git' ? <GitDrawer session={session} busy={busy} onClose={close} onError={onError} onSession={props.onSession} onResolveConflictWithGPT={props.onResolveConflictWithGPT} onOpenGitConflictChat={props.onOpenGitConflictChat}/> : null}
         {candidate === 'agents' ? <AgentRuntimeDrawer projectPath={session.project_path} chats={props.chats} onGoToChat={props.onGoToChat} onFocusProject={props.onFocusProject} onClose={close} onError={onError}/> : null}
-        {candidate === 'external-agents' ? <CodexPanel projectPath={session.project_path} chatId={props.chatProps?.activeChatId} onSelectChat={props.chatProps?.onSelectChat}/> : null}
+        {candidate === 'cli-accounts' ? <CliAccountsDrawer session={session} activeEngine={props.chatProps?.resolvedEngine} activeAccountId={props.chatProps?.cliAccount} onUseAccount={props.chatProps?.onCliAccount} onClose={close}/> : null}
         {candidate === 'tasks' ? <ProjectTasksDrawer projectPath={session.project_path} currentSession={session} chats={props.chats} savedChats={savedChats} archivedChats={archivedChats} activeChatId={props.activeChatId} activeEvents={props.activeEvents} executionFIFO={executionFIFO} onClose={close} onError={onError} onGoToChat={props.onGoToChat}/> : null}
         {candidate === 'errors' ? <ExecutionErrorsDrawer chats={[...props.chats, ...savedChats, ...archivedChats]} currentSession={session} activeChatId={props.activeChatId} onClose={close}/> : null}
         {candidate === 'evolution' && session.self_evolution ? <EvolutionEvidenceDrawer session={session} busy={busy} onAnalyze={props.onAnalyzeEvolution || (async () => undefined)} onClose={close}/> : null}

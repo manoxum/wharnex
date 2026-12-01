@@ -61,22 +61,38 @@ describe('DesktopCloseDialogHost', () => {
   })
 
 
-  it('asks what to do with running terminals before closing the window', async () => {
-    await openDialog([{ projectPath: '/workspace/alpha', sessionID: 'ses-alpha', terminalID: 'pty_alpha', status: 'connected' }])
+  const running: TerminalRuntimeRecord[] = [{ projectPath: '/workspace/alpha', sessionID: 'ses-alpha', terminalID: 'pty_alpha', status: 'connected' }]
+
+  it('keeps terminal processes running and asks nothing more when closing the window', async () => {
+    await openDialog(running)
+    expect(screen.getByRole('alertdialog').textContent).toContain('Há 1 processo em execução num terminal')
     fireEvent.click(screen.getByRole('button', { name: 'Fechar esta janela' }))
-    expect(screen.getByRole('alertdialog').textContent).toContain('Há 1 processo em execução')
-    expect(resolveClose).not.toHaveBeenCalled()
-    fireEvent.click(screen.getByRole('button', { name: /Manter em background/ }))
     await waitFor(() => expect(resolveClose).toHaveBeenCalledWith('close-window'))
     expect(closeTerminal).not.toHaveBeenCalled()
+    expect(screen.queryByRole('alertdialog')).toBeNull()
   })
 
-  it('terminates every reported terminal before resolving a window close when requested', async () => {
-    await openDialog([{ projectPath: '/workspace/alpha', sessionID: 'ses-alpha', terminalID: 'pty_alpha', status: 'connected' }])
+  it('shows a single modal even with running terminals, never a second confirmation', async () => {
+    await openDialog(running)
     fireEvent.click(screen.getByRole('button', { name: 'Fechar esta janela' }))
-    fireEvent.click(screen.getByRole('button', { name: /Encerrar processos de terminal/ }))
+    expect(screen.queryByText(/Manter em background/)).toBeNull()
+    await waitFor(() => expect(resolveClose).toHaveBeenCalledTimes(1))
+  })
+
+  it('terminates every reported terminal before closing only when the box in the same modal is ticked', async () => {
+    await openDialog(running)
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar esta janela' }))
     await waitFor(() => expect(closeTerminal).toHaveBeenCalledWith('ses-alpha', 'pty_alpha'))
     await waitFor(() => expect(resolveClose).toHaveBeenCalledWith('close-window'))
+  })
+
+  it('never terminates terminals when continuing in the background', async () => {
+    await openDialog(running)
+    fireEvent.click(screen.getByRole('checkbox'))
+    fireEvent.click(screen.getByRole('button', { name: 'Continuar em background' }))
+    await waitFor(() => expect(resolveClose).toHaveBeenCalledWith('background'))
+    expect(closeTerminal).not.toHaveBeenCalled()
   })
 
   it('reports that it is on screen so the native fallback prompt stands down', async () => {

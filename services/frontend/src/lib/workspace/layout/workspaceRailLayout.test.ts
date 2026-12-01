@@ -6,7 +6,7 @@ describe('workspaceRailLayout', () => {
 
   it('keeps the project explorer on the right and pins the terminal at the lower left by default', () => {
     expect(DEFAULT_WORKSPACE_RAIL_LAYOUT.right).toEqual(['project', 'ui-testing', 'docker', 'database'])
-    expect(DEFAULT_WORKSPACE_RAIL_LAYOUT.left).toContain('external-agents')
+    expect(DEFAULT_WORKSPACE_RAIL_LAYOUT.left).toContain('cli-accounts')
     expect(DEFAULT_WORKSPACE_RAIL_LAYOUT.pinned.left).toEqual(['terminal'])
     const moved = moveWorkspaceTool(DEFAULT_WORKSPACE_RAIL_LAYOUT, 'library', 'right', 'database')
     const reordered = moveWorkspaceTool(moved, 'git', 'left', 'todo')
@@ -39,8 +39,8 @@ describe('workspaceRailLayout', () => {
   it('migrates the shared v7 layout and adds newly introduced tools without losing placement', () => {
     localStorage.setItem('whx.workspace.rail-layout.v7', JSON.stringify({ left: ['archive', 'agents', 'tasks'], right: ['project', 'docker', 'database'], pinned: { left: ['terminal'], right: ['git'] } }))
     const migrated = loadWorkspaceRailLayout()
-    expect(migrated.left).toContain('external-agents')
-    expect(migrated.left.indexOf('external-agents')).toBeGreaterThan(migrated.left.indexOf('agents'))
+    expect(migrated.left).toContain('cli-accounts')
+    expect(migrated.left.indexOf('cli-accounts')).toBeGreaterThan(migrated.left.indexOf('agents'))
     expect(migrated.right).toContain('ui-testing')
     expect(migrated.pinned.right).toEqual(['git'])
   })
