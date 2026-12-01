@@ -15,6 +15,12 @@ it('uses main-branch document chrome with full accessible paths and separate clo
     onSelect={select} onClose={close} onSave={save}/>)
   const strip = screen.getByRole('tablist', { name: 'Ficheiros abertos' })
   expect(strip.getAttribute('data-density')).toBe('full')
+  expect(strip.className).toContain('overflow-x-auto')
+  expect(strip.className).toContain('overflow-y-hidden')
+  expect(strip.className).toContain('[&::-webkit-scrollbar]:hidden')
+  expect(strip.style.scrollbarWidth).toBe('none')
+  strip.scrollLeft = 36
+  expect(strip.scrollLeft).toBe(36)
   expect(strip.className).not.toContain('160px')
   expect(strip.className).toContain('gap-0')
   for (const document of documents) {
@@ -22,9 +28,11 @@ it('uses main-branch document chrome with full accessible paths and separate clo
     expect(tab.title).toBe(document.path)
     expect(tab.parentElement!.hasAttribute('data-resource-tab')).toBe(true)
     expect(tab.parentElement!.className).toContain('max-w-[230px]')
-    expect(tab.parentElement!.className).toContain('h-[36px]')
+    expect(tab.parentElement!.className).toContain('h-[34px]')
     expect(tab.querySelector('[data-tab-label]')!.className).toContain('max-w-[150px]')
     expect(tab.querySelector('[data-tab-label]')!.className).toContain('truncate')
+    expect(tab.className).toContain('normal-case')
+    expect(tab.className).toContain('calc(11px*var(--ui-font-scale))')
   }
   expect(screen.getByRole('tab', { name: 'App.tsx' }).querySelector('.dirty-dot')).not.toBeNull()
   fireEvent.click(screen.getByRole('button', { name: 'Fechar src/App.tsx' }))

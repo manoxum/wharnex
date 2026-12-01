@@ -1,15 +1,23 @@
 export type WorkspaceRailSide = 'left' | 'right'
-export type WorkspaceTool = 'archive' | 'todo' | 'project' | 'library' | 'knowledge' | 'git' | 'agents' | 'external-agents' | 'tasks' | 'errors' | 'evolution' | 'terminal' | 'database' | 'docker' | 'ui-testing'
+export type WorkspaceTool = 'archive' | 'todo' | 'project' | 'library' | 'knowledge' | 'git' | 'agents' | 'external-agents' | 'tasks' | 'errors' | 'evolution' | 'problems' | 'output' | 'terminal' | 'database' | 'docker' | 'ui-testing'
 export type WorkspaceRailLayout = Record<WorkspaceRailSide, WorkspaceTool[]> & { pinned: Record<WorkspaceRailSide, WorkspaceTool[]> }
 
 const STORAGE_KEY = 'whx.workspace.rail-layout.v9'
 const LAYOUT_CHANGED_EVENT = 'wharnex:workspace-rail-layout-changed'
 const LEGACY_STORAGE_KEYS = ['whx.workspace.rail-layout.v8', 'whx.workspace.rail-layout.v7', 'whx.workspace.rail-layout.v6', 'whx.workspace.rail-layout.v5', 'whx.workspace.rail-layout.v4', 'whx.workspace.rail-layout.v3', 'whx.workspace.rail-layout.v2', 'whx.workspace.rail-layout.v1']
-const ALL_TOOLS: WorkspaceTool[] = ['archive', 'todo', 'project', 'library', 'knowledge', 'git', 'agents', 'external-agents', 'tasks', 'errors', 'evolution', 'terminal', 'database', 'docker', 'ui-testing']
+const ALL_TOOLS: WorkspaceTool[] = ['archive', 'todo', 'project', 'library', 'knowledge', 'git', 'agents', 'external-agents', 'tasks', 'errors', 'evolution', 'problems', 'output', 'terminal', 'database', 'docker', 'ui-testing']
 
 export const DEFAULT_WORKSPACE_RAIL_LAYOUT: WorkspaceRailLayout = {
-  left: ['archive', 'todo', 'library', 'knowledge', 'git', 'agents', 'external-agents', 'tasks', 'errors', 'evolution'],
+  left: ['archive', 'todo', 'library', 'knowledge', 'git', 'agents', 'external-agents', 'tasks', 'problems', 'output', 'errors', 'evolution'],
   right: ['project', 'ui-testing', 'docker', 'database'],
+  pinned: { left: ['terminal'], right: [] },
+}
+
+// Previous defaults repair incomplete persisted layouts without moving tools.
+// New workspaces start with one grouped launcher; saved v9 placement wins.
+export const WORKBENCH_NAVIGATION_LAYOUT: WorkspaceRailLayout = {
+  left: ['project', 'git', 'problems', 'output', 'errors', 'agents', 'external-agents', 'archive', 'tasks', 'evolution', 'todo', 'knowledge', 'library', 'ui-testing', 'docker', 'database'],
+  right: [],
   pinned: { left: ['terminal'], right: [] },
 }
 
@@ -109,4 +117,4 @@ function legacyStorageCandidates(key: string, scope: string) {
   if (!scope || key.endsWith('.v1')) return [key]
   return [`${key}:${scope}`, key]
 }
-function cloneDefault(): WorkspaceRailLayout { return { left: [...DEFAULT_WORKSPACE_RAIL_LAYOUT.left], right: [...DEFAULT_WORKSPACE_RAIL_LAYOUT.right], pinned: { left: [...DEFAULT_WORKSPACE_RAIL_LAYOUT.pinned.left], right: [...DEFAULT_WORKSPACE_RAIL_LAYOUT.pinned.right] } } }
+function cloneDefault(): WorkspaceRailLayout { return { left: [...WORKBENCH_NAVIGATION_LAYOUT.left], right: [...WORKBENCH_NAVIGATION_LAYOUT.right], pinned: { left: [...WORKBENCH_NAVIGATION_LAYOUT.pinned.left], right: [...WORKBENCH_NAVIGATION_LAYOUT.pinned.right] } } }

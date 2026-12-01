@@ -1,40 +1,18 @@
-.settings-premium-card:is(section, div) {
-  padding: var(--space-4) 0;
-  border: 0;
-  border-top: 1px solid var(--theme-border-soft);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-}
-.settings-premium-grid > .settings-premium-card:first-child { border-top: 0; }
-.settings-navigation button.active:not(:disabled) {
-  border-color: transparent;
-  background: transparent;
-  box-shadow: inset 2px 0 var(--theme-accent);
-}
-.context-settings-dialog input:not([type='checkbox']):not([type='radio']),
-.context-settings-dialog select,
-.quick-switcher-select-shell,
+
+
+[data-workbench-settings] input:not([type='checkbox']):not([type='radio']),
+[data-workbench-settings] select,
 .panel-search-field {
   min-height: var(--control-md);
   border-radius: var(--radius-control);
 }
-.context-settings-dialog input[type='checkbox'] {
+[data-workbench-settings] input[type='checkbox'] {
   width: 16px;
   height: 16px;
 }
 
 .desktop-browser-address {
   height: var(--control-sm);
-  border-radius: var(--radius-control);
-}
-.quick-switcher-popover {
-  border-radius: var(--radius-panel);
-  box-shadow: 0 12px 32px color-mix(in srgb, var(--theme-shadow) 62%, transparent);
-}
-.quick-switcher-control,
-.quick-switcher-accent-row {
-  min-height: 44px;
   border-radius: var(--radius-control);
 }
 
@@ -54,7 +32,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .workspace-main-row > .agent-activity-bar button,
+
   .terminal-workspace:not(.terminal-workspace-hidden),
   .terminal-add-tab,
   .chat-panel .composer,
@@ -63,18 +41,8 @@
   }
 }
 
-
 /* Workbench visual consolidation — final geometry and interaction grammar. */
-.workspace-topbar {
-  height: 44px;
-  flex-basis: 44px;
-  grid-template-columns: minmax(180px, 1fr) auto minmax(180px, 1fr);
-  gap: var(--space-3);
-  padding-inline: var(--space-3);
-  border-bottom-color: var(--theme-border);
-  background: var(--theme-surface);
-  color: var(--theme-text);
-}
+
 .workspace-identity { gap: var(--space-2); }
 .workspace-identity > div:last-child { min-width: 0; display: flex; align-items: baseline; gap: var(--space-2); }
 .workspace-identity strong { color: var(--theme-text); font-size: calc(9px * var(--ui-font-scale)); font-weight: 650; }
@@ -163,13 +131,3 @@
 .error-toast-link { border-radius: var(--radius-control); color: var(--danger); }
 .error-toast-link:hover,
 .error-toast-close:hover { background: var(--theme-hover); }
-
-/* Dialogs may remain elevated, but use the same compact desktop geometry. */
-.app-dialog-card {
-  border-radius: 8px;
-  border-color: var(--theme-border);
-  background: var(--theme-elevated);
-  box-shadow: 0 20px 48px var(--theme-shadow);
-}
-.app-dialog-icon { border-radius: 6px; }
-.app-dialog-button { min-height: var(--control-md); border-radius: var(--radius-control); }

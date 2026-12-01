@@ -1,59 +1,8 @@
+
 /* v1.2.49 — quiet premium workbench grammar.
    The workbench should read as one desktop instrument, not a collection of
    floating cards: spacing separates structure, accent marks state, and
    universal controls stay compact. */
-.workspace-main-row > .agent-activity-bar {
-  flex-basis: 46px;
-  width: 46px;
-  padding: 6px 3px;
-  gap: 4px;
-}
-.workspace-main-row > .agent-activity-bar button {
-  width: 40px;
-  height: 38px;
-  border-radius: var(--radius-control);
-  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease;
-}
-.workspace-main-row > .agent-activity-bar button:hover {
-  background: color-mix(in srgb, var(--theme-hover) 68%, transparent);
-}
-.workspace-main-row > .agent-activity-bar button.active:not(:disabled) {
-  background: transparent;
-  color: var(--theme-text);
-  box-shadow: none;
-}
-.workspace-main-row > .agent-activity-bar button b {
-  min-width: 14px;
-  height: 14px;
-  right: 1px;
-  top: 1px;
-  border-radius: 7px;
-  font-size: 7px;
-}
-.workspace-main-row > .agent-activity-bar button::before,
-.workspace-main-row > .workspace-side-rail-right button::before {
-  top: 8px;
-  bottom: 8px;
-}
-.editor-autosave-status.saved { opacity: .46; }
-.editor-tabbar .editor-save {
-  width: var(--control-sm);
-  min-width: var(--control-sm);
-  height: var(--control-sm);
-  min-height: var(--control-sm);
-  margin: 5px 7px;
-  padding: 0;
-  display: grid;
-  place-items: center;
-  border-color: transparent;
-  border-radius: var(--radius-control);
-  background: transparent;
-}
-.editor-tabbar .editor-save:hover:not(:disabled) {
-  border-color: transparent;
-  background: var(--theme-hover);
-}
-.editor-tabbar .editor-save:disabled { opacity: .32; }
 
 .terminal-workspace:not(.terminal-workspace-hidden) {
   border-left: 0;
@@ -82,9 +31,6 @@
 }
 .chat-panel .composer-round-action {
   border-radius: var(--radius-control);
-}
-.chat-panel .composer-footer {
-  border-radius: 0 0 var(--radius-panel) var(--radius-panel);
 }
 .chat-stream .message-body {
   border-radius: 2px;
@@ -152,11 +98,4 @@
   border-radius: 0;
   background: transparent;
 }
-.agent-runtime-detail dl > div {
-  border-radius: 0;
-  background: transparent;
-  border-bottom: 1px solid var(--theme-border-soft);
-}
-.agent-runtime-detail dl > div:last-child { border-bottom: 0; }
-
 .settings-premium-grid { gap: 0; }
