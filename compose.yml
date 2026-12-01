@@ -19,7 +19,7 @@ services:
       wharness.role: "database"
 
   minio:
-    image: "quay.io/minio/minio:RELEASE.2025-09-07T16-13-09Z"
+    image: "docker.io/pgsty/silo:RELEASE.2026-10-18T00-00-00Z"
     restart: unless-stopped
     command: server /data --console-address :9001
     environment:
@@ -28,7 +28,7 @@ services:
     volumes:
       - wharness-minio:/data
     healthcheck:
-      test: ["CMD-SHELL", "curl -fsS http://127.0.0.1:9000/minio/health/live >/dev/null"]
+      test: ["CMD", "silo", "healthcheck", "ready"]
       interval: 2s
       timeout: 5s
       retries: 60
