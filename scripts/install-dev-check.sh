@@ -46,4 +46,5 @@ WHARNESS_INSTANCE_ID='main' \
 grep -Fqx "export WHARNESS_DESKTOP_USER_DATA_DIR='$fixture_home/.config/wharness-desktop'" "$fixture_root/dist/bin/wharnex-main"
 
 if command -v desktop-file-validate >/dev/null 2>&1; then desktop-file-validate "$desktop"; fi
+WHARNESS_ROOT="$ROOT" /bin/sh "$ROOT/scripts/launcher/toolchain-check.sh"
 printf 'install-dev launcher checks passed.\n'

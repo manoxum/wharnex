@@ -38,7 +38,7 @@ test('only loopback Desktop endpoints are forwarded, once each', () => {
 test('the launch chain keeps the dedicated helper and gateway positional across both namespace layers', () => {
   const launch = upLinkCommand({ command: '/opt/electron', args: ['.', '--ozone-platform=x11'], ports: [5173, 6969], resolvPath: '/run/r.conf', uid: 1000, gid: 1000, unshareCommand: UP_LINK_UNSHARE, gateway: '192.168.1.1' })
   assert.equal(launch.command, 'sh')
-  assert.deepEqual(launch.args, ['-c', UP_LINK_OUTER_SCRIPT, 'up-whx-link', UP_LINK_ENTER_SCRIPT, '/run/r.conf', '1000', '1000', '5173,6969', UP_LINK_DNS, UP_LINK_UNSHARE, '192.168.1.1', '/opt/electron', '.', '--ozone-platform=x11'])
+  assert.deepEqual(launch.args, ['-c', UP_LINK_OUTER_SCRIPT, 'up-whx-link', UP_LINK_ENTER_SCRIPT, '/run/r.conf', '1000', '1000', '5173,6969', UP_LINK_DNS, UP_LINK_UNSHARE, '192.168.1.1', 'pasta', '/opt/electron', '.', '--ozone-platform=x11'])
   for (const script of [UP_LINK_OUTER_SCRIPT, UP_LINK_ENTER_SCRIPT]) assert.doesNotMatch(script, /\/opt\/electron|6969|1000|169\.254|192\.168\.1\.1/)
   assert.match(UP_LINK_OUTER_SCRIPT, /"\$h" --user --map-root-user/)
   assert.match(UP_LINK_OUTER_SCRIPT, /"\$h" "\$gw" "\$p" "\$@"/)
@@ -64,7 +64,7 @@ test('Electron keeps the host PID namespace and process group', () => {
   assert.match(UP_LINK_OUTER_SCRIPT, /"\$h" --user --map-root-user --net --mount --propagation slave -- sh -c "\$inner"/)
   assert.doesNotMatch(UP_LINK_OUTER_SCRIPT, /--pid|--fork|setsid/)
   // pasta is attached only once the namespace really exists, never to the host's.
-  const attach = UP_LINK_OUTER_SCRIPT.indexOf('pasta --config-net')
+  const attach = UP_LINK_OUTER_SCRIPT.indexOf('"$b" --config-net')
   assert.ok(UP_LINK_OUTER_SCRIPT.indexOf('readlink /proc/$ns/ns/net') < attach)
   assert.match(UP_LINK_OUTER_SCRIPT, /exit 96/)
   assert.match(UP_LINK_OUTER_SCRIPT, /wait "\$ns"; status=\$\?; kill -TERM "\$link"/)

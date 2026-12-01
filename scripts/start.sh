@@ -93,9 +93,22 @@ elif ! WHARNESS_ROOT="$ROOT" "$SOURCE_FINGERPRINT" matches; then
 fi
 
 if [ -n "$build_required" ]; then
-  printf 'Wharnex build is required (%s); rebuilding before startup...\n' "$build_required"
-  [ "$own_splash" -eq 1 ] && wharnex_splash_update 'A compilar a nova versão. Isto pode demorar alguns minutos…' || true
-  (cd "$ROOT" && wharnex_splash_run make build)
+  . "$SCRIPT_DIR/stack/connectivity.sh"
+  if ! wharnex_registry_reachable && wharnex_last_build_usable "$ROOT"; then
+    # Rebuilding images and dependencies needs a registry. Offline, the last
+    # successful build still runs, so start it and leave the update pending.
+    printf 'Sem acesso à rede (%s); a iniciar a última versão compilada. A atualização fica pendente.\n' "$build_required"
+  else
+    printf 'Wharnex build is required (%s); rebuilding before startup...\n' "$build_required"
+    [ "$own_splash" -eq 1 ] && wharnex_splash_update 'A compilar a nova versão. Isto pode demorar alguns minutos…' || true
+    if ! (cd "$ROOT" && wharnex_splash_run make build); then
+      if wharnex_last_build_usable "$ROOT" && ! wharnex_registry_reachable; then
+        printf 'A compilação falhou sem acesso à rede; a iniciar a última versão compilada.\n' >&2
+      else
+        exit 1
+      fi
+    fi
+  fi
 fi
 
 [ "$own_splash" -eq 1 ] && wharnex_splash_update 'A iniciar o Desktop…' || true

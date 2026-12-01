@@ -126,3 +126,21 @@ turned a flap into a request burst that ChatGPT answered with HTTP 429.
 - A normal operator `make build` may request privilege once when the scoped
   AppArmor profile/helper is absent or stale. Subsequent builds verify the
   installed bytes and live namespace probe without privilege or mutation.
+
+### AppArmor confinement of the link helper (2026-10-23)
+
+On hosts shipping the AppArmor `pasta` abstraction, installation also maintains
+`/opt/wharnex/libexec/wharnex-up-link-pasta`: a root-owned, byte-verified copy
+of the installed `pasta`, executable only by the installing uid. Its exact-path
+profile reuses the distribution abstraction and explicitly allows reading its
+own executable. This avoids the distribution profile's missing executable-read
+permission, which kills pasta during exec and leaves startup reporting exit 95.
+The system pasta profile and global AppArmor settings remain unchanged. Hosts
+without that abstraction use the installed pasta and must pass its version
+probe. No unconfined fallback is permitted after the dedicated helper fails.
+
+The namespace coordinator must observe early pasta termination, retire its
+namespace child and report the helper's exit status immediately. Build checks
+must exercise the selected executable, rather than accepting its presence on
+PATH as proof it works. Existing environment inputs, namespace sandboxing,
+forwarded ports and the installed unshare compatibility path remain unchanged.

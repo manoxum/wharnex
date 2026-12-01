@@ -15,6 +15,7 @@ instance=$(printf '%s' "$instance" | tr '\n\r' '  ' | sed 's/[[:space:]][[:space
 # default profile. Sourced from this script's own real location (not $ROOT,
 # which tests override to a fixture directory that only stages a few files).
 . "$SCRIPT_DIR/desktop-profile.sh"
+. "$SCRIPT_DIR/launcher/toolchain.sh"
 slug=$WHARNESS_DESKTOP_SLUG
 escaped_root=$(printf '%s' "$ROOT" | sed "s/'/'\\\\''/g")
 escaped_instance=$(printf '%s' "$instance" | sed "s/'/'\\\\''/g")
@@ -59,6 +60,7 @@ cd '$escaped_root'
 # fingerprint to decide whether the running Desktop needs a build/restart.
 export WHARNESS_INSTANCE_ID='$escaped_instance'
 export WHARNESS_DESKTOP_USER_DATA_DIR='$escaped_profile'
+$(wharnex_launcher_toolchain)
 exec '$escaped_root/scripts/launcher.sh'
 EOF
 chmod 0755 "$tmp_launcher"

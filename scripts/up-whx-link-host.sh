@@ -94,7 +94,7 @@ namespace_probe() {
   fi
 }
 
-check_installation() {
+check_namespace_installation() {
   is_linux || return 0
   if restriction_enabled; then
     installed_files_valid && namespace_probe
@@ -103,7 +103,7 @@ check_installation() {
   fi
 }
 
-install_profile() {
+install_namespace_profile() {
   is_linux || { printf 'up-whx-link host setup: not required on this platform\n'; return 0; }
   require_runtime_tools || return 1
   if ! restriction_enabled; then
@@ -111,7 +111,7 @@ install_profile() {
     printf 'up-whx-link host setup: kernel does not require an AppArmor exception\n'
     return 0
   fi
-  if check_installation; then
+  if check_namespace_installation; then
     printf 'up-whx-link host setup: AppArmor profile and helper are ready\n'
     return 0
   fi
@@ -133,7 +133,7 @@ install_profile() {
     root_run install -o root -g root -m 0644 "$PROFILE_SOURCE" "$profile_target"
     root_run "$PARSER" -r "$profile_target"
   fi
-  check_installation || { echo 'up-whx-link host setup verification failed.' >&2; return 1; }
+  check_namespace_installation || { echo 'up-whx-link host setup verification failed.' >&2; return 1; }
   printf 'up-whx-link host setup: installed and verified for uid %s\n' "$INSTALL_UID"
 }
 
@@ -144,9 +144,11 @@ show_status() {
   if namespace_probe; then printf 'Network namespace probe: ready\n'; else printf 'Network namespace probe: blocked\n'; fi
 }
 
+. "$ROOT/scripts/up-link/pasta-host.sh"
+
 case "$ACTION" in
-  check) require_runtime_tools && check_installation ;;
-  install) install_profile ;;
-  status) show_status ;;
+  check) require_runtime_tools && check_namespace_installation && check_pasta_installation ;;
+  install) install_namespace_profile; install_pasta_profile ;;
+  status) show_status; if check_pasta_installation; then printf 'Pasta executable probe: ready\n'; else printf 'Pasta executable probe: blocked\n'; fi ;;
   *) echo 'usage: scripts/up-whx-link-host.sh [check|install|status]' >&2; exit 2 ;;
 esac

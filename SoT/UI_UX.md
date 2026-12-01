@@ -612,8 +612,10 @@ both stdout and stderr in readable monospace text. It starts collapsed, showing
 only the most recent captured line, updated live. Expanding reveals the complete
 history of the current startup, including its first lines. Older lines MUST NOT
 be dropped by row-count or file-size snapshots. The private redacted startup
-journal is append-only, read incrementally and removed with the splash. Per-line
-redaction/bounds and bounded read/render batches remain mandatory. Both actions MUST resize the native window
+journal is append-only, read incrementally and removed with the splash. Nested
+startup capture suppression MUST be scoped to that exact journal, so an inherited
+capture marker cannot suppress a different splash or a build's test journal.
+Per-line redaction/bounds and bounded read/render batches remain mandatory. Both actions MUST resize the native window
 to its content and
 retain its dragged position. The header/title remain native drag regions while
 the output controls remain interactive. Stream names MUST NOT appear as row/header

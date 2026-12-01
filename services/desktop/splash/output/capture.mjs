@@ -22,7 +22,7 @@ export function captureStartup(command, args, { file, environment = process.env,
     entries.push({ stream, source: basename(command), text: redact(message), at: new Date().toISOString() })
     if (!timer) timer = setTimeout(save, 80)
   }
-  const child = spawn(command, args, { env: { ...environment, WHARNEX_SPLASH_CAPTURE_ACTIVE: '1' }, stdio: ['inherit', 'pipe', 'pipe'] })
+  const child = spawn(command, args, { env: { ...environment, WHARNEX_SPLASH_CAPTURE_ACTIVE: '1', WHARNEX_SPLASH_CAPTURE_FILE: file || '' }, stdio: ['inherit', 'pipe', 'pipe'] })
   for (const [name, target] of [['stdout', stdout], ['stderr', stderr]]) {
     const decoder = new StringDecoder('utf8')
     let pending = ''

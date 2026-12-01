@@ -11,7 +11,10 @@ WHARNESS_SPLASH_STATUS_FILE=${WHARNESS_SPLASH_STATUS_FILE:-}
 WHARNESS_SPLASH_READY_FILE=${WHARNESS_SPLASH_READY_FILE:-}
 
 wharnex_splash_run() {
-  if [ -n "${WHARNEX_SPLASH_OUTPUT_FILE:-}" ] && [ "${WHARNEX_SPLASH_CAPTURE_ACTIVE:-0}" != 1 ] &&
+  # Suppress a nested capture only when its parent owns this same journal.
+  # Builds/tests may open another journal while inheriting the parent's marker.
+  if [ -n "${WHARNEX_SPLASH_OUTPUT_FILE:-}" ] &&
+     { [ "${WHARNEX_SPLASH_CAPTURE_ACTIVE:-0}" != 1 ] || [ "${WHARNEX_SPLASH_CAPTURE_FILE:-}" != "$WHARNEX_SPLASH_OUTPUT_FILE" ]; } &&
      command -v node >/dev/null 2>&1 && [ -f "$ROOT/services/desktop/splash/output/run.mjs" ] &&
      node -e 'process.exit(Number(process.versions.node.split(".")[0]) >= 18 ? 0 : 1)' >/dev/null 2>&1; then
     node "$ROOT/services/desktop/splash/output/run.mjs" "$@"

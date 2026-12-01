@@ -1,0 +1,12 @@
+abi <abi/4.0>,
+include <tunables/global>
+
+# Keep the package's network confinement without its missing executable-read
+# permission. The installer byte-verifies this uid-restricted, root-owned copy.
+profile wharnex-up-link-pasta /opt/wharnex/libexec/wharnex-up-link-pasta flags=(attach_disconnected) {
+  include <abstractions/pasta>
+
+  /opt/wharnex/libexec/wharnex-up-link-pasta r,
+  /tmp/** rw,
+  owner @{HOME}/** w,
+}

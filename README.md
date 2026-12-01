@@ -147,6 +147,8 @@ cd ~/workspace/wharnex
 make start
 ```
 
+Offline, a stale checkout starts the last successful build and keeps the update pending (see `SoT/QUALITY_GATES.md` G9).
+
 `make start` first reconciles the persistent Compose services and then starts the host Desktop lifecycle coordinator. The Compose services are:
 
 - project-owned PostgreSQL and MinIO on the private Compose network;

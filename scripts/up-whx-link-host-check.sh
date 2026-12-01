@@ -29,9 +29,15 @@ grep -Fq 'up-whx-link is required on Linux' "$fixture/disabled.log"
 
 printf '#!/usr/bin/env sh\nexit 0\n' >"$fake_unshare"
 chmod 0755 "$fake_unshare"
+printf '#!/bin/sh\nexit 0\n' > "$fixture/path/pasta"
+chmod 0755 "$fixture/path/pasta"
+for tool in ip mount; do
+  printf '#!/bin/sh\nexit 0\n' > "$fixture/path/$tool"
+  chmod 0755 "$fixture/path/$tool"
+done
 
 run_installer() {
-  WHARNESS_ROOT="$ROOT" \
+  PATH="$fixture/path:$PATH" WHARNESS_ROOT="$ROOT" \
   WHARNESS_UP_LINK_HOST_ROOT="$fixture/root" \
   WHARNESS_UP_LINK_RESTRICTED=1 \
   WHARNESS_UP_LINK_UNSHARE_SOURCE="$fake_unshare" \
@@ -55,5 +61,7 @@ if run_installer check >/dev/null 2>&1; then
 fi
 run_installer install >/dev/null
 cmp -s "$fake_unshare" "$helper"
+
+WHARNESS_ROOT="$ROOT" sh "$ROOT/scripts/up-link/pasta-host-check.sh"
 
 printf 'up-whx-link host installer checks passed.\n'

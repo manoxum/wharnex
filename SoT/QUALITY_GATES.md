@@ -22,6 +22,9 @@ No credentials, generated context bundles, or temporary workspaces committed.
 - Desktop frontend Vitest defaults to at most two workers, with one minimum,
   so a full verification does not occupy every CPU alongside the live workbench.
   Test discovery, isolation, assertions and coverage MUST remain unchanged.
+- Desktop's full Node suite MUST run with at most two test-file processes.
+  Real native-runtime and shell fixtures must retain their complete assertions;
+  startup builds MUST NOT launch an unbounded number of these processes.
 - Tab changes MUST pass the shared-implementation coverage and behavior tests in
   `components/presentation/tabs`, the icon-only Agent surface selection tests, and
   `e2e/tabs/workbench.spec.ts` as specified by `SoT/TABS.md`.
@@ -53,6 +56,9 @@ Canonical operator build command: `make build`. It must:
   unprivileged-user-namespace restriction; check that the required host `pasta`,
   `ip` and `mount` tools are available with actionable package guidance; never
   disable that restriction;
+- where the distribution provides the AppArmor pasta abstraction, install or
+  byte-verify the uid-restricted dedicated pasta copy and its exact-path profile;
+  probe the selected executable and preserve the system pasta profile;
 - reconcile backend/frontend containers while preserving existing PostgreSQL/tunnel containers.
 - after the replacement backend is healthy, reclaim only ownership-proven obsolete
   temporary workspaces, context directories and unreachable project dependency
@@ -72,6 +78,12 @@ the same reclamation because they run `make build`. `WHARNESS_RECLAIM_KEEP_HOURS
 sets the retention window, `WHARNESS_RECLAIM_DOCKER=0` disables the Docker stage,
 and `WHARNESS_RECLAIM_VOLUMES=1` opts into reclaiming orphaned anonymous volumes;
 named volumes are unreachable from that sweep by construction.
+
+The installed OS launcher MUST retain the executable directories of the
+Node/npm/Go toolchain selected at installation, ahead of the desktop session's
+PATH. It MUST NOT require an interactive shell or copy the shell environment.
+`scripts/launcher/toolchain-check.sh` verifies launch with a reduced desktop
+PATH, including toolchain directories containing spaces and single quotes.
 
 `make build-stage` performs application artifact/image staging but MUST NOT replace running services or rebuild the Protected runner, and it is the only build target used by transactional self-evolution. The operator-facing `make build` MUST invoke the runner build with the configured `RUNNER_IMAGE`; `make build-runner` remains available as a direct recovery target.
 
@@ -117,6 +129,8 @@ cloning, or opening a project MUST ensure its root `.gitignore` contains
 tracked, Wharnex MUST remove them from the Git index without deleting their
 working-tree copies; the staged removal then travels with the project's next
 commit. Ignore repair MUST preserve existing rules and be idempotent.
+
+- **Offline start.** When the source fingerprint is stale and no registry is reachable (`WHARNEX_OFFLINE=1|0` overrides the probe), `make start` MUST start the last successfully built version and leave the update pending instead of failing; a build that fails while offline falls back the same way. Without a usable previous build it still fails. Covered by `scripts/stack/connectivity.test.mjs`.
 
 ## G10 Orchestrator
 
