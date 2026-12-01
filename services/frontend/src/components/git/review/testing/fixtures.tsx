@@ -26,6 +26,9 @@ vi.mock('../../../../lib/transport/http/api', async () => {
       discardGitPending: vi.fn().mockResolvedValue({ removed: 1 }),
       gitPush: vi.fn().mockResolvedValue({ outcome: 'pushed', remote: 'origin', branch: 'main' }),
       gitPreview: vi.fn(),
+      // The conflict review opens from these two calls when a push or merge reports a conflict.
+      conflictWorkbench: vi.fn(),
+      getSession: vi.fn(),
       gitPushSelected: vi.fn().mockResolvedValue({ outcome: 'pushed', remote: 'origin', branch: 'main' }),
       gitFetch: vi.fn().mockResolvedValue({ outcome: 'fetched', remote: 'origin' }),
       gitPull: vi.fn().mockResolvedValue({ outcome: 'merged', remote: 'origin', branch: 'main', ref: 'origin/main' }),

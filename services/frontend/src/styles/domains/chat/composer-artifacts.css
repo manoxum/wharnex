@@ -11,7 +11,7 @@ code, pre, kbd, .status-pill, .panel-kicker, .eyebrow, .message-label, .message-
 .composer-artifact-button:hover:not(:disabled) { border-color: #aeb8a6; color: #3f4a39; transform: translateY(-1px); }
 .composer-artifact-button.selected { border-color: #2e342a; background: #1a1d18; color: var(--acid); box-shadow: 0 0 0 1px rgba(185,255,86,.08); }
 .composer-artifact-button.automatic { border-style: dashed; box-shadow: 0 0 0 2px rgba(111,165,29,.11); }
-.composer-artifact-button b { position: absolute; right: -5px; top: -5px; min-width: 15px; height: 15px; padding: 0 3px; display: grid; place-items: center; border: 2px solid #f7f8f4; border-radius: 9px; background: #68745f; color: #fff; font: 700 7px var(--mono-font-family); }
+.composer-artifact-button b { position: absolute; right: -5px; top: -5px; min-width: 15px; height: 15px; padding: 0 3px; display: grid; place-items: center; border: 2px solid #f7f8f4; border-radius: 9px; background: #68745f; color: #fff; font: 700 calc(7px * var(--ui-font-scale)) var(--mono-font-family); }
 .artifact-check { position: absolute; right: -4px; bottom: -4px; width: 13px; height: 13px; display: grid; place-items: center; border: 2px solid #1a1d18; border-radius: 50%; background: var(--acid); color: #182014; }
 .message-iteration { width: fit-content; max-width: 100%; margin-top: 6px; padding: 4px 7px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid #d9ddd3; border-radius: 999px; background: #eef1ea; color: #697163; font-size: calc(8px * var(--ui-font-scale)); }
 .message-iteration code { max-width: 130px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #4f5948; font-size: inherit; }

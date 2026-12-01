@@ -46,7 +46,7 @@ describe('Inspector plan compatibility', () => {
       onBundleFile={async () => ''}
       onSession={() => undefined}
     />)
-    expect(screen.getByText('Plano sem operações')).toBeTruthy()
+    expect(screen.getAllByText('Plano sem operações').length).toBeGreaterThan(0)
     expect(document.querySelector('.plan-control-surface')).toBeTruthy()
     expect(document.querySelector('.plan-command-deck')).toBeNull()
     expect(screen.getByText('Operações').parentElement?.textContent).toContain('0')
@@ -245,14 +245,14 @@ it('blocks apply while a baseline adaptation is active', () => {
 })
 
 
-it('shows streamed command output immediately below the command event', () => {
+it('shows streamed command output immediately below the command event', async () => {
   const session = legacySession()
   const timestamp = '2026-09-03T23:10:00.000Z'
   render(<Inspector
     config={{ planner: 'openai', sandbox: 'docker', model: 'test', api_configured: true, chatgpt_web_embed: false }}
     session={session}
     events={[
-      { id: 'evt-start', session_id: session.id, type: 'command.started', timestamp, data: { run_id: 'run-1', argv: ['go', 'test', './...'], cwd: '.', target: 'sandbox' } },
+      { id: 'evt-start', session_id: session.id, type: 'command.started', timestamp, data: { run_id: 'run-1', request_id: 'req-stream', root_request_id: 'req-stream', argv: ['go', 'test', './...'], cwd: '.', target: 'sandbox' } },
       { id: 'evt-output', session_id: session.id, type: 'command.output', timestamp, data: { run_id: 'run-1', stream: 'stdout', text: 'package ok\n', target: 'sandbox' } },
       { id: 'evt-error', session_id: session.id, type: 'command.output', timestamp, data: { run_id: 'run-1', stream: 'stderr', text: 'warning detail\n', target: 'sandbox' } },
       { id: 'evt-done', session_id: session.id, type: 'command.completed', timestamp, data: { run_id: 'run-1', argv: ['go', 'test', './...'], exit_code: 0, success: true, stdout: 'package ok\n', target: 'sandbox' } },
@@ -266,7 +266,9 @@ it('shows streamed command output immediately below the command event', () => {
     onBundleFile={async () => ''}
     onSession={() => undefined}
   />)
-  fireEvent.click(screen.getByRole('button', { name: /Execução/ }))
+  fireEvent.click(screen.getByRole('tab', { name: /Execução/ }))
+  // New command entries expand themselves in an effect, so the details appear right after the tab renders.
+  await waitFor(() => expect(document.querySelector('.execution-command-output')).toBeTruthy())
   const output = document.querySelector('.execution-command-output')
   expect(output?.textContent).toContain('package ok')
   expect(output?.textContent).toContain('warning detail')

@@ -51,7 +51,7 @@ describe('ArtifactViewerModal', () => {
     const close = vi.fn()
     render(<ArtifactViewerModal sessionId="ses_1" bundleId="bundle_1" items={items} initialIndex={0} onClose={close}/>)
     expect(screen.getByText('Imagem A')).toBeTruthy()
-    fireEvent.keyDown(window, { key: 'ArrowRight' })
+    fireEvent.keyDown(screen.getByRole('dialog', { name: /^Visualizar/ }), { key: 'ArrowRight' }) // the viewer is a non-blocking window: keys are handled on it, not on the page
     expect(screen.getByText('Imagem B')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: '+ Zoom' }))
     expect(screen.getByLabelText('Zoom atual').textContent).toBe('125%')
@@ -59,7 +59,7 @@ describe('ArtifactViewerModal', () => {
     const image = screen.getByRole('img')
     expect(image.getAttribute('style')).toContain('scale(1.25)')
     expect(image.getAttribute('style')).toContain('rotate(90deg)')
-    fireEvent.keyDown(window, { key: 'Escape' })
+    fireEvent.keyDown(screen.getByRole('dialog', { name: /^Visualizar/ }), { key: 'Escape' }) // the viewer is a non-blocking window: keys are handled on it, not on the page
     expect(close).toHaveBeenCalledTimes(1)
   })
   it('does not use arrow-key navigation while an adjustment control is active', () => {

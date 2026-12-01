@@ -12,7 +12,7 @@ describe('App closing all chats', () => {
   })
 
   it('renders an empty-state call to action instead of the chat workspace when no chat is open', () => {
-    expect(source).toMatch(/chats\.length === 0 \? <div className="agent-empty-workspace">/)
+    expect(source).toMatch(/mainVisibleChats\.length === 0 \? <div className="agent-empty-workspace">/)
     expect(source).toMatch(/onClick=\{\(\) => void newChat\(\)\}/)
   })
 })

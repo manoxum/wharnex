@@ -28,6 +28,9 @@ export function OrchestratorWorkspace({ session, chats = [], chatProps, onGoToCh
   const bootstrapPlanningRef = useRef(new Set<string>())
   const terminalLoadingRef = useRef(new Set<string>())
 
+  // The parent recreates `onError` on every render; reading it through a ref keeps `refresh` (and the polling effect built on it) stable.
+  const onErrorRef = useRef(onError)
+  onErrorRef.current = onError
   const refresh = useCallback(async (quiet = false) => {
     if (!quiet) setBusy(true)
     try {
@@ -44,9 +47,9 @@ export function OrchestratorWorkspace({ session, chats = [], chatProps, onGoToCh
       setTerminalPages((current) => invalidateChangedOrchestratorTerminalPages(current, nextOverview.task_counts))
       setPlanningTasks(nextTasks.tasks.filter((task) => task.type === 'ORCHESTRATOR_PLAN'))
       return nextOverview
-    } catch (reason) { if (!quiet) onError(errorMessage(reason)); return undefined }
+    } catch (reason) { if (!quiet) onErrorRef.current(errorMessage(reason)); return undefined }
     finally { if (!quiet) setBusy(false) }
-  }, [onError, session.id, session.project_path])
+  }, [session.id, session.project_path])
 
   const planningDetail = useOrchestratorPlanningDetail(session.id, overview.planning_requests)
   const workerFollows = useOrchestratorWorkerFollows(overview.planning_requests, planningTasks)

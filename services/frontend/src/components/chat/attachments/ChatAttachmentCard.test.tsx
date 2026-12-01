@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ComposerAttachmentChip, MessageAttachmentCard } from './ChatAttachmentCard'
 
@@ -13,6 +13,7 @@ describe('chat attachment internal viewer', () => {
   })
 
   afterEach(() => {
+    cleanup() // unmount the portal-rendered viewer before the body is wiped
     document.body.innerHTML = ''
     vi.clearAllMocks()
   })

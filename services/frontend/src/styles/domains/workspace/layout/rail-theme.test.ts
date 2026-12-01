@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import tunnelOverviewSource from '../../../../components/project/settings/TunnelOverviewModal.tsx?raw'
 import { css, lastRule, firstRule } from '../../../cascade/styleRules'
 
 describe('workbench rail and theme integrity CSS', () => {
@@ -21,11 +22,9 @@ describe('workbench rail and theme integrity CSS', () => {
   })
 
   it('keeps the tunnel overview compact and gives the empty state its own hierarchy', () => {
-    const modal = lastRule('.tunnel-overview')
-    const empty = lastRule('.tunnel-empty')
-    expect(modal).toContain('width: min(560px, calc(100vw - 32px))')
-    expect(modal).toContain('border-radius: 12px')
-    expect(empty).toContain('min-height: 138px')
-    expect(empty).toContain('align-content: center')
+    // The modal is styled with utilities in the component itself.
+    expect(tunnelOverviewSource).toContain('w-[min(760px,calc(100vw-24px))]')
+    expect(tunnelOverviewSource).toContain('rounded-xl border border-whx-border bg-whx-surface')
+    expect(tunnelOverviewSource).toContain('grid min-h-[138px] place-items-center content-center')
   })
 })

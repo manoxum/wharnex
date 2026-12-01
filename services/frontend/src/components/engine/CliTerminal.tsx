@@ -1,13 +1,15 @@
 import { useEffect, useRef, useState } from 'react'
 import { activeTerminalTheme } from '../terminal/runtime/interactiveTerminalSupport'
 import { InteractiveTerminal, type ConnectionStatus } from '../terminal/workspace/InteractiveTerminal'
-import { CLI_ENGINES, cliLaunchCommand, loadCliSettings, type CliEngine, type CliPermissionLevel, type CliUpdateStep } from '../../lib/engine'
+import { CLI_ENGINES, cliLaunchCommand, detectUsageLimit, loadCliSettings, type CliEngine, type CliPermissionLevel, type CliUpdateStep, type UsageLimit } from '../../lib/engine'
 import type { Session, TerminalRunRequest } from '../../types'
 
 type Props = {
-  session: Session; engine: CliEngine; permission?: CliPermissionLevel; accountId?: string
+  session: Session; engine: CliEngine; permission?: CliPermissionLevel; accountId?: string; model?: string; effort?: string
   sessionId?: string; sessionStarted?: boolean; updateRequest?: number; recoverRequest?: number
   handoff?: string; onHandoffConsumed?: () => void
+  /** The CLI stopped because the account's usage allowance ran out. */
+  onUsageLimit?: (limit: UsageLimit) => void
   terminalId?: string; onTerminalId: (id: string) => void; onError: (message: string) => void
 }
 
@@ -16,18 +18,29 @@ type Props = {
  * A reconnect never relaunches it; an expired or exited terminal is recovered by resuming the
  * CLI's own session in a new PTY, automatically when the daemon lost it and on demand otherwise.
  */
-export function CliTerminal({ session, engine, permission = 'full', accountId = 'default', sessionId, sessionStarted = false, updateRequest, recoverRequest, handoff, onHandoffConsumed, terminalId = '', onTerminalId, onError }: Props) {
+export function CliTerminal({ session, engine, permission = 'full', accountId = 'default', model, effort, sessionId, sessionStarted = false, updateRequest, recoverRequest, handoff, onHandoffConsumed, terminalId = '', onTerminalId, onUsageLimit, onError }: Props) {
   const [generation, setGeneration] = useState(0)
   const [launch, setLaunch] = useState<TerminalRunRequest | undefined>()
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const [height, setHeight] = useState(320)
   const frame = useRef<HTMLDivElement>(null)
+  // Output is scanned for the CLI's usage-limit notice. The first seconds after a (re)connect replay history, so they are ignored.
+  const tail = useRef('')
+  const connectedAt = useRef(0)
+  const limitHandler = useRef(onUsageLimit)
+  limitHandler.current = onUsageLimit
+  const watchOutput = (data: string) => {
+    if (!connectedAt.current || Date.now() - connectedAt.current < 2500 || !limitHandler.current) return
+    tail.current = (tail.current + data).slice(-4000)
+    const found = detectUsageLimit(tail.current)
+    if (found) { tail.current = ''; limitHandler.current(found) }
+  }
   const seenUpdate = useRef(updateRequest)
   const seenRecover = useRef(recoverRequest)
   // Automatic mode updates at most once a day on launch; an explicit request updates right away.
   const run = (id: number, resume: boolean, forceUpdate = false) => {
     const update: CliUpdateStep = forceUpdate ? 'now' : loadCliSettings(engine).updateMode === 'auto' ? 'throttled' : 'none'
-    setLaunch({ id, command: cliLaunchCommand(engine, permission, accountId, { sessionId, resume, update, initialPrompt: resume ? undefined : handoff }), cwd: '.' })
+    setLaunch({ id, command: cliLaunchCommand(engine, permission, accountId, { sessionId, resume, update, model, effort, initialPrompt: resume ? undefined : handoff }), cwd: '.' })
   }
 
   // A PTY that already existed keeps its running CLI; only a brand-new shell is launched.
@@ -58,11 +71,11 @@ export function CliTerminal({ session, engine, permission = 'full', accountId = 
   }, [recoverRequest])
   const reported = (id: string) => { if (id) onTerminalId(id); else recover() }
 
-  // The composer floats over the bottom of the terminal, so the shell keeps clear of it.
-  return <section className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden pb-[200px]" style={{ background: activeTerminalTheme().background }} aria-label={`${CLI_ENGINES[engine].label} CLI`} data-engine={engine}>
+  // The composer is docked below the terminal (cli-surface.css), so the shell needs no reserved space.
+  return <section className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden" style={{ background: activeTerminalTheme().background }} aria-label={`${CLI_ENGINES[engine].label} CLI`} data-engine={engine}>
     <div ref={frame} className="min-h-0 flex-1 overflow-hidden">
       <InteractiveTerminal key={generation} session={session} height={height} visible onError={onError} runRequest={launch}
-        onStatusChange={setStatus} terminalID={generation === 0 ? terminalId : ''} onTerminalIDChange={reported}/>
+        onOutput={watchOutput} onStatusChange={(next) => { if (next === 'connected') connectedAt.current = Date.now(); setStatus(next) }} terminalID={generation === 0 ? terminalId : ''} onTerminalIDChange={reported}/>
     </div>
     {status === 'closed' && <div role="status" className="flex flex-none items-center gap-3 border-t border-whx-border-soft bg-whx-surface px-3 py-2 text-whx-label text-whx-soft">
       <span className="min-w-0 flex-1">A sessão da {CLI_ENGINES[engine].label} terminou. Pode retomá-la de onde ficou.</span>

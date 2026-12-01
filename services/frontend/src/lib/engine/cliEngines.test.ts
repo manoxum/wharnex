@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { CLI_SUBMIT_DELAY_MS, cliLaunchCommand, cliLoginCommand, cliPromptBody, sendCliPrompt } from './cliEngines'
+import { CLI_SUBMIT_DELAY_MS, cliModelFlags, cliLaunchCommand, cliLoginCommand, cliPromptBody, sendCliPrompt } from './cliEngines'
 import { addCliAccount, adoptCliAccounts, loadCliAccounts } from './cliAccounts'
 import { resolveEngine } from './resolve'
 import { loadCliSettings, saveCliSettings } from './cliSettings'
@@ -110,5 +110,18 @@ describe('account login and discovery', () => {
     const storage = memory()
     expect(adoptCliAccounts('codex', [ID, 'bad id'], storage).map((item) => item.label)).toEqual(['Predefinida', 'Conta 123e4567'])
     expect(adoptCliAccounts('codex', [ID], storage)).toHaveLength(2)
+  })
+})
+
+describe('cli model, effort and mode flags', () => {
+  it('passes the chosen model and effort at launch for each CLI', () => {
+    expect(cliLaunchCommand('claude', 'plan', 'default', { model: 'claude-sonnet-5-5', effort: 'high' })).toContain('--permission-mode plan --model claude-sonnet-5-5 --effort high')
+    expect(cliLaunchCommand('codex', 'plan', 'default', { model: 'gpt-x', effort: 'xhigh' })).toContain('--sandbox read-only --ask-for-approval on-request -m gpt-x -c model_reasoning_effort=xhigh')
+  })
+  it('adds nothing for the default choice and never lets a value reach the shell', () => {
+    expect(cliModelFlags('claude', '', '')).toBe('')
+    expect(cliModelFlags('claude', 'x; rm -rf ~', 'max; id')).toBe('')
+    expect(cliModelFlags('codex', '$(id)', 'max')).toBe('')
+    expect(cliModelFlags('claude', 'opus', 'minimal')).toBe('--model opus')
   })
 })

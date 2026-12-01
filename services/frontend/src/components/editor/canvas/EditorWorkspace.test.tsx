@@ -177,9 +177,10 @@ describe('EditorWorkspace git diff stability', () => {
     await waitFor(() => expect(container.querySelectorAll('.editor-git-file-state').length).toBeGreaterThanOrEqual(2))
     await waitFor(() => expect(codeEditorPropsCalls.some((props) => (props.gitChanges?.length || 0) === 1)).toBe(true))
     const contextState = container.querySelector('.editor-git-context-state')
-    expect(contextState?.textContent).toContain('M')
-    expect(contextState?.textContent).toContain('+5')
-    expect(contextState?.textContent).toContain('−2')
+    // The context bar shows the compact state (status letter); the line counts live in its title.
+    expect(contextState?.textContent).toBe('M')
+    expect(contextState?.getAttribute('title')).toContain('+5')
+    expect(contextState?.getAttribute('title')).toContain('−2')
     expect((screen.getByTitle('Comparar o ficheiro guardado com o Git') as HTMLButtonElement).disabled).toBe(false)
   })
 })

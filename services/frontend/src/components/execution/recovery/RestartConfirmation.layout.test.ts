@@ -3,6 +3,7 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 import { readStyleSource } from '../../../styles/cascade/readStyleSource'
 
+const restartSource = readFileSync(resolve(process.cwd(), 'src/components/execution/recovery/RestartConfirmation.tsx'), 'utf8')
 const css = readStyleSource('styles/domains/evolution/restart-confirmation.css')
 const reportCss = readFileSync(resolve(process.cwd(), 'src/styles/domains/evolution/restart-confirmation-reports.css'), 'utf8')
 
@@ -29,15 +30,10 @@ describe('restart confirmation layout CSS', () => {
     expect(actions).toContain('justify-content: space-between')
   })
 
-  it('reuses the Git diff review hierarchy for the activation comparison', () => {
-    const review = firstRule('.restart-confirmation-changes > .git-diff-review')
-    const activeFile = firstRule('.restart-confirmation-changes .git-diff-review-files button.active')
-
-    expect(review).toContain('grid-template-columns: minmax(230px, 27%) minmax(0, 1fr)')
-    expect(review).toContain('border-radius: 0')
-    expect(activeFile).toContain('box-shadow: inset 2px 0 0 var(--theme-accent)')
-    expect(firstRule('.change-diff-shell')).toContain('grid-template-rows: auto minmax(0, 1fr)')
-    expect(css).toContain('.change-diff-legend .diff-before')
-    expect(css).toContain('.change-diff-legend .diff-after')
+  it('reuses the Git diff review for the activation comparison', () => {
+    // The comparison is the shared Git diff review itself (no restart-specific copy of its layout or CSS).
+    expect(restartSource).toContain("import { GitDiffReview } from '../../git/review/GitDiffReview'")
+    expect(restartSource).toContain('<GitDiffReview sessionId={selectedReport.sessionId} files={files}')
+    expect(restartSource).toContain('Nenhum diff de ficheiro foi registado para esta conclusão.')
   })
 })

@@ -214,8 +214,10 @@ describe('OrchestratorWorkspace polling', () => {
     vi.mocked(api.chatAgentTasks).mockImplementation(async () => ({ tasks: currentTasks }))
 
     const agents = {
-      openMonitor: vi.fn(async (agentId: string) => ({ ok: true, agentId, alreadyOpen: false })),
-      closeMonitor: vi.fn(async (agentId: string) => ({ ok: true, agentId, closed: true })),
+      // Following a Worker mounts an interaction view over its card; the monitor calls were replaced by interaction calls.
+      openInteraction: vi.fn(async () => undefined),
+      closeInteraction: vi.fn(async () => undefined),
+      setInteractionBounds: vi.fn(async () => undefined),
       onState: vi.fn(() => () => undefined),
     }
     window.wharnessDesktop = { agents } as unknown as WharnessDesktopBridge
@@ -229,9 +231,9 @@ describe('OrchestratorWorkspace polling', () => {
 
     expect(screen.getByText('Seguindo Worker 2')).toBeTruthy()
     expect(screen.getByText('Seguindo Worker 3')).toBeTruthy()
-    expect(agents.openMonitor).toHaveBeenCalledWith('worker-2')
-    expect(agents.openMonitor).toHaveBeenCalledWith('worker-3')
-    expect(agents.closeMonitor).not.toHaveBeenCalled()
+    expect(agents.openInteraction).toHaveBeenCalledWith('worker-2', expect.anything())
+    expect(agents.openInteraction).toHaveBeenCalledWith('worker-3', expect.anything())
+    expect(agents.closeInteraction).not.toHaveBeenCalled()
 
     currentOverview = {
       ...currentOverview,
@@ -245,15 +247,15 @@ describe('OrchestratorWorkspace polling', () => {
 
     expect(screen.queryByText('Seguindo Worker 2')).toBeNull()
     expect(screen.getByText('Seguindo Worker 3')).toBeTruthy()
-    expect(agents.closeMonitor).toHaveBeenCalledWith('worker-2')
-    expect(agents.closeMonitor).not.toHaveBeenCalledWith('worker-3')
+    expect(agents.closeInteraction).toHaveBeenCalledWith('worker-2')
+    expect(agents.closeInteraction).not.toHaveBeenCalledWith('worker-3')
 
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Parar de seguir' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Voltar ao Supervisor' }))
       await Promise.resolve(); await Promise.resolve()
     })
     expect(screen.queryByText('Seguindo Worker 3')).toBeNull()
-    expect(agents.closeMonitor).toHaveBeenCalledWith('worker-3')
+    expect(agents.closeInteraction).toHaveBeenCalledWith('worker-3')
   })
 
 })

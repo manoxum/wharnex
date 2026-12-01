@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 import type { Session } from '../../types'
 import { isRestartPending, restartConfirmationKey } from '../../lib/execution/recovery/restartConfirmation'
 
-const source = [readFileSync(resolve(process.cwd(), 'src/app/workspace/App.tsx'), 'utf8'), readFileSync(resolve(process.cwd(), 'src/app/execution/restartActions.ts'), 'utf8')].join('\n')
+const source = [readFileSync(resolve(process.cwd(), 'src/app/workspace/App.tsx'), 'utf8'), readFileSync(resolve(process.cwd(), 'src/app/execution/restartActions.ts'), 'utf8'), readFileSync(resolve(process.cwd(), 'src/lib/attention/center/useAttentionNavigation.ts'), 'utf8')].join('\n')
 const baseSession = {
   id: 'ses-self', project_path: '/workspace/wharness', state: 'restart_pending', execution_mode: 'protected', automation_mode: 'auto', self_evolution: true, self_evolution_activation: 'restart_pending', created_at: '2026-09-07T21:00:00.000Z',
   context: { id: 'ctx', manifest: { id: 'ctx', project_root: '/workspace/wharness', sha256: 'abc', files: [], excluded: [], text_truncated: false } },
@@ -23,7 +23,7 @@ describe('App restart confirmation recovery', () => {
     expect(source).not.toContain('dismissedRestartKeysRef')
     expect(source).not.toMatch(/setRestartModalOpen\(true\).*restartPresentationKey/)
     expect(source).toContain("if (item.kind === 'restart-pending')")
-    expect(source).toContain('await openRestartConfirmation(item.chatId)')
+    expect(source).toContain('await openRestart(item.chatId)')
     expect(source).toContain('restartModalOpen && restartReports.length > 0 && <RestartConfirmation reports={restartReports}')
   })
 

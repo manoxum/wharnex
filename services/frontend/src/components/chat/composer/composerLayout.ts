@@ -1,3 +1,3 @@
-export const COMPOSER_SURFACE_LAYOUT_CLASS = 'composer min-h-[156px] max-h-[min(420px,54vh)]'
+export const COMPOSER_SURFACE_LAYOUT_CLASS = 'composer min-h-[156px] max-h-[min(420px,54vh)] rounded-2xl! border-whx-border-soft! bg-whx-surface! shadow-[0_8px_28px_rgba(0,0,0,.28)]! transition-[border-color,box-shadow] focus-within:border-whx-accent/55! focus-within:shadow-[0_8px_28px_rgba(0,0,0,.28),0_0_0_3px_color-mix(in_srgb,var(--theme-accent,#4f8cff)_16%,transparent)]!'
 export const COMPOSER_EDITOR_LAYOUT_CLASS = 'composer-editor-shell relative flex-auto w-full min-w-0 min-h-[56px] flex cursor-text'
 export const COMPOSER_RICH_EDITOR_LAYOUT_CLASS = 'composer-rich-editor flex min-h-full min-w-0 w-full flex-1'

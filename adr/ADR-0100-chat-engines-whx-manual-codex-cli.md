@@ -64,12 +64,71 @@ is manual) and chats that stored `engine=codex` stay `codex`. Choosing `whx` or
 
 ### CLI surface and icons
 
-For a CLI engine the terminal owns the whole Agent area (full width) and only the
-chat composer floats over it; every interaction goes through the composer. If a
+For a CLI engine the terminal owns the full-width Agent area above the chat
+composer, which is docked beneath it and never covers CLI output; every interaction goes through the composer. If a
 send finds the PTY gone, the terminal is resumed and the operator is asked to
 resend. Wharnex's own agents (`whx`, Manual) and the CLI agents use different icon
 families: CLI agents sit inside a terminal-window frame, Wharnex agents are free
 glyphs, and the accounts drawer uses its own terminal-agent icon.
+
+### Context transfer and transcript compatibility
+
+Each engine records its work in its own shape: Wharnex chat items (`whx`, Manual) and the CLIs' own
+session files (Claude Code `projects/<cwd>/<session>.jsonl`, Codex `sessions/**/rollout-*.jsonl`). A
+compatibility layer adapts every shape into one engine-neutral transcript (user, assistant, tool call
+with the files it names, tool result): `services/backend/internal/clitranscript` reads and normalises
+the CLI files behind `GET /api/sessions/{id}/cli-transcript` (a plain account and session id, a
+bounded number of bounded turns, injected environment context dropped), and the frontend adapts chat
+items into the same entries (`lib/engine/transcript.ts`). A transfer opens with a summary of the
+problem (initial objective, latest request, last assistant state, files touched, commands run) and
+then lists the recent turns of the chat record and of the leaving CLI's session, without repeating
+prompts Wharnex already recorded. The transcript is read before the old terminal closes. A CLI
+receives a long context as a file (`context-handoff.md` through the attachment endpoint) because its
+first prompt travels on the launch command line; `whx` and Manual receive a bounded inline text. Codex
+sessions are matched to the project (newest for it, as `resume --last` does), since Codex offers no
+way to pin the session id at launch.
+
+### Run state in the composer: pause, usage limit, cache and context
+
+- **Pause/resume.** The composer of a CLI chat has a Pausar control that sends Escape to the CLI's PTY
+  (both CLIs treat it as "stop this turn") and records `cliHold: paused`; Retomar asks the CLI to carry
+  on. A new prompt from the operator clears the hold.
+- **Usage limit.** The terminal output is scanned (`lib/engine/usageLimit.ts`) for the CLIs' limit
+  notices, ignoring the replayed history just after a connect. A hit records `cliHold: limit` with the
+  reset instant when the CLI states one, and the composer shows a banner with "Retomar agora" and a
+  per-chat "Retomar automaticamente" option (`cliAutoResume`). Automatic resume fires at the reset
+  instant plus one minute, or every 20 minutes when no instant was given, and only while Wharnex is open.
+- **Prompt-cache countdown and context usage.** `GET /api/sessions/{id}/cli-usage` reads the tail of the
+  CLI's session file: Claude Code's last `usage` (context = input + cache read + cache creation; the
+  cache lifetime is the one its last write used, 1 h or 5 min, counted from the last activity; the
+  window is 200k, or 1M once a session has gone past 200k) and Codex's `token_count` (context from the
+  last input, window from `model_context_window`, plus the account allowance). Codex caches
+  automatically without an explicit lifetime, so only Claude Code shows a countdown. The composer ticks
+  the countdown locally and refreshes the snapshot every 5-15 s.
+
+### Mode, model and effort from the composer
+
+The composer toolbar of a CLI chat selects the mode, the model and the reasoning effort, and shows
+the current choice of each. They are stored per chat (`cliPermission`, `cliModel`, `cliEffort`) and
+passed as launch flags: Claude Code `--permission-mode`/`--dangerously-skip-permissions`, `--model`,
+`--effort`; Codex `--sandbox`/`--ask-for-approval`, `-m`, `-c model_reasoning_effort=`. Modes are ask,
+plan (Claude `plan`; Codex has no planning mode, so read-only), auto and full. An empty model or effort
+leaves the CLI's own default. A model id may be typed ("Outro modelo…") but only a conservative
+identifier shape reaches the shell, and efforts come from a closed list per CLI. Changing any of the
+three closes the chat's terminal and resumes the CLI's own session with the new flags, so the toolbar
+never shows a value the running CLI is not using. Codex presets are limited to the default until its
+model ids are confirmed; any id can be typed.
+
+### Pasted files and large text
+
+A CLI reads files by path, so the composer of a CLI chat accepts pasted files, attached files and
+pasted text (text past the large-paste threshold becomes an attachment, as in the other engines). On
+send the frontend stores each file through `POST /api/sessions/{id}/cli-attachments`, which writes it
+under the project's runtime-owned `.harness/cli-attachments/<chat>/` (the host PTY runs in the
+backend's own mounts, so a path outside the project would not be visible to it) and returns the
+absolute path that is appended to the prompt. The endpoint keeps only a sanitised base name, requires
+a plain chat id, rejects symlinked directories and bounds each file to 25 MiB. A storage failure
+surfaces as an error and never triggers terminal recovery.
 
 ### Accounts and consumption panel
 
@@ -138,3 +197,9 @@ window; other windows close directly (`SoT/UI_UX.md`).
   above.
 - Chat archives no longer carry a native Codex ledger for new chats; previous
   native transcripts remain readable history and are never resumed.
+
+## Addendum (2026-12-01): directives, remembered engine, compact composer chips
+
+- Composer directives (`@file`, `@ref`, `@attach`, `@see`) are Wharnex notation. Before a prompt reaches a CLI stdin each marker is rewritten in place (`services/frontend/src/lib/engine/cliDirectives.ts`) into the CLIs' native `@path` file mention or plain prose; position is preserved and nothing is resolved by the backend. `@chat`/`@lib`/`@todo`/`@task` have no CLI equivalent and are reduced to their bare value.
+- A new chat starts on the engine last chosen on this machine (`wharnex.engine.last.v1`), defaulting to `whx`.
+- Composer choice chips are as wide as the selected option only; the configuration row wraps instead of scrolling.

@@ -15,7 +15,8 @@ describe('App event stream wiring', () => {
   it('routes every frame through the coalescer instead of updating per frame', () => {
     expect(start).toBeGreaterThan(-1)
     expect(connect).toContain('createEventStreamCoalescer(')
-    expect(connect).toContain('coalescer.accept(JSON.parse(event.data) as HarnessEvent)')
+    expect(connect).toContain('const parsed = JSON.parse(event.data) as HarnessEvent')
+    expect(connect).toContain("if (parsed.type !== 'git.changed') coalescer.accept(parsed)")
   })
 
   it('never persists the event window from inside a state updater', () => {

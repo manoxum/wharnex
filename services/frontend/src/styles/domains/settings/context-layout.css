@@ -113,7 +113,7 @@
 .impact-medium .context-impact-mark { background: #d2a442; box-shadow: 0 0 10px rgba(210,164,66,.12); }
 .impact-high .context-impact-mark { background: #df705f; box-shadow: 0 0 12px rgba(223,112,95,.18); }
 .context-kind { overflow: hidden; color: #aaa; font-size: calc(8px * var(--ui-font-scale)); text-overflow: ellipsis; text-transform: uppercase; white-space: nowrap; letter-spacing: .04em; }
-.context-status { min-width: 55px; padding: 2px 5px; border-radius: 4px; background: #303030; color: #b8b8b8; text-align: center; font: 700 7px ui-monospace, 'SFMono-Regular', Consolas, monospace; letter-spacing: .05em; }
+.context-status { min-width: 55px; padding: 2px 5px; border-radius: 4px; background: #303030; color: #b8b8b8; text-align: center; font: 700 calc(7px * var(--ui-font-scale)) ui-monospace, 'SFMono-Regular', Consolas, monospace; letter-spacing: .05em; }
 .context-status.included { background: #303030; color: #cecece; }
 .context-status.excluded { background: #35201c; color: #dc9487; }
 .context-status.partial { background: #342d1d; color: #d6b46f; }
@@ -145,7 +145,7 @@
 .context-rule-card > header > div { display: flex; flex-direction: column; gap: 1px; }
 .context-rule-card strong { color: #f2f2f2; font-size: calc(9px * var(--ui-font-scale)); }
 .context-rule-card header span { color: #adadad; font-size: calc(8px * var(--ui-font-scale)); }
-.context-rule-state { padding: 2px 5px; border-radius: 4px; background: #303030; color: #b8b8b8 !important; font: 700 7px ui-monospace, 'SFMono-Regular', Consolas, monospace; }
+.context-rule-state { padding: 2px 5px; border-radius: 4px; background: #303030; color: #b8b8b8 !important; font: 700 calc(7px * var(--ui-font-scale)) ui-monospace, 'SFMono-Regular', Consolas, monospace; }
 .context-rule-state.enabled { background: #303030; color: #cecece !important; }
 .context-rule-card p { margin: 7px 0; color: #b8b8b8; font-size: calc(8px * var(--ui-font-scale)); line-height: 1.45; }
 .context-patterns { display: flex; flex-wrap: wrap; gap: 4px; }

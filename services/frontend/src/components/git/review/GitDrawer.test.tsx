@@ -121,7 +121,7 @@ describe('GitDrawer', () => {
 
     await waitFor(() => expect(api.gitCreateRelease).toHaveBeenCalledWith('ses_1', {
       branch: 'origin/main', tag_suffix: 'rc1', title: '', body: '<strong>Release estável</strong>',
-    }))
+    }, ''))
   })
 
   it('allows an empty tag suffix and can delegate release-note writing to GPT for the remote branch', async () => {
@@ -236,7 +236,7 @@ describe('GitDrawer', () => {
     expect(ranking?.textContent).toContain('Ana Costa')
     expect(ranking?.textContent).toContain('32')
     expect(document.querySelectorAll('.git-contribution-day').length).toBe(371)
-    expect(document.querySelectorAll('.git-contributor-area-chart').length).toBe(2)
+    expect(document.querySelectorAll('.git-contribution-area-chart').length).toBe(3) // the overall chart plus one per contributor
   })
 
   it('presents branch history commit details with a dedicated visual hierarchy', async () => {
@@ -269,9 +269,12 @@ describe('GitDrawer', () => {
     openTab('Definições')
     fireEvent.click(await screen.findByRole('button', { name: /Commitar todos/ }))
 
+    // Every mutation is reviewed first; the processing surface appears once the operator confirms.
     const commitDialog = await screen.findByRole('dialog', { name: 'A criar commits' })
-    expect(commitDialog.textContent).toContain('A executar operação Git')
-    expect(commitDialog.querySelector('.git-operation-spinner')).toBeTruthy()
+    fireEvent.click(await within(commitDialog).findByRole('button', { name: /Confirmar e continuar/ }))
+    await waitFor(() => expect(commitDialog.textContent).toContain('A executar operação Git'))
+    expect(commitDialog.getAttribute('data-phase')).toBe('running')
+    expect(commitDialog.querySelector('.animate-spin')).toBeTruthy()
 
     finishCommit?.({ outcomes: [{ pending_id: 'p1', subject: 'feat: one', commit_sha: 'abc' }] })
     await waitFor(() => expect(commitDialog.textContent).toContain('Operação concluída'))
@@ -327,7 +330,8 @@ describe('GitDrawer', () => {
     await screen.findByText('Alterações locais')
 
     openTab('Branches')
-    fireEvent.click(screen.getByRole('button', { name: 'Copiar nome da branch main' }))
+    // The current branch is also copyable from the header, so more than one control carries this name.
+    fireEvent.click(screen.getAllByRole('button', { name: 'Copiar nome da branch main' })[0])
     await waitFor(() => expect(writeText).toHaveBeenCalledWith('main'))
     const featureRow = screen.getByText('feature', { selector: '.git-branch-name' }).closest('li')
     if (!featureRow) throw new Error('feature row missing')
@@ -351,11 +355,17 @@ describe('GitDrawer', () => {
     render(<GitDrawer session={session} busy={false} onClose={vi.fn()}/>)
     await screen.findByText('Alterações locais')
     openTab('Definições')
+    // Each commit goes through the review dialog first; confirming it runs the commit.
+    const confirmReview = confirmGitReview
     fireEvent.click(await screen.findByRole('button', { name: /Commitar todos/ }))
+    await confirmReview()
     await waitFor(() => expect(api.commitGitPending).toHaveBeenCalledWith('ses_1', []))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Fechar' })).toBeTruthy())
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar' }))
 
     fireEvent.click(screen.getAllByRole('checkbox')[1])
     fireEvent.click(screen.getByRole('button', { name: /Selecionados \(1\)/ }))
+    await confirmReview()
     await waitFor(() => expect(api.commitGitPending).toHaveBeenCalledWith('ses_1', ['p2']))
   })
 
@@ -381,12 +391,15 @@ describe('GitDrawer', () => {
 
   it('explains that a push conflict published nothing', async () => {
     vi.mocked(api.gitPush).mockResolvedValue({ outcome: 'conflict', remote: 'origin', branch: 'main', conflict_id: 'cf_1' })
+    vi.mocked(api.conflictWorkbench).mockResolvedValue({ id: 'cf_1', request_id: 'req_1', files: [] })
+    vi.mocked(api.getSession).mockResolvedValue(session)
     render(<GitDrawer session={session} busy={false} onClose={vi.fn()}/>)
     await screen.findByText('Alterações locais')
     openTab('Branches')
     fireEvent.click(screen.getByRole('button', { name: /Push/ }))
     await confirmGitReview()
-    expect((await screen.findByRole('status')).textContent).toContain('Nada foi publicado')
+    // A conflict is reported in the operation dialog itself, not as a status notice.
+    expect((await screen.findAllByText(/Nada foi publicado/)).length).toBeGreaterThan(0)
   })
 
   it('merges the chosen branch', async () => {
@@ -437,7 +450,7 @@ describe('GitDrawer', () => {
     render(<GitDrawer session={session} busy={false} onClose={vi.fn()}/>)
     await screen.findByText('Repositórios do projeto')
     expect(screen.queryByLabelText('Repositório ativo')).toBeNull()
-    expect(screen.getByText('services/core')).toBeTruthy()
+    expect(screen.getAllByText('services/core').length).toBeGreaterThan(0)
     openTab('Branches')
     fireEvent.click(await screen.findByRole('button', { name: 'Fetch de origin' }))
     fireEvent.click(await screen.findByRole('checkbox', { name: 'Executar em services/core' }))

@@ -51,12 +51,13 @@ it('previews the next composer bundle without clearing or sending the draft', as
     )
 
     typeInComposer(ref, 'implemente a mudança', 'implemente a mudança'.length)
+    fireEvent.click(screen.getByRole('button', { name: 'Contexto e ferramentas' }))
     fireEvent.click(screen.getByRole('button', { name: 'Pré-visualizar próximo bundle' }))
 
     await waitFor(() => expect(onPreviewBundle).toHaveBeenCalledTimes(1))
     expect(onSend).not.toHaveBeenCalled()
     expect(composerText(ref)).toBe('implemente a mudança')
-    expect((await screen.findAllByText('Pré-visualização · próximo bundle')).length).toBeGreaterThan(0)
+    expect((await screen.findAllByText('main_request · preview')).length).toBeGreaterThan(0)
     fireEvent.click(await screen.findByText('prompt')); expect(await screen.findByText('wharness-planner-prompt.md')).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Fechar explorador' }))

@@ -6,7 +6,7 @@ const source = readFileSync(resolve(process.cwd(), 'src/app/workspace/App.tsx'),
 
 describe('App bundle-submission approval-pending notice', () => {
   it('keys the pending-approval state off structured session state, never auto_error prose', () => {
-    expect(source).toMatch(/const pendingApproval = Boolean\(submission\.auto_error && \(\(updated\.policy\?\.allowed && updated\.policy\?\.requires_approval\) \|\| updated\.failure_kind === 'offline_go_module_cache'\)\)/)
+    expect(source).toMatch(/const pendingApproval = Boolean\(submission\.auto_error && \(\(updated\.policy\?\.allowed && sessionNeedsExecutionConsent\(updated\)\) \|\| updated\.failure_kind === 'offline_go_module_cache' \|\| pendingDebugApproval\)\)/)
   })
 
   it('renders the pending-approval pause as a wharness notice, not a chatgpt message or a chat error', () => {

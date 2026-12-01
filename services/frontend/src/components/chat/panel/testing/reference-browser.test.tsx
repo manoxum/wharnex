@@ -16,7 +16,7 @@ it('exposes the attachment selection panel once a path is attached', () => {
     typeInComposer(ref, 'junta @{[attach]/srv/contracts} agora', 36)
     expect(view.container.querySelector('.composer-directive-chip.attach')?.getAttribute('title')).toBe('@{[attach]/srv/contracts}')
     fireEvent.click(screen.getByLabelText('Conteúdo dos caminhos anexados'))
-    expect(view.container.querySelector('.composer-attachment-panel')).toBeTruthy()
+    expect(document.body.querySelector('.composer-attachment-panel')).toBeTruthy()
     view.unmount()
   })
 
@@ -107,7 +107,7 @@ it('opens the context selection modal from an attach chip settings action', () =
     expect(settings.textContent).not.toContain('Aa')
     expect(settings.querySelector('svg')).toBeTruthy()
     fireEvent.click(settings)
-    expect(view.container.querySelector('.composer-attachment-panel')).toBeTruthy()
+    expect(document.body.querySelector('.composer-attachment-panel')).toBeTruthy()
     expect(view.container.querySelector('.composer-directive-popover')).toBeNull()
     view.unmount()
   })
@@ -121,7 +121,7 @@ it('opens the context selection modal directly from a ref chip settings action',
 
     fireEvent.click(screen.getByLabelText('Configurar referência'))
 
-    expect(view.container.querySelector('.composer-attachment-panel')).toBeTruthy()
+    expect(document.body.querySelector('.composer-attachment-panel')).toBeTruthy()
     expect(view.container.querySelector('.composer-directive-popover')).toBeNull()
     view.unmount()
   })
@@ -139,7 +139,7 @@ it('opens the configuration popover when a chip in the text itself is clicked', 
     fireEvent.click(view.container.querySelector('.composer-directive-chip.file')!)
     const popover = view.container.querySelector('.composer-directive-popover')
     expect(popover).toBeTruthy()
-    expect(popover?.textContent).toContain('Ficheiro do projeto')
+    expect(popover?.textContent).toContain('Ficheiro ou diretório do projeto')
     view.unmount()
   })
 })

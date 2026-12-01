@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lastRule } from '../../cascade/styleRules'
+import { lastCascadeRule as lastRule } from '../../cascade/styleRules'
 
 describe('editor Git and Compose gutter CSS', () => {
   it('keeps clickable Git blocks and Compose runtime state visible in the editor gutter', () => {

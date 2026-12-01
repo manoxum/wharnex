@@ -144,16 +144,14 @@ describe('ProjectTodoPanel', () => {
     expect(removeChat).not.toHaveBeenCalled()
   })
 
-  it('archives a TODO and moves it into the Arquivados tab', async () => {
-    mocks.archiveProjectTodo.mockResolvedValue({ ...classified, archived_at: '2026-09-18T12:00:00Z' })
+  it('lists an archived TODO under Concluídos instead of Abertos', async () => {
+    // The panel has no archive action any more: archiving comes with the TODO's lifecycle and the tab is "Concluídos".
+    mocks.projectTodos.mockReset().mockResolvedValue({ todos: [{ ...classified, archived_at: '2026-09-18T12:00:00Z' }] })
     render(<ProjectTodoPanel session={session} chatProps={{} as never} onClose={() => undefined} onError={() => undefined}/>)
-    await screen.findByText('Melhorar a pesquisa')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Arquivar TODO' }))
-    await waitFor(() => expect(mocks.archiveProjectTodo).toHaveBeenCalledWith('session-1', 'todo-1', true))
-
+    await waitFor(() => expect(mocks.projectTodos).toHaveBeenCalled())
     await waitFor(() => expect(screen.queryByText('Melhorar a pesquisa')).toBeNull())
-    fireEvent.click(screen.getByRole('button', { name: /Arquivados/ }))
+    expect(screen.queryByRole('button', { name: 'Arquivar TODO' })).toBeNull()
+    fireEvent.click(screen.getByRole('tab', { name: /Concluídos/ }))
     expect(await screen.findByText('Melhorar a pesquisa')).toBeTruthy()
   })
 

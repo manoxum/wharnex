@@ -16,6 +16,9 @@ export type ChatExportRequest = {
   frontend_events: HarnessEvent[]
 }
 
+/** Context-window and prompt-cache state a CLI recorded for its session (`GET /cli-usage`). */
+export type CliUsageSnapshot = { engine: 'claude' | 'codex'; model?: string; context_tokens: number; context_window: number; cache_read_tokens: number; cache_ttl_seconds: number; last_activity_at?: string; limit_used_percent?: number; limit_resets_at?: number }
+
 export type ComposerBundlePreviewFile = {
   name: string
   mime?: string
@@ -299,6 +302,9 @@ export const api = {
     }),
   terminal: (id: string, command: CommandSpec, target: TerminalTarget = 'sandbox', confirmHost = false) => request<CommandResult>(`/api/sessions/${id}/terminal?target=${encodeURIComponent(target)}${target === 'host' && confirmHost ? '&confirm_host=true' : ''}`, { method: 'POST', body: JSON.stringify(command) }),
   openTerminal: (id: string, input: { terminal_id?: string; cwd: string; network: boolean; cols: number; rows: number }, target: TerminalTarget = 'sandbox', confirmHost = false) => request<TerminalSessionDescriptor>(`/api/sessions/${id}/terminal/sessions?target=${encodeURIComponent(target)}${target === 'host' && confirmHost ? '&confirm_host=true' : ''}`, { method: 'POST', body: JSON.stringify(input) }),
+  cliAttachment: (id: string, chatId: string, file: { name: string; contentBase64: string }) => request<{ path: string }>(`/api/sessions/${id}/cli-attachments`, { method: 'POST', body: JSON.stringify({ chat_id: chatId, name: file.name, content_base64: file.contentBase64 }) }),
+  cliTranscript: (id: string, query: { engine: string; account?: string; sessionId?: string }) => request<{ messages: Array<{ role: 'user' | 'assistant' | 'tool_call' | 'tool_result'; text: string; tool?: string; files?: string[] }>; subagents?: Array<{ id: string; description?: string; kind?: string; task: string; result: string; files?: string[]; tool_calls: number; finished: boolean }> }>(`/api/sessions/${id}/cli-transcript?engine=${encodeURIComponent(query.engine)}&account=${encodeURIComponent(query.account || 'default')}&session_id=${encodeURIComponent(query.sessionId || '')}`),
+  cliUsage: (id: string, query: { engine: string; account?: string; sessionId?: string }) => request<{ usage: CliUsageSnapshot | null }>(`/api/sessions/${id}/cli-usage?engine=${encodeURIComponent(query.engine)}&account=${encodeURIComponent(query.account || 'default')}&session_id=${encodeURIComponent(query.sessionId || '')}`),
   terminalInput: (id: string, terminalId: string, data: string) => request<void>(`/api/sessions/${id}/terminal/sessions/${encodeURIComponent(terminalId)}/input`, { method: 'POST', body: JSON.stringify({ data }) }),
   resizeTerminal: (id: string, terminalId: string, cols: number, rows: number) => request<void>(`/api/sessions/${id}/terminal/sessions/${encodeURIComponent(terminalId)}/resize`, { method: 'POST', body: JSON.stringify({ cols, rows }) }),
   closeTerminal: (id: string, terminalId: string) => request<void>(`/api/sessions/${id}/terminal/sessions/${encodeURIComponent(terminalId)}`, { method: 'DELETE' }),

@@ -67,7 +67,7 @@
   border-radius: 999px;
   background: currentColor;
   color: #181b17;
-  font: 800 7px/1 var(--mono-font-family);
+  font: 800 calc(7px * var(--ui-font-scale))/1 var(--mono-font-family);
 }
 .agent-commandbar .agent-attention-popover { right: calc(100% + 8px); top: 0; }
 .agent-surface-tabs {

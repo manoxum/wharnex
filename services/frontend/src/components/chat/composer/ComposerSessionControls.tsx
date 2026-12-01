@@ -13,14 +13,14 @@ type Props = Omit<ComposerRequestControlsProps, Modes> & Partial<Pick<ComposerRe
   projectPath?: string
 }
 
-export function ComposerSessionControls({ session, workspaceChatId, conversationUrl, requestActive, engine, onEngine, cliPermission, onCliPermission, cliAccount, onCliAccount, onCliUpdate, hasContext, projectPath, ...controls }: Props) {
+export function ComposerSessionControls({ session, workspaceChatId, conversationUrl, requestActive, engine, onEngine, cliPermission, onCliPermission, cliAccount, onCliAccount, cliModel, onCliModel, cliEffort, onCliEffort, onCliUpdate, hasContext, projectPath, ...controls }: Props) {
   const chatTransportMode = controls.chatTransportMode || session.chat_transport_mode || 'scraper'
   const effective = engine ?? (chatTransportMode === 'manual' ? 'manual' : 'whx')
   const cli = isCliEngine(effective)
   // The engine menu belongs to chats; surfaces without engine switching (the orchestrator) keep the transport choice.
   const engineMenu = Boolean(projectPath && onEngine)
   return <>
-    {engineMenu && <EngineControl engine={effective} onEngine={onEngine} cliPermission={cliPermission} onCliPermission={onCliPermission} cliAccount={cliAccount} onCliAccount={onCliAccount} onCliUpdate={onCliUpdate} hasContext={hasContext} disabled={controls.busy || (requestActive && !cli)}/>}
+    {engineMenu && <EngineControl engine={effective} onEngine={onEngine} cliPermission={cliPermission} onCliPermission={onCliPermission} cliAccount={cliAccount} onCliAccount={onCliAccount} cliModel={cliModel} onCliModel={onCliModel} cliEffort={cliEffort} onCliEffort={onCliEffort} onCliUpdate={onCliUpdate} hasContext={hasContext} disabled={controls.busy || (requestActive && !cli)}/>}
     {!cli && <ComposerRequestControls {...controls}
       showChatGPTTransport={!engineMenu}
       automationMode={controls.automationMode || session.automation_mode || 'manual'}

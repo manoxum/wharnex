@@ -22,6 +22,11 @@ export type ChatPanelProps = PlannerChatConfiguration & {
   onEngine?: (engine: PlannerEngine, options?: { transfer?: boolean }) => void
   onCliPermission?: (level: CliPermissionLevel) => void
   onCliAccount?: (accountId: string) => void
+  onCliPause?: () => void
+  onCliResume?: () => void
+  onCliAutoResume?: (enabled: boolean) => void
+  onCliModel?: (model: string) => void
+  onCliEffort?: (effort: string) => void
   onCliUpdate?: () => void
   session: Session
   items: ChatItem[]

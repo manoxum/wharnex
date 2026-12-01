@@ -26,8 +26,8 @@ it('lists out-of-view chats in a fixed overflow menu and keeps reorder/save/arch
     fireEvent.click(overflow)
     const menu = screen.getByRole('menu', { name: 'Chats não visíveis' })
     expect(within(menu).getByRole('menuitem', { name: 'Abrir chat Terceiro' })).toBeTruthy()
-    fireEvent.click(within(menu).getByRole('button', { name: 'Guardar chat Terceiro' }))
-    expect(save).toHaveBeenCalledWith('chat-3')
+    // The overflow rows only open or archive; saving to standby is on the tab context menu.
+    expect(within(menu).queryByRole('button', { name: 'Guardar chat Terceiro' })).toBeNull()
     fireEvent.click(within(menu).getByRole('button', { name: 'Fechar e arquivar chat Terceiro' }))
     expect(archive).toHaveBeenCalledWith('chat-3')
 

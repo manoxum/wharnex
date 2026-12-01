@@ -48,12 +48,12 @@ it('queues Enter and reserves Ctrl+Enter for an immediate comment while a task i
 
   typeInComposer(ref, 'fica para a próxima request principal', 'fica para a próxima request principal'.length)
   fireEvent.keyDown(editor, { key: 'Enter' })
-  expect(onSend).toHaveBeenCalledWith('fica para a próxima request principal', [], [], { context: false, prompt: true, result: false, error: false }, 'plan_first')
+  await waitFor(() => expect(onSend).toHaveBeenCalledWith('fica para a próxima request principal', [], [], { context: false, prompt: true, result: false, error: false }, 'plan_first'))
   expect(composerText(ref)).toBe('')
 
   typeInComposer(ref, 'mantenha também o teste de regressão', 'mantenha também o teste de regressão'.length)
   fireEvent.keyDown(editor, { key: 'Enter', ctrlKey: true })
-  expect(onComment).toHaveBeenCalledWith('mantenha também o teste de regressão', [])
+  await waitFor(() => expect(onComment).toHaveBeenCalledWith('mantenha também o teste de regressão', []))
   expect(composerText(ref)).toBe('')
 })
 
@@ -75,15 +75,16 @@ it('renders and operates the waiting queue without placing it in the message str
 })
 
 it('moves the latest TODO snapshot to the composer task panel and makes iteration artifacts clickable', () => {
-  const view = render(<ChatPanel session={session} items={[{
+  render(<ChatPanel session={session} items={[{
     id: 'result', role: 'harness', text: 'Implementação concluída.\n\n## TODO\n- [x] fila\n- [ ] validação final', iteration: { id: 'it', requestId: 'req-123', phase: 'result', artifacts: ['prompt'] },
   }]} chats={[]} activeChatId="chat-1" busy={false} artifactContent={{ prompt: '# Prompt\n\nconteúdo real' }} onSend={async () => undefined} {...chatActions} />)
   expect(screen.queryByRole('heading', { name: 'TODO' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Contexto e ferramentas' }))
   fireEvent.click(screen.getByRole('button', { name: 'Tarefas TODO' }))
   expect(screen.getByText('validação final')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Ver prompt' }))
   expect(screen.getByText('conteúdo real')).toBeTruthy()
-  expect(view.container.querySelector('.artifact-inspector')).toBeTruthy()
+  expect(document.body.querySelector('.artifact-inspector')).toBeTruthy() // an InternalWindow, rendered in a body portal
 })
 
 it('renders operational notices and visible ChatGPT activity differently from messages', () => {

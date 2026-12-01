@@ -80,7 +80,7 @@ export function props(current = session(), human: { notice?: DesktopChatGPTHuman
       else if (item.action === 'retry-host-apply') await onApply()
     }
     const sharedRailProps = {
-      session: active, busy, chats, archivedChats, activeChatId: 'chat-1', activeEvents: [],
+      session: active, busy, chats, archivedChats, activeChatId: (chatOverride?.activeChatId as string | undefined) ?? 'chat-1', activeEvents: [],
       attentionItems, executionFIFO, activeExecutionCount: executionQueueActiveCount(executionFIFO),
       onOpenAttention: openAttention, onAttentionAction: runAttention, onRestoreChat: onRestore, onDeleteArchivedChat: onDelete,
       onRenameChat: async () => undefined, onGenerateChatTitle: async () => undefined, onOpenFile, onError: vi.fn(),

@@ -17,7 +17,7 @@ describe('interrupted execution recovery', () => {
     expect(source).toMatch(/<InterruptedExecutionRecovery/)
     expect(recoverySource).toMatch(/Nenhuma execução é retomada sem a sua decisão/)
     expect(recoverySource).toMatch(/type RecoveryDecision = 'continue' \| 'discard'/)
-    expect(source).toMatch(/api\.resumeInterruptedExecution\(target\.session\.id\)/)
+    expect(source).toMatch(/api\.resumeInterruptedExecution\(target\.session\.id, sudoPassword\)/)
     expect(source).toMatch(/api\.discardInterruptedExecution\(target\.session\.id\)/)
     expect(source).toMatch(/const recoveryBlocksActiveChat = interruptedExecutions\.some/)
     expect(source).toMatch(/const taskInFlight = requestChainActive\(session\) \|\| restartModalOpen \|\| recoveryBlocksActiveChat/)

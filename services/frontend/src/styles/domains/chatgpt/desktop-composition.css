@@ -12,7 +12,7 @@
 .icon-button.light:hover { background: #e6e9e0; }
 .desktop-browser-address { min-width: 0; height: 28px; padding: 0 10px; display: flex; align-items: center; gap: 7px; border: 1px solid #d3d6cd; border-radius: 7px; background: #fff; color: #565b52; }
 .desktop-browser-address strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(10px * var(--ui-font-scale)); }
-.desktop-browser-address > span:last-child { margin-left: auto; color: #969b91; font: 8px ui-monospace, 'SFMono-Regular', Consolas, monospace; }
+.desktop-browser-address > span:last-child { margin-left: auto; color: #969b91; font: calc(8px * var(--ui-font-scale)) ui-monospace, 'SFMono-Regular', Consolas, monospace; }
 .desktop-chatgpt-toolbar-status { min-width: 0; display: flex; align-items: center; gap: 5px; }
 .desktop-engine-instance { height: 28px; padding: 0 6px; display: flex; align-items: center; gap: 5px; border: 1px solid #d3d6cd; border-radius: 7px; background: #fff; color: #777e72; }
 .desktop-engine-instance > span { font-size: calc(7px * var(--ui-font-scale)); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
@@ -111,7 +111,7 @@
 .markdown-content ul, .markdown-content ol { margin: 7px 0 11px; padding-left: 22px; }
 .markdown-content li + li { margin-top: 4px; }
 .markdown-content blockquote { margin: 10px 0; padding: 8px 11px; border-left: 3px solid #93ad71; background: #eef2e9; color: #596151; }
-.markdown-content code { padding: 1px 4px; border-radius: 4px; background: #e7e9e2; color: #3f4f31; font: 10px/1.45 ui-monospace, 'SFMono-Regular', Consolas, monospace; }
+.markdown-content code { padding: 1px 4px; border-radius: 4px; background: #e7e9e2; color: #3f4f31; font: calc(10px * var(--ui-font-scale))/1.45 ui-monospace, 'SFMono-Regular', Consolas, monospace; }
 .markdown-content pre { margin: 10px 0; padding: 11px 12px; overflow: auto; border: 1px solid #2d302a; border-radius: 7px; background: #171916; color: #d7dccf; }
 .markdown-content pre code { padding: 0; background: transparent; color: inherit; font-size: calc(10px * var(--ui-font-scale)); }
 .markdown-content table { width: 100%; margin: 10px 0; border-collapse: collapse; background: rgba(255,255,255,.5); font-size: calc(10px * var(--ui-font-scale)); }
@@ -127,7 +127,7 @@
 
 /* Project explorer */
 .explorer-search { height: 36px; flex: 0 0 36px; margin: 7px 8px 5px; padding: 0 8px; display: flex; align-items: center; gap: 6px; border: 1px solid #cdd1c6; border-radius: 6px; background: #fbfcf8; color: #858b80; }
-.explorer-search input { width: 100%; height: 28px; min-width: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: transparent; color: #41463d; font: 10px ui-monospace, 'SFMono-Regular', Consolas, monospace; }
+.explorer-search input { width: 100%; height: 28px; min-width: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: transparent; color: #41463d; font: calc(10px * var(--ui-font-scale)) ui-monospace, 'SFMono-Regular', Consolas, monospace; }
 
 /* Monaco-powered editing surface */
 .editor-area { background: #151713; }

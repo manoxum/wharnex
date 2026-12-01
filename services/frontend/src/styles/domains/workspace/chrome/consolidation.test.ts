@@ -37,7 +37,7 @@ describe('final workbench visual consolidation', () => {
   it('keeps the final workbench chrome compact and semantically quiet', () => {
     expect(topbarSource).toContain('!h-11 !basis-auto !shrink-0')
     expect(topbarSource).toContain('max-[900px]:!h-auto')
-    expect(topbarSource).toContain('!border-whx-border !bg-whx-surface')
+    expect(topbarSource).toContain('!border-whx-border !bg-whx-rail')
     expect(lastRule('.mode-switch')).toContain('background: transparent')
     expect(lastRule('.error-toast')).toContain('border-left: 2px solid var(--danger)')
     expect(dialogStyleSource).toContain('!rounded-lg')

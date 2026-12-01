@@ -57,7 +57,7 @@
 .agent-command-icon.apply { border-color: #516a3d; color: var(--acid); }
 .agent-command-icon.attention.warning { border-color: #745b32; color: #e2ba73; }
 .agent-command-icon.attention.danger { border-color: #8c5249; color: #f2a49a; }
-.agent-command-icon b { min-width: 13px; height: 13px; position: absolute; right: -5px; top: -5px; padding: 0 3px; display: grid; place-items: center; border-radius: 999px; background: var(--acid); color: #17200f; font: 700 7px/1 var(--mono-font-family); }
+.agent-command-icon b { min-width: 13px; height: 13px; position: absolute; right: -5px; top: -5px; padding: 0 3px; display: grid; place-items: center; border-radius: 999px; background: var(--acid); color: #17200f; font: 700 calc(7px * var(--ui-font-scale))/1 var(--mono-font-family); }
 
 .agent-chat-switcher { grid-column: 1 / -1; grid-row: 2; min-width: 0; display: flex; align-items: center; gap: 8px; padding: 0 10px; border-bottom: 1px solid #cfd4ca; background: #f5f6f1; }
 .agent-chat-switcher .chat-new-button { flex: 0 0 auto; }
@@ -66,7 +66,9 @@
 
 .agent-drawer { grid-column: 2; grid-row: 3; position: relative; z-index: 11; width: auto; min-width: 0; min-height: 0; overflow: hidden; border-right: 1px solid #30342d; background: #151713; color: #c7cec0; box-shadow: none; }
 .agent-drawer-heading { height: 46px; padding: 0 8px 0 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid #2b2f29; background: #1b1e19; }
-.agent-drawer-heading > div { min-width: 0; display: grid; gap: 1px; }
+.agent-drawer-heading > div:first-child { min-width: 0; display: grid; gap: 1px; }
+/* The action cluster is a sibling div: it must stay a horizontal row and never inherit the title's grid. */
+.agent-drawer-heading > .agent-runtime-heading-actions { display: flex; align-items: center; gap: 2px; flex: 0 0 auto; min-width: 0; }
 .agent-drawer-heading strong { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #d5dacd; font-size: calc(9.5px * var(--ui-font-scale)); }
 .agent-drawer-heading .panel-kicker { color: #697263; font-size: calc(7.5px * var(--ui-font-scale)); }
 .agent-drawer-icon { width: 26px; height: 26px; flex: 0 0 26px; display: grid; place-items: center; padding: 0; border: 0; border-radius: 5px; background: transparent; color: #778171; cursor: pointer; }

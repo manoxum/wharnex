@@ -3,6 +3,7 @@
 @import '../../domains/workspace/chrome/settings-grammar.css';
 @import '../../domains/workspace/chrome/neutral-actions.css';
 @import '../../domains/editor/explorer-and-terminal.css';
+@import '../../domains/editor/git-gutter.css';
 @import '../../domains/workspace/chrome/unified-side-tools.css';
 @import '../../domains/git/compact-review.css';
 @import '../../domains/artifacts/library-pagination.css';

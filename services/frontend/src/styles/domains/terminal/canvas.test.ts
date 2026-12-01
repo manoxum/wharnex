@@ -10,7 +10,7 @@ describe('terminal canvas and Agent chat strip refinement', () => {
   })
 
   it('lets the active chat resource tab occupy the full switcher height', () => {
-    expect(chatTabsSource).toContain('<TabBar appearance="conversation" label="Conversas abertas"')
+    expect(chatTabsSource).toContain('<TabBar appearance="conversation" label={uiText("Conversas abertas")}')
     expect(tabButtonSource).toContain('[.agent-chat-switcher_&]:h-full')
     expect(tabBarSource).toContain('min-h-10')
     expect(tabButtonSource).toContain('min-h-[39px]')

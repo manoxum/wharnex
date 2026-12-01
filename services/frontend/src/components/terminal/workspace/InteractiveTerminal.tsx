@@ -16,7 +16,7 @@ import { terminalClipboardShortcut } from '../runtime/terminalClipboard'
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'closed' | 'error'
 
-export function InteractiveTerminal({ session, height, onError, visible = true, runRequest, reconnectNonce = 0, onStatusChange, cwd = '.', initialHistory = '', initialViewportY = 0, onSnapshot, terminalID: persistedTerminalID = '', onTerminalIDChange }: { session: Session; height: number; onError: (message: string) => void; visible?: boolean; runRequest?: TerminalRunRequest; reconnectNonce?: number; onStatusChange?: (status: ConnectionStatus) => void; cwd?: string; initialHistory?: string; initialViewportY?: number; onSnapshot?: (snapshot: { cwd: string; history: string; viewportY: number }) => void; terminalID?: string; onTerminalIDChange?: (terminalID: string) => void }) {
+export function InteractiveTerminal({ session, height, onError, visible = true, runRequest, reconnectNonce = 0, onStatusChange, cwd = '.', initialHistory = '', initialViewportY = 0, onSnapshot, terminalID: persistedTerminalID = '', onTerminalIDChange, onOutput }: { onOutput?: (data: string) => void; session: Session; height: number; onError: (message: string) => void; visible?: boolean; runRequest?: TerminalRunRequest; reconnectNonce?: number; onStatusChange?: (status: ConnectionStatus) => void; cwd?: string; initialHistory?: string; initialViewportY?: number; onSnapshot?: (snapshot: { cwd: string; history: string; viewportY: number }) => void; terminalID?: string; onTerminalIDChange?: (terminalID: string) => void }) {
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const statusRef = useRef<ConnectionStatus>('connecting')
   const terminalRootRef = useRef<HTMLDivElement>(null)
@@ -26,6 +26,8 @@ export function InteractiveTerminal({ session, height, onError, visible = true, 
   const deliveredRunRef = useRef(0)
   const onErrorRef = useRef(onError)
   const onStatusChangeRef = useRef(onStatusChange)
+  const onOutputRef = useRef(onOutput)
+  onOutputRef.current = onOutput
   const onSnapshotRef = useRef(onSnapshot)
   const onTerminalIDChangeRef = useRef(onTerminalIDChange)
   onErrorRef.current = onError
@@ -117,7 +119,7 @@ export function InteractiveTerminal({ session, height, onError, visible = true, 
           try {
             const terminalFrame = JSON.parse(event.data) as TerminalFrame
             if (terminalFrame.type === 'ready') { setConnectionStatus('connected'); terminal.focus() }
-            else if (terminalFrame.type === 'output' && terminalFrame.data) { history.append(terminalFrame.data); terminal.write(terminalFrame.data) }
+            else if (terminalFrame.type === 'output' && terminalFrame.data) { history.append(terminalFrame.data); terminal.write(terminalFrame.data); onOutputRef.current?.(terminalFrame.data) }
             else if (terminalFrame.type === 'exit') {
               if (isTerminalTransportExit(terminalFrame)) { source?.close(); scheduleReconnect(250); return }
               setConnectionStatus('closed')

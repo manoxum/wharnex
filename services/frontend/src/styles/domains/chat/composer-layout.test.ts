@@ -1,3 +1,5 @@
+import composerLayoutSource from '../../../components/chat/composer/composerLayout.ts?raw'
+import dialogStyleSource from '../../../lib/desktop/bridge/dialogs/dialogStyle.ts?raw'
 import composerToolbarSource from '../../../components/chat/composer/toolbar/ComposerToolbar.tsx?raw'
 import { describe, expect, it } from 'vitest'
 import { css, lastRule, firstRule } from '../../cascade/styleRules'
@@ -22,17 +24,14 @@ describe('composer layout CSS', () => {
   })
 
   it('keeps a readable composer floor and makes the remaining editor surface focusable', () => {
-    const editorShell = lastRule('.composer-editor-shell')
-    const richEditor = lastRule('.composer-rich-editor')
     const quill = lastRule('.composer-rich-editor > .quill')
     const quillContainer = lastRule('.composer-rich-editor .ql-container.ql-bubble')
     const quillEditor = lastRule('.composer-rich-editor .ql-editor')
 
-    expect(css).toContain('.composer { min-height: 180px; max-height: min(420px, 54vh); height: 180px;')
-    expect(editorShell).toContain('flex: 1 1 auto')
-    expect(editorShell).toContain('min-height: 92px')
-    expect(editorShell).toContain('cursor: text')
-    expect(richEditor).toContain('min-height: 100%')
+    // The composer surface's floor and ceiling are layout utilities now, not a stylesheet rule.
+    expect(composerLayoutSource).toContain("'composer min-h-[156px] max-h-[min(420px,54vh)] ")
+    expect(composerLayoutSource).toContain("'composer-editor-shell relative flex-auto w-full min-w-0 min-h-[56px] flex cursor-text'")
+    expect(composerLayoutSource).toContain("'composer-rich-editor flex min-h-full min-w-0 w-full flex-1'")
     expect(quill).toContain('display: flex')
     expect(quillContainer).toContain('min-height: 100%')
     expect(quillEditor).toContain('min-height: 100%')
@@ -79,8 +78,8 @@ describe('composer layout CSS', () => {
 
   it('anchors send to the far-right composer edge independently of toolbar intrinsic width', () => {
     expect(composerToolbarSource).toContain('composer-footer grid min-w-0 shrink-0')
-    expect(composerToolbarSource).toContain('flex min-w-0 items-end gap-3')
-    expect(composerToolbarSource).toContain('composer-action-row flex min-w-0 flex-1 flex-wrap')
+    expect(composerToolbarSource).toContain('flex min-w-0 items-end gap-2')
+    expect(composerToolbarSource).toContain('composer-action-row flex min-w-0 flex-1 flex-wrap items-center gap-1.5')
     expect(composerToolbarSource).toContain('className="shrink-0 [&>button]:!static')
     expect(composerToolbarSource).toContain('[&>button]:!size-9')
     expect(composerToolbarSource).toContain('[&>button]:!min-w-9')
@@ -153,9 +152,6 @@ describe('composer layout CSS', () => {
     const resizeGrip = firstRule('.internal-window-resize-grip')
     const maximized = firstRule(".internal-window-shell[data-internal-window-maximized='true']")
     const dock = firstRule('.internal-window-dock')
-    const card = firstRule('.app-dialog-card')
-    const danger = lastRule('.app-dialog-button.primary.tone-danger')
-    const warning = lastRule('.app-dialog-button.primary.tone-warning')
 
     expect(windowLayer).toContain('pointer-events: none')
     expect(windowLayer).toContain('background: transparent')
@@ -168,10 +164,11 @@ describe('composer layout CSS', () => {
     expect(maximized).toContain('height: calc(100dvh - 16px)')
     expect(dock).toContain('right: 12px')
     expect(dock).toContain('bottom: 12px')
-    expect(card).toContain('border-radius: 22px')
-    expect(card).toContain('box-shadow: 0 30px 95px')
-    expect(danger).toContain('background: #8e4037')
-    expect(warning).toContain('background: #755823')
+    // The dialog card and its tone buttons are styled from design tokens in the dialog surface, not from fixed colours.
+    expect(dialogStyleSource).toContain("'.app-dialog-card': '!grid")
+    expect(dialogStyleSource).toContain('!rounded-lg !border !border-whx-border !bg-whx-surface')
+    expect(dialogStyleSource).toContain("'.app-dialog-button.primary.tone-danger': '!border-whx-danger !bg-whx-danger'")
+    expect(dialogStyleSource).toContain("'.app-dialog-button.primary.tone-warning': '!border-whx-warning !bg-whx-warning'")
   })
 
 })

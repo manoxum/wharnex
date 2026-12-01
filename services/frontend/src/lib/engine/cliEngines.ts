@@ -8,6 +8,8 @@ export const CLI_ENGINES: Record<CliEngine, Definition> = {
     quiet: '-c check_for_update_on_startup=false', env: '', update: 'npm install -g @openai/codex@latest',
     flags: {
       ask: '--sandbox workspace-write --ask-for-approval on-request',
+      // Codex has no planning mode; the closest launch posture is read-only.
+      plan: '--sandbox read-only --ask-for-approval on-request',
       auto: '--sandbox workspace-write --ask-for-approval on-request -c approvals_reviewer=auto_review',
       full: '--dangerously-bypass-approvals-and-sandbox',
     },
@@ -15,7 +17,7 @@ export const CLI_ENGINES: Record<CliEngine, Definition> = {
   claude: {
     label: 'Claude Code', binary: 'claude', homeVariable: 'CLAUDE_CONFIG_DIR', homeDirectory: 'claude',
     quiet: '', env: 'DISABLE_AUTOUPDATER=1 ', update: 'claude update',
-    flags: { ask: '--permission-mode default', auto: '--permission-mode acceptEdits', full: '--dangerously-skip-permissions' },
+    flags: { ask: '--permission-mode default', plan: '--permission-mode plan', auto: '--permission-mode acceptEdits', full: '--dangerously-skip-permissions' },
   },
 }
 
@@ -25,7 +27,31 @@ const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /** `throttled` updates at most once a day (automatic mode); `now` updates before launching (explicit request). */
 export type CliUpdateStep = 'none' | 'throttled' | 'now'
-export type CliLaunchOptions = { sessionId?: string; resume?: boolean; update?: CliUpdateStep; initialPrompt?: string }
+export type CliLaunchOptions = { sessionId?: string; resume?: boolean; update?: CliUpdateStep; initialPrompt?: string; model?: string; effort?: string }
+
+/** Models offered per CLI in the composer; an empty value leaves the choice to the CLI. Any other id can be typed in ("Outro…"). */
+export const CLI_MODELS: Record<CliEngine, ReadonlyArray<{ value: string; label: string }>> = {
+  claude: [
+    { value: '', label: 'Predefinido' }, { value: 'opus', label: 'Opus' }, { value: 'sonnet', label: 'Sonnet' }, { value: 'haiku', label: 'Haiku' },
+    { value: 'claude-fable-5-2', label: 'Fable 5.2' }, { value: 'claude-opus-5-5', label: 'Opus 5.5' }, { value: 'claude-sonnet-5-5', label: 'Sonnet 5.5' }, { value: 'claude-haiku-5-5', label: 'Haiku 5.5' },
+  ],
+  codex: [{ value: '', label: 'Predefinido' }],
+}
+const EFFORT_LABELS = { '': 'Predefinido', minimal: 'Mínimo', low: 'Baixo', medium: 'Médio', high: 'Alto', xhigh: 'Muito alto', max: 'Máximo' } as const
+const EFFORT_LEVELS: Record<CliEngine, ReadonlyArray<keyof typeof EFFORT_LABELS>> = {
+  claude: ['', 'low', 'medium', 'high', 'xhigh', 'max'],
+  codex: ['', 'minimal', 'low', 'medium', 'high', 'xhigh'],
+}
+export const CLI_EFFORTS = (engine: CliEngine) => EFFORT_LEVELS[engine].map((value) => ({ value: value as string, label: EFFORT_LABELS[value] as string }))
+const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/\-]{0,79}$/
+
+/** Launch flags for the composer's model and effort choices; anything outside the known shapes is dropped, never passed to the shell. */
+export function cliModelFlags(engine: CliEngine, model?: string, effort?: string): string {
+  const flags: string[] = []
+  if (model && MODEL_ID.test(model)) flags.push(engine === 'codex' ? `-m ${model}` : `--model ${model}`)
+  if (effort && EFFORT_LEVELS[engine].includes(effort as never)) flags.push(engine === 'codex' ? `-c model_reasoning_effort=${effort}` : `--effort ${effort}`)
+  return flags.join(' ')
+}
 const encodeBase64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)))
 
 /**
@@ -38,7 +64,7 @@ export function cliLaunchCommand(engine: CliEngine, permission: CliPermissionLev
   const sessionId = SESSION_ID.test(options.sessionId ?? '') ? options.sessionId : undefined
   const directory = `$HOME/.wharnex/${cli.homeDirectory}/${account}`
   const home = account === 'default' ? '' : `${cli.homeVariable}="${directory}" `
-  const flags = [cli.quiet, cli.flags[permission] ?? cli.flags.full].filter(Boolean).join(' ')
+  const flags = [cli.quiet, cli.flags[permission] ?? cli.flags.full, cliModelFlags(engine, options.model, options.effort)].filter(Boolean).join(' ')
   const run = (args: string) => `${cli.env}${home}${cli.binary} ${args}`
   // A transferred context is the CLI's first prompt, decoded by the shell so no text is ever parsed as code.
   const prompt = options.initialPrompt && !options.resume ? ` "$(printf %s '${encodeBase64(options.initialPrompt)}' | base64 -d)"` : ''

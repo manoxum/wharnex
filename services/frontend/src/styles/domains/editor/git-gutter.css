@@ -1,0 +1,36 @@
+/* Editor Git gutter, Compose runtime glyphs and per-file Git state badges. */
+.editor-git-change-marker { width: 5px !important; margin-left: 2px; border-radius: 2px; cursor: pointer; }
+.editor-git-change-marker-added { background: var(--theme-success); }
+.editor-git-change-marker-modified { background: var(--theme-warning); }
+.editor-git-change-marker-deleted { background: var(--theme-danger, #d66b62); }
+.editor-git-change-line-added { background: color-mix(in srgb, var(--theme-success) 7%, transparent); }
+.editor-git-change-line-modified { background: color-mix(in srgb, var(--theme-warning) 7%, transparent); }
+.editor-compose-glyph { position: relative; cursor: default; }
+.editor-compose-glyph::before { content: ''; position: absolute; left: 5px; top: 50%; width: 7px; height: 7px; margin-top: -4px; border: 1px solid color-mix(in srgb, currentColor 68%, transparent); border-radius: 2px; background: currentColor; box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 10%, transparent); }
+.editor-compose-glyph.state-running { color: var(--theme-success); }
+.editor-compose-glyph.state-warning { color: var(--theme-warning); }
+.editor-compose-glyph.state-error { color: var(--theme-danger, #d66b62); }
+.editor-compose-glyph.state-stopped { color: var(--theme-text-muted); }
+
+.editor-git-file-state {
+  flex: 0 0 auto;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--theme-warning);
+  font: 700 calc(8.8px * var(--ui-font-scale))/1 var(--mono-font-family);
+}
+.editor-git-file-state.added { color: var(--theme-success); }
+.editor-git-file-state.deleted,
+.editor-git-file-state.unmerged { color: var(--theme-danger); }
+.editor-git-file-state b { min-width: 10px; font: inherit; text-align: center; }
+.editor-git-file-state i { font-style: normal; font-weight: 650; }
+.editor-git-file-state.compact { gap: 2px; }
+.editor-contextbar .editor-git-context-state {
+  min-height: 22px;
+  padding: 0 6px;
+  border: 1px solid color-mix(in srgb, currentColor 25%, var(--theme-border-soft));
+  border-radius: 5px;
+  background: color-mix(in srgb, currentColor 7%, transparent);
+}
+.editor-statusbar .editor-git-file-state { margin-right: 1px; }

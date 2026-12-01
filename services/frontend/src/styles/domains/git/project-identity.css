@@ -139,4 +139,4 @@
 .chat-file-table-thumb .chat-file-generic-thumb b { font-size:calc(6.5px * var(--ui-font-scale)); letter-spacing:.04em; }
 .chat-file-sort { width:100%; min-height:30px; display:flex; align-items:center; justify-content:space-between; gap:6px; padding:0; border:0; background:transparent; color:inherit; font:inherit; font-weight:inherit; text-align:left; cursor:pointer; }
 .chat-file-sort:hover, .chat-file-sort.active { color:var(--theme-text); }
-.chat-file-sort span { color:var(--theme-text-muted); font-size:10px; }
+.chat-file-sort span { color:var(--theme-text-muted); font-size:calc(10px * var(--ui-font-scale)); }

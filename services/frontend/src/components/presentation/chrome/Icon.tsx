@@ -31,6 +31,7 @@ import {
   GitBranch,
   Hammer,
   History,
+  Clock,
   Image,
   Info,
   Kanban,
@@ -81,7 +82,7 @@ export type IconName =
   | 'git' | 'settings' | 'new-file' | 'new-folder' | 'rename' | 'trash'
   | 'collapse' | 'locate' | 'sun' | 'moon' | 'monitor' | 'bell' | 'knowledge'
   | 'list' | 'link' | 'alert' | 'edit' | 'info' | 'package' | 'database'
-  | 'archive' | 'history' | 'minus' | 'pause' | 'stop' | 'camera' | 'cursor'
+  | 'archive' | 'history' | 'clock' | 'minus' | 'pause' | 'stop' | 'camera' | 'cursor'
   | 'server' | 'image' | 'flask' | 'build' | 'container' | 'schema'
   | 'activity' | 'sparkles' | 'more-horizontal' | 'kanban' | 'table' | 'graph'
   | 'filter' | 'pin'
@@ -142,6 +143,7 @@ const icons: Record<IconName, LucideIcon | null> = {
   database: Database,
   archive: Archive,
   history: History,
+  clock: Clock,
   minus: Minus,
   pause: Pause,
   stop: Square,

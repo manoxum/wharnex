@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
-import { lastRule } from '../../../cascade/styleRules'
+import { firstCascadeRule, lastRule } from '../../../cascade/styleRules'
 
 describe('panel search controls CSS', () => {
   it('shares one polished search treatment across compact drawers and utility panels', () => {
-    const field = lastRule('.panel-search-field')
+    const field = firstCascadeRule('.panel-search-field') // the base treatment; a later rule only sets the control token height
     const focused = lastRule('.panel-search-field:focus-within')
     const input = lastRule('.panel-search-field input')
     const archiveCount = lastRule('.agent-archive-filter-count')

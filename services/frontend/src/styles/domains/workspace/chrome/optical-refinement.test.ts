@@ -4,21 +4,29 @@ import libraryHeaderSource from '../../../../components/artifacts/explorer/libra
 import databaseSource from '../../../../components/database/browser/DatabaseExplorerPanel.tsx?raw'
 import { tabBarSource, tabButtonSource, terminalTabsSource } from '../../../cascade/tabStyles'
 import { describe, expect, it } from 'vitest'
+import explorerTreeSource from '../../../../components/agent/explorer/ProjectExplorerTree.tsx?raw'
+import statusBarSource from '../../../../components/workspace/shell/WorkbenchStatusBar.tsx?raw'
+import navigationSource from '../../../../components/workspace/shell/navigation/WorkspaceNavigation.tsx?raw'
 import { css, lastRule } from '../../../cascade/styleRules'
 
 describe('premium optical refinement', () => {
   it('separates icon optics from hit areas across rails, Explorer and tool windows', () => {
     expect(css).toContain('/* v1.2.53 — premium optical refinement')
     expect(css).toContain('--icon-sm: 16px')
-    expect(lastRule('.workspace-main-row > .agent-activity-bar')).toContain('width: 46px')
-    expect(lastRule('.workspace-main-row > .agent-activity-bar button')).toContain('width: 40px')
-    expect(lastRule('.workspace-main-row > .agent-activity-bar button')).toContain('height: 38px')
-    expect(lastRule('.workspace-main-row > .agent-activity-bar button > svg')).toContain('width: 20px')
-    expect(lastRule('.workspace-main-row > .workspace-side-rail .workspace-rail-pinned button > svg')).toContain('width: 20px')
-    expect(lastRule(".workspace-main-row > .workspace-side-rail button[data-pinned='true']:not(.active)::after")).toContain('display: none')
-    expect(lastRule('.workspace-main-row > .workspace-side-rail .workspace-rail-pin-target')).toContain('opacity: 0')
-    expect(lastRule('.agent-tree-chevron > svg')).toContain('width: var(--icon-xs)')
-    expect(lastRule('.workbench-status-bar')).toContain('font: 600 var(--ui-meta-size)/1 var(--ui-font-family)')
+    expect(lastRule('.workspace-main-row > .agent-activity-bar')).toContain('width: 44px')
+    expect(lastRule('.workspace-main-row > .agent-activity-bar button')).toContain('width: 35px')
+    expect(lastRule('.workspace-main-row > .agent-activity-bar button')).toContain('height: 36px')
+    // Icon optics and hit area are separate: the rail buttons are `size-9` hit areas holding 19px icons, set in the component.
+    expect(navigationSource).toContain('size={19}')
+    expect(navigationSource).toContain('size-9')
+    // Pinning is marked by data attributes and a decorative drop target in the component, not by extra pseudo-element rules.
+    expect(navigationSource).toContain('data-pinned={String(pinned)}')
+    expect(navigationSource).toContain('workspace-rail-pin-target h-0.5 w-5 rounded-full bg-whx-border" aria-hidden="true"')
+    // The tree chevron is a fixed 16px hit box around a 14px icon, and the status bar takes the caption scale; both are utilities in their components.
+    expect(explorerTreeSource).toContain('grid size-4 shrink-0 place-items-center')
+    expect(explorerTreeSource).toContain('<Icon name="chevron" size={14}/>')
+    expect(statusBarSource).toContain('workbench-status-bar flex min-h-7 shrink-0 items-center')
+    expect(statusBarSource).toContain('text-whx-caption')
   })
 
   it('keeps Terminal frequent actions visible while rare actions use one compact overflow', () => {

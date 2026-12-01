@@ -1,0 +1,33 @@
+import { fireEvent, render, screen } from '@testing-library/react'
+import { describe, expect, it, vi } from 'vitest'
+import { CliLimitBanner, CliPauseControl } from './CliRunControls'
+
+describe('CLI run controls', () => {
+  it('pauses a running CLI and resumes a paused one', () => {
+    const onPause = vi.fn(); const onResume = vi.fn()
+    const { rerender } = render(<CliPauseControl onPause={onPause} onResume={onResume}/>)
+    fireEvent.click(screen.getByRole('button', { name: /Pausar a CLI/ }))
+    expect(onPause).toHaveBeenCalledOnce()
+    rerender(<CliPauseControl hold={{ kind: 'paused', since: 1 }} onPause={onPause} onResume={onResume}/>)
+    fireEvent.click(screen.getByRole('button', { name: /Retomar/ }))
+    expect(onResume).toHaveBeenCalledOnce()
+  })
+  it('hides the pause control while a usage limit holds the chat', () => {
+    const { container } = render(<CliPauseControl hold={{ kind: 'limit', since: 1, message: 'limit' }}/>)
+    expect(container.innerHTML).toBe('')
+  })
+  it('offers to resume now or automatically when the allowance returns', () => {
+    const onResume = vi.fn(); const onAuto = vi.fn()
+    render(<CliLimitBanner hold={{ kind: 'limit', since: 1, message: '5-hour limit reached', resetAt: Date.now() + 2 * 3_600_000 }} auto={false} onResume={onResume} onAuto={onAuto}/>)
+    expect(screen.getByText(/Limite de uso atingido/)).toBeTruthy()
+    expect(screen.getByText(/em 2h/)).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Retomar agora/ }))
+    expect(onResume).toHaveBeenCalledOnce()
+    fireEvent.click(screen.getByRole('checkbox', { name: /Retomar automaticamente/ }))
+    expect(onAuto).toHaveBeenCalledWith(true)
+  })
+  it('says so when the CLI gave no reset time', () => {
+    render(<CliLimitBanner hold={{ kind: 'limit', since: 1, message: 'Usage limit reached' }} auto onResume={vi.fn()} onAuto={vi.fn()}/>)
+    expect(screen.getByText(/não indicou quando repõe/)).toBeTruthy()
+  })
+})

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { lastRule } from '../../cascade/styleRules'
+import { firstCascadeRule as lastRule } from '../../cascade/styleRules' // base rules; later ones are density overrides
 
 describe('execution queue CSS', () => {
   it('keeps the FIFO drawer compact and neutral instead of using accent-tinted cards', () => {

@@ -113,6 +113,7 @@
 :root[data-theme='dark'] .bundle-tone-main-request { --bundle-color:#8aaff5; --bundle-bg:#1b2942; --bundle-border:#38558b; }
 :root[data-theme='dark'] .bundle-tone-response { --bundle-color:#78ceb5; --bundle-bg:#19372f; --bundle-border:#346f60; }
 :root[data-theme='dark'] .bundle-tone-correction { --bundle-color:#efb665; --bundle-bg:#382a18; --bundle-border:#755429; }
+:root[data-theme='dark'] .bundle-tone-adjustment { --bundle-color:#8bbbe6; --bundle-bg:#172a3b; --bundle-border:#34597d; }
 :root[data-theme='dark'] .bundle-tone-debug-ping { --bundle-color:#75d8ef; --bundle-bg:#15323a; --bundle-border:#2e6875; }
 :root[data-theme='dark'] .bundle-tone-debug-pong { --bundle-color:#6ed4bc; --bundle-bg:#16352f; --bundle-border:#2f6d60; }
 :root[data-theme='dark'] .bundle-tone-plan { --bundle-color:#bca2f2; --bundle-bg:#29203f; --bundle-border:#594981; }

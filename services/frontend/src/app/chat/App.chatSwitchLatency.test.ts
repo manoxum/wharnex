@@ -100,7 +100,9 @@ describe('chat switching stays local and immediate', () => {
   })
 
   it('keeps every long-running chat action off the active transcript directly', () => {
-    const asyncActions = source.slice(source.indexOf('async function confirmPreparedDraft()'), source.indexOf('async function commentOnActiveTask('))
+    const range = source.slice(source.indexOf('async function confirmPreparedDraft()'), source.indexOf('async function commentOnActiveTask('))
+    // Opening the Git-conflict chat creates a new chat and makes it the active one, so it seeds that chat's own transcript.
+    const asyncActions = range.slice(0, range.indexOf('async function openGitConflictChat(')) + range.slice(range.indexOf('async function submitWorkflowPrompt('))
 
     expect(asyncActions).not.toMatch(/setItems\(/)
     expect(asyncActions).toContain('acceptSessionForChat(')

@@ -32,9 +32,9 @@ export function InspectorEngineSurface({ visible, globallySuspended, activeChat,
     // The CLI runs in this chat's terminal and fills the whole engine surface (adr/ADR-0100).
     if (!visible) return null
     return <div className="flex h-full min-h-0 w-full flex-1 flex-col"><Suspense fallback={null}>
-      <CliTerminal key={`${activeChat.id}:${activeChat.engine}:${activeChat.cliAccount || 'default'}`} session={session} engine={activeChat.engine} permission={activeChat.cliPermission} accountId={activeChat.cliAccount}
+      <CliTerminal key={`${activeChat.id}:${activeChat.engine}:${activeChat.cliAccount || 'default'}`} session={session} engine={activeChat.engine} permission={activeChat.cliPermission} accountId={activeChat.cliAccount} model={activeChat.cliModel} effort={activeChat.cliEffort}
         sessionId={activeChat.cliSessionId} sessionStarted={activeChat.cliSessionStarted} updateRequest={activeChat.cliUpdateRequest} recoverRequest={activeChat.cliRecoverRequest} handoff={activeChat.cliHandoff} onHandoffConsumed={() => onChatPatch?.({ cliHandoff: '' })} terminalId={activeChat.cliTerminalId}
-        onTerminalId={(cliTerminalId) => onChatPatch?.({ cliTerminalId, ...(cliTerminalId ? { cliSessionStarted: true } : {}) })} onError={(message) => console.error(message)}/>
+        onTerminalId={(cliTerminalId) => onChatPatch?.({ cliTerminalId, ...(cliTerminalId ? { cliSessionStarted: true } : {}) })} onUsageLimit={(limit) => { if (activeChat.cliHold?.kind === 'limit' && activeChat.cliHold.message === limit.message) return; onChatPatch?.({ cliHold: { kind: 'limit', since: Date.now(), message: limit.message, resetAt: limit.resetAt } }) }} onError={(message) => console.error(message)}/>
     </Suspense></div>
   }
   return <div className="desktop-chatgpt-pool" hidden={!visible}>

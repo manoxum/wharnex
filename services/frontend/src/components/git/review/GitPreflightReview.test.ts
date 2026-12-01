@@ -15,7 +15,9 @@ describe('Git preflight review', () => {
     expect(drawer).toContain("operation: 'pull'")
     expect(drawer).toContain("operation: 'merge'")
     expect(flow).toContain("phase: 'reviewing'")
-    expect(flow).toMatch(/const previews = await preview\(\)\s+[\s\S]*?setWorking\(false\)\s+[\s\S]*?phase: 'reviewing'/)
+    // The preview is awaited first, then `showReview` stops the working state and enters the reviewing phase.
+    expect(flow).toMatch(/const showReview = \([^)]*\) => \{\s+setWorking\(false\)[\s\S]*?phase: 'reviewing'/)
+    expect(flow).toMatch(/const previews = await preview\(\)\s+[\s\S]*?showReview\(previews/)
   })
 
   it('presents per-file side-by-side diffs and requires confirmation', () => {

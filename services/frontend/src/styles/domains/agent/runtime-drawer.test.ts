@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { css, lastRule, firstRule } from '../../cascade/styleRules'
+import { css, lastRule, firstRule, firstCascadeRule } from '../../cascade/styleRules'
 
 describe('agent runtime drawer CSS', () => {
   it('groups health, capacity and instance details into a calm card hierarchy', () => {
-    const summary = lastRule('.agent-runtime-summary')
-    const memorySummary = firstRule('.agent-runtime-memory-summary')
+    // The 4-up grid is the base rule; later definitions only narrow it for small containers.
+    const summary = firstCascadeRule('.agent-runtime-summary')
+    const memorySummary = firstCascadeRule('.agent-runtime-memory-summary')
     const diagnostics = firstRule('.agent-runtime-diagnostics')
-    const diagnosticRow = lastRule('.agent-runtime-diagnostic-row')
+    const diagnosticRow = firstCascadeRule('.agent-runtime-diagnostic-row')
     const scale = firstRule('.agent-runtime-scale')
     const body = firstRule('.agent-runtime-body')
     const activeAgent = lastRule('.agent-runtime-list > button.active')
-    const detail = lastRule('.agent-runtime-detail')
+    const detail = firstCascadeRule('.agent-runtime-detail')
 
     // Four tiles since the shared pool gained cross-project occupancy: an
     // agent busy with another project has to be countable here, or the panel

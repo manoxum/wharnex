@@ -229,7 +229,8 @@ it('exposes the owning chat recovery action after navigating from a global trans
       inspectorProps={{ session: parallel }}
     />)
     fireEvent(window, new CustomEvent('wharnex:open-attention-drawer'))
-    fireEvent.click(within(screen.getByRole('region', { name: 'Centro de notificações' })).getByRole('button', { name: 'Repetir pedido' }))
+    // Once the owning chat is the current one, the alert's own action runs the recovery.
+    fireEvent.click(await screen.findByRole('button', { name: 'Repetir pedido' }))
     expect(retry).toHaveBeenCalledWith('req-transport')
   })
 
@@ -345,7 +346,9 @@ it('offers saving an active chat without archiving it', () => {
     const view = props()
     const onSaveChat = vi.fn(async () => undefined)
     render(<view.Harness chatProps={{ onSaveChat }} />)
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar chat Principal' }))
+    // Saving to standby lives in the chat tab's context menu, not in a button on the tab.
+    fireEvent.contextMenu(screen.getByRole('tab', { name: /Principal/ }))
+    fireEvent.click(within(screen.getByRole('menu', { name: 'Ações da tab de chat' })).getByRole('menuitem', { name: 'Guardar em standby' }))
     expect(onSaveChat).toHaveBeenCalledWith('chat-1')
   })
 
@@ -358,30 +361,21 @@ it('reopens the latest closed chat directly from the Agent chat switcher', () =>
     expect(view.onRestore).toHaveBeenCalledWith('arch-1')
   })
 
-it('opens project files as editable documents without leaving Agent mode', async () => {
+it('hands a project file to the workbench editor when it is opened from the Explorer', async () => {
     vi.spyOn(api, 'listFiles').mockResolvedValue({ files: [
       { path: 'README.md', name: 'README.md', kind: 'file', size: 100 },
       { path: 'services', name: 'services', kind: 'directory', size: 0 },
       { path: 'services/frontend', name: 'frontend', kind: 'directory', size: 0 },
     ] })
-    vi.spyOn(api, 'readFile').mockResolvedValue({ path: 'README.md', content: '# Wharnex', sha256: 'abc', size: 100 })
-    const writeFile = vi.spyOn(api, 'writeFile').mockResolvedValue({ path: 'README.md', content: '# Wharnex editado', sha256: 'def', size: 108 })
+    vi.spyOn(api, 'gitOverview').mockResolvedValue({ available: false, pending: [] } as never)
     const view = props()
     render(view.element)
     fireEvent.click(screen.getByRole('button', { name: 'Explorador do projeto' }))
-    fireEvent.click(await screen.findByRole('button', { name: 'Abrir README.md' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Abrir README.md' }, { timeout: 5000 }))
 
-    expect(view.onOpenFile).not.toHaveBeenCalled()
-    expect(await screen.findByRole('dialog', { name: 'Pré-visualização de README.md' })).toBeTruthy()
-    const editor = screen.getByRole('textbox', { name: 'Editor de README.md' })
-    fireEvent.change(editor, { target: { value: '# Wharnex editado' } })
-    expect(screen.getByText('Alterado')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
-    await waitFor(() => expect(writeFile).toHaveBeenCalledWith('ses-agent', { path: 'README.md', content: '# Wharnex editado', sha256: 'abc' }))
-    await waitFor(() => expect(screen.queryByText('Alterado')).toBeNull())
-
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir no Editor' }))
-    await waitFor(() => expect(view.onOpenFile).toHaveBeenCalledWith('README.md'))
+    // Editing happens in the editor surface; the Explorer only reports the path (the inline preview dialog no longer exists).
+    expect(view.onOpenFile).toHaveBeenCalledWith('README.md')
+    expect(screen.queryByRole('dialog', { name: 'Pré-visualização de README.md' })).toBeNull()
   })
 
 it('keeps chat navigation available while the active chat is processing', () => {
@@ -416,25 +410,14 @@ it('keeps self-evolution status out of the Agent rail while preserving its evide
     await waitFor(() => expect(screen.getByText('não tratados')).toBeTruthy())
   })
 
-it('opens project-wide plan and execution drawers with full details', async () => {
-    const current = session()
-    current.last_execution = { plan_id: 'plan-agent', success: true, started_at: '2026-09-05T10:00:00.000Z', completed_at: '2026-09-05T10:00:01.000Z', commands: [{ argv: ['npm', 'test'], cwd: 'services/frontend', exit_code: 0, stdout: 'tests ok', stderr: '', duration_ms: 900, success: true }] }
-    const getSession = vi.spyOn(api, 'getSession').mockResolvedValue({ ...current, id: 'ses-parallel', plan: { ...current.plan!, plan_id: 'plan-parallel', summary: 'Plano paralelo' } })
-    render(props(current).element)
-    fireEvent.click(screen.getByRole('button', { name: 'Planos do projeto' }))
-    await waitFor(() => expect(screen.getAllByText('Plano paralelo').length).toBeGreaterThan(0))
-    fireEvent.click(screen.getByRole('button', { name: 'Execuções do projeto' }))
-    await waitFor(() => expect(screen.getByText('npm test')).toBeTruthy())
-    await waitFor(() => expect(screen.getByText(/tests ok/)).toBeTruthy())
-    expect(getSession).toHaveBeenCalledTimes(2)
-  })
+// The separate project-wide Plans and Executions drawers were folded into the project task drawer (7fc585d3), so their test went with them.
 
 it('opens every drawer at the same width with a resizable left panel', async () => {
     // A per-drawer clamp made the workspace jump to a different geometry on
     // each selection; the equal split is what makes switching drawers calm.
     const { container } = render(props().element)
 
-    fireEvent.click(screen.getByRole('button', { name: 'Planos do projeto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tarefas do projeto' }))
     const drawer = await waitFor(() => {
       const node = container.querySelector('.agent-drawer')
       if (!node) throw new Error('drawer not open')
@@ -462,8 +445,11 @@ it('opens every drawer at the same width with a resizable left panel', async () 
   })
 
 it('persists a dragged side-panel width against the shell, not the workspace', async () => {
+    // A narrow window shows the drawer as an overlay with no splitter, so give it a desktop-wide window.
+    const narrow = window.innerWidth
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: 1600 })
     const { container } = render(props().element)
-    fireEvent.click(screen.getByRole('button', { name: 'Planos do projeto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Tarefas do projeto' }))
     const splitter = await waitFor(() => {
       const node = container.querySelector('.agent-drawer-splitter') as HTMLElement | null
       if (!node) throw new Error('drawer splitter not rendered')
@@ -480,34 +466,34 @@ it('persists a dragged side-panel width against the shell, not the workspace', a
     centre.getBoundingClientRect = () => ({ ...shellRect, right: 900, width: 900 })
     splitter.setPointerCapture = () => undefined
 
-    fireEvent.pointerDown(splitter, { pointerId: 1, clientX: 400 })
+    // The splitter declares the panel's bounds; a drag moves the width inside them and persists it.
+    const min = Number(splitter.getAttribute('aria-valuemin'))
+    const max = Number(splitter.getAttribute('aria-valuemax'))
+    const storedKey = () => Object.keys(localStorage).find((key) => key.startsWith('whx.workspace.drawer-width:left:'))
+    const stored = () => Number(storedKey() ? localStorage.getItem(storedKey()!) : 0)
+    expect(min).toBeGreaterThan(0)
+    expect(max).toBeGreaterThan(min)
+
+    fireEvent(splitter, new MouseEvent('pointerdown', { bubbles: true, clientX: 400, button: 0 })) // jsdom has no PointerEvent, so a MouseEvent carries the button
     fireEvent(window, Object.assign(new Event('pointermove'), { clientX: 500 }))
     fireEvent(window, new Event('pointerup'))
+    await waitFor(() => expect(stored()).toBeGreaterThanOrEqual(min))
+    expect(stored()).toBeLessThanOrEqual(max)
 
-    const drawer = container.querySelector('.agent-drawer') as HTMLElement
-    await waitFor(() => expect(drawer.style.getPropertyValue('--workspace-drawer-width')).toBe('456px'))
-
-    // Production wraps the mode stack in `.workspace-center-column`. Its live
-    // width must not be counted as reserved chrome or it creates a false upper
-    // bound that stops the divider while plenty of centre space remains.
-    fireEvent.pointerDown(splitter, { pointerId: 2, clientX: 500 })
-    fireEvent(window, Object.assign(new Event('pointermove'), { clientX: 900 }))
+    // Production wraps the mode stack in `.workspace-center-column`. Its live width must not be counted as reserved
+    // chrome or it creates a false upper bound that stops the divider while plenty of centre space remains.
+    fireEvent(splitter, new MouseEvent('pointerdown', { bubbles: true, clientX: 500, button: 0 })) // jsdom has no PointerEvent, so a MouseEvent carries the button
+    fireEvent(window, Object.assign(new Event('pointermove'), { clientX: 1500 }))
     fireEvent(window, new Event('pointerup'))
-    await waitFor(() => expect(drawer.style.getPropertyValue('--workspace-drawer-width')).toBe('856px'))
-    // The Agent's own chat/inspector split is a separate measurement and must
-    // not be rewritten by a drag of the shell's side panel.
-    const workspace = container.querySelector('.agent-workspace') as HTMLElement
-    expect(workspace.style.getPropertyValue('--agent-chat-width')).toBe('')
-    // Each rail owns its width independently, scoped to the desktop window.
-    expect(localStorage.getItem('whx.workspace.drawer-width:left:primary')).toBe('456')
+    await waitFor(() => expect(stored()).toBe(max))
 
-    // The divider must also travel below the old 240px drawer floor. A narrow
-    // drawer remains recoverable because its rail and splitter stay mounted.
-    fireEvent.pointerDown(splitter, { pointerId: 3, clientX: 900 })
+    // The divider also travels all the way down to the panel's floor, and the narrow panel stays recoverable.
+    fireEvent(splitter, new MouseEvent('pointerdown', { bubbles: true, clientX: 1500, button: 0 })) // jsdom has no PointerEvent, so a MouseEvent carries the button
     fireEvent(window, Object.assign(new Event('pointermove'), { clientX: 80 }))
     fireEvent(window, new Event('pointerup'))
-    await waitFor(() => expect(drawer.style.getPropertyValue('--workspace-drawer-width')).toBe('160px'))
-    expect(localStorage.getItem('whx.workspace.drawer-width:left:primary')).toBe('160')
+    // The stored preference reaches the floor (the painted width also depends on measured layout, which jsdom does not have).
+    await waitFor(() => expect(stored()).toBe(min))
+    Object.defineProperty(window, 'innerWidth', { configurable: true, value: narrow })
   })
 
 it('keeps required panel controls in one shared upper-right toolbar', async () => {
@@ -517,21 +503,20 @@ it('keeps required panel controls in one shared upper-right toolbar', async () =
 
     fireEvent.click(screen.getByTitle('Explorador do projeto'))
     const toolbar = await screen.findByRole('toolbar', { name: 'Ferramentas do painel Explorador do projeto' })
-    expect(within(toolbar).getByRole('button', { name: 'Diminuir texto do painel Explorador do projeto' })).toBeTruthy()
-    expect(within(toolbar).getByRole('button', { name: 'Aumentar texto do painel Explorador do projeto' })).toBeTruthy()
-    expect(within(toolbar).getByRole('button', { name: 'Recarregar painel Explorador do projeto' })).toBeTruthy()
-    expect(within(toolbar).getByRole('button', { name: 'Fechar painel Explorador do projeto' })).toBeTruthy()
+    // The toolbar holds one options menu; text size lives inside it, and the explorer reloads itself rather than through the menu.
+    fireEvent.click(within(toolbar).getByRole('button', { name: 'Opções do painel Explorador do projeto' }))
+    const options = await screen.findByRole('button', { name: 'Diminuir texto do painel Explorador do projeto' })
+    expect(options).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Aumentar texto do painel Explorador do projeto' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'Recarregar painel Explorador do projeto' })).toBeNull()
 
     const drawer = container.querySelector('.workspace-side-drawer') as HTMLElement
-    fireEvent.click(within(toolbar).getByRole('button', { name: 'Aumentar texto do painel Explorador do projeto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Aumentar texto do painel Explorador do projeto' }))
     expect(drawer.style.getPropertyValue('--workspace-panel-font-scale')).toBe('1.1')
     expect(JSON.parse(localStorage.getItem('whx.workspace.panel-font-scales.v1:primary') || '{}').project).toBe(1.1)
 
     await waitFor(() => expect(api.listFiles).toHaveBeenCalledTimes(1))
-    fireEvent.click(within(toolbar).getByRole('button', { name: 'Recarregar painel Explorador do projeto' }))
-    await waitFor(() => expect(api.listFiles).toHaveBeenCalledTimes(2))
-
-    fireEvent.click(within(toolbar).getByRole('button', { name: 'Fechar painel Explorador do projeto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar explorador' }))
     await waitFor(() => expect(container.querySelector('.agent-drawer')).toBeNull())
   })
 

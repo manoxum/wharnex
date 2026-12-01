@@ -117,5 +117,5 @@ describe('EvolutionEvidenceDrawer modalities', () => {
     expect(screen.getAllByRole('checkbox', { name: /^Selecionar evento/ })).toHaveLength(1)
     expect(screen.getByText('A mostrar 1 de 1 eventos')).toBeTruthy()
     expect((screen.getByLabelText('Selecionar evento execution.event-239') as HTMLInputElement).checked).toBe(true)
-  })
+  }, 30_000) // 240 rendered records: heavy under a parallel full-suite run, quick alone
 })

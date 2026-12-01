@@ -1,4 +1,4 @@
-import { buildHandoff, preparePlannerPrompt, transportPlannerContinuation as dispatchPlannerContinuation, validatePlannerBundle, resolveEngine, isCliEngine, sendCliPrompt, type PlannerEngine, type ValidatedBundleSubmit } from '../../lib/engine'
+import { buildHandoff, type CliTranscriptMessage, type SubagentSummary, preparePlannerPrompt, transportPlannerContinuation as dispatchPlannerContinuation, validatePlannerBundle, resolveEngine, isCliEngine, cliDirectiveText, loadLastEngine, saveLastEngine, sendCliPrompt, type PlannerEngine, type ValidatedBundleSubmit } from '../../lib/engine'
 import { WorkspaceSurfaceSplitter, WorkspaceSurfaceTabs } from '../../components/workspace/surfaces'
 import { createChatSessionActions } from '../settings'
 import { createRestartActions, useEventStreamConnection, canRetryDependencyNetwork, canRepairFailureWithGPT, recoveryHumanAction } from '../execution'
@@ -594,8 +594,12 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     hideChatGPTSurfaces(chats.find((chat) => chat.id === activeChatIdRef.current))
     try {
       const chatId = crypto.randomUUID()
-      const created = await api.createSession(session.project_path, executionMode, automationMode, chatId, effortLevel)
-      const chat = newWorkspaceChat(created.id, 'Novo chat', chatId)
+      let created = await api.createSession(session.project_path, executionMode, automationMode, chatId, effortLevel)
+      const lastEngine = loadLastEngine()
+      if (lastEngine === 'manual') { try { created = await api.setChatTransportMode(created.id, 'manual') } catch { /* the chat starts on whx */ } }
+      const chat = isCliEngine(lastEngine)
+        ? { ...newWorkspaceChat(created.id, 'Novo chat', chatId), engine: lastEngine, cliSessionId: crypto.randomUUID() }
+        : newWorkspaceChat(created.id, 'Novo chat', chatId)
       await api.saveWorkspaceChat(durableWorkspaceChat(created.project_path, chat))
       if (initialMessage.trim()) saveComposerDraft(created.project_path, chat.id, { message: initialMessage.trim(), height: 156 })
       const next = [chat, ...chats]
@@ -1247,9 +1251,21 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
         terminalId = latestChatsRef.current.find((chat) => chat.id === cliChat.id)?.cliTerminalId || ''
       }
       if (!terminalId) { setError('O terminal da CLI não ficou pronto. Tente novamente.'); throw new Error('Terminal da CLI indisponível.') }
+      // Pasted or attached files (large pasted text included) are stored under the project's runtime directory so the CLI reads them by path.
+      // A storage failure is not a lost PTY, so it never triggers the session recovery below.
+      let attachmentPaths: string[] = []
+      try {
+        if (attachments.length) attachmentPaths = await Promise.all((await encodeChatAttachments(attachments)).map(async (file) => (await api.cliAttachment(session.id, cliChat.id, file)).path))
+      } catch (failure) {
+        setError(`Não foi possível guardar os anexos para a CLI: ${failure instanceof Error ? failure.message : 'erro desconhecido'}`)
+        throw failure
+      }
+      if (cliChat.cliHold) updateWorkspaceChat(cliChat.id, session.project_path, { cliHold: undefined })
       let sent = false
       try {
-        sent = await sendCliPrompt((data) => api.terminalInput(session.id, terminalId, data), message, projectFiles.map((file) => `${session.project_path.replace(/\/$/, '')}/${file}`))
+        const known = await api.knownProjects(session.id).then((result) => (result.projects || []).map((project) => ({ name: project.name, projectPath: project.project_path }))).catch(() => [])
+        const todos = /@\{\[todo\]|@todo:/i.test(message) ? await api.projectTodos(session.id).then((result) => (result.todos || []).map((todo) => ({ id: todo.id, body: todo.body }))).catch(() => []) : []
+        sent = await sendCliPrompt((data) => api.terminalInput(session.id, terminalId, data), cliDirectiveText(message, { projectPath: session.project_path, todos, projects: [...(session.context.related_projects || []).map((project) => ({ name: project.name, projectPath: project.project_path })), ...known] }), [...projectFiles.map((file) => `${session.project_path.replace(/\/$/, '')}/${file}`), ...attachmentPaths])
       } catch (failure) {
         // The PTY is gone (daemon restarted or the CLI exited): resume the CLI session and ask for a resend instead of typing into nothing.
         updateWorkspaceChat(cliChat.id, session.project_path, { cliRecoverRequest: Date.now() })
@@ -1257,7 +1273,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
         throw failure
       }
       if (sent) {
-        appendChatItem(cliChat, session.project_path, { id: crypto.randomUUID(), role: 'user', source: 'user', text: message, createdAt: new Date().toISOString() })
+        appendChatItem(cliChat, session.project_path, { id: crypto.randomUUID(), role: 'user', source: 'user', text: attachments.length ? `${message}\n\n${attachments.map((file) => `📎 ${file.name}`).join('\n')}`.trim() : message, createdAt: new Date().toISOString() })
       }
       onAccepted?.()
       return
@@ -2786,6 +2802,31 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     window.parent.postMessage({ type: 'wharness:composer-typing', projectPath: embeddedProject }, window.location.origin)
   }, [embeddedProject])
 
+  // Hooks below must run on every render, so they live above the `!session` early return (a hook count that changes when a project opens is React error #310).
+  const resumeCli = useCallback(async (chatId: string) => {
+    const chat = latestChatsRef.current.find((item) => item.id === chatId)
+    if (!chat || !session) return
+    updateWorkspaceChat(chatId, session.project_path, { cliHold: undefined })
+    try {
+      if (!chat.cliTerminalId) throw new Error('terminal gone')
+      await sendCliPrompt((data) => api.terminalInput(session.id, chat.cliTerminalId!, data), 'Continue de onde parou.')
+    } catch {
+      // The PTY is gone: bring the CLI session back; the operator can then resume it.
+      updateWorkspaceChat(chatId, session.project_path, { cliRecoverRequest: Date.now() })
+      setError('A sessão da CLI tinha terminado e está a ser retomada. Use Retomar quando estiver pronta.')
+    }
+  }, [session, updateWorkspaceChat])
+  // Automatic resume (adr/ADR-0100): once the allowance is due back, ask the CLI to carry on. Without a stated reset time it retries every 20 minutes.
+  useEffect(() => {
+    const timers = chats.flatMap((chat) => {
+      const hold = chat.cliHold
+      if (!isCliEngine(chat.engine) || !chat.cliAutoResume || hold?.kind !== 'limit') return []
+      const due = hold.resetAt ? hold.resetAt + 60_000 : hold.since + 20 * 60_000
+      return [window.setTimeout(() => { void resumeCli(chat.id) }, Math.max(5_000, due - Date.now()))]
+    })
+    return () => timers.forEach((timer) => window.clearTimeout(timer))
+  }, [chats, resumeCli])
+
   if (!session) return <Bootstrap config={config} busy={busy} error={error} recent={recent} restoring={restoring} onStart={start} onCreate={createProject} onClone={cloneProject} />
   const workspaceProjectPath = session.project_path
   const activeChat = chats.find((chat) => chat.id === activeChatId)
@@ -2927,24 +2968,60 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   const surfaceTarget = (kind: WorkspaceSurfaceTarget['kind'], detail: Pick<WorkspaceSurfaceTarget, 'chatId' | 'path'> = {}): WorkspaceSurfaceTarget => createWorkspaceSurfaceTarget(session.project_path, { kind, ...detail })
 
   const activeEngine: PlannerEngine = resolveEngine(activeChat, session.chat_transport_mode)
-  function selectEngine(next: PlannerEngine, options?: { transfer?: boolean }) {
+  async function selectEngine(next: PlannerEngine, options?: { transfer?: boolean }) {
     if (!activeChat || activeBusy || (taskInFlight && !isCliEngine(activeEngine)) || next === activeEngine) return
-    const previousTerminal = activeChat.cliTerminalId
+    saveLastEngine(next)
+    const chat = activeChat
+    const previousTerminal = chat.cliTerminalId
+    // The leaving CLI's own session carries its replies and tool output; it is read before the terminal is closed.
+    let transcript: CliTranscriptMessage[] = []
+    let subagents: SubagentSummary[] = []
+    if (options?.transfer && isCliEngine(activeEngine)) {
+      try { const recorded = await api.cliTranscript(session!.id, { engine: activeEngine, account: chat.cliAccount, sessionId: chat.cliSessionId }); transcript = recorded.messages; subagents = recorded.subagents ?? [] } catch { /* the transfer still carries the chat record */ }
+    }
     if (previousTerminal) void api.closeTerminal(session!.id, previousTerminal).catch(() => undefined)
-    const handoff = options?.transfer ? buildHandoff({ from: activeEngine, to: next, items, project: session!.project_path.split('/').filter(Boolean).pop() }) : ''
+    const base = { from: activeEngine, to: next, items, project: session!.project_path.split('/').filter(Boolean).pop(), transcript, subagents }
+    let handoff = options?.transfer ? buildHandoff(isCliEngine(next) ? { ...base, limit: 40_000, transcriptLimit: 120_000 } : { ...base, limit: 12_000, transcriptLimit: 16_000 }) : ''
+    // A CLI takes its first prompt on the launch command line, which cannot carry a long context: it reads it from a file instead.
+    if (handoff.length > 3_000 && isCliEngine(next)) {
+      try {
+        const [file] = await encodeChatAttachments([new File([handoff], 'context-handoff.md', { type: 'text/markdown' })])
+        const stored = await api.cliAttachment(session!.id, chat.id, file)
+        handoff = `O contexto da conversa anterior (engine ${activeEngine}) está em ${stored.path}. Leia esse ficheiro por completo, retome o trabalho a partir dele e não execute nada nem altere ficheiros até receber a próxima instrução.`
+      } catch { handoff = handoff.slice(-3_000) }
+    }
     if (isCliEngine(next)) { updateWorkspaceChat(activeChatId, session!.project_path, { engine: next, cliTerminalId: '', cliSessionStarted: false, cliSessionId: crypto.randomUUID(), cliHandoff: handoff }); return }
     updateWorkspaceChat(activeChatId, session!.project_path, { engine: 'whx', cliTerminalId: '', cliHandoff: '' })
     if (handoff) pendingTransferRef.current = { chatId: activeChatId, engine: next, text: handoff }
     void changeChatTransportMode(next === 'manual' ? 'manual' : 'scraper')
+  }
+  const cliWrite = async (chat: WorkspaceChat, data: string) => { if (session && chat.cliTerminalId) await api.terminalInput(session.id, chat.cliTerminalId, data) }
+  // Pausing interrupts the CLI's current turn (Escape, which both CLIs treat as "stop"); resuming asks it to carry on.
+  const pauseCli = async () => {
+    if (!activeChat || !session) return
+    try { await cliWrite(activeChat, '\x1b') } catch { setError('Não foi possível interromper a CLI: o terminal não respondeu.'); return }
+    updateWorkspaceChat(activeChat.id, session.project_path, { cliHold: { kind: 'paused', since: Date.now() } })
+  }
+  const relaunchCli = (patch: Partial<WorkspaceChat>) => {
+    if (!activeChat || !session) return
+    const previous = activeChat.cliTerminalId
+    if (previous) void api.closeTerminal(session.id, previous).catch(() => undefined)
+    updateWorkspaceChat(activeChatId, session.project_path, { ...patch, cliTerminalId: '', cliRecoverRequest: Date.now() })
   }
   const sharedChatProps: ComponentProps<typeof ChatPanel> = {
     session, items, chats, archivedChats, activeChatId, busy: activeBusy, executionMode, automationMode, effortLevel, reasoningEffort: session.reasoning_effort || 'high', chatTransportMode,
     engine: activeChat?.engine, resolvedEngine: activeEngine, onEngine: selectEngine,
     cliPermission: activeChat?.cliPermission, cliAccount: activeChat?.cliAccount,
     onCliUpdate: () => updateWorkspaceChat(activeChatId, session.project_path, { cliUpdateRequest: Date.now() }),
-    onCliPermission: (cliPermission) => updateWorkspaceChat(activeChatId, session.project_path, { cliPermission }),
+    cliModel: activeChat?.cliModel, cliEffort: activeChat?.cliEffort, cliHold: activeChat?.cliHold, cliAutoResume: activeChat?.cliAutoResume,
+    onCliPause: () => { void pauseCli() }, onCliResume: () => { if (activeChat) void resumeCli(activeChat.id) },
+    onCliAutoResume: (cliAutoResume) => { if (activeChat && session) updateWorkspaceChat(activeChat.id, session.project_path, { cliAutoResume }) },
+    // Permission, model and effort are launch flags: the CLI restarts and resumes its own session so the choice takes effect and is what the composer shows.
+    onCliPermission: (cliPermission) => relaunchCli({ cliPermission }),
+    onCliModel: (cliModel) => relaunchCli({ cliModel }),
+    onCliEffort: (cliEffort) => relaunchCli({ cliEffort }),
     onCliAccount: (cliAccount) => { const previous = activeChat?.cliTerminalId; if (previous) void api.closeTerminal(session.id, previous).catch(() => undefined); updateWorkspaceChat(activeChatId, session.project_path, { cliAccount, cliTerminalId: '', cliSessionStarted: false, cliSessionId: crypto.randomUUID() }) },
-    attachmentsEnabled: isDesktop() && !isCliEngine(activeChat?.engine) && config?.planner === 'manual', preparedAttachmentCount: preparedDrafts[activeChatId], failedPromptDelivery: failedPromptDeliveries[activeChatId],
+    attachmentsEnabled: isCliEngine(activeChat?.engine) || (isDesktop() && config?.planner === 'manual'), preparedAttachmentCount: preparedDrafts[activeChatId], failedPromptDelivery: failedPromptDeliveries[activeChatId],
     artifactSelection: composerArtifacts, artifactRequired: { context: contextArtifactRequired, error: errorArtifactRequired },
     artifactContent: { context: contextArtifact(session), prompt: manualPrompt || session.last_manual_prompt || '', result: executionArtifact(session), error: errorArtifact(session) },
     requestMode: activeChat?.requestMode || 'direct', taskInFlight, queuedRequests: queuedRequestsByChat[activeChatId] || [], transportProgress: busyChats[activeChatId] ? transportProgress : '', transportRequestId: busyChats[activeChatId] ? activePendingRequestId(session) : '',

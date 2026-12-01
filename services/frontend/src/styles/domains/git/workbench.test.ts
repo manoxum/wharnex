@@ -4,7 +4,7 @@ import operationProgress from '../../../components/git/review/operations/GitOper
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { css, lastRule, firstRule } from '../../cascade/styleRules'
+import { css, lastRule, firstRule, lastCascadeRule } from '../../cascade/styleRules'
 import { tabBarSource } from '../../cascade/tabStyles'
 
 describe('Git workbench CSS', () => {
@@ -27,19 +27,20 @@ describe('Git workbench CSS', () => {
     const gitTabs = readFileSync(resolve(process.cwd(), 'src/components/git/review/GitTabs.tsx'), 'utf8')
     const projectTree = readFileSync(resolve(process.cwd(), 'src/components/agent/explorer/ProjectExplorerTree.tsx'), 'utf8')
     const pendingCommit = lastRule('.git-unpushed-list li')
-    expect(gitTabs).toContain('label="Secções do Git"')
+    expect(gitTabs).toContain("label={uiText('Secções do Git')}")
     expect(gitTabs.match(/id: '(?:changes|history|contributors|branches|settings)'/g)).toHaveLength(5)
     expect(tabs).toContain('overflow-x-auto')
-    expect(gitTabs).toContain('label="Tipos de alterações locais"')
+    expect(gitTabs).toContain("label={uiText('Tipos de alterações locais')}")
     expect(gitTabs.match(/id: '(?:working|pending)'/g)).toHaveLength(2)
     expect(tabs).not.toContain('overflow-hidden')
-    expect(pendingCommit).toContain('min-height: 52px')
+    expect(pendingCommit).toContain('min-height: 42px')
     expect(projectTree).toContain('h-[28px]')
   })
 
   it('gives Git mutations a modal processing surface with visible progress', () => {
-    expect(lastRule('.project-git-operation-layer')).toContain('position: fixed')
-    expect(lastRule('.project-git-operation-layer')).toContain('inset: 0')
+    // The operation layer lives in the domain sheet, in compact form.
+    expect(lastCascadeRule('.project-git-operation-layer')).toContain('position:fixed')
+    expect(lastCascadeRule('.project-git-operation-layer')).toContain('inset:0')
     expect(operationSurface).toContain('grid-cols-[48px_minmax(0,1fr)]')
     expect(operationSurface).toContain('border-whx-border bg-whx-elevated')
     expect(operationProgress).toContain('h-1.5 min-w-0 flex-1 overflow-hidden')

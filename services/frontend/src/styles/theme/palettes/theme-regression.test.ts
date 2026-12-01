@@ -8,6 +8,7 @@ import { describe, expect, it } from 'vitest'
 import { readStyleSource } from '../../cascade/readStyleSource'
 
 const theme = readStyleSource('styles/theme/theme.css')
+const lightBundleTones = readStyleSource('styles/domains/chat/composer-workbench.css')
 
 describe('complete colour themes', () => {
   it('defines explicit palettes and component coverage for both modes', () => {
@@ -112,11 +113,10 @@ describe('complete colour themes', () => {
 
   it('gives the integrated chat header and every bundle stage a distinct dark treatment', () => {
     expect(theme).toMatch(/:root\[data-theme='dark'\] \.chat-header \{[\s\S]*?background: linear-gradient/)
-    expect(theme).toContain("[data-theme='dark'] .bundle-tone-request-main")
-    expect(theme).toContain("[data-theme='dark'] .bundle-tone-request-repair")
-    expect(theme).toContain("[data-theme='dark'] .bundle-tone-request-summary")
-    expect(theme).toContain("[data-theme='dark'] .bundle-tone-response")
-    expect(theme).toContain("[data-theme='dark'] .bundle-tone-final-summary")
+    // Every bundle stage defined for the light theme must have its own dark treatment (the stage names evolve, so they are read, not listed).
+    const stages = [...lightBundleTones.matchAll(/^\.bundle-tone-([\w-]+)\s*\{/gm)].map((match) => match[1])
+    expect(stages.length).toBeGreaterThan(8)
+    expect(stages.filter((stage) => !theme.includes(`[data-theme='dark'] .bundle-tone-${stage} `))).toEqual([])
   })
 
   it('keeps the self-evolution change summary readable in dark mode', () => {

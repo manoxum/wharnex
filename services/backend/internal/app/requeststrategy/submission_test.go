@@ -52,7 +52,7 @@ func TestProtocolRepairStillRequiresRuntimeObservation(t *testing.T) {
 		"post": {Kind: postintegration.RequestKind}, "repair": {Kind: "repair", ParentRequestID: "post"},
 	}}
 	turn := domain.AgentTurn{RequestID: "repair", Kind: domain.TurnKindAnswer}
-	if ValidateResult(item, turn, nil) == nil || ValidateProviderResult(item, &turn, nil) == nil {
+	if ValidateResult(item, &turn, nil) == nil || ValidateProviderResult(item, &turn, nil) == nil {
 		t.Fatal("repair bypassed runtime observations")
 	}
 }
