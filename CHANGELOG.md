@@ -1,9 +1,4 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
-### Chat 07ed3ce9-8bd9-491a-bbd7-b6ebd95b5230 (2026-10-16)
-
-_(reserved — no entries yet)_
-
-
 ### Chat e19c9e62-379e-4ee0-9640-23633da1c43b (2026-10-15)
 
 - O Codex passa a emitir a notificação de conclusão pelo mesmo canal Desktop e centro de notificações do Scraper, incluindo chats em segundo plano e Auto Evolution, sem duplicar avisos ou repetir conclusões antigas ao reiniciar.
