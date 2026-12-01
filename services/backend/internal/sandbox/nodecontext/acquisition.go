@@ -60,10 +60,27 @@ func Acquire(ctx context.Context, workspacePath, image string, command domain.Co
 		if ctx.Err() != nil {
 			return ctx.Err()
 		}
+		if fallback := npmPeerCompatibilityCommand(argv, last); fallback != nil {
+			argv = fallback
+			attempt--
+			continue
+		}
 		if !TransientFetch(last) || attempt == attempts {
 			return fmt.Errorf("%w after %d attempt(s) running %s: %s", ErrAcquisition, attempt, strings.Join(argv, " "), last)
 		}
 		time.Sleep(time.Duration(attempt) * 250 * time.Millisecond)
 	}
 	return fmt.Errorf("%w: %s", ErrAcquisition, last)
+}
+
+func npmPeerCompatibilityCommand(argv []string, output string) []string {
+	if len(argv) != 2 || argv[0] != "npm" || argv[1] != "ci" {
+		return nil
+	}
+	lower := strings.ToLower(output)
+	if !strings.Contains(lower, "eresolve") ||
+		(!strings.Contains(lower, "peer dependency") && !strings.Contains(lower, "could not resolve dependency")) {
+		return nil
+	}
+	return []string{"npm", "ci", "--legacy-peer-deps"}
 }
