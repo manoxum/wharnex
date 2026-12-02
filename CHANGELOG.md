@@ -1,9 +1,4 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
-### Chat f4b23973-97b3-443a-8508-7b58ef3026e2 (2026-12-02)
-
-_(reserved — no entries yet)_
-
-
 ### Chat 4299f9be-3515-41a4-ab75-2fd0bc90256d (2026-12-02)
 
 - O painel de contas consulta os limites atuais pelo próprio Codex, reconhecendo reposições antecipadas e mantendo os registos locais como alternativa quando a consulta não está disponível.
