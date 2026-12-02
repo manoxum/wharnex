@@ -1,4 +1,9 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Chat f486d1cc-72a5-44ee-9536-6082c55429e7 (2026-12-02)
+
+_(reserved — no entries yet)_
+
+
 ### Chat 4299f9be-3515-41a4-ab75-2fd0bc90256d (2026-12-02)
 
 - Corrige a sincronização de títulos de sessões Codex já abertas sem identificador no título do terminal. No Claude, o título é encontrado também no meio de conversas longas, em vez de depender apenas dos extremos do ficheiro; nomes gerados mais tarde continuam a ser acompanhados.
