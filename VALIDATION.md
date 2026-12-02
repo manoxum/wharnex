@@ -1,5 +1,9 @@
 ## 2026-12-02 — CLI work tracking and completion review
 
+- Final `make build` completes with reconciled backend/frontend/webapp and preserved durable services; final Desktop suite: 1,131 tests pass. The build includes the final title-reader and static instruction entry point.
+- Full frontend run: 402 files / 1,580 tests pass; five files / six tests fail. Three UI failures reproduce on unmodified d054b349 (global library, empty FIFO, transcript scrolling). GitDrawer timeout, chat overflow lookup and the unchanged Claude hook test's `spawnSync /bin/sh EPIPE` pass in isolated checks on both baseline and final code. The two AgentWorkspace failures remain present in both. Existing assertions and timeouts are preserved.
+- Final full normal and race Go runs report the same three previously observed PTY timing failures; no data race is reported; the changed read-only Git domain passes normally and under race detection. `go vet ./...` passes. Full frontend lint retains three unchanged Draw.io errors; all changed frontend files pass lint.
+
 - Title follow-up: six native regressions pass, including a Claude title between large message records and later renaming. Eighteen focused frontend checks pass, including delayed generated titles for both engines and exact background-chat routing. The real active Codex session was read through the same worker API using title/identity metadata only; it returned its native name correctly without credentials, message bodies or a newest-session guess.
 
 - Desktop full syntax/security/regression check: 1,130 tests pass. Native work/registry/identity tests cover both engines, completion/interruption, typed tasks, exact active rollout ownership, ambiguous processes, cycle mismatch, symlinks and invalid task statuses.
