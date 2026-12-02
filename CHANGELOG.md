@@ -1,7 +1,9 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
 ### Chat d2ec35c0-da78-4121-a204-bff0a9b44be4 (2026-12-02)
 
-_(reserved — no entries yet)_
+- Corrige o arranque offline do Desktop: mantém o namespace isolado com rede local explícita e desativa a descoberta automática de portas UDP.
+- Persiste os nomes das contas num registo local independente da origem do navegador e sincroniza o painel e o seletor do composer.
+- Deixa de inventar UUIDs de sessões Codex; confirma o histórico nativo antes de retomar após reiniciar e permite associar explicitamente uma sessão guardada quando um chat antigo perdeu a identidade.
 
 
 ### Chat 2c9fec07-1256-4b88-98e9-b9870c3e9010 (2026-12-02)

@@ -29,3 +29,27 @@ test('reads only the exact registered task data and rejects wrong cycles, symlin
   assert.ok(linked.taskError)
   await assert.rejects(applyTaskRegistry({ ...registry, fileName: '../../private.json' }, project, {}), /inválido/)
 })
+
+test('an untouched empty registry preserves native CLI tasks for the current cycle', async (t) => {
+  const project = await mkdtemp(path.join(os.tmpdir(), 'wharnex-native-tasks-'))
+  t.after(() => rm(project, { recursive: true, force: true }))
+  const directory = path.join(project, '.harness/cli-attachments', CHAT)
+  await mkdir(directory, { recursive: true })
+  const fileName = '20261202-155000.000-wharnex-tasks.json'
+  await writeFile(path.join(directory, fileName), JSON.stringify({ schema: 'wharnex.cli-tasks/v1', chat_id: CHAT, cycle_id: CYCLE, tasks: [] }))
+  for (const source of ['update_plan', 'TodoWrite', 'TaskCreate']) {
+    const tasks = [{ id: 'one', title: 'Fix native tracking', status: 'in_progress', source }]
+    const work = { tasks, tasksAt: '2026-12-02T16:00:00Z', cycleAt: '2026-12-02T15:59:00Z' }
+    await applyTaskRegistry({ chatId: CHAT, cycleId: CYCLE, fileName, projectPath: project }, project, work)
+    assert.deepEqual(work.tasks, tasks, source)
+    assert.equal(work.tasksAt, '2026-12-02T16:00:00Z')
+  }
+  const stale = { tasks: [{ id: 'old', title: 'Previous cycle', status: 'in_progress' }], tasksAt: '2026-12-02T15:49:59Z' }
+  await applyTaskRegistry({ chatId: CHAT, cycleId: CYCLE, fileName, projectPath: project }, project, stale)
+  assert.deepEqual(stale.tasks, [], 'a fresh registry cannot revive tasks from before its creation')
+  const authoritative = [{ id: 'registry', title: 'Registry task', status: 'completed' }]
+  await writeFile(path.join(directory, fileName), JSON.stringify({ schema: 'wharnex.cli-tasks/v1', chat_id: CHAT, cycle_id: CYCLE, tasks: authoritative }))
+  const work = { tasks: [{ id: 'native', title: 'Native task', status: 'in_progress' }] }
+  await applyTaskRegistry({ chatId: CHAT, cycleId: CYCLE, fileName, projectPath: project }, project, work)
+  assert.deepEqual(work.tasks, authoritative.map((task) => ({ ...task, source: 'WharnexTodo' })))
+})

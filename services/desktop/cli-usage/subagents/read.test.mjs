@@ -109,3 +109,27 @@ test('keeps unknown status separate and clips/truncates large visible transcript
   assert.ok(result.transcript.messages.every((message) => message.text.length <= 4000))
   assert.ok(result.transcript.messages.reduce((sum, message) => sum + Buffer.byteLength(message.text), 0) <= 256 * 1024)
 })
+
+test('both native work readers retain planning-tool tasks when the registry is still empty', async (t) => {
+  const f = await codexFixture(t)
+  const project = path.join(f.home, 'project')
+  const cycleId = '123e4567-e89b-12d3-a456-426614174004'
+  const fileName = '20261202-140000.000-wharnex-tasks.json'
+  await f.write(path.join(project, '.harness/cli-attachments', ROOT, fileName), [{ schema: 'wharnex.cli-tasks/v1', chat_id: ROOT, cycle_id: cycleId, tasks: [] }])
+  const db = new DatabaseSync(path.join(f.profile, 'state_5.sqlite'))
+  db.prepare('UPDATE threads SET cwd=? WHERE id=?').run(project, ROOT); db.close()
+  await f.write(f.file(ROOT), [{ type: 'session_meta', payload: { id: ROOT, cwd: project } }, event('task_started'),
+    { type: 'response_item', timestamp: '2026-12-02T14:01:00Z', payload: { type: 'function_call', name: 'update_plan', arguments: JSON.stringify({ plan: [{ step: 'Native Codex task', status: 'in_progress' }] }) } }])
+  const base = path.join(f.home, '.claude/projects', project.replace(/[^A-Za-z0-9]/g, '-'))
+  await f.write(path.join(base, `${ROOT}.jsonl`), [{ type: 'user', cwd: project, timestamp: '2026-12-02T14:00:00Z', message: { content: 'Implement' } },
+    { type: 'assistant', timestamp: '2026-12-02T14:01:00Z', message: { content: [{ type: 'tool_use', name: 'TodoWrite', input: { todos: [{ content: 'Native Claude task', status: 'in_progress' }] } }] } }])
+  const taskRegistry = { chatId: ROOT, cycleId, fileName, projectPath: project }
+  for (const engine of ['codex', 'claude']) {
+    const result = await readSubagents({ ...f.query, engine, workOnly: true, taskRegistry }, f.options)
+    assert.equal(result.work.tasks.length, 1, engine)
+    assert.equal(result.work.tasks[0].status, 'in_progress')
+    assert.equal(result.work.tasks[0].title, engine === 'codex' ? 'Native Codex task' : 'Native Claude task')
+    assert.equal(result.work.tasksAt, '2026-12-02T14:01:00Z')
+    assert.equal(result.work.taskError, undefined)
+  }
+})

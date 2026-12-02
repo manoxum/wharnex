@@ -3,6 +3,10 @@ import { realpath, open } from 'node:fs/promises'
 import { constants } from 'node:fs'
 import { noLinks, UUID } from '../session-transfer/index.mjs'
 const allowed = new Set(['pending', 'in_progress', 'completed', 'cancelled'])
+const registryStartedAt = (fileName) => Date.parse(fileName.replace(
+  /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2}\.\d{3})-wharnex-tasks\.json$/,
+  '$1-$2-$3T$4:$5:$6Z',
+))
 /** Only the registered Wharnex task-data filename may be read; never a caller-supplied arbitrary path. */
 export async function applyTaskRegistry(registry, project, work, projectSlug) {
   if (!registry) return
@@ -32,6 +36,10 @@ export async function applyTaskRegistry(registry, project, work, projectSlug) {
       ids.add(task.id)
       return { id: task.id, title: task.title, status: task.status, source: 'WharnexTodo' }
     })
-    work.tasks = tasks; work.tasksAt = new Date(work.registryUpdatedAt).toISOString()
+    // An empty seed is not evidence that native planning tools produced no tasks.
+    const nativeIsCurrent = work.tasks?.length && Date.parse(work.tasksAt) >= registryStartedAt(registry.fileName)
+    if (tasks.length || !nativeIsCurrent) {
+      work.tasks = tasks; work.tasksAt = new Date(work.registryUpdatedAt).toISOString()
+    }
   } catch { work.taskError = 'A aguardar um ficheiro de tarefas válido; os últimos estados foram mantidos.' }
 }

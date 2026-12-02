@@ -16,6 +16,11 @@ The existing bounded attachment staging boundary creates a JSON data file under
 its exact path and instructions to update it with ordinary permitted file-editing
 tools before work and at task transitions. Native `update_plan`, `TodoWrite` and
 Claude Task tools are optional mirrors, since their availability varies by CLI.
+A valid nonempty registry owns the displayed list; an empty seed preserves the
+current native cycle task list when one exists. An empty seed must never erase
+confirmed native tasks. Native task timestamps must be at or after the registry
+creation timestamp encoded in its UTC filename, so a new seed cannot revive an
+older cycle. Invalid registry data remains an explicit error.
 Instructions cannot guarantee model compliance: missing/invalid task data and a
 completed response with unfinished tasks are explicitly visible, never reported
 as successful task completion. CLI permissions and repository instructions win.
