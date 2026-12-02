@@ -1,5 +1,7 @@
 ## 2026-12-02 — Native subagent monitor
 
+- Final `make build` completes with healthy services. The long frontend run reported 396 passing files and three failures: the previously observed lazy-library timing failure plus two files whose new tests met modules cached before edits. The same three files and the new transcript-follow test pass on the stable final tree (four files / 39 tests), without loosening any checks.
+
 - Native reader/security tests: seven pass for Codex/Claude exact-session discovery, descendant/worktree ancestry, completion, foreign-agent rejection, symlink/index escapes, untrusted IPC, visible-text filtering and bounded/truncated transcripts. Desktop full check: 1,125 tests pass.
 - UI regressions cover working/completed counts, explicit unavailable state, both engines, account-change races, serialized reads, hidden-document polling and following/pausing a live transcript. Combined terminal-focus and monitor coverage: 24 passing tests.
 - Six browser regressions pass, including opening both engines' subagent transcripts, tool-detail disclosure, Escape, preserved drafts, independent panes and non-overlapping composer controls. A 1470×900 transcript screenshot was visually inspected.
