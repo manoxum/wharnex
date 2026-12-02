@@ -7,11 +7,13 @@ export function startHostGitBridge(projectRoot, run) {
   const binaryPath = path.resolve(projectRoot, 'dist/bin/wharnex-host-pty')
   const socketPath = path.resolve(projectRoot, '.harness/bridge/host-git.sock')
   if (!existsSync(binaryPath)) throw new Error(`Host Git bridge is missing: ${binaryPath}. Run make build.`)
-  const child = run('hostpty', binaryPath, ['--git-socket', socketPath], projectRoot, {
+  const child = run('hostpty', binaryPath, ['--socket', '', '--git-socket', socketPath], projectRoot, {
     // Desktop launchers may omit HOME; Git and gh still need the host user's
     // configuration directory to resolve their existing credential helpers.
     HOME: process.env.HOME || homedir(),
     HARNESS_HOST_GIT_SOCKET: socketPath,
+    // A launch from a human PTY inherits this legacy daemon variable.
+    HARNESS_HOST_PTY_SOCKET: '',
   })
   return { child, socketPath }
 }

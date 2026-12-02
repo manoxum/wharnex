@@ -7,12 +7,12 @@ import test from 'node:test'
 
 const bridgeURL = new URL('./host-git-bridge.mjs', import.meta.url).href
 
-function launchBridge(t, home) {
+function launchBridge(t, home, terminalSocket) {
   const root = mkdtempSync(path.join(tmpdir(), 'wharnex-host-git-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
   mkdirSync(path.join(root, 'dist/bin'), { recursive: true })
   writeFileSync(path.join(root, 'dist/bin/wharnex-host-pty'), '')
-  const env = { ...process.env }
+  const env = { ...process.env, ...(terminalSocket ? { HARNESS_HOST_PTY_SOCKET: terminalSocket } : {}) }
   if (home === undefined) delete env.HOME
   else env.HOME = home
   // Exercise the launcher in a separate process: the test runner's HOME and
@@ -26,7 +26,7 @@ function launchBridge(t, home) {
         cwd, encoding: 'utf8', input: 'protocol=https\\nhost=github.com\\n\\n',
         env: { ...process.env, ...overrides, GIT_CONFIG_NOSYSTEM: '1', GIT_CONFIG_GLOBAL: '/dev/null', GIT_TERMINAL_PROMPT: '0' },
       })
-      process.stdout.write(JSON.stringify({ home: overrides.HOME ?? process.env.HOME, status: result.status, output: result.stdout, error: result.stderr }))
+      process.stdout.write(JSON.stringify({ home: overrides.HOME ?? process.env.HOME, terminalSocket: overrides.HARNESS_HOST_PTY_SOCKET ?? process.env.HARNESS_HOST_PTY_SOCKET, args, status: result.status, output: result.stdout, error: result.stderr }))
       return {}
     })
   `
@@ -46,4 +46,11 @@ test('host Git preserves an explicitly configured HOME', (t) => {
   const result = launchBridge(t, '/fixture/explicit-home')
   assert.equal(result.status, 0, result.error)
   assert.equal(result.home, '/fixture/explicit-home')
+})
+
+test('a CLI restart cannot make the Git bridge reopen the durable terminal socket', (t) => {
+  const result = launchBridge(t, '/fixture/home', '/fixture/live-terminal.sock')
+  assert.equal(result.terminalSocket, '')
+  assert.deepEqual(result.args.slice(0, 2), ['--socket', ''])
+  assert.equal(result.args[2], '--git-socket')
 })

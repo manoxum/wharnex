@@ -30,3 +30,13 @@ The Editor terminal is human-only and should outlive ordinary application deploy
 - An unavailable sidecar is reported distinctly (`terminal_daemon_unavailable`, HTTP 503). Existing tabs are invalidated immediately; a fresh tab may keep waiting for the daemon to return.
 - Input from a short typing burst is sent as one ordered request. Output subscribers that fall behind are disconnected for replay instead of silently dropping frames; persisted viewport/history snapshots are throttled so active output does not continuously re-render the workspace.
 - Bridge writes have a bounded deadline. A sidecar that stops reading input causes a transport exit and reconnect instead of leaving subsequent keystrokes queued behind an indefinitely blocked HTTP request.
+
+### Git-only bridge startup from a human CLI (2026-12-02)
+
+The Desktop-owned host Git bridge must launch with an explicit empty `--socket`
+argument and an empty `HARNESS_HOST_PTY_SOCKET` compatibility variable. A human
+terminal inherits that variable from its durable daemon; starting Desktop from
+such a terminal must not cause its short-lived Git bridge to open the daemon's
+already-owned PTY socket. Its only listener is the named `--git-socket` endpoint.
+The durable daemon, terminal IDs and sessions remain independent of Desktop
+restart. Existing socket names and CLI flags retain their compatibility spelling.

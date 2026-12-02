@@ -732,3 +732,7 @@ label cache rather than displaying a low-level IPC failure. Real persistence
 failures remain visible. Usage-limit banners, pause/resume actions and automatic
 resume belong to the chat's selected engine/account, with fresh live allowance
 winning over limit text replayed from transferred conversation history.
+
+Restarting Desktop from a human CLI terminal must preserve the existing durable
+terminal service. The Desktop-owned Git bridge explicitly disables its optional
+PTY listener instead of inheriting the daemon socket from the launching shell.

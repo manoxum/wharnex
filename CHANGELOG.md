@@ -1,6 +1,7 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
 ### Chat d2ec35c0-da78-4121-a204-bff0a9b44be4 (2026-12-02)
 
+- Corrige o reinício pela CLI para que a ponte Git não herde nem tente reabrir o socket do serviço de terminais durável.
 - Mantém os perfis CLI utilizáveis quando um preload atualizado encontra o processo Desktop anterior sem os novos handlers IPC.
 - Vincula avisos de limite e retoma automática à conta e engine corretos, rejeitando notificações tardias da conta anterior e avisos históricos quando existe saldo atual.
 - Corrige o arranque offline do Desktop: mantém o namespace isolado com rede local explícita e desativa a descoberta automática de portas UDP.
