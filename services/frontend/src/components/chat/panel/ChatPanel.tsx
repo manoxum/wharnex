@@ -20,7 +20,7 @@ import { ComposerDirectiveConfigPopover, type DirectivePopoverAnchor } from '../
 import { ComposerRichEditor, type CaretRequest, type ComposerRichEditorHandle } from '../composer/ComposerRichEditor'
 import { COMPOSER_EDITOR_LAYOUT_CLASS } from '../composer/composerLayout'
 import { ComposerFrame } from '../composer/frame'
-import { CliLimitBanner } from '../../engine/CliRunControls'
+import { ScopedLimitBanner } from '../../engine/holds'
 import { CliComposerActivity } from '../../engine/activity'
 import { ComposerAttachmentPanel } from '../attachments/ComposerAttachmentPanel'
 import { ComposerDirectiveMenuLayer, ComposerDirectiveOptionRows } from '../composer/ComposerDirectiveMenuLayer'
@@ -851,7 +851,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
         {attachments.map((file) => <ComposerAttachmentChip key={`${file.name}-${file.size}-${file.lastModified}`} file={file} onRemove={() => persistAttachments(attachments.filter((item) => item !== file))}/>)}
         {canonicalReferenceDirectives.map((directive) => <ComposerReferenceThumbnail key={`${directive.kind}-${directive.start}-${directive.end}-${directive.value}`} session={session} directive={directive} attachments={attachments} chatFiles={chatFiles} libraryArtifacts={libraryArtifacts} projectTodos={projectTodos} onRemove={() => removeDirectiveChip(directive)}/>)}
       </div> : null}
-      {cliEngine && cliHold?.kind === 'limit' && <CliLimitBanner hold={cliHold} auto={Boolean(cliAutoResume)} onResume={onCliResume} onAuto={onCliAutoResume}/>}
+      {cliEngine && <ScopedLimitBanner engine={cliEngine} accountId={cliAccount} hold={cliHold} auto={Boolean(cliAutoResume)} onResume={onCliResume} onAuto={onCliAutoResume}/>}
       {attachmentError && <div className="composer-error" role="alert">{attachmentError}</div>}
       {!cliEngine && bundlePreviewError && <div className="composer-error" role="alert">{bundlePreviewError}</div>}
       {attachmentsPanelOpen && <ComposerAttachmentPanel sessionId={session.id} message={message} onMessage={(value) => { composerMessageRef.current = value; setMessage(value) }} initialPath={attachmentsPanelPath} initialKind={attachmentsPanelKind} onClose={() => { setAttachmentsPanelOpen(false); setAttachmentsPanelPath(undefined) }}/>}

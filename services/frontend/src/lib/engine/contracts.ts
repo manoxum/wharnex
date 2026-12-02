@@ -1,3 +1,4 @@
+import type { CliHold } from './holds/contracts'
 /** Chat engines (adr/ADR-0100): `whx` planner, `manual` transport, and terminal CLIs. */
 export type CliEngine = 'codex' | 'claude'
 export type PlannerEngine = 'whx' | 'manual' | CliEngine
@@ -5,7 +6,7 @@ export type PlannerEngine = 'whx' | 'manual' | CliEngine
 export type StoredEngine = 'chatgpt' | 'whx' | CliEngine
 export type CliPermissionLevel = 'ask' | 'plan' | 'auto' | 'full'
 /** Why a CLI chat is not working: the operator paused it, or the account's usage allowance ran out (`resetAt` when the CLI said when it returns). */
-export type CliHold = { kind: 'paused'; since: number } | { kind: 'limit'; since: number; message: string; resetAt?: number }
+export type { CliHold } from './holds/contracts'
 export type PlannerChatConfiguration = {
   engine?: StoredEngine
   cliPermission?: CliPermissionLevel

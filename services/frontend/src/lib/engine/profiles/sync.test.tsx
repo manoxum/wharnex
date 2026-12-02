@@ -31,3 +31,12 @@ it('does not let a delayed hydration overwrite a name saved in the meantime', as
   finish([{ id: 'default', label: 'Predefinida' }, { id: ID, label: 'Conta 123e4567' }])
   expect((await pending)[1].label).toBe('Empresa')
 })
+it('keeps account labels usable when a new preload is running against an older main process', async () => {
+  const missing = (channel: string) => new Error(`Error invoking remote method '${channel}': Error: No handler registered for '${channel}'`)
+  const accountProfiles = vi.fn().mockRejectedValue(missing('wharnex:cli-accounts:profiles'))
+  const saveAccountLabel = vi.fn().mockRejectedValue(missing('wharnex:cli-accounts:save-label'))
+  Object.defineProperty(window, 'wharnessDesktop', { configurable: true, value: { cliUsage: { accountProfiles, saveAccountLabel, accounts: vi.fn().mockResolvedValue([ID]) } } })
+  await expect(refreshCliAccountProfiles('codex')).resolves.toHaveLength(2)
+  await expect(saveCliAccountName('codex', 'Trabalho', ID)).resolves.toMatchObject({ id: ID })
+  expect((await refreshCliAccountProfiles('codex'))[1].label).toBe('Trabalho')
+})

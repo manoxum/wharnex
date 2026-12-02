@@ -27,7 +27,7 @@ import { errorMessage as messageOf, moveWorkspaceTool, saveWorkspaceRailLayout, 
 import { effortAttemptLimit } from '../agent'
 import { useEmbeddedProjectBridge } from './useEmbeddedProjectBridge'
 import { createSurfaceTransferActions } from './surfaces'
-import { prepareEngineSwitch, submitWorkspaceCliPrompt, createCliAccountSwitch, createCliTerminalSettingsActions } from './cli'
+import { useCliAutoResume, prepareEngineSwitch, submitWorkspaceCliPrompt, createCliAccountSwitch, createCliTerminalSettingsActions } from './cli'
 import { type ComponentProps, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from 'react'
 import type { AppConfig, AutomationMode, EffortLevel, ChatArtifactKind, ChatArtifactSelection, ChatGPTActivity, ChatItem, ChatRequestMode, ChatTransportMode, QueuedChatRequest, ProjectTodo, ExecutionMode, EvolutionKnowledgeRef, HarnessEvent, Session, TerminalRunInput, TerminalRunRequest, WorkspaceMode } from '../../types'
 
@@ -2754,16 +2754,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
       setError('A sessão da CLI tinha terminado e está a ser retomada. Use Retomar quando estiver pronta.')
     }
   }, [session, updateWorkspaceChat])
-  // Automatic resume (adr/ADR-0100): once the allowance is due back, ask the CLI to carry on. Without a stated reset time it retries every 20 minutes.
-  useEffect(() => {
-    const timers = chats.flatMap((chat) => {
-      const hold = chat.cliHold
-      if (!isCliEngine(chat.engine) || !chat.cliAutoResume || hold?.kind !== 'limit') return []
-      const due = hold.resetAt ? hold.resetAt + 60_000 : hold.since + 20 * 60_000
-      return [window.setTimeout(() => { void resumeCli(chat.id) }, Math.max(5_000, due - Date.now()))]
-    })
-    return () => timers.forEach((timer) => window.clearTimeout(timer))
-  }, [chats, resumeCli])
+  useCliAutoResume(chats, resumeCli)
 
   if (!session) return <Bootstrap config={config} busy={busy} error={error} recent={recent} restoring={restoring} onStart={start} onCreate={createProject} onClone={cloneProject} />
   const workspaceProjectPath = session.project_path

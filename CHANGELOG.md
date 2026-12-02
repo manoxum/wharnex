@@ -1,6 +1,8 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
 ### Chat d2ec35c0-da78-4121-a204-bff0a9b44be4 (2026-12-02)
 
+- Mantém os perfis CLI utilizáveis quando um preload atualizado encontra o processo Desktop anterior sem os novos handlers IPC.
+- Vincula avisos de limite e retoma automática à conta e engine corretos, rejeitando notificações tardias da conta anterior e avisos históricos quando existe saldo atual.
 - Corrige o arranque offline do Desktop: mantém o namespace isolado com rede local explícita e desativa a descoberta automática de portas UDP.
 - Persiste os nomes das contas num registo local independente da origem do navegador e sincroniza o painel e o seletor do composer.
 - Deixa de inventar UUIDs de sessões Codex; confirma o histórico nativo antes de retomar após reiniciar e permite associar explicitamente uma sessão guardada quando um chat antigo perdeu a identidade.

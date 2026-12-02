@@ -1,0 +1,19 @@
+import { expect, it } from 'vitest'
+import { cliHoldForAccount } from './scope'
+import type { CliUsage } from '../usage'
+const hold = { kind: 'limit' as const, engine: 'codex' as const, accountId: 'old', since: 1, message: 'exhausted' }
+it('does not carry an exhausted account hold to a different account or engine', () => {
+  expect(cliHoldForAccount(hold, 'codex', 'new')).toBeUndefined()
+  expect(cliHoldForAccount(hold, 'claude', 'old')).toBeUndefined()
+  expect(cliHoldForAccount(hold, 'codex', 'old')).toBe(hold)
+})
+it('live available allowance overrides replayed limit messages, while recorded history cannot', () => {
+  const usage = { engine: 'codex', accountId: 'old', limitsSource: 'live', limitsObservedAt: Date.now(), limits: { primary: { usedPercent: 35, resetsAt: null }, secondary: null } } as CliUsage
+  expect(cliHoldForAccount(hold, 'codex', 'old', usage)).toBeUndefined()
+  expect(cliHoldForAccount(hold, 'codex', 'old', { ...usage, limitsSource: 'recorded' })).toBe(hold)
+})
+it('does not claim a legacy unscoped hold belongs to the selected account without live exhaustion', () => {
+  expect(cliHoldForAccount({ kind: 'limit', since: 1, message: 'old replay' }, 'codex', 'new')).toBeUndefined()
+  const pause = { kind: 'paused' as const, since: 1 }
+  expect(cliHoldForAccount(pause, 'codex', 'new')).toBe(pause)
+})

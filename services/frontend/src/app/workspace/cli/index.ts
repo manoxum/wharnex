@@ -3,3 +3,4 @@ export { createCliAccountSwitch } from './accountSwitch'
 
 export { submitWorkspaceCliPrompt } from './composer'
 export { prepareEngineSwitch, freshCliSessionId } from './engineSwitch'
+export { useCliAutoResume } from './useCliAutoResume'

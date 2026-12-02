@@ -390,3 +390,20 @@ project. Choosing one confirms that exact UUID again before resume. Existing liv
 PTYs reattach without relaunch; missing records never fall back to a fresh chat,
 `--last`, writer takeover or credential copying. Claude retains its supported
 caller-supplied session UUID.
+
+### Mixed-version account IPC and allowance ownership (2026-12-02)
+
+A renderer/preload may update while the existing main process still lacks the
+new account-label IPC handlers. Only the exact missing-handler errors for the
+named profile read/write operations permit temporary browser-cache compatibility.
+Disk, validation, trust and other IPC errors remain errors. Missing-handler
+operations are not repeatedly invoked in that preload lifetime; the next Desktop
+process migrates the surviving local labels into the durable registry.
+
+A usage-limit hold records both CLI engine and account profile. Late terminal
+callbacks from a replaced account cannot add a hold to the new account. Banner,
+composer actions and automatic continuation use the same account-scoping rule;
+an old unscoped hold requires current live allowance evidence before display.
+Fresh live allowance from the exact account supersedes replayed historical limit
+text. Recorded limits copied with a conversation are not proof about the target
+account. Automatic resume rechecks the owning account at timer delivery.

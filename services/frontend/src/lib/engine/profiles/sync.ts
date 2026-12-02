@@ -1,3 +1,4 @@
+import { withProfileHandler } from './native'
 import { useEffect, useSyncExternalStore } from 'react'
 import { desktopBridge } from '../../desktop/bridge/desktop'
 import { listCliAccountsOnDisk } from '../usage'
@@ -17,13 +18,10 @@ function cache(engine: CliEngine, profiles: CliAccountProfile[]) {
 export async function refreshCliAccountProfiles(engine: CliEngine) {
   const version = nextVersion(engine)
   const operation = desktopBridge()?.cliUsage?.accountProfiles
-  if (operation) {
-    const profiles = await operation(engine, loadCliAccounts(engine))
-    if (versions.get(engine) === version) cache(engine, profiles)
-  } else {
-    const ids = await listCliAccountsOnDisk(engine)
-    if (versions.get(engine) === version) cache(engine, adoptCliAccounts(engine, ids))
-  }
+  const profiles = await withProfileHandler('profiles', operation,
+    () => operation!(engine, loadCliAccounts(engine)),
+    async () => { const ids = await listCliAccountsOnDisk(engine); return adoptCliAccounts(engine, ids) })
+  if (versions.get(engine) === version) cache(engine, profiles)
   return loadCliAccounts(engine)
 }
 export async function saveCliAccountName(engine: CliEngine, label: string, id = `account-${crypto.randomUUID()}`) {
@@ -32,16 +30,16 @@ export async function saveCliAccountName(engine: CliEngine, label: string, id = 
   if (!loadCliAccounts(engine).some((item) => item.id === id) && loadCliAccounts(engine).length >= 8) throw new Error('Limite de contas atingido.')
   const version = nextVersion(engine)
   const operation = desktopBridge()?.cliUsage?.saveAccountLabel
-  if (operation) {
-    const profiles = await operation(engine, { id, label: clean })
-    if (versions.get(engine) === version) cache(engine, profiles)
-  }
-  else { adoptCliAccounts(engine, [id]); cache(engine, renameCliAccount(engine, id, clean)) }
+  const profiles = await withProfileHandler('save-label', operation,
+    () => operation!(engine, { id, label: clean }),
+    () => { adoptCliAccounts(engine, [id]); return renameCliAccount(engine, id, clean) })
+  if (versions.get(engine) === version) cache(engine, profiles)
   return { id, profiles: loadCliAccounts(engine) }
 }
 export async function forgetCliAccountName(engine: CliEngine, id: string) {
   nextVersion(engine)
-  await desktopBridge()?.cliUsage?.saveAccountLabel?.(engine, undefined, id)
+  const operation = desktopBridge()?.cliUsage?.saveAccountLabel
+  await withProfileHandler('save-label', operation, () => operation!(engine, undefined, id), () => [])
   cache(engine, removeCliAccount(engine, id))
   return loadCliAccounts(engine)
 }

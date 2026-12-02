@@ -1,4 +1,4 @@
-import { lazy, Suspense, useState } from 'react'
+import { lazy, Suspense, useRef, useState } from 'react'
 import { isCliEngine } from '../../lib/engine'
 import type { WorkspaceChat } from '../../lib/chat/history/workspaceMemory'
 import type { Session } from '../../types'
@@ -13,6 +13,8 @@ const identity = (chat: WorkspaceChat) => `${chat.id}:${chat.engine}:${chat.cliA
 
 /** Keep each visited CLI emulator and its stream alive; a raw PTY tail cannot reconstruct its screen. */
 export function CliTerminalPool({ activeChat, chats, session, visible, sessionBound, onChatPatch }: Props) {
+  const liveChats = useRef(chats)
+  liveChats.current = chats || (activeChat ? [activeChat] : [])
   const [residents, setResidents] = useState<Resident[]>([])
   const retained = residents.flatMap((entry) => {
     if (entry.session.project_path !== session.project_path) return []
@@ -34,6 +36,7 @@ export function CliTerminalPool({ activeChat, chats, session, visible, sessionBo
     const selected = visible && entry.key === activeKey
     const chat = entry.chat
     if (!isCliEngine(chat.engine)) return null
+    const engine = chat.engine
     return <div key={entry.key} hidden={!selected} inert={!selected} data-cli-chat={chat.id}
       className={selected ? 'flex h-full min-h-0 w-full flex-1 flex-col' : 'hidden'}>
       <Suspense fallback={null}><CliTerminal chatId={chat.id} title={chat.title} session={entry.session} engine={chat.engine} visible={selected}
@@ -49,8 +52,10 @@ export function CliTerminalPool({ activeChat, chats, session, visible, sessionBo
           })
         }}
         onUsageLimit={(limit) => {
+          const current = liveChats.current?.find((item) => item.id === chat.id)
+          if (!current || identity(current) !== entry.key) return
           if (chat.cliHold?.kind === 'limit' && chat.cliHold.message === limit.message) return
-          entry.patch?.({ cliHold: { kind: 'limit', since: Date.now(), message: limit.message, resetAt: limit.resetAt } })
+          entry.patch?.({ cliHold: { kind: 'limit', engine, accountId: chat.cliAccount || 'default', since: Date.now(), message: limit.message, resetAt: limit.resetAt } })
         }} onError={(message) => console.error(message)}/></Suspense>
     </div>
   })}</>

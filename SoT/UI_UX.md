@@ -725,3 +725,10 @@ recover by unique native name only; otherwise the UI preserves the chat and offe
 “Escolher sessão guardada”, listing native conversations from that profile/project.
 Only the human's selection associates a different UUID, which is verified before
 resume. A missing session is an actionable local recovery state, never a new chat.
+
+CLI account-list operations remain usable while a new preload is attached to an
+older Desktop process: missing profile IPC handlers temporarily retain the local
+label cache rather than displaying a low-level IPC failure. Real persistence
+failures remain visible. Usage-limit banners, pause/resume actions and automatic
+resume belong to the chat's selected engine/account, with fresh live allowance
+winning over limit text replayed from transferred conversation history.

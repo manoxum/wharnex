@@ -52,3 +52,14 @@ describe('CLI terminal ownership', () => {
     expect(patchB).toHaveBeenCalledWith(expect.objectContaining({ title: 'Generated Claude title', cliSessionId: 'native-b', cliResumeRequired: true }))
   })
 })
+it('rejects a late quota callback from the old account after the same chat switches profiles', async () => {
+  const old = { ...chat('account-switch'), cliAccount: 'old' }
+  const patch = vi.fn()
+  const view = render(<CliTerminalPool activeChat={old} chats={[old]} session={session(old.id)} visible sessionBound onChatPatch={patch}/>)
+  await screen.findByTestId(old.id)
+  const previous = rendered.get(old.id)!
+  const current = { ...old, cliAccount: 'new', cliHold: undefined }
+  view.rerender(<CliTerminalPool activeChat={current} chats={[current]} session={session(old.id)} visible sessionBound onChatPatch={patch}/>)
+  previous.onUsageLimit({ message: 'old exhausted account' })
+  expect(patch).not.toHaveBeenCalled()
+})
