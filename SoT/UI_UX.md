@@ -668,3 +668,13 @@ Escape and restores focus. Unknown, stopped, completed and failed states are
 separate; a stale/unavailable reading must not masquerade as a live zero/count.
 Only user-visible native records are shown, with truncation and unavailable-state
 messages. No private reasoning or arbitrary-file reader is introduced.
+
+### Human-only terminal command history
+
+Wharnex programmatic terminal launches/setup use one explicitly marked, leading-
+space shell entry. Managed Bash/Zsh initialization excludes that origin from
+native/project/Wharnex history, including multi-line runtime scripts. Native
+recall and scope shortcuts also filter recognized historical launch markers;
+ordinary manually typed CLI commands remain available. Raw keyboard input is
+unchanged. Existing durable shells acquire the updated initialization only when
+explicitly reopened; rebuilding Desktop does not interrupt them to install it.

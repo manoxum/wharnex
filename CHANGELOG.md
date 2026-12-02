@@ -1,6 +1,8 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
 ### Chat 4299f9be-3515-41a4-ab75-2fd0bc90256d (2026-12-02)
 
+- O histórico Bash/Zsh passa a excluir comandos internos de arranque e configuração, incluindo scripts com várias linhas; as entradas antigas de arranque reconhecidas deixam de aparecer na navegação. O texto introduzido pelo teclado continua intacto.
+
 - O composer Codex/Claude apresenta a contagem dos subagentes a trabalhar, uma lista de estados e um visualizador dos transcripts nativos, com atualização automática e acompanhamento em direto, sem interferir na CLI nem no rascunho.
 
 - Novos chats herdam o último engine utilizado, incluindo chats restaurados ou selecionados. Novos chats Codex/Claude abrem composer e terminal; o estado recolhido dos chats anteriores fica preservado por sessão.

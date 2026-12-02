@@ -1,3 +1,4 @@
+import { useInternalTerminalInput } from '../runtime/internalInput'
 import { useTerminalHumanControls, type TerminalHumanHandle } from '../interaction'
 import { useEffect, useRef, useState, type Ref } from 'react'
 import { Terminal as XTerm } from '@xterm/xterm'
@@ -28,7 +29,6 @@ export function InteractiveTerminal({ controlRef, session, height, onError, visi
   const terminalIDRef = useRef('')
   const terminalRef = useRef<XTerm | null>(null)
   useTerminalHumanControls(controlRef, terminalRef, statusRef, visibleRef)
-  const deliveredRunRef = useRef(0)
   const onErrorRef = useRef(onError)
   const onStatusChangeRef = useRef(onStatusChange)
   const onOutputRef = useRef(onOutput)
@@ -179,11 +179,7 @@ export function InteractiveTerminal({ controlRef, session, height, onError, visi
 
   useEffect(() => { if (visible) refreshVisibleTerminal(terminalRootRef.current, terminalRef.current, fitRef.current) }, [height, visible])
 
-  useEffect(() => {
-    if (!runRequest || status !== 'connected' || !terminalIDRef.current || deliveredRunRef.current === runRequest.id) return
-    deliveredRunRef.current = runRequest.id
-    void api.terminalInput(session.id, terminalIDRef.current, `${runRequest.command}\r`).catch((error) => onErrorRef.current(messageOf(error)))
-  }, [runRequest, session.id, status])
+  useInternalTerminalInput(runRequest, session.id, status === 'connected', terminalIDRef, onErrorRef)
 
   return <section className="ide-terminal" style={{ height }}>
     <div ref={terminalRootRef} className="terminal-xterm" style={{ background: activeTerminalTheme().background }} aria-label="Terminal interactivo"

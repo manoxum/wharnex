@@ -37,29 +37,31 @@ else
 fi
 (( ${SAVEHIST:-0} > 0 )) || SAVEHIST=10000
 (( ${HISTSIZE:-0} >= SAVEHIST )) || HISTSIZE=$SAVEHIST
-setopt APPEND_HISTORY INC_APPEND_HISTORY
+setopt APPEND_HISTORY INC_APPEND_HISTORY HIST_IGNORE_SPACE
+` + internalHistoryFilter + `
 
 if [[ -z ${__WHARNEX_HISTORY_WIDGETS_READY:-} ]]; then
 	typeset -g __WHARNEX_HISTORY_WIDGETS_READY=1
 	typeset -g __wharnex_history_ready=0
-	typeset -g __wharnex_history_synced_histcmd=0
 	typeset -g __wharnex_history_mode=
 	typeset -gi __wharnex_history_index=0
 	typeset -g __wharnex_history_last_line=
 
-	__wharnex_append_global_history() {
-		local current_histcmd=$HISTCMD command
-		if (( __wharnex_history_ready )) && [[ $current_histcmd != $__wharnex_history_synced_histcmd && -n ${WHARNEX_GLOBAL_HISTFILE:-} ]]; then
-			command=$(builtin fc -ln -1 2>/dev/null) || command=
-			[[ -z ${command//[[:space:]]/} ]] || print -r -- "$command" >> "$WHARNEX_GLOBAL_HISTFILE"
-		fi
+	__wharnex_record_human_history() {
+		local command=${1%$'\n'}
+		__wharnex_history_internal "$command" && return 1
+		[[ $command == ' '* ]] && return 1
+		[[ -z ${command//[[:space:]]/} || -z ${WHARNEX_GLOBAL_HISTFILE:-} ]] || print -r -- "$command" >> "$WHARNEX_GLOBAL_HISTFILE"
+		return 0
 	}
 
 	__wharnex_project_history() {
-		__wharnex_append_global_history
+		if (( ! __wharnex_history_ready )); then
+			__wharnex_history_filtered "$WHARNEX_PROJECT_HISTFILE" > "$WHARNEX_SESSION_HISTFILE"
+			fc -p "$WHARNEX_SESSION_HISTFILE" "$HISTSIZE" "$SAVEHIST"
+		fi
 		[[ -n $WHARNEX_PROJECT_HISTFILE ]] || return 0
 		HISTFILE=$WHARNEX_PROJECT_HISTFILE
-		__wharnex_history_synced_histcmd=$HISTCMD
 		__wharnex_history_ready=1
 	}
 
@@ -70,6 +72,7 @@ if [[ -z ${__WHARNEX_HISTORY_WIDGETS_READY:-} ]]; then
 		[[ -n $file && -r $file ]] || return 0
 		while IFS= read -r line || [[ -n $line ]]; do
 			[[ $line =~ $extended_pattern ]] && line=$match[1]
+			__wharnex_history_internal "$line" && continue
 			[[ $line =~ $timestamp_pattern ]] && continue
 			[[ -z ${line//[[:space:]]/} ]] && continue
 			__wharnex_history_entries+=("$line")
@@ -104,6 +107,7 @@ if [[ -z ${__WHARNEX_HISTORY_WIDGETS_READY:-} ]]; then
 	bindkey '^[[1;6A' __wharnex_history_all
 	autoload -Uz add-zsh-hook
 	add-zsh-hook precmd __wharnex_project_history
+	add-zsh-hook zshaddhistory __wharnex_record_human_history
 fi
 `
 

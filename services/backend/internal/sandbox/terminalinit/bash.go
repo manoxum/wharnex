@@ -29,7 +29,10 @@ if [ -n "$WHARNEX_PROJECT_HISTFILE" ]; then
 else
 	unset HISTFILE
 fi
-shopt -s histappend
+shopt -s histappend cmdhist
+HISTCONTROL="ignorespace${HISTCONTROL:+:$HISTCONTROL}"
+HISTIGNORE="${HISTIGNORE:+$HISTIGNORE:} *WHARNEX_INTERNAL*"
+` + internalHistoryFilter + `
 
 __wharnex_history_mode=
 __wharnex_history_index=0
@@ -42,6 +45,7 @@ __wharnex_flush_history_delta() {
 	history -a "$WHARNEX_SESSION_HISTFILE"
 	[[ -s $WHARNEX_SESSION_HISTFILE ]] || return 0
 	while IFS= read -r line || [[ -n $line ]]; do
+		__wharnex_history_internal "$line" && continue
 		printf '%s\n' "$line" >> "$WHARNEX_PROJECT_HISTFILE"
 		[[ $line =~ ^#[0-9]+$ ]] && continue
 		[[ -z ${line//[[:space:]]/} || -z ${WHARNEX_GLOBAL_HISTFILE:-} ]] || printf '%s\n' "$line" >> "$WHARNEX_GLOBAL_HISTFILE"
@@ -54,13 +58,16 @@ __wharnex_project_history() {
 	HISTFILE="$WHARNEX_PROJECT_HISTFILE"
 	__wharnex_flush_history_delta
 	history -c
-	history -r
+	__wharnex_history_filtered "$WHARNEX_PROJECT_HISTFILE" > "$WHARNEX_SESSION_HISTFILE"
+	history -r "$WHARNEX_SESSION_HISTFILE"
+	: > "$WHARNEX_SESSION_HISTFILE"
 }
 
 __wharnex_history_collect_file() {
 	local file=$1 line
 	[[ -n $file && -r $file ]] || return 0
 	while IFS= read -r line || [[ -n $line ]]; do
+		__wharnex_history_internal "$line" && continue
 		[[ $line =~ ^#[0-9]+$ ]] && continue
 		[[ -z ${line//[[:space:]]/} ]] && continue
 		__wharnex_history_entries+=("$line")

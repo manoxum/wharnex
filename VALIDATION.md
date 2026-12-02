@@ -1,3 +1,10 @@
+## 2026-12-02 — Human-only terminal history
+
+- Real interactive Bash and Zsh tests verify that runtime-marked multiline commands are absent from native and Wharnex history, recognized historical CLI launch records are hidden, and manual commands survive. Existing Bash/Zsh history/navigation integration tests pass.
+- Frontend internal-input round-trip and terminal reconnect/keyboard tests: 13 pass. Typecheck and changed-area lint pass. The programmatic run-request concern was extracted from InteractiveTerminal; its implementation remains under 200 lines.
+- Go vet passes. The normal full Go run reports the existing `TestHostPTYBridgeKeepsShellAliveAcrossClientDetach` timeout. The exact test also fails on unmodified commit d3c7497c in an isolated worktree, confirming baseline attribution; no assertion or timeout was changed.
+- Existing durable PTYs are preserved; updated Bash/Zsh initialization applies on reopening the terminal. Recognized legacy runtime entries are filtered on native recall without deleting manual history or writing the OS-wide history file.
+
 ## 2026-12-02 — Native subagent monitor
 
 - Final `make build` completes with healthy services. The long frontend run reported 396 passing files and three failures: the previously observed lazy-library timing failure plus two files whose new tests met modules cached before edits. The same three files and the new transcript-follow test pass on the stable final tree (four files / 39 tests), without loosening any checks.
