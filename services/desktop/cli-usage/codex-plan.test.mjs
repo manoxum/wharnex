@@ -7,26 +7,30 @@ import { forgetCodexPlans, readCodexPlan } from './codex-plan.mjs'
 /** A fake `codex app-server`: answers initialize and account/read like the real one, including the fields that must be dropped. */
 function fakeServer({ planType = 'plus', answer = true } = {}) {
   const calls = []
+  const messages = []
   const spawnProcess = (file, args, options) => {
     calls.push({ file, args, home: options.env.CODEX_HOME })
     const child = new EventEmitter()
     child.stdout = new PassThrough(); child.killed = false
     child.stdin = { write: (text) => {
       const message = JSON.parse(text)
+      messages.push(message.method)
+      if (message.method === 'initialize') child.stdout.write(`${JSON.stringify({ id: message.id, result: {} })}\n`)
       if (answer && message.method === 'account/read') child.stdout.write(`${JSON.stringify({ id: message.id, result: { account: { type: 'chatgpt', email: 'secret@example.com', planType, workspaceName: 'Acme' } } })}\n`)
     } }
     child.kill = () => { child.killed = true }
     return child
   }
-  return { spawnProcess, calls }
+  return { spawnProcess, calls, messages }
 }
 
 test('asks the CLI for the plan with the account home and keeps only the plan name', async () => {
   forgetCodexPlans()
-  const { spawnProcess, calls } = fakeServer()
+  const { spawnProcess, calls, messages } = fakeServer()
   const plan = await readCodexPlan('/h/acc', { spawnProcess, binary: '/bin/codex' })
   assert.equal(plan, 'plus')
   assert.deepEqual(calls, [{ file: '/bin/codex', args: ['app-server'], home: '/h/acc' }])
+  assert.deepEqual(messages, ['initialize', 'initialized', 'account/read'])
   assert.equal(JSON.stringify(plan).includes('secret'), false)
 })
 

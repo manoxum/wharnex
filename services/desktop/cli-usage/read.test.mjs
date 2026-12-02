@@ -99,7 +99,11 @@ test('the plan answered by the CLI wins over session records and covers accounts
   forgetCodexPlans()
   const spawnProcess = () => {
     const child = new EventEmitter(); child.stdout = new PassThrough(); child.kill = () => {}
-    child.stdin = { write: (text) => { const m = JSON.parse(text); if (m.method === 'account/read') child.stdout.write(`${JSON.stringify({ id: m.id, result: { account: { planType: 'pro', email: 'x@y.z' } } })}\n`) } }
+    child.stdin = { write: (text) => {
+      const message = JSON.parse(text)
+      if (message.method === 'initialize') child.stdout.write(`${JSON.stringify({ id: message.id, result: {} })}\n`)
+      if (message.method === 'account/read') child.stdout.write(`${JSON.stringify({ id: message.id, result: { account: { planType: 'pro', email: 'x@y.z' } } })}\n`)
+    } }
     return child
   }
   const home = await tmp()
