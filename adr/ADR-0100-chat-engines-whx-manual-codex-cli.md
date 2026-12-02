@@ -114,11 +114,13 @@ passed as launch flags: Claude Code `--permission-mode`/`--dangerously-skip-perm
 `--effort`; Codex `--sandbox`/`--ask-for-approval`, `-m`, `-c model_reasoning_effort=`. Modes are ask,
 plan (Claude `plan`; Codex has no planning mode, so read-only), auto and full. An empty model or effort
 leaves the CLI's own default. A model id may be typed ("Outro modelo…") but only a conservative
-identifier shape reaches the shell, and efforts come from a closed list per CLI. Changing any of the
+identifier shape reaches the shell, and effort values come from a closed allowlist. Changing any of the
 three closes the chat's terminal and resumes the CLI's own session with the new flags, so the toolbar
-never shows a value the running CLI is not using. Codex model choices come from the selected account's
-visible `model/list` catalog through its local CLI app-server; when that catalog is unavailable the
-composer keeps the default choice and accepts a manually entered model id.
+never shows a value the running CLI is not using. Codex model choices and per-model supported reasoning
+efforts come from the selected account's visible `model/list` catalog through its local CLI app-server.
+The composer offers only the advertised Codex efforts, including `max` when the selected model supports
+it; when the catalog is unavailable, it keeps conservative effort choices and accepts a manually entered
+model id.
 
 ### Pasted files and large text
 

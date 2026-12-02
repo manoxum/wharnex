@@ -5,8 +5,16 @@ const CATALOG_TTL_MS = 5 * 60_000
 const MISS_TTL_MS = 30_000
 const MAX_MODELS = 100
 const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}$/
+const CODEX_EFFORTS = new Set(['none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'])
 const cache = new Map()
 const pending = new Map()
+
+function supportedEfforts(value) {
+  if (!Array.isArray(value)) return undefined
+  const efforts = new Set()
+  for (const entry of value) if (CODEX_EFFORTS.has(entry?.reasoningEffort)) efforts.add(entry.reasoningEffort)
+  return [...efforts]
+}
 
 function visibleModels(result) {
   if (!Array.isArray(result?.data)) return undefined
@@ -17,7 +25,11 @@ function visibleModels(result) {
     if (typeof id !== 'string' || !MODEL_ID.test(id) || seen.has(id)) return []
     seen.add(id)
     const displayName = typeof entry.displayName === 'string' ? entry.displayName.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 120) : ''
-    return [{ id, label: displayName || id }]
+    const model = { id, label: displayName || id }
+    const efforts = supportedEfforts(entry.supportedReasoningEfforts)
+    if (efforts !== undefined) model.supportedReasoningEfforts = efforts
+    if (entry.isDefault === true) model.isDefault = true
+    return [model]
   }).slice(0, MAX_MODELS)
 }
 

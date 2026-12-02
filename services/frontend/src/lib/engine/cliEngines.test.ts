@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { CLI_SUBMIT_DELAY_MS, cliModelFlags, cliLaunchCommand, cliLoginCommand, cliPromptBody, sendCliPrompt } from './cliEngines'
+import { CLI_SUBMIT_DELAY_MS, cliEffortsForModel, cliModelFlags, cliLaunchCommand, cliLoginCommand, cliPromptBody, sendCliPrompt } from './cliEngines'
 import { addCliAccount, adoptCliAccounts, loadCliAccounts } from './cliAccounts'
 import { resolveEngine } from './resolve'
 import { loadCliSettings, saveCliSettings } from './cliSettings'
@@ -117,11 +117,16 @@ describe('cli model, effort and mode flags', () => {
   it('passes the chosen model and effort at launch for each CLI', () => {
     expect(cliLaunchCommand('claude', 'plan', 'default', { model: 'claude-sonnet-5-5', effort: 'high' })).toContain('--permission-mode plan --model claude-sonnet-5-5 --effort high')
     expect(cliLaunchCommand('codex', 'plan', 'default', { model: 'gpt-x', effort: 'xhigh' })).toContain('--sandbox read-only --ask-for-approval on-request -m gpt-x -c model_reasoning_effort=xhigh')
+    expect(cliLaunchCommand('codex', 'plan', 'default', { model: 'gpt-5.6-luna', effort: 'max' })).toContain('-m gpt-5.6-luna -c model_reasoning_effort=max')
+  })
+  it('offers Codex max effort only when the selected model advertises it', () => {
+    expect(cliEffortsForModel('codex').map((item) => item.value)).not.toContain('max')
+    expect(cliEffortsForModel('codex', ['low', 'max']).map((item) => item.value)).toEqual(['', 'low', 'max'])
   })
   it('adds nothing for the default choice and never lets a value reach the shell', () => {
     expect(cliModelFlags('claude', '', '')).toBe('')
     expect(cliModelFlags('claude', 'x; rm -rf ~', 'max; id')).toBe('')
-    expect(cliModelFlags('codex', '$(id)', 'max')).toBe('')
+    expect(cliModelFlags('codex', '$(id)', 'max; id')).toBe('')
     expect(cliModelFlags('claude', 'opus', 'minimal')).toBe('--model opus')
   })
 })

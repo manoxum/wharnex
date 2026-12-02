@@ -25,7 +25,7 @@ export type ChatPanelProps = PlannerChatConfiguration & {
   onCliPause?: () => void
   onCliResume?: () => void
   onCliAutoResume?: (enabled: boolean) => void
-  onCliModel?: (model: string) => void
+  onCliModel?: (model: string, effort?: string) => void
   onCliEffort?: (effort: string) => void
   onCliUpdate?: () => void
   session: Session

@@ -29,6 +29,7 @@ import { errorMessage as messageOf, moveWorkspaceTool, saveWorkspaceRailLayout, 
 import { effortAttemptLimit } from '../agent'
 import { useEmbeddedProjectBridge } from './useEmbeddedProjectBridge'
 import { createSurfaceTransferActions } from './surfaces'
+import { createCliTerminalSettingsActions } from './cli'
 import { type ComponentProps, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from 'react'
 import type { AppConfig, AutomationMode, EffortLevel, ChatArtifactKind, ChatArtifactSelection, ChatGPTActivity, ChatItem, ChatRequestMode, ChatTransportMode, QueuedChatRequest, ProjectTodo, ExecutionMode, EvolutionKnowledgeRef, HarnessEvent, Session, TerminalRunInput, TerminalRunRequest, WorkspaceMode } from '../../types'
 
@@ -2978,12 +2979,10 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     try { await cliWrite(activeChat, '\x1b') } catch { setError('Não foi possível interromper a CLI: o terminal não respondeu.'); return }
     updateWorkspaceChat(activeChat.id, session.project_path, { cliHold: { kind: 'paused', since: Date.now() } })
   }
-  const relaunchCli = (patch: Partial<WorkspaceChat>) => {
-    if (!activeChat || !session) return
-    const previous = activeChat.cliTerminalId
-    if (previous) void api.closeTerminal(session.id, previous).catch(() => undefined)
-    updateWorkspaceChat(activeChatId, session.project_path, { ...patch, cliTerminalId: '', cliRecoverRequest: Date.now() })
-  }
+  const cliSettingsActions = activeChat && session ? createCliTerminalSettingsActions({
+    chatId: activeChatId, projectPath: session.project_path, sessionId: session.id, terminalId: activeChat.cliTerminalId,
+    closeTerminal: (sessionId, terminalId) => api.closeTerminal(sessionId, terminalId), updateChat: updateWorkspaceChat,
+  }) : undefined
   const sharedChatProps: ComponentProps<typeof ChatPanel> = {
     session, items, chats, archivedChats, activeChatId, busy: activeBusy, executionMode, automationMode, effortLevel, reasoningEffort: session.reasoning_effort || 'high', chatTransportMode,
     engine: activeChat?.engine, resolvedEngine: activeEngine, onEngine: selectEngine,
@@ -2993,9 +2992,9 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     onCliPause: () => { void pauseCli() }, onCliResume: () => { if (activeChat) void resumeCli(activeChat.id) },
     onCliAutoResume: (cliAutoResume) => { if (activeChat && session) updateWorkspaceChat(activeChat.id, session.project_path, { cliAutoResume }) },
     // Permission, model and effort are launch flags: the CLI restarts and resumes its own session so the choice takes effect and is what the composer shows.
-    onCliPermission: (cliPermission) => relaunchCli({ cliPermission }),
-    onCliModel: (cliModel) => relaunchCli({ cliModel }),
-    onCliEffort: (cliEffort) => relaunchCli({ cliEffort }),
+    onCliPermission: (cliPermission) => cliSettingsActions?.permission(cliPermission),
+    onCliModel: (cliModel, cliEffort) => cliSettingsActions?.model(cliModel, cliEffort),
+    onCliEffort: (cliEffort) => cliSettingsActions?.effort(cliEffort),
     onCliAccount: (cliAccount) => { const previous = activeChat?.cliTerminalId; if (previous) void api.closeTerminal(session.id, previous).catch(() => undefined); updateWorkspaceChat(activeChatId, session.project_path, { cliAccount, cliTerminalId: '', cliSessionStarted: false, cliSessionId: crypto.randomUUID() }) },
     attachmentsEnabled: isCliEngine(activeChat?.engine) || (isDesktop() && config?.planner === 'manual'), preparedAttachmentCount: preparedDrafts[activeChatId], failedPromptDelivery: failedPromptDeliveries[activeChatId],
     artifactSelection: composerArtifacts, artifactRequired: { context: contextArtifactRequired, error: errorArtifactRequired },

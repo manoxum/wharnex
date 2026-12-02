@@ -37,12 +37,20 @@ export const CLI_MODELS: Record<CliEngine, ReadonlyArray<{ value: string; label:
   ],
   codex: [{ value: '', label: 'Predefinido' }],
 }
-const EFFORT_LABELS = { '': 'Predefinido', minimal: 'Mínimo', low: 'Baixo', medium: 'Médio', high: 'Alto', xhigh: 'Muito alto', max: 'Máximo' } as const
+const EFFORT_LABELS = { '': 'Predefinido', none: 'Nenhum', minimal: 'Mínimo', low: 'Baixo', medium: 'Médio', high: 'Alto', xhigh: 'Muito alto', max: 'Máximo' } as const
 const EFFORT_LEVELS: Record<CliEngine, ReadonlyArray<keyof typeof EFFORT_LABELS>> = {
   claude: ['', 'low', 'medium', 'high', 'xhigh', 'max'],
-  codex: ['', 'minimal', 'low', 'medium', 'high', 'xhigh'],
+  codex: ['', 'none', 'minimal', 'low', 'medium', 'high', 'xhigh', 'max'],
 }
 export const CLI_EFFORTS = (engine: CliEngine) => EFFORT_LEVELS[engine].map((value) => ({ value: value as string, label: EFFORT_LABELS[value] as string }))
+/** Codex advertises model-specific efforts; unknown models keep the conservative legacy choices. */
+export function cliEffortsForModel(engine: CliEngine, supportedEfforts?: readonly string[]) {
+  const choices = CLI_EFFORTS(engine)
+  if (engine !== 'codex') return choices
+  if (supportedEfforts === undefined) return choices.filter(({ value }) => value !== 'none' && value !== 'max')
+  const supported = new Set(supportedEfforts)
+  return choices.filter(({ value }) => value === '' || supported.has(value))
+}
 const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}$/
 
 /** Launch flags for the composer's model and effort choices; anything outside the known shapes is dropped, never passed to the shell. */

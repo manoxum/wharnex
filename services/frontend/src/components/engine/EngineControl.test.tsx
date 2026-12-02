@@ -2,7 +2,11 @@ import { cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EngineControl } from './EngineControl'
 
-afterEach(() => { cleanup(); localStorage.clear() })
+afterEach(() => { cleanup(); localStorage.clear(); delete window.wharnessDesktop })
+
+function exposeCodexModels(models: Array<{ id: string; label: string; isDefault?: boolean; supportedReasoningEfforts?: string[] }>) {
+  window.wharnessDesktop = { cliUsage: { codexModels: async () => models } } as never
+}
 
 describe('EngineControl', () => {
   it('offers the four engines as an icon menu and reports the selected one', () => {
@@ -38,6 +42,36 @@ describe('EngineControl', () => {
     fireEvent.click(screen.getByText('Adicionar'))
     expect(prompt).not.toHaveBeenCalled()
     expect(onCliAccount).toHaveBeenCalledWith(expect.stringMatching(/^account-/))
+  })
+
+  it('offers Max for a Codex model that advertises it and applies the choice', async () => {
+    exposeCodexModels([{ id: 'gpt-5.6-luna', label: 'GPT-5.6-Luna', isDefault: true, supportedReasoningEfforts: ['low', 'medium', 'high', 'max'] }])
+    const onCliEffort = vi.fn()
+    render(<EngineControl engine="codex" cliModel="gpt-5.6-luna" onEngine={vi.fn()} onCliEffort={onCliEffort}/>)
+    await screen.findByRole('option', { name: 'Máximo' })
+    const effort = screen.getByLabelText('Esforço da CLI')
+    fireEvent.change(effort, { target: { value: 'max' } })
+    expect(onCliEffort).toHaveBeenCalledWith('max')
+  })
+
+  it('clears a model effort when choosing a Codex model that does not support it', async () => {
+    exposeCodexModels([
+      { id: 'gpt-5.6-luna', label: 'GPT-5.6-Luna', supportedReasoningEfforts: ['low', 'max'] },
+      { id: 'gpt-5-codex', label: 'GPT-5 Codex', supportedReasoningEfforts: ['low', 'xhigh'] },
+    ])
+    const onCliModel = vi.fn()
+    render(<EngineControl engine="codex" cliModel="gpt-5.6-luna" cliEffort="max" onEngine={vi.fn()} onCliModel={onCliModel}/>)
+    await screen.findByRole('option', { name: 'GPT-5 Codex' })
+    fireEvent.change(screen.getByLabelText('Modelo da CLI'), { target: { value: 'gpt-5-codex' } })
+    expect(onCliModel).toHaveBeenCalledWith('gpt-5-codex', '')
+  })
+
+  it('clears a previously saved effort when the active Codex model does not advertise it', async () => {
+    exposeCodexModels([{ id: 'gpt-5-codex', label: 'GPT-5 Codex', supportedReasoningEfforts: ['low', 'xhigh'] }])
+    const onCliEffort = vi.fn()
+    render(<EngineControl engine="codex" cliModel="gpt-5-codex" cliEffort="max" onEngine={vi.fn()} onCliEffort={onCliEffort}/>)
+    await screen.findByRole('option', { name: 'GPT-5 Codex' })
+    expect(onCliEffort).toHaveBeenCalledWith('')
   })
 
   it('renders the menu outside the scrolling toolbar so it cannot be clipped', () => {

@@ -4,7 +4,7 @@ import { Icon } from '../presentation/chrome/Icon'
 import { ComposerSelectChoice } from '../chat/composer/choices/ComposerSelectChoice'
 import { EnginePicker } from './EnginePicker'
 import { ControlPopover } from '../presentation/workbench'
-import { CLI_EFFORTS, CLI_MODELS, addCliAccount, isCliEngine, listCodexModels, loadCliAccounts, loadCliSettings, saveCliSettings, type CliModelOption, type CliPermissionLevel, type CliUpdateMode, type PlannerEngine } from '../../lib/engine'
+import { cliEffortsForModel, CLI_MODELS, addCliAccount, isCliEngine, listCodexModels, loadCliAccounts, loadCliSettings, saveCliSettings, type CliModelOption, type CliPermissionLevel, type CliUpdateMode, type PlannerEngine } from '../../lib/engine'
 
 export type EngineControlProps = {
   engine?: PlannerEngine; onEngine?: (engine: PlannerEngine, options?: { transfer?: boolean }) => void
@@ -12,7 +12,7 @@ export type EngineControlProps = {
   hasContext?: boolean
   cliPermission?: CliPermissionLevel; onCliPermission?: (level: CliPermissionLevel) => void
   cliAccount?: string; onCliAccount?: (accountId: string) => void
-  cliModel?: string; onCliModel?: (model: string) => void
+  cliModel?: string; onCliModel?: (model: string, effort?: string) => void
   cliEffort?: string; onCliEffort?: (effort: string) => void
   /** Restart this chat's terminal with an update step (manual updates). */
   onCliUpdate?: () => void
@@ -32,6 +32,7 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full'
   const [customModel, setCustomModel] = useState<string>()
   const [codexCatalog, setCodexCatalog] = useState<{ accountId: string; models: CliModelOption[] }>({ accountId: '', models: [] })
   const staleModelReset = useRef('')
+  const staleEffortReset = useRef('')
   const cli = isCliEngine(engine) ? engine : undefined
   const accounts = cli ? loadCliAccounts(cli) : []
   void version
@@ -43,6 +44,14 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full'
     return () => { active = false }
   }, [cli, cliAccount])
   const codexModels = cli === 'codex' && codexCatalog.accountId === cliAccount ? codexCatalog.models : []
+  const defaultCodexModel = codexModels.find((item) => item.isDefault)
+  const selectedCodexModel = cli === 'codex'
+    ? codexModels.find((item) => item.id === cliModel) || (!cliModel ? defaultCodexModel : undefined)
+    : undefined
+  const effortChoices = cli ? cliEffortsForModel(cli, cli === 'codex' ? selectedCodexModel?.supportedReasoningEfforts : undefined) : []
+  const unsupportedEffort = Boolean(cliEffort && selectedCodexModel?.supportedReasoningEfforts !== undefined && !selectedCodexModel.supportedReasoningEfforts.includes(cliEffort))
+  const effortValue = unsupportedEffort ? '' : cliEffort
+  const staleEffortKey = unsupportedEffort && selectedCodexModel ? `${selectedCodexModel.id}:${cliEffort}` : ''
   const modelChoices = cli ? [
     ...CLI_MODELS[cli].map((item) => ({ value: item.value, label: uiText(item.label) })),
     ...(cli === 'codex' ? codexModels.map((item) => ({ value: item.id, label: item.label })) : []),
@@ -56,6 +65,12 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full'
     staleModelReset.current = staleModelKey
     onCliModel('')
   }, [staleModelKey, onCliModel])
+  useEffect(() => {
+    if (!staleEffortKey) { staleEffortReset.current = ''; return }
+    if (!onCliEffort || staleEffortReset.current === staleEffortKey) return
+    staleEffortReset.current = staleEffortKey
+    onCliEffort('')
+  }, [staleEffortKey, onCliEffort])
   const modelOptions = [
     ...modelChoices,
     ...(modelValue && !modelChoices.some((item) => item.value === modelValue) ? [{ value: modelValue, label: modelValue }] : []),
@@ -67,7 +82,13 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full'
     if (value === ADD_ACCOUNT) { setAdding(true); return }
     onCliAccount?.(value)
   }
-  const chooseModel = (value: string) => { if (value === OTHER_MODEL) { setCustomModel(''); return } onCliModel?.(value) }
+  const chooseModel = (value: string) => {
+    if (value === OTHER_MODEL) { setCustomModel(''); return }
+    const nextModel = cli === 'codex' ? codexModels.find((item) => item.id === value) || (!value ? defaultCodexModel : undefined) : undefined
+    const efforts = nextModel?.supportedReasoningEfforts
+    if (cliEffort && efforts !== undefined && !efforts.includes(cliEffort)) onCliModel?.(value, '')
+    else onCliModel?.(value)
+  }
   const saveCustomModel = () => {
     const value = (customModel ?? '').trim()
     setCustomModel(undefined)
@@ -97,8 +118,8 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full'
       <button type="submit" className="h-7 rounded-md border border-whx-border-soft px-2 text-whx-label text-whx-soft">{uiText('Usar')}</button>
     </form>}
     {cli && <ComposerSelectChoice label={uiText('Esforço da CLI')} title={uiText('Esforço de raciocínio usado pela CLI. Ao mudar, a CLI reinicia e retoma a mesma sessão.')}
-      icon={<Icon name="activity" size={12}/>} value={cliEffort} disabled={disabled} onChange={onCliEffort}
-      options={CLI_EFFORTS(cli).map((item) => ({ value: item.value, label: uiText(item.label) }))}/>}
+      icon={<Icon name="activity" size={12}/>} value={effortValue} disabled={disabled} onChange={onCliEffort}
+      options={effortChoices.map((item) => ({ value: item.value, label: uiText(item.label) }))}/>}
     </div>
     {cli && <ControlPopover label={uiText('Conta e atualização da CLI')} icon="settings" alignment="start">
       <div className="grid min-w-0 gap-3 [&_label]:w-full [&_label]:max-w-none">
