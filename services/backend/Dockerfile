@@ -3,7 +3,9 @@ WORKDIR /src
 COPY go.mod go.sum ./
 RUN go mod download
 COPY . .
-RUN CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/wharness-backend ./cmd/harness \
+# The Go build cache is a BuildKit cache mount, so an edit recompiles only what changed. The module cache is not
+# mounted: the final image copies /go/pkg/mod from this stage.
+RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/wharness-backend ./cmd/harness \
  && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/wharnex-terminald ./cmd/terminald
 
 # The backend owns Protected execution and Wharness self-evolution orchestration.

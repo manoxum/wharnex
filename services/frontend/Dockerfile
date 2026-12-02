@@ -1,13 +1,15 @@
 FROM node:22-bookworm AS build
 WORKDIR /app
 COPY package.json ./
-RUN npm install
+RUN --mount=type=cache,target=/root/.npm npm install
 COPY . .
 ARG VITE_API_URL=
 ENV VITE_API_URL=$VITE_API_URL
 ARG VITE_WHARNESS_INSTANCE_ID=
 ENV VITE_WHARNESS_INSTANCE_ID=$VITE_WHARNESS_INSTANCE_ID
-RUN npm run build
+# `npm run build` is `tsc -b && vite build`. The type-check already gates the host build that runs before the images
+# (make build-stage), so the image only bundles; repeating tsc here cost ~25 s per change.
+RUN npx vite build
 
 FROM nginx:1.27-alpine
 COPY --from=build /app/dist /usr/share/nginx/html

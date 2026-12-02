@@ -967,8 +967,8 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
           <Button icon="check" disabled={!todos.length} aria-label="Tarefas TODO" onClick={() => { setTodoOpen((open) => !open); close() }}>Tarefas da iteração · {todos.filter((todo) => !todo.done).length}</Button>
         </> : undefined}
         safety={!compactComposer && !cliEngine ? <ExecutionModeControls compact mode={currentExecutionMode} busy={busy} selfEvolution={Boolean(session.self_evolution)} onChange={onExecutionMode}/> : undefined}
-        workflow={(!compactComposer || cliEngine) ? <>
-          {!cliEngine && <ComposerPlanFirstControl requestMode={requestMode} disabled={Boolean(planAdjustment)} onRequestMode={onRequestMode}/>}
+        workflow={(!compactComposer || cliEngine) && !cliEngine ? <ComposerPlanFirstControl requestMode={requestMode} disabled={Boolean(planAdjustment)} onRequestMode={onRequestMode}/> : undefined}
+        status={(!compactComposer || cliEngine) ? <>
           {cliEngine && <CliUsageMeters sessionId={session.id} engine={cliEngine} account={cliAccount} cliSessionId={storedCliSessionId} working={taskInFlight}/>}
           {cliEngine && <CliPauseControl hold={cliHold} onPause={onCliPause} onResume={onCliResume}/>}
           <IconButton label="Fila de espera" icon="clipboard" badge={queuedRequests.length || undefined} aria-pressed={queueOpen} onClick={() => setQueueOpen((open) => !open)}/>

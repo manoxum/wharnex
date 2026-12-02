@@ -139,15 +139,16 @@ reclaim_volumes() {
 }
 
 # What remains reclaimable is reported rather than taken: the operator decides
-# whether to enable anonymous-volume reclamation for their machine.
+# whether to enable anonymous-volume reclamation for their machine. The count comes from the volume list, which is
+# instant; `docker system df` computes the size of every volume and took 9-40 s on every build for a hint.
 report_remaining() {
   docker_available || return 0
   if [ "$RECLAIM_VOLUMES" = "1" ]; then
     return 0
   fi
-  reclaimable=$(docker system df --format '{{.Type}}: {{.Reclaimable}}' 2>/dev/null | grep -i '^local volumes' || true)
-  [ -n "$reclaimable" ] || return 0
-  note "still reclaimable — $reclaimable (set WHARNESS_RECLAIM_VOLUMES=1 to reclaim orphaned anonymous volumes)"
+  orphaned=$(docker volume ls --quiet --filter dangling=true 2>/dev/null | grep -cE '^[0-9a-f]{64}$' || true)
+  [ "${orphaned:-0}" -gt 0 ] || return 0
+  note "still reclaimable — ${orphaned} orphaned anonymous Docker volume(s) (set WHARNESS_RECLAIM_VOLUMES=1 to reclaim them)"
 }
 
 reclaim_self_evolution

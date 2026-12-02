@@ -1,0 +1,10 @@
+# Keep the Docker build context to the sources: the image installs its own dependencies and builds in the container,
+# so sending (and copying over them) the host's node_modules and build output only costs time.
+node_modules
+dist
+coverage
+test-results
+playwright-report
+*.tsbuildinfo
+.vite
+*.log

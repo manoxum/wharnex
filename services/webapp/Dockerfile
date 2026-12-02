@@ -1,9 +1,11 @@
 FROM node:22-bookworm AS build
 WORKDIR /app
 COPY package.json package-lock.json ./
-RUN npm ci --no-audit --no-fund --progress=false
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund --progress=false
 COPY . .
-RUN npm run build
+# `npm run build` is `tsc -b && vite build`. The type-check already gates the host build that runs before the images
+# (make build-stage), so the image only bundles; repeating tsc here cost ~25 s per change.
+RUN npx vite build
 
 FROM nginx:1.27-alpine
 COPY --from=build /app/dist /usr/share/nginx/html

@@ -4,7 +4,7 @@ WORKDIR /src
 COPY services/backend/go.mod services/backend/go.sum ./
 RUN go mod download
 COPY services/backend/ ./
-RUN CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/wharness-tunnel ./cmd/tunnel
+RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/wharness-tunnel ./cmd/tunnel
 
 FROM cloudflare/cloudflared:2026.8.3 AS cloudflared
 FROM tailscale/tailscale:stable AS tailscale

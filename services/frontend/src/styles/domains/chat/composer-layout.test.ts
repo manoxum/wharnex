@@ -78,7 +78,7 @@ describe('composer layout CSS', () => {
 
   it('anchors send to the far-right composer edge independently of toolbar intrinsic width', () => {
     expect(composerToolbarSource).toContain('composer-footer grid min-w-0 shrink-0')
-    expect(composerToolbarSource).toContain('flex min-w-0 items-end gap-2')
+    expect(composerToolbarSource).toContain('flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2')
     expect(composerToolbarSource).toContain('composer-action-row flex min-w-0 flex-1 flex-wrap items-center gap-1.5')
     expect(composerToolbarSource).toContain('className="shrink-0 [&>button]:!static')
     expect(composerToolbarSource).toContain('[&>button]:!size-9')

@@ -23,6 +23,8 @@ describe('EngineControl', () => {
     render(<EngineControl engine="claude" onEngine={vi.fn()} onCliPermission={onCliPermission} onCliAccount={vi.fn()}/>)
     fireEvent.change(screen.getByLabelText('Permissões da CLI'), { target: { value: 'ask' } })
     expect(onCliPermission).toHaveBeenCalledWith('ask')
+    expect(screen.queryByLabelText('Conta da CLI')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Conta e atualização da CLI' }))
     expect(screen.getByLabelText('Conta da CLI')).toBeTruthy()
   })
 
@@ -30,6 +32,7 @@ describe('EngineControl', () => {
     const onCliAccount = vi.fn()
     const prompt = vi.spyOn(window, 'prompt')
     render(<EngineControl engine="codex" onEngine={vi.fn()} onCliAccount={onCliAccount}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Conta e atualização da CLI' }))
     fireEvent.change(screen.getByLabelText('Conta da CLI'), { target: { value: '__add__' } })
     fireEvent.change(screen.getByLabelText('Nome da nova conta'), { target: { value: 'Trabalho' } })
     fireEvent.click(screen.getByText('Adicionar'))
