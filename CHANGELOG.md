@@ -1,9 +1,4 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
-### Chat 09092c8a-4783-4c47-af8f-7f5decf05908 (2026-12-02)
-
-_(reserved — no entries yet)_
-
-
 ### Chat 4299f9be-3515-41a4-ab75-2fd0bc90256d (2026-12-02)
 
 - As contas Codex e Claude permitem exportar e importar sessões definitivas por ficheiro .whxa cifrado com palavra-passe. A importação cria um perfil novo; a autenticação nunca passa pelo renderer e não são transferidos hooks, configurações ou conversas. A delegação temporária com limite executável depende da decisão sobre manter o proprietário ligado.
