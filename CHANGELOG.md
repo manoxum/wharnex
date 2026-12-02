@@ -1,7 +1,13 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
-### Chat f486d1cc-72a5-44ee-9536-6082c55429e7 (2026-12-02)
+### Chat 9590702c-1941-4484-90d7-24c8bd85440c (2026-12-02)
 
 _(reserved — no entries yet)_
+
+
+### Chat f486d1cc-72a5-44ee-9536-6082c55429e7 (2026-12-02)
+
+- Corrige o TODO de Codex/Claude quando o registo Wharnex ainda está vazio: preserva as tarefas capturadas pelas ferramentas nativas.
+- Corrige a leitura de nomes Codex guardados no meio de índices grandes; partilha a leitura limitada de metadados com Claude, preservando a identidade exata da sessão.
 
 
 ### Chat 4299f9be-3515-41a4-ab75-2fd0bc90256d (2026-12-02)
