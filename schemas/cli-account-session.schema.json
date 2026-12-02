@@ -1,0 +1,17 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "wharnex.cli-account/v1",
+  "title": "Wharnex encrypted permanent CLI account session",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "kind", "engine", "salt", "nonce", "tag", "ciphertext"],
+  "properties": {
+    "format": { "const": "wharnex.cli-account/v1" },
+    "kind": { "const": "permanent" },
+    "engine": { "enum": ["codex", "claude"] },
+    "salt": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "nonce": { "type": "string", "pattern": "^[0-9a-f]{24}$" },
+    "tag": { "type": "string", "pattern": "^[0-9a-f]{32}$" },
+    "ciphertext": { "type": "string", "minLength": 4, "maxLength": 1398104, "pattern": "^[A-Za-z0-9+/]+={0,2}$" }
+  }
+}

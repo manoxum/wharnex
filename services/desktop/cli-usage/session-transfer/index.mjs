@@ -1,1 +1,1 @@
-export { transferCodexSession } from './worker-client.mjs'
+export { transferCodexSession, readSessionMetadata } from './worker-client.mjs'

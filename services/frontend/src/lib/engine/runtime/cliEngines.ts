@@ -6,7 +6,7 @@ export const CLI_ENGINES: Record<CliEngine, Definition> = {
   codex: {
     label: 'Codex', binary: 'codex', homeVariable: 'CODEX_HOME', homeDirectory: 'codex',
     // The update prompt would otherwise block the terminal on a menu before the first prompt.
-    quiet: `-c check_for_update_on_startup=false -c 'tui.terminal_title=["status"]' --no-alt-screen`, env: '', update: 'npm install -g @openai/codex@latest',
+    quiet: `-c check_for_update_on_startup=false -c 'tui.terminal_title=["status","session-id"]' --no-alt-screen`, env: '', update: 'npm install -g @openai/codex@latest',
     flags: {
       ask: '--sandbox workspace-write --ask-for-approval on-request',
       // Codex has no planning mode; the closest launch posture is read-only.
@@ -77,7 +77,8 @@ export function cliLaunchCommand(engine: CliEngine, permission: CliPermissionLev
   const home = account === 'default' ? '' : `${cli.homeVariable}="${directory}" `
   const flags = [cli.quiet, engine === 'claude' ? claudeActivityFlags() : '', cli.flags[permission] ?? cli.flags.full, cliModelFlags(engine, options.model, options.effort)].filter(Boolean).join(' ')
   const sqlite = engine === 'codex' && account !== 'default' ? `CODEX_SQLITE_HOME="${directory}" ` : ''
-  const run = (args: string) => `${cli.env}${sqlite}${home}${cli.binary} ${args}`
+  const stateFlag = sqlite ? `-c "sqlite_home=${directory}" ` : ''
+  const run = (args: string) => `${cli.env}${sqlite}${home}${cli.binary} ${stateFlag}${args}`
   // A transferred context is the CLI's first prompt, decoded by the shell so no text is ever parsed as code.
   const prompt = options.initialPrompt && !resume ? ` "$(printf %s '${encodeBase64(options.initialPrompt)}' | base64 -d)"` : ''
   const fresh = engine === 'claude' && sessionId ? run(`--session-id ${sessionId} ${flags}${prompt}`) : run(`${flags}${prompt}`)

@@ -1,0 +1,37 @@
+import { useEffect, useRef, useState } from 'react'
+import { desktopBridge } from '../../../lib/desktop/bridge/desktop'
+import type { CliEngine } from '../../../lib/engine'
+import { useCliActivity } from '../../../lib/engine/activity'
+
+export type NativeSessionMetadata = { session_id: string; title: string }
+export function useNativeSessionMetadata({ chatId, engine, accountId, projectPath, sessionId, pinned, onMetadata }: {
+  chatId: string; engine: CliEngine; accountId: string; projectPath: string; sessionId?: string; pinned: boolean
+  onMetadata?: (metadata: NativeSessionMetadata) => void
+}) {
+  const [hint, setHint] = useState('')
+  const callback = useRef(onMetadata)
+  callback.current = onMetadata
+  const activity = useCliActivity(chatId)
+  useEffect(() => {
+    const read = desktopBridge()?.cliUsage?.sessionMetadata
+    if (!read || !callback.current || (engine === 'codex' && !pinned && !hint)) return
+    let alive = true, pending = false, previous = ''
+    const refresh = async () => {
+      if (pending) return
+      pending = true
+      try {
+        const result = await read({ engine, accountId, projectPath,
+          ...(engine === 'claude' || pinned ? { sessionId } : {}), ...(hint ? { sessionHint: hint } : {}),
+        })
+        if (!alive || !result || !/^[0-9a-f-]{36}$/i.test(result.session_id)) return
+        const key = JSON.stringify(result)
+        if (key !== previous) { previous = key; callback.current?.(result) }
+      } catch { /* Metadata is advisory and cannot interrupt the native CLI. */ }
+      finally { pending = false }
+    }
+    void refresh()
+    const timer = window.setInterval(() => void refresh(), 5000)
+    return () => { alive = false; window.clearInterval(timer) }
+  }, [chatId, engine, accountId, projectPath, sessionId, pinned, hint, activity])
+  return setHint
+}

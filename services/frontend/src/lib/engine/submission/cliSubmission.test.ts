@@ -42,16 +42,15 @@ describe('native Codex composer attachments', () => {
     expect(submission.setError).toHaveBeenCalledWith(expect.stringContaining('disk full'))
   })
 
-  it('pastes text content natively and keeps binary documents as file references', async () => {
+  it('keeps pasted text and binary documents as attachments instead of flattening text into stdin', async () => {
     const text = 'linha do documento\n'.repeat(100)
     const submission = input([new File([text], 'Pasted Text.txt', { type: 'text/plain' }), new File(['pdf'], 'report.pdf', { type: 'application/pdf' })])
     await submitCliComposerMessage(submission)
-    expect(submission.saveAttachment).toHaveBeenCalledTimes(1)
-    expect(submission.saveAttachment.mock.calls[0][1].name).toBe('report.pdf')
-    expect(submission.written[0]).toContain(text)
-    expect(submission.written[0].startsWith('\x1b[200~')).toBe(true)
+    expect(submission.saveAttachment).toHaveBeenCalledTimes(2)
+    expect(submission.saveAttachment.mock.calls.map((call) => call[1].name)).toEqual(['Pasted Text.txt', 'report.pdf'])
+    expect(submission.written.join('')).not.toContain(text)
     expect(submission.written.join('')).toContain('/stage/report.pdf')
-    expect(submission.written.join('')).not.toContain('/stage/Pasted Text.txt')
+    expect(submission.written.join('')).toContain('/stage/Pasted Text.txt')
   })
 
   it('does not turn native image attention into a file-path instruction', async () => {

@@ -1,3 +1,13 @@
+## 2026-12-02 — Native CLI interaction, account sharing and floating panes
+
+- Four Playwright regressions pass: native Codex/Claude questions and replies, independent pane disclosure and persisted resize, non-overlapping context actions, and compact floating-pane geometry. A browser screenshot was inspected at 1470×900.
+- Twelve composer/terminal component regressions pass after the final floating-surface adjustment; frontend typecheck and lint over all changed TS/TSX files pass.
+- Desktop account-session export/import: seven synthetic-data security tests pass, covering both engines, encryption, tamper/wrong-password rejection, private file permissions, new-profile import, source preservation and trusted IPC. UI import/export tests pass. No real account credentials were exported during verification.
+- Shared consumption polling, quota-window classification, context compaction, native metadata titles and file-preserving submission have focused regression coverage. Existing source/layout assertions remain enforced.
+- Temporary account delegation is not implemented: an offline credential copy cannot enforce token/deadline limits. ADR-0102 records the pending owner-availability decision. New native IPC operations require a Desktop restart; existing Codex processes acquire the native identity title setting on their next launch/resume.
+- The refactoring pass is scoped to CLI interaction, usage, sharing and pane layout: dedicated domain modules, bounded files, narrow entry points and no duplicate pane headers. Reusable TerminalWorkspace retains its existing styling outside the CLI caller, as documented in UI_UX.
+- Full-repository frontend lint retains three unrelated baseline errors in DrawioPreview.test.tsx and drawioModel.ts. The preceding backend normal tests/vet passed; unchanged persistent-PTY race timing failures remain recorded below.
+
 ## 2026-12-02 — Composer history and native CLI continuation
 
 - Composer navigation, attachment recovery, draft restoration and asynchronous races: 16 new passing tests under `components/chat/composer/history`.

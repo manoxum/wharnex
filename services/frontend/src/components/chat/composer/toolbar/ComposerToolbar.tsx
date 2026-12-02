@@ -4,7 +4,7 @@ import { ControlPopover } from '../../../presentation/workbench'
 import { useComposerDisclosure, ComposerFoldButton } from '../frame'
 
 /** Icon-only actions stay quiet until hovered, so the labelled controls carry the toolbar. */
-const GHOST = '[&>button]:!size-8 [&>button]:!min-w-8 [&>button]:!rounded-lg [&>button]:!border-0 [&>button]:!bg-transparent [&>button]:!p-0 [&>button]:!text-whx-soft [&>button]:!shadow-none [&>button]:hover:!bg-whx-muted [&>button]:hover:!text-whx-text [&>button[aria-pressed=true]]:!bg-whx-accent/15 [&>button[aria-pressed=true]]:!text-whx-accent'
+const GHOST = '[&>button:not([data-composer-meter])]:!size-8 [&>button:not([data-composer-meter])]:!min-w-8 [&>button:not([data-composer-meter])]:!rounded-lg [&>button:not([data-composer-meter])]:!border-0 [&>button:not([data-composer-meter])]:!bg-transparent [&>button:not([data-composer-meter])]:!p-0 [&>button:not([data-composer-meter])]:!text-whx-soft [&>button:not([data-composer-meter])]:!shadow-none [&>button:not([data-composer-meter])]:hover:!bg-whx-muted [&>button:not([data-composer-meter])]:hover:!text-whx-text [&>button:not([data-composer-meter])[aria-pressed=true]]:!bg-whx-accent/15 [&>button:not([data-composer-meter])[aria-pressed=true]]:!text-whx-accent'
 
 export function ComposerToolbar({ attachments, context, safety, configuration, workflow, status, activity, send, hint, singleLine = false }: {
   singleLine?: boolean; attachments: ReactNode; context?: ReactNode | ((close: () => void) => ReactNode); safety?: ReactNode; configuration?: ReactNode

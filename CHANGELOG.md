@@ -6,6 +6,15 @@ _(reserved — no entries yet)_
 
 ### Chat 4299f9be-3515-41a4-ab75-2fd0bc90256d (2026-12-02)
 
+- As contas Codex e Claude permitem exportar e importar sessões definitivas por ficheiro .whxa cifrado com palavra-passe. A importação cria um perfil novo; a autenticação nunca passa pelo renderer e não são transferidos hooks, configurações ou conversas. A delegação temporária com limite executável depende da decisão sobre manter o proprietário ligado.
+- O composer e o terminal auxiliar flutuam com margens, cantos suaves, sombra discreta e cabeçalho compacto, sem bordas ou cartões interiores duplicados. O controlo de recolher do terminal fica na sua própria barra de tabs. O indicador de contexto mantém a largura natural e deixa de se sobrepor aos botões adjacentes.
+
+- Codex e Claude passam a ter controlos para abrir/responder perguntas diretamente na CLI, navegar opções e ampliar o terminal, preservando o rascunho do chat.
+- Os painéis do composer e terminal auxiliar passam a recolher e expandir independentemente, sem as três tabs; quando abertos ficam lado a lado, com larguras e altura ajustáveis e guardadas por projeto/janela.
+- O título nativo da sessão passa a atualizar a tab local. A identidade Codex é confirmada por metadados, sem escolher outra conversa apenas por ser a mais recente.
+- O painel de contas e o composer partilham leituras de consumo, atualizam a conta ativa a cada cinco segundos e identificam valores históricos aproximados. O indicador de contexto permite pedir `/compact` quando a CLI está livre.
+- Textos grandes transformados em anexos continuam como ficheiros ao enviar para ambas as CLIs; deixam de ser expandidos novamente como texto simples no terminal.
+
 - Removido integralmente o modo Orchestrator: interface, painéis, modelos, APIs, tarefas, runtime e esquemas; o workspace passa a disponibilizar apenas Editor e Agentic. Preferências antigas regressam ao Agent e tarefas antigas são canceladas sem apagar o histórico.
 - Alternar entre contas do mesmo engine preserva a conversa nativa do Codex ou Claude, incluindo o histórico paginado e metadados SQLite do Codex, sem transferir credenciais. A continuação usa a sessão exata e falha explicitamente se não a puder recuperar.
 - O composer recupera prompts e anexos com duas pressões consecutivas em ↑ na primeira linha; ↓ avança até restaurar o rascunho atual. Leituras atrasadas não sobrepõem edições nem outro chat. Anexos enviados às CLIs passam a integrar o histórico durável.
@@ -17,9 +26,9 @@ _(reserved — no entries yet)_
 - O painel de contas consulta os limites atuais pelo próprio Codex, reconhecendo reposições antecipadas e mantendo os registos locais como alternativa quando a consulta não está disponível.
 - Os terminais CLI preservam o ecrã e a subscrição ao trocar de chat, mantêm dimensões válidas quando ocultos e recebem foco por clique. O Codex inicia e retoma com histórico de rolagem, sem ecrã alternativo.
 - Os seletores de permissões, modelos e esforço passam a menus temáticos com ícones, navegação por teclado e seleção visível. Codex e Claude usam as suas logomarcas; Retomar usa apenas um ícone acessível.
-- O Codex recebe imagens em colagens independentes para anexação nativa e ficheiros UTF-8 como conteúdo colado, com escritas limitadas ao tamanho aceite pelo PTY. Outros documentos conservam a referência ao ficheiro.
+- O Codex recebe imagens em colagens independentes para anexação nativa. Ficheiros UTF-8 e outros documentos conservam a referência ao ficheiro, com escritas limitadas ao tamanho aceite pelo PTY.
 - O composer pode ser recolhido até ao rodapé e expandido preservando texto, anexos, editor e altura. O cabeçalho de contas reserva espaço para Opções e Fechar.
-- Nos chats Codex e Claude, a área inferior alterna entre Chat, Terminal e ambos. O terminal auxiliar mantém-se montado e a sua divisória permite ajustar a altura por arrasto ou teclado. O rodapé mantém os ícones numa linha, com rolagem horizontal da configuração quando necessário.
+- Nos chats Codex e Claude, os painéis inferiores de chat e terminal têm controlos independentes para recolher e expandir, preservando as instâncias e ajustando a altura e as larguras por arrasto ou teclado. O rodapé mantém os ícones numa linha, com rolagem horizontal da configuração quando necessário.
 
 
 ### Chat e19c9e62-379e-4ee0-9640-23633da1c43b (2026-10-15)

@@ -2,10 +2,10 @@ import { Worker } from 'node:worker_threads'
 import os from 'node:os'
 
 /** Keep native SQLite locks and bounded history reads off the Desktop event loop. */
-export function transferCodexSession(request, { home = os.homedir(), env = process.env } = {}) {
+function runSessionWorker(operation, request, { home = os.homedir(), env = process.env } = {}) {
   return new Promise((resolve, reject) => {
     const worker = new Worker(new URL('./worker.mjs', import.meta.url), {
-      workerData: { request, home, env: { CODEX_HOME: env.CODEX_HOME, CODEX_SQLITE_HOME: env.CODEX_SQLITE_HOME } },
+      workerData: { operation, request, home, env: { CODEX_HOME: env.CODEX_HOME, CODEX_SQLITE_HOME: env.CODEX_SQLITE_HOME, CLAUDE_CONFIG_DIR: env.CLAUDE_CONFIG_DIR } },
     })
     let settled = false
     const finish = (callback, value) => {
@@ -23,3 +23,6 @@ export function transferCodexSession(request, { home = os.homedir(), env = proce
     worker.once('exit', () => finish(reject, new Error('A transferência da conversa Codex foi interrompida.')))
   })
 }
+
+export const transferCodexSession = (request, options) => runSessionWorker('transfer', request, options)
+export const readSessionMetadata = (request, options) => runSessionWorker('metadata', request, options)

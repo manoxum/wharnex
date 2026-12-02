@@ -10,7 +10,7 @@ const ID = 'account-123e4567-e89b-12d3-a456-426614174000'
 
 describe('CLI launch', () => {
   it('maps each Codex permission level to CLI options', () => {
-    expect(cliLaunchCommand('codex', 'full')).toBe(`mkdir -p "$HOME/.wharnex/codex" && { codex -c check_for_update_on_startup=false -c 'tui.terminal_title=["status"]' --no-alt-screen --dangerously-bypass-approvals-and-sandbox; printf '\\033]2;WHARNEX:idle\\007'; }`)
+    expect(cliLaunchCommand('codex', 'full')).toBe(`mkdir -p "$HOME/.wharnex/codex" && { codex -c check_for_update_on_startup=false -c 'tui.terminal_title=["status","session-id"]' --no-alt-screen --dangerously-bypass-approvals-and-sandbox; printf '\\033]2;WHARNEX:idle\\007'; }`)
     expect(cliLaunchCommand('codex', 'ask')).toContain('--ask-for-approval on-request')
     expect(cliLaunchCommand('codex', 'auto')).toContain('approvals_reviewer=auto_review')
   })
@@ -29,7 +29,7 @@ describe('CLI launch', () => {
   })
   it('resumes the previous Codex session and falls back to a new one', () => {
     const command = cliLaunchCommand('codex', 'full', 'default', { resume: true })
-    expect(command).toContain(`codex resume --last -c check_for_update_on_startup=false -c 'tui.terminal_title=["status"]' --no-alt-screen --dangerously-bypass-approvals-and-sandbox || codex -c check_for_update_on_startup=false -c 'tui.terminal_title=["status"]' --no-alt-screen`)
+    expect(command).toContain(`codex resume --last -c check_for_update_on_startup=false -c 'tui.terminal_title=["status","session-id"]' --no-alt-screen --dangerously-bypass-approvals-and-sandbox || codex -c check_for_update_on_startup=false -c 'tui.terminal_title=["status","session-id"]' --no-alt-screen`)
   })
   it('only updates when asked: not at all by default, daily when automatic, immediately on request', () => {
     expect(cliLaunchCommand('codex', 'ask')).not.toContain('npm install')

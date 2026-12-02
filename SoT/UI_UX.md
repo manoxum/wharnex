@@ -377,7 +377,7 @@ System settings expose an **Idioma** section with one interface-language selecto
 
 The Desktop interface additionally owns a device-scoped `system | en | pt | fr` preference (`wharnex.interface-language.v1`). A fresh device follows the Desktop operating system preferred languages, matching supported base language codes and falling back to English. The existing trusted `windows.info()` response may include optional bounded `systemLanguages` metadata from Electron; older hosts and browser-only clients fall back to `navigator.languages`. This is a read-only extension of the existing trusted window-info boundary, with no new IPC command or remote-page access. An explicit choice overrides detection, survives reload and synchronizes across same-origin project windows. The existing backend `interface_language` field continues receiving the resolved language code; the Markdown translation-target contract is unchanged. Selecting a language must not remount the workbench or change file names, paths, editor contents, chat messages, diagnostics or execution output.
 
-Interface localization uses explicit authored-message catalogs, never DOM text replacement or remote document translation. English is the reference fallback for localized surfaces; Portuguese source messages remain available. The current catalog covers the reviewed shell navigation, open-document list/context actions, quick appearance, workspace switcher, settings navigation/language page and operational-tool controls. Other legacy tools still require message extraction; French currently uses the English fallback on these localized surfaces. The next content pass adds explicit English messages for Orchestrator overview/planning/tasks, agent details, Docker conditions, knowledge controls, notifications, appearance and Markdown translation controls. The task/settings/chat pass additionally localizes TODO cards, task overview and filters, execution queue, workspace/bundle/context/data settings, project linking, tunnel controls, composer modes and reasoning choices, chat binding/recovery and saved/archived chat management, and native Codex engine/model/permission controls. User-authored task bodies, analysis, paths, chat titles and provider model names are not message keys. Whole-application English coverage is a remaining requirement, not an acceptance claim of these incremental changes.
+Interface localization uses explicit authored-message catalogs, never DOM text replacement or remote document translation. English is the reference fallback for localized surfaces; Portuguese source messages remain available. The current catalog covers the reviewed shell navigation, open-document list/context actions, quick appearance, workspace switcher, settings navigation/language page and operational-tool controls. Other legacy tools still require message extraction; French currently uses the English fallback on these localized surfaces. The next content pass adds explicit English messages for agent details, Docker conditions, knowledge controls, notifications, appearance and Markdown translation controls. The task/settings/chat pass additionally localizes TODO cards, task overview and filters, execution queue, workspace/bundle/context/data settings, project linking, tunnel controls, composer modes and reasoning choices, chat binding/recovery and saved/archived chat management, and native Codex engine/model/permission controls. User-authored task bodies, analysis, paths, chat titles and provider model names are not message keys. Whole-application English coverage is a remaining requirement, not an acceptance claim of these incremental changes.
 
 Open-document selection uses a compact, bounded popover (up to 420px wide, 520px/70vh high and the available anchor space). Its header, search and footer remain fixed while the list scrolls. Search matches names and paths, preserves tab order, initially highlights the active file and supports arrows/Enter/Escape. Active-file selection and unsaved changes remain visible, names/paths remain untouched, and reopening resets the search.
 
@@ -604,3 +604,47 @@ chat attachment references restore files after reload. CLI submissions preserve
 the original prompt plus durable attachment metadata. Late reads cannot overwrite
 edits, newer navigation, another chat or a disposed composer. No styling surface
 is changed by the history hook.
+
+### CLI interaction and auxiliary panes (2026-12-02)
+
+Codex and Claude chats expose an explicit question-response control, native
+selection keys and a direct text reply field, preserving the ordinary composer
+draft. Codex opens queued questions with Shift+Up; Claude focuses its question.
+Replies, Enter and Escape remain explicit human PTY actions. Native names update
+the local conversation tab only after the owning session identity is resolved.
+
+The auxiliary Chat/Terminal/Both tabs are replaced by independent pane disclosure.
+Users can fold either or both panes, open both side by side, resize their widths
+and resize the shared height by pointer or keyboard. The draft and existing PTY
+remain mounted while folded. Layout is remembered per project/window, with a
+small gap above the pane headers. The composer footer uses the same disclosure
+state as its containing panel. All new controls use existing workbench buttons
+and Tailwind; these are pane headers, not a replacement tab implementation.
+
+The context-used indicator offers explicit native compaction while idle. Account
+quota meters refresh together with the account drawer, distinguish live readings
+from approximate historical fallback and show observation time. File attachments,
+including clipboard text files, stay attachments on native CLI submission rather
+than becoming inline prompt content. See ADR-0100 for the scoped native boundaries.
+
+CLI auxiliary panes float within outer gutters, using one rounded surface and a
+subtle shadow per pane. The chat header is compact (24px); the composer has no
+nested card border or shadow. The width divider is transparent with a visible
+drag handle. The terminal's pane fold action lives in its existing resource-tab
+action strip. The terminal does not acquire a second title bar. Styling is scoped
+to the CLI container using Tailwind; the reusable TerminalWorkspace retains its
+legacy layout outside this caller (explicit incremental migration boundary).
+
+Composer meter actions retain their natural label width; icon-only toolbar sizing
+MUST NOT apply to a meter containing a numeric context value. Quota/context
+readouts and adjacent question/pause/send actions remain non-overlapping.
+
+### Permanent CLI account-session sharing (ADR-0102)
+
+The accounts panel exposes Importar sessão and, in an authenticated account's
+details, Exportar sessão. A local dialog requests an ephemeral file password
+(export requires matching confirmation); it is distinct from the provider's login
+password. Desktop owns file selection and returns only a summary/new profile id.
+Imports ask for a display label, create a new profile and never switch a running
+chat. The UI identifies this as permanent access with no expiry/token cap.
+Temporary enforceable delegation is not offered as an offline credential copy.

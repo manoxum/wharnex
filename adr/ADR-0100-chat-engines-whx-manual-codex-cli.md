@@ -163,18 +163,16 @@ the large-paste threshold becomes an attachment, as in the other engines).
 Codex receives each image as a separate bracketed paste containing only its
 quoted path, followed by the user's prompt and one delayed Enter. Its own TUI
 recognises that event and attaches the image natively; concatenating the path
-with the prompt prevents that recognition. UTF-8 text attachments reach Codex as
-their actual content in separate bracketed pastes, allowing the CLI's own large
-paste placeholders, without creating a project file for that text. Terminal
-control characters are removed from attachment text, and every write stays
-within the PTY byte limit. Attention references to native attachments retain the
-attachment name rather than instructing Codex to open the staging path.
-For native images, that name is paired with the CLI's `[Image #N]` marker in
-the order of the image paste events. Text attachments do not consume image
-numbers, so an attention reference remains bound to the selected image when
-text and images are mixed.
-Other document types and Claude Code retain their existing file-reference
-contract; Wharnex does not invent native attachment tokens the CLI cannot read.
+with the prompt prevents that recognition. Text attachments, including large
+clipboard pastes, stay files for both Codex and Claude: they are staged intact
+and sent as file references, never flattened back into terminal input. The
+prompt carries the selected filenames/paths; the CLI can read those attachments
+through its normal host file access. Attachment contents and control bytes are
+never interpreted as terminal input. Every terminal write remains bounded.
+
+Attention references to native images retain the original attachment name and
+the CLI's `[Image #N]` marker in paste-event order. Text/document attachments do
+not consume image numbers. Wharnex does not invent native attachment tokens.
 Files requiring a path are staged through `POST /api/sessions/{id}/cli-attachments`, which writes them
 under the project's runtime-owned `.harness/cli-attachments/<chat>/` (the host PTY runs in the
 backend's own mounts, so a path outside the project would not be visible to it) and returns the
@@ -301,8 +299,9 @@ window; other windows close directly (`SoT/UI_UX.md`).
 
 Pause availability, usage polling and the green conversation indicator follow
 per-chat terminal lifecycle metadata, independently of Wharnex planner requests.
-Codex emits OSC 7501 state; launches also request a status-only terminal title
-for compatibility with earlier releases. Claude launches merge static
+Codex emits OSC 7501 state; launches also request status and session-id title
+metadata. The bounded decoder accepts only those fixed status labels and a
+UUID (or the CLI's truncated UUID prefix), never arbitrary title prose. Claude launches merge static
 UserPromptSubmit, Stop and StopFailure hooks through its per-process settings;
 the hooks emit only fixed OSC title markers using `terminalSequence`, consume
 no hook input and change no credentials or persistent account configuration.
@@ -317,3 +316,44 @@ Unknown and idle sessions disable pause; explicit paused/limit holds preserve
 their existing resume actions. PTY replay publishes its last lifecycle state
 per frame, and real terminal exit clears the indicator. Activity is advisory UI
 metadata, granting no execution or planner authority.
+
+### Human questions, independent panes and native session names (2026-12-02)
+
+The composer offers **Responder perguntas na CLI**. Codex's **Abrir perguntas**
+forwards its native Shift+Up sequence directly through the existing human PTY
+input queue, bypassing xterm's local scrollback shortcut. Claude focuses the live
+question. Both expose arrow/Tab/Space/Enter/Escape buttons and a bounded text
+reply field. No question or answer prose is parsed, no option is selected or
+approved automatically, and the ordinary chat draft is preserved. The terminal
+can be enlarged through the browser fullscreen surface without replacing its PTY.
+
+The auxiliary composer/terminal area has independent per-pane disclosure controls,
+not a Chat/Terminal/Both selector. Open panes sit side by side with an accessible
+vertical width splitter and a shared height splitter. Both may be folded, and
+folding preserves the draft, attachments and live terminal subscription. Geometry
+and disclosure persist per project/window. The terminal starts only after a human
+opens it (or restores that prior choice). Panel-owned composer disclosure also
+controls the existing footer fold button, with no duplicate height handle.
+
+A separate bounded worker reads only native session naming metadata. Codex uses
+its exact UUID or unambiguous native title UUID prefix to read `threads.name` or
+the legacy session name index; Claude reads custom/AI-title/summary metadata in
+its pinned transcript. Missing/ambiguous identity does not pick another chat by
+recency. Native UUIDs pin subsequent resumes/account changes. The tab follows the
+native title, including background resident chats; stale reads after account/chat
+changes are discarded. Existing Codex processes gain title identity metadata on
+their next ordinary launch/resume; a rollout never interrupts a turn to install it.
+Named Codex profiles explicitly bind both CODEX_HOME and SQLite home to their
+runtime-owned account directory, overriding unrelated user configuration.
+
+The used-context indicator offers explicit `/compact` through the same human
+PTY, only while idle and with question controls closed. Compaction is never a
+planner operation or an automatic approval. Its result remains CLI-owned.
+
+Account meters and the accounts drawer share one in-flight read per engine and
+profile. The active account refreshes every five seconds; other visible accounts
+every twenty seconds, with immediate refresh on focus, manual refresh and turn
+transitions. Polling stops with the last consumer and cannot overlap itself.
+Live numeric windows take priority; historical fallback is marked approximate
+and shows its original observation time. Native plan, usage and quota reads run
+concurrently. No additional authentication data crosses the bridge.

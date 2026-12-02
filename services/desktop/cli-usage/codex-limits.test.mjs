@@ -58,6 +58,8 @@ test('an early provider reset replaces stale session percentages without changin
     primary: { usedPercent: 0, windowMinutes: 300, resetsAt: RESET },
     secondary: { usedPercent: 0, windowMinutes: 10080, resetsAt: RESET },
   })
+  assert.equal(usage.limitsSource, 'live')
+  assert.equal(usage.limitsObservedAt, NOW)
   assert.equal(usage.today, 1500)
   assert.equal(JSON.stringify(usage).includes('private-account'), false)
   assert.ok(live.calls.some((call) => call.method === 'account/rateLimits/read' && call.home === home))
@@ -84,7 +86,10 @@ test('live limits are available for an account with no local sessions', async (t
 test('unavailable live limits retain session fallback and a signed-out account makes no request', async (t) => {
   const home = await fixture(t)
   const silent = server(() => undefined)
-  assert.equal((await read(home, silent)).limits.secondary.usedPercent, 97)
+  const historical = await read(home, silent)
+  assert.equal(historical.limits.secondary.usedPercent, 97)
+  assert.equal(historical.limitsSource, 'recorded')
+  assert.equal(historical.limitsObservedAt, Date.parse('2026-12-02T07:00:00Z'))
   const signedOut = await fixture(t, { loggedIn: false })
   const live = server(() => ({ rateLimits: { primary: window(0, 300) } }))
   await read(signedOut, live)

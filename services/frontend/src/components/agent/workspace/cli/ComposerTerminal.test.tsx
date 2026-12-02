@@ -1,24 +1,58 @@
+import type { ReactNode } from 'react'
 import { fireEvent, render, screen } from '@testing-library/react'
-import { expect, it, vi } from 'vitest'
+import { afterEach, expect, it, vi } from 'vitest'
 import type { Session } from '../../../../types'
 import { ComposerTerminal } from './ComposerTerminal'
+import { ComposerFrame, ComposerFoldButton } from '../../../chat/composer/frame'
 
-vi.mock('../../../terminal', () => ({ TerminalWorkspace: ({ visible }: { visible: boolean }) => <div data-testid="host-terminal" data-visible={String(visible)}>Terminal Host</div> }))
+vi.mock('../../../terminal', () => ({ TerminalWorkspace: ({ visible, panelAction }: { visible: boolean; panelAction?: ReactNode }) => <div data-testid="host-terminal" data-visible={String(visible)}>{panelAction}Terminal Host</div> }))
+afterEach(() => localStorage.clear())
+const session = { id: 's', project_path: '/p' } as Session
 
-it('alternates composer and host terminal while keeping both mounted', () => {
-  render(<ComposerTerminal session={{ id: 's', project_path: '/p' } as Session}><textarea aria-label="Rascunho" defaultValue="texto"/></ComposerTerminal>)
+it('independently folds both panes without selector tabs, losing the draft or remounting the human terminal', () => {
+  render(<ComposerTerminal session={session}><textarea aria-label="Rascunho" defaultValue="texto"/></ComposerTerminal>)
+  expect(screen.queryByRole('tablist')).toBeNull()
   expect(screen.queryByTestId('host-terminal')).toBeNull()
-  fireEvent.click(screen.getByRole('tab', { name: 'Terminal' }))
-  expect(screen.getByTestId('host-terminal').dataset.visible).toBe('true')
-  const separator = screen.getByRole('separator', { name: 'Redimensionar terminal auxiliar' })
-  expect(separator.getAttribute('aria-valuenow')).toBe('300')
-  fireEvent.keyDown(separator, { key: 'ArrowUp' })
-  expect(separator.getAttribute('aria-valuenow')).toBe('324')
+  const draft = screen.getByRole('textbox', { name: 'Rascunho' })
+  fireEvent.click(screen.getByRole('button', { name: 'Expandir painel do terminal' }))
+  const terminal = screen.getByTestId('host-terminal')
+  expect(terminal.dataset.visible).toBe('true')
+  const separator = screen.getByRole('separator', { name: 'Redimensionar composer e terminal' })
+  expect(separator.getAttribute('aria-orientation')).toBe('vertical')
+  fireEvent.keyDown(separator, { key: 'ArrowRight' })
+  expect(separator.getAttribute('aria-valuenow')).toBe('55')
+  fireEvent.click(screen.getByRole('button', { name: 'Recolher painel do chat' }))
   expect(screen.queryByRole('textbox', { name: 'Rascunho' })).toBeNull()
-  fireEvent.click(screen.getByRole('tab', { name: 'Chat e terminal' }))
-  expect(screen.getByRole('textbox', { name: 'Rascunho' })).toHaveProperty('value', 'texto')
+  fireEvent.click(screen.getByRole('button', { name: 'Recolher painel do terminal' }))
+  expect(terminal.dataset.visible).toBe('false')
+  expect(screen.queryByRole('separator')).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Expandir painel do chat' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Expandir painel do terminal' }))
+  expect(screen.getByRole('textbox', { name: 'Rascunho' })).toBe(draft)
+  expect(draft).toHaveProperty('value', 'texto')
+  expect(screen.getByTestId('host-terminal')).toBe(terminal)
+  expect(screen.getByRole('separator', { name: 'Redimensionar composer e terminal' }).getAttribute('aria-valuenow')).toBe('55')
+})
+
+it('restores panel disclosure, height and widths for the project', () => {
+  const first = render(<ComposerTerminal session={session}><textarea aria-label="draft"/></ComposerTerminal>)
+  fireEvent.click(screen.getByRole('button', { name: 'Expandir painel do terminal' }))
+  fireEvent.keyDown(screen.getByRole('separator', { name: 'Redimensionar composer e terminal' }), { key: 'ArrowRight' })
+  fireEvent.keyDown(screen.getByRole('separator', { name: 'Redimensionar altura dos painéis' }), { key: 'ArrowUp' })
+  first.unmount()
+  render(<ComposerTerminal session={session}><textarea aria-label="draft"/></ComposerTerminal>)
+  expect(screen.getByRole('separator', { name: 'Redimensionar composer e terminal' }).getAttribute('aria-valuenow')).toBe('55')
+  expect(screen.getByRole('separator', { name: 'Redimensionar altura dos painéis' }).getAttribute('aria-valuenow')).toBe('324')
   expect(screen.getByTestId('host-terminal').dataset.visible).toBe('true')
-  expect(separator.getAttribute('aria-valuenow')).toBe('324')
-  fireEvent.click(screen.getByRole('tab', { name: /^Chat$/ }))
-  expect(screen.getByTestId('host-terminal').dataset.visible).toBe('false')
+})
+
+it('the composer footer fold shares the containing pane disclosure and geometry', () => {
+  render(<ComposerTerminal session={session}><ComposerFrame height={180} onHeight={vi.fn()} contentKey="" onSubmit={(event) => event.preventDefault()}>
+    <textarea aria-label="draft"/><ComposerFoldButton/>
+  </ComposerFrame></ComposerTerminal>)
+  expect(screen.queryByRole('separator', { name: 'Redimensionar altura do chat composer' })).toBeNull()
+  fireEvent.click(screen.getByRole('button', { name: 'Recolher composer' }))
+  expect(screen.getByRole('button', { name: 'Expandir painel do chat' })).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Expandir painel do chat' }))
+  expect(screen.getByRole('textbox', { name: 'draft' })).toBeTruthy()
 })

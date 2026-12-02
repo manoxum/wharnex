@@ -1,5 +1,5 @@
 import { TerminalTabBar } from './TerminalTabBar'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Session, TerminalRunRequest } from '../../../types'
 import { InteractiveTerminal, type ConnectionStatus } from './InteractiveTerminal'
 import { api } from '../../../lib/transport/http/api'
@@ -8,13 +8,14 @@ import { Icon } from '../../presentation/chrome/Icon'
 import { inDirectory, statusLabel } from './terminalWorkspaceHelpers'
 import { publishTerminalRuntime } from '../runtime/terminalRuntime'
 type TerminalTab = PersistedTerminalTab & { session: Session; reconnectNonce: number; status: ConnectionStatus }
-export function TerminalWorkspace({ session, height, visible, runRequest, onHeight, onError, fill = false, onDetachTerminal, onSplitTerminal }: {
+export function TerminalWorkspace({ session, height, visible, runRequest, onHeight, onError, fill = false, onDetachTerminal, onSplitTerminal, panelAction }: {
   session: Session
   height: number
   visible: boolean
   runRequest?: TerminalRunRequest
   onHeight: (value: number) => void
   onError: (message: string) => void
+  panelAction?: ReactNode
   fill?: boolean
   onDetachTerminal?: () => void
   onSplitTerminal?: (direction: 'vertical' | 'horizontal') => void
@@ -131,6 +132,7 @@ export function TerminalWorkspace({ session, height, visible, runRequest, onHeig
     <div className="terminal-tabbar flex min-h-[34px] min-w-0 items-stretch justify-between border-b border-solid border-[var(--theme-border-soft)] bg-[color-mix(in_srgb,var(--theme-bg)_82%,var(--theme-surface))]">
       <TerminalTabBar tabs={tabs} activeID={activeID} editingID={editingID} editingLabel={editingLabel} onSelect={setActiveID} onBeginRename={beginRename} onEditingLabel={setEditingLabel} onFinishRename={finishRename} onCancelRename={() => { setEditingID(undefined); setEditingLabel('') }} onClose={closeTerminal} onDetach={onDetachTerminal}/>
       <div className="terminal-surface-actions">
+        {panelAction}
         {activeTab && <span className={`terminal-active-status terminal-status-${activeTab.status}`} title={`Estado: ${statusLabel(activeTab.status)}`}><i/>{statusLabel(activeTab.status)}</span>}
         {onSplitTerminal && <div className="surface-layout-actions" role="group" aria-label="Dividir terminal"><button type="button" onClick={() => onSplitTerminal('vertical')} title="Dividir terminal verticalmente" aria-label="Dividir terminal verticalmente"><Icon name="arrow-right" size={16}/></button><button type="button" onClick={() => onSplitTerminal('horizontal')} title="Dividir terminal horizontalmente" aria-label="Dividir terminal horizontalmente"><Icon name="arrow-down" size={16}/></button></div>}
         <button type="button" className="terminal-add-tab" onClick={addTerminal} title="Nova instância de terminal" aria-label="Nova instância de terminal"><Icon name="plus" size={16}/></button>

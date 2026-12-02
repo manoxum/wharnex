@@ -263,3 +263,21 @@ element list they never reach a selector the executor runs without
 validation.
 
 The browser monitor may create one user-clicked, ephemeral viewer for a durable ChatGPT conversation not resident in an Agent slot. It is human-only: it has the hardened ChatGPT partition/preferences, no privileged preload, no automation or output inspection, no scheduler claim, and no account-management authority. Its IPC is monitor-window-only, validates an exact canonical `https://chatgpt.com/c/<conversation-id>` URL and bounded coordinates, and denies cross-origin navigation and new windows. Switching or closing the monitor destroys it. Bundle metadata comes only from owner-scoped local artifacts, never remote page content.
+
+### Explicit CLI account-session backups (ADR-0102, 2026-12-02)
+
+An explicit human export/import MAY copy only the selected Codex/Claude native
+credential file through an opaque secret boundary. The renderer never receives
+credential bytes. Packages MUST use authenticated encryption with a password KDF;
+passwords are ephemeral secret inputs, never persisted or logged. Imports MUST
+validate the encrypted format, engine and sizes, reject symlinks, and install into
+a new private named profile with exclusive creation. Executable configuration,
+plugins, hooks, project trust, terminal history and unrelated account files are
+excluded. Export/import are named trusted Desktop operations, never planner or
+generic IPC operations. Only an encrypted package leaves that boundary.
+
+This permanent transfer does not imply provider-side revocation or temporary
+quota enforcement. A temporary access grant that promises enforceable owner
+revocation, expiry or token caps MUST keep native credentials with a live owner
+or an authorized service and enforce its limits there; an offline authentication
+package cannot honestly provide that guarantee.

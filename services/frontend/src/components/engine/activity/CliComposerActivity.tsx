@@ -1,3 +1,4 @@
+import { ComposerQuestionControl, requestCliCompaction, useCliQuestionReady } from '../interaction'
 import type { CliEngine, CliHold } from '../../../lib/engine'
 import { useCliActivity } from '../../../lib/engine/activity'
 import { CliPauseControl } from '../CliRunControls'
@@ -8,9 +9,11 @@ export function CliComposerActivity({ chatId, sessionId, engine, account, cliSes
   hold?: CliHold; onPause?: () => void; onResume?: () => void
 }) {
   const activity = useCliActivity(chatId)
+  const ready = useCliQuestionReady(chatId)
   const working = !hold && (activity === 'working' || activity === 'blocked')
   return <>
-    <CliUsageMeters sessionId={sessionId} engine={engine} account={account} cliSessionId={cliSessionId} working={working}/>
+    <CliUsageMeters sessionId={sessionId} engine={engine} account={account} cliSessionId={cliSessionId} working={working} canCompact={ready && !hold && activity === 'idle'} onCompact={() => requestCliCompaction(chatId)}/>
+    <ComposerQuestionControl chatId={chatId}/>
     <CliPauseControl hold={hold} working={working} onPause={onPause} onResume={onResume}/>
   </>
 }

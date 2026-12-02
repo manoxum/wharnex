@@ -9,7 +9,7 @@ function fixture(results = []) {
   let tick = () => {}
   let time = 0
   const runtime = createEphemeralWorkerRuntime({
-    EPHEMERAL_WORKER_TASK_TYPES: new Set(['TRANSLATE_MARKDOWN', 'ORCHESTRATOR_PLAN', 'RELEASE_NOTES']),
+    EPHEMERAL_WORKER_TASK_TYPES: new Set(['TRANSLATE_MARKDOWN', 'RELEASE_NOTES']),
     EPHEMERAL_WORKER_IDLE_RETIRE_MS: 100, EPHEMERAL_WORKER_PACE_PRIORITY: 2,
     ephemeralWorkerViews: views, chatGPTWorkerEntries: workers,
     desktopWindows: new Map([['host', { window: { isDestroyed: () => false } }]]),
@@ -37,7 +37,7 @@ function fixture(results = []) {
 
 test('waiting task keeps the same ephemeral view; completion retires it', async () => {
   const { runtime, events, views, workers } = fixture([{ status: 'waiting' }, { status: 'completed' }])
-  const task = { task_id: 'task-1', type: 'ORCHESTRATOR_PLAN' }
+  const task = { task_id: 'task-1', type: 'RELEASE_NOTES' }
   assert.deepEqual(await runtime.executeEphemeralWorkerTask(task), { status: 'waiting' })
   assert.equal(views.size, 1)
   assert.deepEqual(await runtime.executeEphemeralWorkerTask(task), { status: 'completed' })

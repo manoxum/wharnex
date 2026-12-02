@@ -23,7 +23,7 @@ test('Auto scale sizes each pool from its own claimable backlog', async () => {
 })
 
 test('partial Worker suspension keeps permitted tasks eligible for Auto scale', () => {
-  const queue = { due_worker: 5, due_worker_by_type: { ORGANIZE_CHAT: 3, ORCHESTRATOR_PLAN: 2 } }
+  const queue = { due_worker: 5, due_worker_by_type: { ORGANIZE_CHAT: 3, UI_TEST_RUN: 2 } }
   const policies = { workers_suspended: true, workers_suspended_types: ['ORGANIZE_CHAT'] }
   assert.equal(autoScaleWorkerDemand(queue, policies), 2)
   assert.equal(autoScaleWorkerDemand(queue, { ...policies, workers_suspended_types: [] }), 0)
@@ -32,7 +32,7 @@ test('partial Worker suspension keeps permitted tasks eligible for Auto scale', 
 
 test('Auto scale reconciler grows for permitted due work under partial suspension', async () => {
   const state = {
-    chatAgentScheduler: { queueSummary: async () => ({ due_worker: 3, due_worker_by_type: { ORGANIZE_CHAT: 1, ORCHESTRATOR_PLAN: 2 } }) },
+    chatAgentScheduler: { queueSummary: async () => ({ due_worker: 3, due_worker_by_type: { ORGANIZE_CHAT: 1, UI_TEST_RUN: 2 } }) },
     chatAgentPolicies: { auto_scale: true, auto_scale_max_workers: 6, workers_suspended: true, workers_suspended_types: ['ORGANIZE_CHAT'] },
     chatAgentRuntimeDiagnostics: { provider: { paused: false } },
     desiredChatAgentWorkerSlots: 2, configuredChatAgentWorkerSlots: 2,

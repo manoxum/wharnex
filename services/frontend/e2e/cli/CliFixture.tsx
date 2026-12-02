@@ -1,3 +1,4 @@
+import { ComposerTerminal } from '../../src/components/agent/workspace/cli/ComposerTerminal'
 import { useState } from 'react'
 import type { Session } from '../../src/types'
 import type { WorkspaceChat } from '../../src/lib/chat/history/workspaceMemory'
@@ -40,7 +41,7 @@ export function CliFixture() {
           onChatGPTURL={() => true} onPlanFile={async () => ''} onBundleFile={async () => ''}
           onChatPatch={(patch) => setChats((current) => current.map((item) => item.id === active ? { ...item, ...patch } : item))}/>
       </div>
-      <ComposerFrame height={height} onHeight={setHeight} contentKey="fixture" onSubmit={(event) => event.preventDefault()}>
+      <ComposerTerminal session={session}><ComposerFrame height={height} onHeight={setHeight} contentKey="fixture" onSubmit={(event) => event.preventDefault()}>
         <div className="composer-scroll-area"><textarea aria-label="Rascunho" defaultValue="Mensagem preservada ao recolher" className="!m-0 !min-h-24 !w-full !resize-none !border-0 !bg-transparent !p-4 !text-whx-text"/></div>
         <ComposerToolbar attachments={<button type="button" aria-label="Anexar"><Icon name="plus" size={16}/></button>}
           configuration={<EngineControl engine={chat.engine === 'claude' ? 'claude' : 'codex'} onEngine={(engine) => setChats((current) => current.map((item) => item.id === active ? { ...item, engine } : item))}
@@ -49,7 +50,7 @@ export function CliFixture() {
             onPause={() => setChats((current) => current.map((item) => item.id === active ? { ...item, cliHold: { kind: 'paused', since: Date.now() } } : item))}
             onResume={() => setChats((current) => current.map((item) => item.id === active ? { ...item, cliHold: undefined } : item))}/> }
           send={<button type="submit" aria-label="Enviar"><Icon name="send" size={17}/></button>} hint="Enter envia · Shift+Enter cria uma linha"/>
-      </ComposerFrame>
+      </ComposerFrame></ComposerTerminal>
       <output id="terminal-input" hidden/>
     </main>
   </div>

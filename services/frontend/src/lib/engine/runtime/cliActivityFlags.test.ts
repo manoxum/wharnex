@@ -18,9 +18,9 @@ describe('native CLI lifecycle launch', () => {
     expect(execFileSync('/bin/sh', ['-c', CLI_RETURN_ACTIVITY], { encoding: 'utf8' })).toBe('\x1b]2;WHARNEX:idle\x07')
     for (const engine of ['claude', 'codex'] as const) expect(cliLaunchCommand(engine)).toContain(`; ${CLI_RETURN_ACTIVITY}; }`)
   })
-  it('uses a status-only Codex title without bypassing hook trust', () => {
+  it('uses native status and session identity without bypassing hook trust', () => {
     const command = cliLaunchCommand('codex')
-    expect(command).toContain(`-c 'tui.terminal_title=["status"]'`)
+    expect(command).toContain(`-c 'tui.terminal_title=["status","session-id"]'`)
     expect(command).not.toContain('bypass-hook-trust')
   })
 })

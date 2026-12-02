@@ -58,6 +58,7 @@ export async function readCodexUsage(home, { now = Date.now(), days = 30 } = {})
     days: [...totals].sort(([a], [b]) => a.localeCompare(b)).map(([date, tokens]) => ({ date, tokens })),
     ...(plan ? { plan: { id: plan } } : {}),
     limits: latest?.limits ? { primary: limit(latest.limits.primary), secondary: limit(latest.limits.secondary) } : undefined,
+    limitsObservedAt: latest?.limits ? latest.at : undefined,
     scannedFiles: scanned, truncated,
   }
 }

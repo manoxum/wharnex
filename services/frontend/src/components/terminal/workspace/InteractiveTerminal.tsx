@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react'
+import { useTerminalHumanControls, type TerminalHumanHandle } from '../interaction'
+import { useEffect, useRef, useState, type Ref } from 'react'
 import { Terminal as XTerm } from '@xterm/xterm'
 import { FitAddon } from '@xterm/addon-fit'
 import '@xterm/xterm/css/xterm.css'
@@ -17,7 +18,7 @@ import { refreshVisibleTerminal } from '../runtime/terminalVisibility'
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'closed' | 'error'
 
-export function InteractiveTerminal({ session, height, onError, visible = true, runRequest, reconnectNonce = 0, onStatusChange, cwd = '.', initialHistory = '', initialViewportY = 0, onSnapshot, terminalID: persistedTerminalID = '', onTerminalIDChange, onOutput }: { onOutput?: (data: string) => void; session: Session; height: number; onError: (message: string) => void; visible?: boolean; runRequest?: TerminalRunRequest; reconnectNonce?: number; onStatusChange?: (status: ConnectionStatus) => void; cwd?: string; initialHistory?: string; initialViewportY?: number; onSnapshot?: (snapshot: { cwd: string; history: string; viewportY: number }) => void; terminalID?: string; onTerminalIDChange?: (terminalID: string) => void }) {
+export function InteractiveTerminal({ controlRef, session, height, onError, visible = true, runRequest, reconnectNonce = 0, onStatusChange, cwd = '.', initialHistory = '', initialViewportY = 0, onSnapshot, terminalID: persistedTerminalID = '', onTerminalIDChange, onOutput }: { controlRef?: Ref<TerminalHumanHandle>; onOutput?: (data: string) => void; session: Session; height: number; onError: (message: string) => void; visible?: boolean; runRequest?: TerminalRunRequest; reconnectNonce?: number; onStatusChange?: (status: ConnectionStatus) => void; cwd?: string; initialHistory?: string; initialViewportY?: number; onSnapshot?: (snapshot: { cwd: string; history: string; viewportY: number }) => void; terminalID?: string; onTerminalIDChange?: (terminalID: string) => void }) {
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const statusRef = useRef<ConnectionStatus>('connecting')
   const visibleRef = useRef(visible)
@@ -26,6 +27,7 @@ export function InteractiveTerminal({ session, height, onError, visible = true, 
   const fitRef = useRef<FitAddon | null>(null)
   const terminalIDRef = useRef('')
   const terminalRef = useRef<XTerm | null>(null)
+  useTerminalHumanControls(controlRef, terminalRef, statusRef, visibleRef)
   const deliveredRunRef = useRef(0)
   const onErrorRef = useRef(onError)
   const onStatusChangeRef = useRef(onStatusChange)
@@ -158,7 +160,7 @@ export function InteractiveTerminal({ session, height, onError, visible = true, 
       input.dispose()
       history.flush()
       window.cancelAnimationFrame(frame); window.clearTimeout(reconnectTimer); window.clearTimeout(resizeTimer)
-      observer?.disconnect(); source?.close(); root.removeEventListener('keydown', clipboardShortcut, true); inputDisposable.dispose(); resizeDisposable.dispose(); scrollDisposable.dispose(); terminal.dispose()
+      observer?.disconnect(); source?.close(); root.removeEventListener('keydown', clipboardShortcut, true); inputDisposable.dispose(); resizeDisposable.dispose(); scrollDisposable.dispose(); terminalRef.current = null; terminal.dispose()
       fitRef.current = null
       if (terminalRef.current === terminal) terminalRef.current = null
     }

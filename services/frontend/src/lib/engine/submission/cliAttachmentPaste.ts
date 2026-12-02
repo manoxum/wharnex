@@ -3,19 +3,9 @@ import { cliPromptBody, CLI_SUBMIT_DELAY_MS } from '../runtime'
 
 type StagedAttachment = { name: string; path: string; native: boolean; paste?: string }
 const imagePath = /\.(?:png|jpe?g|webp|gif|bmp|tiff?|ico|avif)$/i
-const textFile = (file: DesktopUserAttachment) => file.mime?.startsWith('text/') || /\.(?:txt|md|json|ya?ml|xml|csv|log)$/i.test(file.name)
-const cleanPaste = (text: string) => text.replace(/\p{Cc}/gu, (character) => character === '\n' || character === '\t' ? character : character === '\r' ? '\n' : '')
-
-/** Stage only files that require a filesystem path; Codex receives text itself as a native paste. */
+/** Every selected attachment stays a file; images also use the Codex native image-paste gesture. */
 export async function stageCliAttachments(engine: CliEngine, files: DesktopUserAttachment[], save: (file: DesktopUserAttachment) => Promise<string>): Promise<StagedAttachment[]> {
   return Promise.all(files.map(async (file) => {
-    if (engine === 'codex' && textFile(file)) {
-      try {
-        const bytes = Uint8Array.from(atob(file.contentBase64), (character) => character.charCodeAt(0))
-        const text = new TextDecoder('utf-8', { fatal: true }).decode(bytes)
-        return { name: file.name, path: '', native: true, paste: `${cleanPaste(file.name)}:\n${cleanPaste(text)}\n` }
-      } catch { /* Non-UTF-8 documents remain explicit file references. */ }
-    }
     const path = await save(file)
     const native = engine === 'codex' && imagePath.test(path)
     return { name: file.name, path, native, ...(native ? { paste: JSON.stringify(path) } : {}) }

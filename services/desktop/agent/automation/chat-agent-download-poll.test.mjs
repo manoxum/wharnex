@@ -3,7 +3,7 @@ import test from 'node:test'
 import { pollWorkerExpectedDownload, WORKER_DOWNLOAD_RETRY_MS } from './chat-agent-download-poll.mjs'
 
 test('Worker probes the exact completed artifact even when its assistant baseline has not advanced', async () => {
-  const expected = { filename: 'whx_bundle_res_orchestrator_orp_20260927T144117_72c4527aecd5dbb0.zip', assistantBaseline: 1 }
+  const expected = { filename: 'whx_bundle_res_chat_demo_req-1.zip', assistantBaseline: 1 }
   const scripts = []
   const execute = async (script) => { scripts.push(script); return 'exact' }
   const script = (filename, baseline) => `${filename}:${baseline}`

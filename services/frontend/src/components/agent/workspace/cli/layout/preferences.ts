@@ -1,0 +1,22 @@
+import { desktopWindowScope } from '../../../../../lib/project/context/projectBindings'
+import { boundedPanelHeight } from './geometry'
+const storageKey = (project: string) => `wharnex.cli-composer.width.v1:${desktopWindowScope()}:${project}`
+const panelsKey = (project: string) => `wharnex.cli-composer.panels.v1:${desktopWindowScope()}:${project}`
+export type ComposerPanels = { project: string; chatOpen: boolean; terminalOpen: boolean; opened: boolean; height: number; width: number }
+export function loadComposerWidth(project: string) {
+  try { const value = Number(localStorage.getItem(storageKey(project))); return value >= 20 && value <= 80 ? value : 50 }
+  catch { return 50 }
+}
+export function saveComposerWidth(project: string, value: number) {
+  try { localStorage.setItem(storageKey(project), String(value)) } catch { /* Keep layout usable without storage. */ }
+}
+export function loadComposerPanels(project: string): ComposerPanels {
+  let saved: Partial<ComposerPanels> = {}
+  try { saved = JSON.parse(localStorage.getItem(panelsKey(project)) || '{}') || {} } catch { /* Use the safe initial disclosure. */ }
+  return { project, chatOpen: saved.chatOpen !== false, terminalOpen: saved.terminalOpen === true, opened: saved.terminalOpen === true,
+    height: boundedPanelHeight(Number.isFinite(saved.height) ? saved.height! : 300), width: loadComposerWidth(project) }
+}
+export function saveComposerPanels(value: ComposerPanels) {
+  try { localStorage.setItem(panelsKey(value.project), JSON.stringify({ chatOpen: value.chatOpen, terminalOpen: value.terminalOpen, height: value.height })) } catch { /* Disclosure remains usable. */ }
+  saveComposerWidth(value.project, value.width)
+}

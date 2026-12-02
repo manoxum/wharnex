@@ -1,0 +1,24 @@
+import { useRef } from 'react'
+import { boundedPanelHeight } from './geometry'
+export function HeightSplitter({ value, onChange }: { value: number; onChange: (height: number) => void }) {
+  const drag = useRef<{ id: number; y: number; height: number } | undefined>(undefined)
+  return <div role="separator" aria-label="Redimensionar altura dos painéis" aria-orientation="horizontal" tabIndex={0}
+    aria-valuemin={185} aria-valuemax={Math.max(185, Math.round(window.innerHeight * .75))} aria-valuenow={value}
+    className="relative h-3 shrink-0 cursor-row-resize touch-none select-none focus-visible:outline-2 focus-visible:outline-whx-accent after:absolute after:left-1/2 after:top-1 after:h-1 after:w-10 after:-translate-x-1/2 after:rounded-full after:bg-whx-faint/60"
+    onPointerDown={(event) => {
+      if (event.button !== 0) return
+      drag.current = { id: event.pointerId, y: event.clientY, height: value }
+      event.currentTarget.setPointerCapture?.(event.pointerId); event.preventDefault()
+    }} onPointerMove={(event) => {
+      const start = drag.current
+      if (!start || start.id !== event.pointerId) return
+      onChange(boundedPanelHeight(start.height + start.y - event.clientY)); event.preventDefault()
+    }} onPointerUp={(event) => {
+      if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
+      drag.current = undefined
+    }} onPointerCancel={() => { drag.current = undefined }} onKeyDown={(event) => {
+      if (!['ArrowUp', 'ArrowDown', 'Home', 'End'].includes(event.key)) return
+      event.preventDefault()
+      onChange(boundedPanelHeight(event.key === 'Home' ? 185 : event.key === 'End' ? window.innerHeight : value + (event.key === 'ArrowUp' ? 24 : -24)))
+    }}/>
+}

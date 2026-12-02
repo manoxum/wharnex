@@ -49,6 +49,9 @@ const subscribeMirror = (channel, request, onFrame) => {
 contextBridge.exposeInMainWorld('wharnessDesktop', Object.freeze({
   platform: process.platform,
   cliUsage: Object.freeze({
+    sessionMetadata: (request) => invoke('wharnex:cli-usage:session-metadata', request),
+    exportSession: (request) => invoke('wharnex:cli-accounts:export-session', request),
+    importSession: (request) => invoke('wharnex:cli-accounts:import-session', request),
     transferCodexSession: (request) => invoke('wharnex:cli-usage:transfer-codex-session', request),
     read: (engine, accountId) => invoke('wharness:cli-usage:read', { engine, accountId }),
     accounts: (engine) => invoke('wharness:cli-usage:accounts', { engine }),

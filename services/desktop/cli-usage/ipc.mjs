@@ -1,11 +1,18 @@
-import { transferCodexSession } from './session-transfer/index.mjs'
+import { registerAccountShareIPC } from './account-share/index.mjs'
+import { transferCodexSession, readSessionMetadata } from './session-transfer/index.mjs'
 import { listCliAccounts } from './accounts.mjs'
 import { logoutCli } from './logout.mjs'
 import { readCliUsage } from './read.mjs'
 import { readCodexModels } from './codex-models.mjs'
 
 /** Named human account operations; the main process resolves profile directories. */
-export function registerCliUsageIPC({ ipcMain, trustedSender }) {
+export function registerCliUsageIPC(deps) {
+  const { ipcMain, trustedSender } = deps
+  registerAccountShareIPC(deps)
+  ipcMain.handle('wharnex:cli-usage:session-metadata', async (event, request) => {
+    trustedSender(event)
+    return readSessionMetadata(request || {})
+  })
   ipcMain.handle('wharnex:cli-usage:transfer-codex-session', async (event, request) => {
     trustedSender(event)
     return transferCodexSession(request || {})

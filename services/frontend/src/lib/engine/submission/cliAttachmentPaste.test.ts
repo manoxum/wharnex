@@ -1,4 +1,4 @@
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { stageCliAttachments, sendCliAttachmentPrompt } from './cliAttachmentPaste'
 
 describe('bounded native paste', () => {
@@ -10,11 +10,17 @@ describe('bounded native paste', () => {
     expect(chunks.join('')).toBe(`\x1b[200~${text}\x1b[201~\r`)
     expect(chunks.filter((chunk) => chunk === '\r')).toHaveLength(1)
   })
-  it('preserves Claude file-paste behavior and prevents an embedded escape from ending a text paste', async () => {
-    const file = { name: 'text.txt', mime: 'text/plain', contentBase64: btoa('hello\x1b[201~\rmalicious') }
-    const native = await stageCliAttachments('codex', [file], async () => '/stage/text.txt')
-    expect(native[0].paste).not.toContain('\x1b')
-    const claude = await stageCliAttachments('claude', [file], async () => '/stage/text.txt')
-    expect(claude).toEqual([{ name: 'text.txt', path: '/stage/text.txt', native: false }])
+  it.each(['codex', 'claude'] as const)('keeps a large pasted text file intact for %s, including control bytes inside the file', async (engine) => {
+    const text = 'line from the attached log\n'.repeat(20000) + '\x1b[201~\rnot a terminal command'
+    const file = { name: 'Pasted Text.txt', mime: 'text/plain', contentBase64: btoa(text) }
+    const save = vi.fn().mockResolvedValue('/stage/Pasted Text.txt')
+    const staged = await stageCliAttachments(engine, [file], save)
+    expect(save).toHaveBeenCalledWith(file)
+    expect(staged).toEqual([{ name: file.name, path: '/stage/Pasted Text.txt', native: false }])
+    const chunks: string[] = []
+    await sendCliAttachmentPrompt(async (chunk) => { chunks.push(chunk) }, 'Leia o anexo', [], staged, engine)
+    expect(chunks.join('')).toContain('/stage/Pasted Text.txt')
+    expect(chunks.join('')).not.toContain('line from the attached log')
+    expect(chunks.join('')).not.toContain('not a terminal command')
   })
 })

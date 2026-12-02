@@ -1,45 +1,42 @@
-import { useRef, useState, type ReactNode } from 'react'
+import { useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '../../../../types'
-import { WorkbenchTabs } from '../../../presentation/tabs'
+import { ComposerPanelControl } from '../../../chat/composer/frame'
 import { TerminalWorkspace } from '../../../terminal'
+import { HeightSplitter, PanelFrame, WidthSplitter, loadComposerPanels, saveComposerPanels, type ComposerPanels } from './layout'
 
-const tabs = [{ id: 'chat', label: 'Chat', icon: 'chatgpt' }, { id: 'terminal', label: 'Terminal', icon: 'terminal' }, { id: 'both', label: 'Chat e terminal', icon: 'workspace' }] as const
-
-/** The auxiliary human terminal stays mounted while the composer is visible. */
+/** Independent disclosure retains drafts and PTYs; both open panes share resizable geometry. */
 export function ComposerTerminal({ session, children }: { session: Session; children: ReactNode }) {
-  const [selected, setSelected] = useState<'chat' | 'terminal' | 'both'>('chat')
-  const [opened, setOpened] = useState(false)
-  const [height, setHeight] = useState(300)
+  const [layout, setLayout] = useState(() => loadComposerPanels(session.project_path))
   const [error, setError] = useState('')
-  const drag = useRef<{ id: number; y: number; height: number } | undefined>(undefined)
-  const bound = (value: number) => Math.max(185, Math.min(Math.max(185, window.innerHeight * 0.65), Math.round(value)))
-  return <div className="flex w-full min-w-0 flex-col">
-    <WorkbenchTabs label="Composer e terminal" value={selected} items={tabs} onChange={(next) => { setSelected(next); if (next !== 'chat') setOpened(true) }}/>
-    <div hidden={selected === 'terminal'} className={selected !== 'terminal' ? 'mx-auto flex w-full max-w-[880px] min-w-0 flex-col' : 'hidden'}>{children}</div>
-    {opened && <div hidden={selected === 'chat'} className={selected !== 'chat' ? 'flex min-w-0 shrink-0 flex-col' : 'hidden'}>
-      <div role="separator" aria-label="Redimensionar terminal auxiliar" aria-orientation="horizontal" tabIndex={0}
-        aria-valuemin={185} aria-valuemax={Math.max(185, Math.round(window.innerHeight * 0.65))} aria-valuenow={height}
-        className="relative z-20 h-3 shrink-0 cursor-row-resize touch-none select-none border-y border-whx-border-soft bg-whx-muted focus-visible:outline-2 focus-visible:outline-whx-accent after:absolute after:left-1/2 after:top-1 after:h-1 after:w-10 after:-translate-x-1/2 after:rounded-full after:bg-whx-faint"
-        onPointerDown={(event) => {
-          if (event.button !== 0) return
-          drag.current = { id: event.pointerId, y: event.clientY, height }
-          event.currentTarget.setPointerCapture?.(event.pointerId); event.preventDefault()
-        }} onPointerMove={(event) => {
-          const start = drag.current
-          if (!start || start.id !== event.pointerId) return
-          setHeight(bound(start.height + start.y - event.clientY)); event.preventDefault()
-        }} onPointerUp={(event) => {
-          if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
-          drag.current = undefined
-        }} onPointerCancel={() => { drag.current = undefined }}
-        onKeyDown={(event) => {
-          if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
-          event.preventDefault(); setHeight((current) => bound(current + (event.key === 'ArrowUp' ? 24 : -24)))
-        }}/>
-      <div className="flex min-h-0 shrink-0 flex-col" style={{ height }}>
-      <TerminalWorkspace session={session} height={height} visible={selected !== 'chat'} fill onHeight={setHeight} onError={setError}/>
-      {error && <div role="alert" className="text-whx-label text-whx-danger">{error}</div>}
-      </div>
-    </div>}
+  const body = useRef<HTMLDivElement>(null)
+  // Reconcile before committing children, so another project cannot acquire a PTY from the outgoing disclosure.
+  if (layout.project !== session.project_path) setLayout(loadComposerPanels(session.project_path))
+  const update = (patch: Partial<ComposerPanels>) => {
+    const next = { ...layout, ...patch }
+    setLayout(next); saveComposerPanels(next)
+  }
+  const chatControl = useMemo(() => ({ collapsed: !layout.chatOpen, toggle: () => {
+    const next = { ...layout, chatOpen: !layout.chatOpen }
+    setLayout(next); saveComposerPanels(next)
+  } }), [layout])
+  const both = layout.chatOpen && layout.terminalOpen
+  const any = layout.chatOpen || layout.terminalOpen
+  return <div className="flex w-full min-w-0 flex-col px-3 pb-3 pt-2">
+    {any && <HeightSplitter value={layout.height} onChange={(height) => update({ height })}/>}
+    <div ref={body} data-composer-layout={both ? 'split' : layout.chatOpen ? 'chat' : layout.terminalOpen ? 'terminal' : 'collapsed'}
+      className="flex min-h-0 min-w-0 items-stretch" style={{ height: any ? layout.height : 38 }}>
+      <PanelFrame kind="chat" open={layout.chatOpen} width={layout.chatOpen ? both ? `0 0 calc(${layout.width}% - 6px)` : '1 1 0%' : '0 0 40px'}
+        onToggle={chatControl.toggle}>
+        <ComposerPanelControl value={chatControl}>{children}</ComposerPanelControl>
+      </PanelFrame>
+      {both && <WidthSplitter container={body} value={layout.width} onChange={(width) => update({ width })}/>}
+      <PanelFrame kind="terminal" open={layout.terminalOpen} width={layout.terminalOpen ? '1 1 0%' : '0 0 40px'}
+        onToggle={() => update({ terminalOpen: !layout.terminalOpen, opened: true })}>
+        {(action) => <>
+          {layout.opened && <TerminalWorkspace session={session} height={layout.height} visible={layout.terminalOpen} fill panelAction={action} onHeight={(height) => update({ height })} onError={setError}/>}
+          {error && <div role="alert" className="text-whx-label text-whx-danger">{error}</div>}
+        </>}
+      </PanelFrame>
+    </div>
   </div>
 }

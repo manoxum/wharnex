@@ -41,6 +41,13 @@ export function CliTerminalPool({ activeChat, chats, session, visible, sessionBo
         sessionId={chat.cliSessionId} sessionStarted={chat.cliSessionStarted} resumeRequired={chat.cliResumeRequired} updateRequest={chat.cliUpdateRequest} recoverRequest={chat.cliRecoverRequest}
         handoff={chat.cliHandoff} onHandoffConsumed={() => entry.patch?.({ cliHandoff: '' })} terminalId={chat.cliTerminalId}
         onTerminalId={(cliTerminalId) => entry.patch?.({ cliTerminalId, ...(cliTerminalId ? { cliSessionStarted: true } : {}) })}
+        onNativeSession={(metadata) => {
+          const title = metadata.title.trim()
+          if (chat.cliSessionId === metadata.session_id && chat.cliResumeRequired && (!title || title === chat.title)) return
+          entry.patch?.({ cliSessionId: metadata.session_id, cliResumeRequired: true,
+            ...(title ? { title, naming: { state: 'definitive', attempts: chat.naming?.attempts || 0 } } : {}),
+          })
+        }}
         onUsageLimit={(limit) => {
           if (chat.cliHold?.kind === 'limit' && chat.cliHold.message === limit.message) return
           entry.patch?.({ cliHold: { kind: 'limit', since: Date.now(), message: limit.message, resetAt: limit.resetAt } })

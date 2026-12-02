@@ -1,3 +1,5 @@
+import { useNativeSessionMetadata, type NativeSessionMetadata } from './session'
+import { QuestionToolbar, useQuestionInteraction } from './interaction'
 import { useTerminalActivity } from './activity'
 import { useEffect, useRef, useState } from 'react'
 import { activeTerminalTheme } from '../terminal/runtime/interactiveTerminalSupport'
@@ -11,6 +13,7 @@ type Props = {
   handoff?: string; onHandoffConsumed?: () => void
   /** The CLI stopped because the account's usage allowance ran out. */
   onUsageLimit?: (limit: UsageLimit) => void
+  onNativeSession?: (metadata: NativeSessionMetadata) => void
   terminalId?: string; onTerminalId: (id: string) => void; onError: (message: string) => void
 }
 
@@ -19,11 +22,13 @@ type Props = {
  * A reconnect never relaunches it; an expired or exited terminal is recovered by resuming the
  * CLI's own session in a new PTY, automatically when the daemon lost it and on demand otherwise.
  */
-export function CliTerminal({ chatId, session, engine, visible = true, permission = 'full', accountId = 'default', model, effort, sessionId, sessionStarted = false, resumeRequired = false, updateRequest, recoverRequest, handoff, onHandoffConsumed, terminalId = '', onTerminalId, onUsageLimit, onError }: Props) {
+export function CliTerminal({ chatId, session, engine, visible = true, permission = 'full', accountId = 'default', model, effort, sessionId, sessionStarted = false, resumeRequired = false, updateRequest, recoverRequest, handoff, onHandoffConsumed, terminalId = '', onTerminalId, onUsageLimit, onNativeSession, onError }: Props) {
   const [generation, setGeneration] = useState(0)
-  const activity = useTerminalActivity(chatId, engine, generation)
+  const onSessionHint = useNativeSessionMetadata({ chatId, engine, accountId, projectPath: session.project_path, sessionId, pinned: resumeRequired, onMetadata: onNativeSession })
+  const activity = useTerminalActivity(chatId, engine, generation, onSessionHint)
   const [launch, setLaunch] = useState<TerminalRunRequest | undefined>()
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
+  const questions = useQuestionInteraction(chatId, engine, visible, status === 'connected')
   const [height, setHeight] = useState(320)
   const frame = useRef<HTMLDivElement>(null)
   // Output is scanned for the CLI's usage-limit notice. The first seconds after a (re)connect replay history, so they are ignored.
@@ -75,9 +80,10 @@ export function CliTerminal({ chatId, session, engine, visible = true, permissio
   const reported = (id: string) => { if (id) onTerminalId(id); else recover() }
 
   // The composer is docked below the terminal (cli-surface.css), so the shell needs no reserved space.
-  return <section className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden" style={{ background: activeTerminalTheme().background }} aria-label={`${CLI_ENGINES[engine].label} CLI`} data-engine={engine}>
+  return <section ref={questions.root} className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden" style={{ background: activeTerminalTheme().background }} aria-label={`${CLI_ENGINES[engine].label} CLI`} data-engine={engine}>
+    <QuestionToolbar engine={engine} connected={status === 'connected'} {...questions}/>
     <div ref={frame} className="min-h-0 flex-1 overflow-hidden [&_.ide-terminal]:!h-full [&_.ide-terminal]:!max-h-none [&_.ide-terminal]:!min-h-0">
-      <InteractiveTerminal key={generation} session={session} height={height} visible={visible} onError={onError} runRequest={launch}
+      <InteractiveTerminal controlRef={questions.terminal} key={generation} session={session} height={height} visible={visible} onError={onError} runRequest={launch}
         onOutput={watchOutput} onStatusChange={(next) => { if (next === 'connected') connectedAt.current = Date.now(); if (next === 'closed') activity.closed(); setStatus(next) }} terminalID={generation === 0 ? terminalId : ''} onTerminalIDChange={reported}/>
     </div>
     {status === 'closed' && <div role="status" className="flex flex-none items-center gap-3 border-t border-whx-border-soft bg-whx-surface px-3 py-2 text-whx-label text-whx-soft">

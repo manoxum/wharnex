@@ -12,10 +12,14 @@ export type CliUsage = {
   plan?: { id: string; tier?: string }
   days: Array<{ date: string; tokens: number; cacheRead?: number }>
   today: number; last7d: number; last30d: number; last5h?: number
+  observedAt?: number; limitsObservedAt?: number; limitsSource?: 'live' | 'recorded'
   limits?: { primary: CliUsageLimit | null; secondary: CliUsageLimit | null }
   scannedFiles: number; truncated: boolean
 }
 export interface CliUsageBridge {
+  exportSession?(request: { engine: CliEngine; accountId: string; password: string; humanConfirmed: true }): Promise<{ cancelled: boolean; filename?: string }>
+  importSession?(request: { engine: CliEngine; password: string; humanConfirmed: true }): Promise<{ cancelled: boolean; accountId?: string }>
+  sessionMetadata?(request: { engine: CliEngine; accountId: string; sessionId?: string; sessionHint?: string; projectPath: string }): Promise<{ session_id: string; title: string } | undefined>
   /** Human account switch, including the native paginated Codex history/index. */
   transferCodexSession?(request: { from: string; to: string; sessionId?: string; projectPath: string }): Promise<{ session_id: string }>
   read(engine: CliEngine, accountId: string): Promise<CliUsage>
