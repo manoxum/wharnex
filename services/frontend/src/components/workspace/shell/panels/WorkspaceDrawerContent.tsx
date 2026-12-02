@@ -1,4 +1,4 @@
-import { lazy } from 'react'
+import { lazy, type ReactNode } from 'react'
 import type { Drawer } from '../../../../lib/workspace/layout/workspaceDrawer'
 import type { WorkspaceSideRailProps } from './panelTypes'
 import { AttentionCenterDrawer } from './AttentionCenterDrawer'
@@ -20,7 +20,7 @@ const DockerServicesPanel = lazy(() => import('../../../docker/services/DockerSe
 const UITestingPanel = lazy(() => import('../../../project/ui-testing/UITestingPanel').then((m) => ({ default: m.UITestingPanel })))
 
 
-export function WorkspaceDrawerContent({ candidate, close, props }: { candidate: Exclude<Drawer, ''>; close: () => void; props: WorkspaceSideRailProps }) {
+export function WorkspaceDrawerContent({ candidate, close, props, panelOptions }: { panelOptions?: ReactNode; candidate: Exclude<Drawer, ''>; close: () => void; props: WorkspaceSideRailProps }) {
   const { session, busy, attentionItems, executionFIFO, onError, archivedChats } = props
   const attentionHistoryItems = props.attentionHistoryItems || []
   const savedChats = props.savedChats || []
@@ -33,7 +33,7 @@ export function WorkspaceDrawerContent({ candidate, close, props }: { candidate:
         {candidate === 'knowledge' ? <ProjectKnowledgeDrawer session={session} busy={busy} onConsolidate={props.onConsolidateKnowledge} onClose={close}/> : null}
         {candidate === 'git' ? <GitDrawer session={session} busy={busy} onClose={close} onError={onError} onSession={props.onSession} onResolveConflictWithGPT={props.onResolveConflictWithGPT} onOpenGitConflictChat={props.onOpenGitConflictChat}/> : null}
         {candidate === 'agents' ? <AgentRuntimeDrawer projectPath={session.project_path} chats={props.chats} onGoToChat={props.onGoToChat} onFocusProject={props.onFocusProject} onClose={close} onError={onError}/> : null}
-        {candidate === 'cli-accounts' ? <CliAccountsDrawer session={session} activeEngine={props.chatProps?.resolvedEngine} activeAccountId={props.chatProps?.cliAccount} onUseAccount={props.chatProps?.onCliAccount} onClose={close}/> : null}
+        {candidate === 'cli-accounts' ? <CliAccountsDrawer panelOptions={panelOptions} session={session} activeEngine={props.chatProps?.resolvedEngine} activeAccountId={props.chatProps?.cliAccount} onUseAccount={props.chatProps?.onCliAccount} onClose={close}/> : null}
         {candidate === 'tasks' ? <ProjectTasksDrawer projectPath={session.project_path} currentSession={session} chats={props.chats} savedChats={savedChats} archivedChats={archivedChats} activeChatId={props.activeChatId} activeEvents={props.activeEvents} executionFIFO={executionFIFO} onClose={close} onError={onError} onGoToChat={props.onGoToChat}/> : null}
         {candidate === 'errors' ? <ExecutionErrorsDrawer chats={[...props.chats, ...savedChats, ...archivedChats]} currentSession={session} activeChatId={props.activeChatId} onClose={close}/> : null}
         {candidate === 'evolution' && session.self_evolution ? <EvolutionEvidenceDrawer session={session} busy={busy} onAnalyze={props.onAnalyzeEvolution || (async () => undefined)} onClose={close}/> : null}

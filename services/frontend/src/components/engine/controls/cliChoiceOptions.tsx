@@ -15,7 +15,7 @@ export function cliPermissionChoices(engine: CliEngine): CliChoice<CliPermission
 const efforts: Record<string, { icon: IconName; hint: string }> = {
   '': { icon: 'settings', hint: 'Usar a predefinição do modelo.' },
   low: { icon: 'activity', hint: 'Raciocínio breve para tarefas simples.' },
-  medium: { icon: 'sparkles', hint: 'Equilíbrio entre detalhe e rapidez.' },
+  medium: { icon: 'graph', hint: 'Equilíbrio entre detalhe e rapidez.' },
   high: { icon: 'graph', hint: 'Análise mais aprofundada.' },
   xhigh: { icon: 'agent', hint: 'Mais tempo para problemas complexos.' },
   max: { icon: 'agent', hint: 'O maior esforço disponível neste modelo.' },

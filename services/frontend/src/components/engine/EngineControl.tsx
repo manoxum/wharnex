@@ -109,7 +109,7 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full'
       icon={<span className={cliPermission === 'full' ? 'text-whx-warning' : ''}><Icon name="shield" size={13}/></span>} value={cliPermission} disabled={disabled} onChange={onCliPermission}
       options={cliPermissionChoices(cli)}/>}
     {cli && customModel === undefined && <CliChoiceMenu label={uiText('Modelo da CLI')} title={uiText('Modelo usado pela CLI. Ao mudar, a CLI reinicia e retoma a mesma sessão.')}
-      icon={<Icon name="sparkles" size={12}/>} value={modelValue} disabled={disabled} onChange={chooseModel}
+      icon={<Icon name="code" size={12}/>} value={modelValue} disabled={disabled} onChange={chooseModel}
       options={modelOptions}/>}
     {cli && customModel !== undefined && <form className="inline-flex items-center gap-1" onSubmit={(event) => { event.preventDefault(); saveCustomModel() }}>
       <input autoFocus aria-label={uiText('Identificador do modelo')} placeholder={uiText('ID do modelo')} value={customModel} maxLength={80}

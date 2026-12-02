@@ -106,14 +106,13 @@ export function WorkspaceSideRail(props: WorkspaceSideRailProps) {
       ...(!active ? { display: 'none' } : {}),
     } as React.CSSProperties
     const panelLabel = workspaceDrawerLabel(candidate)
+    const panelOptions = <PanelOptions label={panelLabel} maximized={active && toolWindow.maximized} onMaximize={toolWindow.toggle} side={side} pinned={pinnedTools.some((tool) => tool === candidate)} onMove={props.onMoveTool && isWorkspaceTool(candidate) ? (nextSide, pinned) => props.onMoveTool?.(candidate, nextSide, undefined, pinned) : undefined} scale={panelFontScale} onScale={(delta) => adjustPanelFontScale(candidate, delta)} onReload={projectExplorer ? undefined : () => reloadPanel(candidate)}/>
     return <aside key={candidate} ref={active ? geometry.root : undefined} hidden={!active} data-panel-side={side} data-panel-tool={candidate} data-panel-preferred-width={drawerWidth} data-panel-overlay={geometry.overlay} data-panel-maximized={active && toolWindow.maximized}
       className={`relative !z-10 !flex [&[hidden]]:!hidden !min-h-0 !min-w-0 !flex-col !flex-[0_1_var(--workspace-drawer-width)] !w-[var(--workspace-drawer-width)] !overflow-hidden !border !border-whx-border-soft !rounded-lg !bg-whx-side !text-whx-soft !shadow-none [&>*]:min-h-0 [&>*]:min-w-0 [&_.whx-panel-heading]:!pr-12 data-[panel-maximized=true]:!absolute data-[panel-maximized=true]:!inset-0 data-[panel-maximized=true]:!z-[60] data-[panel-maximized=true]:!w-auto data-[panel-maximized=true]:!max-w-none data-[panel-overlay=true]:!absolute data-[panel-overlay=true]:!inset-y-0 data-[panel-overlay=true]:!z-50 data-[panel-overlay=true]:!max-w-[calc(100cqw-96px)] ${side === 'right' ? 'data-[panel-overlay=true]:!right-12' : 'data-[panel-overlay=true]:!left-12'} agent-drawer workspace-side-drawer workspace-side-drawer-${side} ${workspaceDrawerClass(candidate)}`} style={drawerStyle}>
-      <div className="workspace-panel-toolbar" role="toolbar" aria-label={`Ferramentas do painel ${panelLabel}`}>
-        <PanelOptions label={panelLabel} maximized={active && toolWindow.maximized} onMaximize={toolWindow.toggle} side={side} pinned={pinnedTools.some((tool) => tool === candidate)} onMove={props.onMoveTool && isWorkspaceTool(candidate) ? (nextSide, pinned) => props.onMoveTool?.(candidate, nextSide, undefined, pinned) : undefined} scale={panelFontScale} onScale={(delta) => adjustPanelFontScale(candidate, delta)} onReload={projectExplorer ? undefined : () => reloadPanel(candidate)}/>
-      </div>
+      {candidate !== 'cli-accounts' && <div className="workspace-panel-toolbar" role="toolbar" aria-label={`Ferramentas do painel ${panelLabel}`}>{panelOptions}</div>}
       <InternalWindowPersistenceContext.Provider key={`${owner}:${panelReloads[candidate] || 0}`} value={{ owner, register: registerPersistentWindow }}>
         <Suspense fallback={<DrawerFallback/>}>
-        <WorkspaceDrawerContent candidate={candidate} close={close} props={props}/>
+        <WorkspaceDrawerContent candidate={candidate} close={close} props={props} panelOptions={panelOptions}/>
         </Suspense>
       </InternalWindowPersistenceContext.Provider>
     </aside>

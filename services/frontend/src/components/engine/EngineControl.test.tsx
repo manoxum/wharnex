@@ -9,13 +9,21 @@ function exposeCodexModels(models: Array<{ id: string; label: string; isDefault?
 }
 
 describe('EngineControl', () => {
+  it('renders a visible icon for every model and medium-effort option', () => {
+    render(<EngineControl engine="codex" onEngine={vi.fn()} onCliModel={vi.fn()} onCliEffort={vi.fn()}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Modelo da CLI' }))
+    expect(screen.getAllByRole('option').every((option) => option.querySelector(':scope > span:first-child svg'))).toBe(true)
+    fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: 'Esforço da CLI' }))
+    expect(screen.getAllByRole('option').every((option) => option.querySelector(':scope > span:first-child svg'))).toBe(true)
+  })
   it('offers the four engines as an icon menu and reports the selected one', () => {
     const onEngine = vi.fn()
     render(<EngineControl engine="whx" onEngine={onEngine}/>)
     fireEvent.click(screen.getByRole('button', { name: 'Engine do chat' }))
     const options = screen.getAllByRole('option')
     expect(options.map((option) => option.getAttribute('data-engine-option'))).toEqual(['whx', 'manual', 'codex', 'claude'])
-    expect(options.every((option) => option.querySelector('svg'))).toBe(true)
+    expect(options.every((option) => option.querySelector(':scope > span:first-child svg'))).toBe(true)
     expect(screen.getByRole('option', { name: /Codex/ }).querySelector('[data-brand="codex"]')).toBeTruthy()
     expect(screen.getByRole('option', { name: /Claude Code/ }).querySelector('[data-brand="claude"]')).toBeTruthy()
     fireEvent.click(screen.getByRole('option', { name: /Claude Code/ }))

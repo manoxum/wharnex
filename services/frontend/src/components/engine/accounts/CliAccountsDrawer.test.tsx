@@ -39,9 +39,9 @@ describe('CliAccountsDrawer', () => {
     expect(screen.queryByRole('meter')).toBeNull()
   })
 
-  it('adds an account through an inline field and reads its usage', async () => {
+  it('adds an account through a popup and reads its usage', async () => {
     render(<CliAccountsDrawer activeEngine="claude"/>)
-    fireEvent.change(screen.getByPlaceholderText('Nome da conta'), { target: { value: 'Trabalho' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar conta' })); fireEvent.change(screen.getByPlaceholderText('Nome da conta'), { target: { value: 'Trabalho' } })
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
     await waitFor(() => expect(screen.getAllByText('Trabalho').length).toBeGreaterThan(0))
     await waitFor(() => expect(read.mock.calls.some(([, id]) => String(id).startsWith('account-'))).toBe(true))
@@ -50,7 +50,7 @@ describe('CliAccountsDrawer', () => {
   it('lets the active chat switch to a listed account and can forget a named one', async () => {
     const onUse = vi.fn()
     render(<CliAccountsDrawer activeEngine="codex" activeAccountId="default" onUseAccount={onUse}/>)
-    fireEvent.change(screen.getByPlaceholderText('Nome da conta'), { target: { value: 'Extra' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar conta' })); fireEvent.change(screen.getByPlaceholderText('Nome da conta'), { target: { value: 'Extra' } })
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
     const row = await screen.findByText('Extra')
     const item = row.closest('li') as HTMLElement
@@ -73,7 +73,7 @@ describe('CliAccountsDrawer', () => {
 describe('account login and discovery', () => {
   it('opens the provider login in an embedded terminal as soon as an account is added', async () => {
     render(<CliAccountsDrawer session={session} activeEngine="claude"/>)
-    fireEvent.change(screen.getByPlaceholderText('Nome da conta'), { target: { value: 'Pessoal' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar conta' })); fireEvent.change(screen.getByPlaceholderText('Nome da conta'), { target: { value: 'Pessoal' } })
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
     expect(await screen.findByTestId('login-terminal')).toBeTruthy()
     expect(screen.getByRole('group', { name: 'Login Pessoal' })).toBeTruthy()
@@ -128,7 +128,7 @@ describe('signing out and removing', () => {
 
   it('removing a signed-in account signs it out first and then forgets it', async () => {
     render(<CliAccountsDrawer activeEngine="codex"/>)
-    fireEvent.change(screen.getByPlaceholderText('Nome da conta'), { target: { value: 'Extra' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Adicionar conta' })); fireEvent.change(screen.getByPlaceholderText('Nome da conta'), { target: { value: 'Extra' } })
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
     await open('Extra')
     fireEvent.click(screen.getByRole('button', { name: 'Remover' }))

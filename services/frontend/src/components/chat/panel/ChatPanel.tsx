@@ -874,7 +874,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
         onEdit={editDirective} onRemove={removeDirectiveChip} onClose={() => setOpenDirective(undefined)}
       />}
       </div>
-      <ComposerToolbar
+      <ComposerToolbar singleLine={Boolean(cliEngine)}
         configuration={(!compactComposer || cliEngine) ? <ChatComposerSessionControls session={session} activeChatId={activeChatId} chats={chats} taskInFlight={taskInFlight} preparedAttachmentCount={preparedAttachmentCount} automationMode={automationMode} effortLevel={effortLevel} reasoningEffort={reasoningEffort} chatTransportMode={chatTransportMode} busy={busy} onAutomationMode={onAutomationMode} onEffortLevel={onEffortLevel} onReasoningEffort={onReasoningEffort} onContextMode={onContextMode} onChatTransportMode={onChatTransportMode} engine={engine} onEngine={onEngine} cliPermission={cliPermission} onCliPermission={onCliPermission} cliAccount={cliAccount} onCliAccount={onCliAccount} cliModel={cliModel} onCliModel={onCliModel} cliEffort={cliEffort} onCliEffort={onCliEffort} onCliUpdate={onCliUpdate} hasContext={items.some((entry) => Boolean(entry.text?.trim()))}/> : undefined}
         attachments={<>
           <input ref={fileInputRef} type="file" multiple hidden onChange={(event) => addFiles(Array.from(event.target.files || []))}/>

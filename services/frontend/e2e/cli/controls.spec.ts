@@ -5,6 +5,20 @@ test.beforeEach(async ({ page }) => {
   await page.goto('/e2e/cli/fixture.html')
 })
 
+test('Whx engine selector stays reachable and the divider occupies the panel row', async ({ page }) => {
+  await page.goto('/e2e/cli/fixture.html?whx')
+  await page.getByRole('button', { name: 'Engine do chat' }).click()
+  await expect(page.getByRole('option', { name: /Codex/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  const divider = page.getByRole('button', { name: 'Redimensionar chat e Engine' })
+  const box = await divider.boundingBox()
+  expect(box!.height).toBeGreaterThan(400)
+  expect(await divider.evaluate((node) => {
+    const rect = node.getBoundingClientRect()
+    return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === node
+  })).toBe(true)
+})
+
 test('CLI history scrolls, accepts a click and preserves its screen across chat switches', async ({ page }) => {
   const terminal = page.getByLabel('Terminal interactivo')
   await expect(terminal).toBeVisible()
@@ -43,6 +57,19 @@ test('the composer folds to its footer and restores its draft', async ({ page })
   await expect.poll(async () => (await page.locator('form.composer').boundingBox())!.height).toBe(before!.height)
 })
 
+test('account creation and editing use a compact popup and preserve the profile', async ({ page }) => {
+  await expect(page.getByPlaceholder('Nome da conta')).toHaveCount(0)
+  await page.getByRole('button', { name: 'Adicionar conta', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Nome da conta' }).fill('Trabalho')
+  await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
+  await page.getByRole('button', { name: 'Trabalho: detalhes' }).click()
+  await page.getByRole('button', { name: 'Editar conta', exact: true }).click()
+  await page.getByRole('textbox', { name: 'Nome da conta' }).fill('Pessoal')
+  await page.screenshot({ path: '/tmp/wharnex-account-edit.png' })
+  await page.getByRole('button', { name: 'Guardar', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'Pessoal: detalhes' })).toBeVisible()
+})
+
 for (const theme of ['dark', 'light']) {
   test(`themed menus and separated account actions in ${theme}`, async ({ page }) => {
     await page.evaluate((value) => { document.documentElement.dataset.theme = value }, theme)
@@ -50,7 +77,8 @@ for (const theme of ['dark', 'light']) {
     const close = page.getByRole('button', { name: 'Fechar painel' })
     await expect(close).toBeVisible()
     const a = await options.boundingBox(), b = await close.boundingBox()
-    expect(b!.x + b!.width).toBeLessThanOrEqual(a!.x)
+    expect(a!.x + a!.width).toBeLessThanOrEqual(b!.x)
+    expect(Math.abs((a!.y + a!.height / 2) - (b!.y + b!.height / 2))).toBeLessThan(2)
     await page.getByRole('button', { name: 'Engine do chat' }).click()
     await expect(page.locator('[data-engine-option="codex"] [data-brand="codex"]')).toBeVisible()
     await expect(page.locator('[data-engine-option="claude"] [data-brand="claude"]')).toBeVisible()
@@ -59,7 +87,7 @@ for (const theme of ['dark', 'light']) {
     for (const name of ['Permissões da CLI', 'Modelo da CLI', 'Esforço da CLI']) {
       await page.getByRole('button', { name, exact: true }).click()
       await expect(page.getByRole('listbox', { name })).toBeVisible()
-      await expect(page.getByRole('option').first().locator('svg')).toBeVisible()
+      await expect(page.getByRole('option').first().locator(':scope > span').first().locator('svg')).toBeVisible()
       await page.screenshot({ path: `/tmp/wharnex-cli-${name.split(' ')[0]}-${theme}.png` })
       await page.keyboard.press('Escape')
     }

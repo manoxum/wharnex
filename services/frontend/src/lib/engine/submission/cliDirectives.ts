@@ -10,7 +10,7 @@ export type CliDirectiveContext = {
   /** Other projects Wharnex knows, by directory name, for `@ref`. */
   projects?: Array<{ name: string; projectPath: string }>
   /** Direct attachments staged for the current CLI prompt, by the names shown in `upload|…`. */
-  uploads?: Array<{ name: string; path: string; native?: boolean }>
+  uploads?: Array<{ name: string; path: string; native?: boolean; nativeReference?: string }>
   /** Project TODOs by id, for `@todo`: the CLI cannot look one up, so its text travels in the prompt. */
   todos?: Array<{ id: string; body: string }>
 }
@@ -42,7 +42,7 @@ function rewrite(directive: ComposerDirective, context: CliDirectiveContext): st
     case 'see': {
       if (directive.project !== 'upload') return `(dar atenção especial a ${directive.value})`
       const matches = context.uploads?.filter((upload) => upload.name.toLowerCase() === directive.path.toLowerCase()) || []
-      if (matches.length && matches.every((upload) => upload.native)) return `(dar atenção especial ao anexo ${JSON.stringify(directive.path)})`
+      if (matches.length && matches.every((upload) => upload.native)) return `(dar atenção especial ao anexo ${JSON.stringify(directive.path)}${matches.some((upload) => upload.nativeReference) ? `, identificado como ${matches.map((upload) => upload.nativeReference || upload.name).join(', ')}` : ''})`
       if (matches.length === 1) return `(dar atenção especial ao anexo ${JSON.stringify(directive.path)} no caminho ${mention(matches[0].path)})`
       if (matches.length > 1) return `(dar atenção especial aos anexos ${matches.map((upload) => mention(upload.path)).join(', ')})`
       return `(dar atenção especial a ${directive.value})`

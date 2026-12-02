@@ -6,6 +6,8 @@ _(reserved — no entries yet)_
 
 ### Chat 4299f9be-3515-41a4-ab75-2fd0bc90256d (2026-12-02)
 
+- O painel de contas integra Opções no cabeçalho, abre a criação de perfis numa pequena janela e permite editar os nomes das contas, incluindo a predefinida, preservando a identidade e as credenciais.
+- Os menus de modelos e esforço usam ícones visíveis. O Whx conserva a configuração acessível em painéis estreitos e a divisória acompanha a linha correta da grelha. Referências `@see` a imagens nativas do Codex incluem o nome original e o marcador `[Image #N]` correspondente.
 - O painel de contas consulta os limites atuais pelo próprio Codex, reconhecendo reposições antecipadas e mantendo os registos locais como alternativa quando a consulta não está disponível.
 - Os terminais CLI preservam o ecrã e a subscrição ao trocar de chat, mantêm dimensões válidas quando ocultos e recebem foco por clique. O Codex inicia e retoma com histórico de rolagem, sem ecrã alternativo.
 - Os seletores de permissões, modelos e esforço passam a menus temáticos com ícones, navegação por teclado e seleção visível. Codex e Claude usam as suas logomarcas; Retomar usa apenas um ícone acessível.

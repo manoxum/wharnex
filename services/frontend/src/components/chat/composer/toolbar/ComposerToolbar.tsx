@@ -6,17 +6,19 @@ import { useComposerDisclosure, ComposerFoldButton } from '../frame'
 /** Icon-only actions stay quiet until hovered, so the labelled controls carry the toolbar. */
 const GHOST = '[&>button]:!size-8 [&>button]:!min-w-8 [&>button]:!rounded-lg [&>button]:!border-0 [&>button]:!bg-transparent [&>button]:!p-0 [&>button]:!text-whx-soft [&>button]:!shadow-none [&>button]:hover:!bg-whx-muted [&>button]:hover:!text-whx-text [&>button[aria-pressed=true]]:!bg-whx-accent/15 [&>button[aria-pressed=true]]:!text-whx-accent'
 
-export function ComposerToolbar({ attachments, context, safety, configuration, workflow, status, activity, send, hint }: {
-  attachments: ReactNode; context?: ReactNode | ((close: () => void) => ReactNode); safety?: ReactNode; configuration?: ReactNode
+export function ComposerToolbar({ attachments, context, safety, configuration, workflow, status, activity, send, hint, singleLine = false }: {
+  singleLine?: boolean; attachments: ReactNode; context?: ReactNode | ((close: () => void) => ReactNode); safety?: ReactNode; configuration?: ReactNode
   workflow?: ReactNode; status?: ReactNode; activity?: ReactNode; send: ReactNode; hint: ReactNode
 }) {
   const disclosure = useComposerDisclosure()
+  const row = singleLine ? 'flex min-w-0 flex-nowrap items-center gap-x-3 gap-y-2' : 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2'
+  const actions = singleLine ? 'composer-action-row flex min-w-0 flex-1 flex-nowrap items-center gap-1.5' : 'composer-action-row flex min-w-0 flex-1 flex-wrap items-center gap-1.5'
   return <div className="composer-footer grid min-w-0 shrink-0 gap-1.5 border-t border-whx-border-soft/60 px-3 pb-2 pt-2.5">
-    <div className="flex min-w-0 flex-nowrap items-center gap-x-3 gap-y-2">
-      <div className={`composer-action-row flex min-w-0 flex-1 flex-nowrap items-center gap-1.5 [&>*]:shrink-0 ${GHOST}`} role="group" aria-label={uiText("Opções da próxima iteração")}>
+    <div className={row}>
+      <div className={`${actions} [&>*]:shrink-0 ${GHOST}`} role="group" aria-label={uiText("Opções da próxima iteração")}>
         {attachments}
         {context && <ControlPopover label={uiText("Contexto e ferramentas")} icon="more-horizontal">{(close) => <div className="grid min-w-0 gap-2">{typeof context === 'function' ? context(close) : context}</div>}</ControlPopover>}
-        {configuration && <div className={`flex min-w-0 !shrink flex-1 flex-nowrap items-center gap-1.5 overflow-x-auto [&>*]:shrink-0 ${GHOST}`} role="group" aria-label={uiText("Configuração da conversa")}>{configuration}</div>}
+        {configuration && <div className={`flex min-w-0 !shrink flex-1 items-center gap-1.5 ${singleLine ? 'flex-nowrap overflow-x-auto' : 'flex-wrap'} [&>*]:shrink-0 ${GHOST}`} role="group" aria-label={uiText("Configuração da conversa")}>{configuration}</div>}
         {safety && <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label={uiText("Segurança da execução")}>{safety}</div>}
         {workflow && <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label={uiText("Execução e automação")}>{workflow}</div>}
         {activity}

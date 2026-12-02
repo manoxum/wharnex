@@ -169,6 +169,10 @@ paste placeholders, without creating a project file for that text. Terminal
 control characters are removed from attachment text, and every write stays
 within the PTY byte limit. Attention references to native attachments retain the
 attachment name rather than instructing Codex to open the staging path.
+For native images, that name is paired with the CLI's `[Image #N]` marker in
+the order of the image paste events. Text attachments do not consume image
+numbers, so an attention reference remains bound to the selected image when
+text and images are mixed.
 Other document types and Claude Code retain their existing file-reference
 contract; Wharnex does not invent native attachment tokens the CLI cannot read.
 Files requiring a path are staged through `POST /api/sessions/{id}/cli-attachments`, which writes them
@@ -179,6 +183,14 @@ a plain chat id, rejects symlinked directories and bounds each file to 25 MiB. A
 surfaces as an error and never triggers terminal recovery.
 
 ### Accounts and consumption panel
+
+Panel options are rendered within the accounts header alongside refresh and close.
+Adding and renaming accounts use a compact application dialog with validation,
+keyboard focus management and cancellation. Renaming changes only the local
+display label, including the default profile; it preserves the account id,
+credential directory and running terminals. The default label is persisted under
+the account preference key's `.default-label` suffix; an absent label retains the
+existing default. Account credentials continue to be managed by the CLI itself.
 
 A side drawer, "Contas CLI", lists the account profiles of Codex and Claude Code
 (including profiles already present on disk), adds and forgets profiles, and signs each account in through the CLI's own login flow (`codex login`, `claude auth login`) in an embedded, short-lived host terminal that opens when an account is added signs an account out through the CLI's own logout command (`codex logout`, `claude auth logout`) over a narrow channel, `wharness:cli-usage:logout`, that names only engine and account and sits behind an inline two-step confirmation, removes a profile by signing it out first (history and the account directory are never deleted), switches

@@ -52,7 +52,10 @@ export async function submitCliComposerMessage(input: Submission) {
   try {
     const known = await input.knownProjects().catch(() => [])
     const tasks = /@\{\[todo\]|@todo:/i.test(input.message) ? await input.projectTasks().catch(() => []) : []
-    const uploads = attachments.map(({ name, path, native }) => ({ name, path, native }))
+    let imageIndex = 0
+    const uploads = attachments.map(({ name, path, native }) => ({ name, path, native,
+      ...(native && path ? { nativeReference: `[Image #${++imageIndex}]` } : {}),
+    }))
     const text = cliDirectiveText(input.message, {
       projectPath: input.session.project_path,
       todos: tasks,

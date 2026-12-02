@@ -6,7 +6,7 @@ import { RingMeter, UsageSpark } from './RingMeter'
 
 type Props = {
   engine: CliEngine; account: CliAccountProfile; usage?: CliUsage; error?: string; inUse: boolean; canUse: boolean; view?: UsageView
-  onUse: () => void; onLogin: () => void; onLogout?: () => void; onRemove?: () => void
+  onEdit?: () => void; onUse: () => void; onLogin: () => void; onLogout?: () => void; onRemove?: () => void
 }
 const pill = '!h-6 !min-h-0 !cursor-pointer !rounded-full !border !border-solid !border-whx-border-soft !bg-transparent !px-2.5 !text-whx-caption !font-medium !text-whx-soft ![box-shadow:none] transition-colors hover:!bg-whx-muted disabled:!cursor-not-allowed disabled:!opacity-45'
 const primary = '!h-6 !min-h-0 !cursor-pointer !rounded-full !border-0 !bg-whx-accent !px-3 !text-whx-caption !font-semibold !text-white ![box-shadow:none] transition-opacity hover:!opacity-90'
@@ -15,7 +15,7 @@ const rowButton = '!flex !min-w-0 !flex-1 !cursor-pointer !items-center !gap-2.5
 /** One account as a compact row; the chart, limits and secondary actions open on demand. */
 const danger = '!h-6 !min-h-0 !cursor-pointer !rounded-full !border !border-solid !border-whx-danger/60 !bg-transparent !px-2.5 !text-whx-caption !font-medium !text-whx-danger ![box-shadow:none] hover:!bg-whx-danger/10'
 
-export function CliAccountCard({ engine, account, usage, error, inUse, canUse, view = 'remaining', onUse, onLogin, onLogout, onRemove }: Props) {
+export function CliAccountCard({ engine, account, usage, error, inUse, canUse, view = 'remaining', onUse, onLogin, onLogout, onRemove, onEdit }: Props) {
   const [open, setOpen] = useState(false)
   // Signing out and removing both end a session, so each asks once, inline, before acting.
   const [confirm, setConfirm] = useState<'logout' | 'remove' | ''>('')
@@ -58,6 +58,7 @@ export function CliAccountCard({ engine, account, usage, error, inUse, canUse, v
       {usage.truncated && <p className="m-0 text-whx-caption text-whx-faint">Só foram lidos os registos mais recentes.</p>}
     </div>}
     {open && <div className="flex flex-wrap items-center gap-2" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setConfirm('') }}>
+      {onEdit && <button type="button" className={pill} onClick={onEdit}><Icon name="edit" size={12}/> Editar conta</button>}
       {online && <button type="button" className={pill} onClick={onLogin} title="Voltar a iniciar sessão com outro utilizador">Reentrar</button>}
       <button type="button" className={pill} disabled={!canUse || inUse} onClick={onUse} title={canUse ? 'A CLI deste chat passa a usar esta conta no próximo arranque' : 'Abra um chat com este engine para escolher a conta'}>{inUse ? 'Em uso' : 'Usar neste chat'}</button>
       {online && onLogout && <button type="button" className={confirm === 'logout' ? danger : pill} onClick={() => ask('logout', onLogout)} title="Termina a sessão desta conta na CLI; a conta continua na lista">{confirm === 'logout' ? 'Confirmar saída' : 'Sair da conta'}</button>}

@@ -46,5 +46,12 @@ describe('native Codex composer attachments', () => {
     await submitCliComposerMessage(submission)
     expect(submission.written[1]).toContain('image.png')
     expect(submission.written[1]).not.toContain('/stage/')
+    expect(submission.written[1]).toContain('[Image #1]')
+  })
+  it('maps attention to the correct image number across a mixed attachment list', async () => {
+    const submission = input([new File(['one'], 'first.png', { type: 'image/png' }), new File(['text'], 'notes.txt', { type: 'text/plain' }), new File(['two'], 'second.png', { type: 'image/png' })])
+    submission.message = 'Veja @{[see]upload|second.png}'
+    await submitCliComposerMessage(submission)
+    expect(submission.written.at(-2)).toContain('"second.png", identificado como [Image #2]')
   })
 })

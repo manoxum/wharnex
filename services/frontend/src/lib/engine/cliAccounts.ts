@@ -11,8 +11,20 @@ export function loadCliAccounts(engine: CliEngine, storage: Pick<Storage, 'getIt
     const parsed = JSON.parse(storage.getItem(key(engine)) || '[]')
     const extra = (Array.isArray(parsed) ? parsed : []).filter((item): item is CliAccountProfile =>
       /^account-[a-f0-9-]{36}$/.test(item?.id) && typeof item?.label === 'string' && item.label.length > 0 && item.label.length <= 80)
-    return [DEFAULT, ...extra.slice(0, MAX - 1)]
+    const label = storage.getItem(`${key(engine)}.default-label`)
+    return [label && label.length <= 80 ? { ...DEFAULT, label } : DEFAULT, ...extra.slice(0, MAX - 1)]
   } catch { return [DEFAULT] }
+}
+
+/** Renaming preserves the runtime account identity and its credential directory. */
+export function renameCliAccount(engine: CliEngine, accountId: string, label: string, storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage): CliAccountProfile[] {
+  const clean = label.trim()
+  const current = loadCliAccounts(engine, storage)
+  if (!clean || clean.length > 80 || [...clean].some((char) => char.charCodeAt(0) < 32)) throw new Error('Nome de conta inválido.')
+  if (!current.some((account) => account.id === accountId)) throw new Error('Conta não encontrada.')
+  if (accountId === 'default') storage.setItem(`${key(engine)}.default-label`, clean)
+  else storage.setItem(key(engine), JSON.stringify(current.slice(1).map((account) => account.id === accountId ? { ...account, label: clean } : account)))
+  return loadCliAccounts(engine, storage)
 }
 
 export function addCliAccount(engine: CliEngine, label: string, storage: Pick<Storage, 'getItem' | 'setItem'> = localStorage): CliAccountProfile[] {
