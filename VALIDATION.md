@@ -1,5 +1,7 @@
 ## 2026-12-02 — Native CLI interaction, account sharing and floating panes
 
+- Frontend coverage completed in two batches: 396 files / 1,557 passing tests. The long invocation was interrupted with exit 143 near its end; its one lazy-library timing failure passes unchanged with all 31 AgentWorkspace tests in the final 19-file / 65-test batch. No assertion or timeout was relaxed.
+- Desktop full suite: 1,118 passing tests. Frontend production typecheck/build and changed-area lint pass. Final `make build` completes successfully and reconciles healthy backend/frontend/webapp services while preserving durable state.
 - Four Playwright regressions pass: native Codex/Claude questions and replies, independent pane disclosure and persisted resize, non-overlapping context actions, and compact floating-pane geometry. A browser screenshot was inspected at 1470×900.
 - Twelve composer/terminal component regressions pass after the final floating-surface adjustment; frontend typecheck and lint over all changed TS/TSX files pass.
 - Desktop account-session export/import: seven synthetic-data security tests pass, covering both engines, encryption, tamper/wrong-password rejection, private file permissions, new-profile import, source preservation and trusted IPC. UI import/export tests pass. No real account credentials were exported during verification.
