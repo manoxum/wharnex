@@ -24,14 +24,14 @@ export function ComposerTerminal({ session, children }: { session: Session; chil
   return <div className="flex w-full min-w-0 flex-col px-3 pb-3 pt-2">
     {any && <HeightSplitter value={layout.height} onChange={(height) => update({ height })}/>}
     <div ref={body} data-composer-layout={both ? 'split' : layout.chatOpen ? 'chat' : layout.terminalOpen ? 'terminal' : 'collapsed'}
-      className="flex min-h-0 min-w-0 items-stretch" style={{ height: any ? layout.height : 38 }}>
-      <PanelFrame kind="chat" open={layout.chatOpen} width={layout.chatOpen ? both ? `0 0 calc(${layout.width}% - 6px)` : '1 1 0%' : '0 0 40px'}
-        onToggle={chatControl.toggle}>
+      className={`flex min-h-0 min-w-0 items-stretch ${both ? '' : 'gap-1.5'}`} style={{ height: any ? layout.height : 28 }}>
+      <PanelFrame kind="chat" open={layout.chatOpen} width={layout.chatOpen ? both ? `0 0 calc(${layout.width}% - 6px)` : '1 1 0%' : any ? '0 0 28px' : '0 0 auto'}
+        onToggle={chatControl.toggle} labelled={!any}>
         <ComposerPanelControl value={chatControl}>{children}</ComposerPanelControl>
       </PanelFrame>
       {both && <WidthSplitter container={body} value={layout.width} onChange={(width) => update({ width })}/>}
-      <PanelFrame kind="terminal" open={layout.terminalOpen} width={layout.terminalOpen ? '1 1 0%' : '0 0 40px'}
-        onToggle={() => update({ terminalOpen: !layout.terminalOpen, opened: true })}>
+      <PanelFrame kind="terminal" open={layout.terminalOpen} width={layout.terminalOpen ? '1 1 0%' : any ? '0 0 28px' : '0 0 auto'}
+        onToggle={() => update({ terminalOpen: !layout.terminalOpen, opened: true })} labelled={!any}>
         {(action) => <>
           {layout.opened && <TerminalWorkspace session={session} height={layout.height} visible={layout.terminalOpen} fill panelAction={action} onHeight={(height) => update({ height })} onError={setError}/>}
           {error && <div role="alert" className="text-whx-label text-whx-danger">{error}</div>}

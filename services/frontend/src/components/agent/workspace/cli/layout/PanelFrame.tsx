@@ -1,20 +1,22 @@
 import { useId, type ReactNode } from 'react'
 import { Icon } from '../../../../presentation/chrome/Icon'
-import { IconButton } from '../../../../presentation/workbench/controls'
+import { Button, IconButton } from '../../../../presentation/workbench/controls'
 
 type Content = ReactNode | ((action: ReactNode) => ReactNode)
-export function PanelFrame({ kind, open, width, onToggle, children }: {
-  kind: 'chat' | 'terminal'; open: boolean; width: string; onToggle: () => void; children: Content
+export function PanelFrame({ kind, open, width, onToggle, children, labelled = false }: {
+  kind: 'chat' | 'terminal'; open: boolean; width: string; onToggle: () => void; children: Content; labelled?: boolean
 }) {
   const id = useId()
   const label = kind === 'chat' ? 'Chat' : 'Terminal'
   const subject = kind === 'chat' ? 'chat' : 'terminal'
   const icon = kind === 'chat' ? 'send' : 'terminal'
-  const action = <IconButton label={`${open ? 'Recolher' : 'Expandir'} painel do ${subject}`} icon={open ? 'collapse' : icon}
-    aria-controls={id} aria-expanded={open} onClick={onToggle} className="!size-6 !min-h-6"/>
+  const actionLabel = `${open ? 'Recolher' : 'Expandir'} painel do ${subject}`
+  const action = !open && labelled ? <Button icon={icon} aria-label={actionLabel} title={actionLabel}
+    aria-controls={id} aria-expanded={false} onClick={onToggle} className="[&]:!h-7 [&]:!min-h-7 !rounded-lg !px-2.5 !py-0">{label}</Button> : <IconButton label={actionLabel} icon={open ? 'collapse' : icon}
+    aria-controls={id} aria-expanded={open} onClick={onToggle} className={open ? '[&]:!size-6 [&]:!min-h-6' : '[&]:!size-7 [&]:!min-h-7 !rounded-lg !border-whx-border-soft !bg-whx-surface hover:!bg-whx-hover'}/>
   return <section aria-label={`Painel do ${subject}`} data-composer-pane={kind} data-expanded={open}
-    className="flex min-h-0 min-w-0 flex-col overflow-hidden rounded-xl bg-whx-surface shadow-[0_4px_16px_rgb(0_0_0/0.16)] ring-1 ring-inset ring-whx-border-soft/50" style={{ flex: width }}>
-    {(kind === 'chat' || !open) && <header className={`flex h-6 shrink-0 items-center ${open ? 'gap-2 px-2' : 'justify-center'}`}>
+    className={`flex min-h-0 min-w-0 flex-col ${open ? 'overflow-hidden rounded-xl bg-whx-surface shadow-[0_4px_16px_rgb(0_0_0/0.16)] ring-1 ring-inset ring-whx-border-soft/50' : 'self-start bg-transparent'}`} style={{ flex: width }}>
+    {(kind === 'chat' || !open) && <header className={`flex shrink-0 items-center ${open ? 'h-6 gap-2 px-2' : 'h-7 justify-center'}`}>
       {open && <><Icon name={icon} size={13}/><span className="min-w-0 flex-1 truncate text-whx-caption text-whx-soft">{label}</span></>}
       {action}
     </header>}

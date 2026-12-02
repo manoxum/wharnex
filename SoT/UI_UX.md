@@ -630,7 +630,11 @@ than becoming inline prompt content. See ADR-0100 for the scoped native boundari
 CLI auxiliary panes float within outer gutters, using one rounded surface and a
 subtle shadow per pane. The chat header is compact (24px); the composer has no
 nested card border or shadow. The width divider is transparent with a visible
-drag handle. The terminal's pane fold action lives in its existing resource-tab
+drag handle. A folded pane occupies only a 28px square launcher, aligned to the
+top without a full-height background rail. When both panes are folded, separate
+icon-and-label buttons identify Chat and Terminal with spacing between them.
+Existing draft and PTY children remain mounted in every disclosure state.
+The terminal's pane fold action lives in its existing resource-tab
 action strip. The terminal does not acquire a second title bar. Styling is scoped
 to the CLI container using Tailwind; the reusable TerminalWorkspace retains its
 legacy layout outside this caller (explicit incremental migration boundary).
