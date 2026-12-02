@@ -656,3 +656,15 @@ password. Desktop owns file selection and returns only a summary/new profile id.
 Imports ask for a display label, create a new profile and never switch a running
 chat. The UI identifies this as permanent access with no expiry/token cap.
 Temporary enforceable delegation is not offered as an offline credential copy.
+
+### Native CLI subagent monitor (ADR-0103)
+
+Codex and Claude composers expose a subagent icon with the count of confirmed
+working descendants of their exact native session. Clicking opens a status list;
+selecting an agent opens a read-only live transcript with task/message/tool rows,
+agent switching, optional tool detail disclosure and an explicit follow control.
+The viewer preserves drafts and terminal state, traps keyboard focus, closes on
+Escape and restores focus. Unknown, stopped, completed and failed states are
+separate; a stale/unavailable reading must not masquerade as a live zero/count.
+Only user-visible native records are shown, with truncation and unavailable-state
+messages. No private reasoning or arbitrary-file reader is introduced.

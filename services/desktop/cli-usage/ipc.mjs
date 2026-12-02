@@ -1,3 +1,4 @@
+import { registerSubagentIPC } from './subagents/index.mjs'
 import { registerAccountShareIPC } from './account-share/index.mjs'
 import { transferCodexSession, readSessionMetadata } from './session-transfer/index.mjs'
 import { listCliAccounts } from './accounts.mjs'
@@ -9,6 +10,7 @@ import { readCodexModels } from './codex-models.mjs'
 export function registerCliUsageIPC(deps) {
   const { ipcMain, trustedSender } = deps
   registerAccountShareIPC(deps)
+  registerSubagentIPC(deps)
   ipcMain.handle('wharnex:cli-usage:session-metadata', async (event, request) => {
     trustedSender(event)
     return readSessionMetadata(request || {})

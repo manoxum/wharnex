@@ -1,6 +1,8 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
 ### Chat 4299f9be-3515-41a4-ab75-2fd0bc90256d (2026-12-02)
 
+- O composer Codex/Claude apresenta a contagem dos subagentes a trabalhar, uma lista de estados e um visualizador dos transcripts nativos, com atualização automática e acompanhamento em direto, sem interferir na CLI nem no rascunho.
+
 - Novos chats herdam o último engine utilizado, incluindo chats restaurados ou selecionados. Novos chats Codex/Claude abrem composer e terminal; o estado recolhido dos chats anteriores fica preservado por sessão.
 
 - Painéis CLI recolhidos deixam de ocupar uma faixa lateral alta: usam um botão compacto de 28 px. Com ambos fechados, aparecem botões separados com ícone e nome, preservando o rascunho e os terminais.

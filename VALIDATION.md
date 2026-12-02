@@ -1,3 +1,11 @@
+## 2026-12-02 — Native subagent monitor
+
+- Native reader/security tests: seven pass for Codex/Claude exact-session discovery, descendant/worktree ancestry, completion, foreign-agent rejection, symlink/index escapes, untrusted IPC, visible-text filtering and bounded/truncated transcripts. Desktop full check: 1,125 tests pass.
+- UI regressions cover working/completed counts, explicit unavailable state, both engines, account-change races, serialized reads, hidden-document polling and following/pausing a live transcript. Combined terminal-focus and monitor coverage: 24 passing tests.
+- Six browser regressions pass, including opening both engines' subagent transcripts, tool-detail disclosure, Escape, preserved drafts, independent panes and non-overlapping composer controls. A 1470×900 transcript screenshot was visually inspected.
+- Frontend typecheck, changed-area lint and the 200-line new-file gate pass. The read-only monitor contract is recorded in ADR-0103. Native IPC requires restarting the Desktop main process; no actual user transcript or credential was used as test data.
+- Refactoring scope: dedicated native reader/files/transcript/worker modules, focused frontend list/viewer/polling/state modules, and a tested terminal-connection focus guard. Transcript contents are ephemeral UI data; operational logging records only bounded session/engine/operation/count metadata.
+
 ## 2026-12-02 — Folded-pane launchers and new-chat defaults
 
 - Final frontend typecheck and changed-area lint pass. `make build` reaches its completion marker after production compilation and healthy backend/frontend/webapp reconciliation; the surrounding exec session reports 143 during lifecycle handoff.

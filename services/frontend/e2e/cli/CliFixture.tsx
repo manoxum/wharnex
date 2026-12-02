@@ -15,7 +15,7 @@ import { Button } from '../../src/components/presentation/workbench/controls'
 const base: Session = { id: 'ses-a', project_path: '/fixture/wharnex', state: 'ready', execution_mode: 'protected', automation_mode: 'manual', created_at: '2026-12-02T08:00:00Z',
   context: { id: 'ctx', manifest: { id: 'ctx', project_root: '/fixture/wharnex', sha256: '', files: [], excluded: [], text_truncated: false } } }
 const initialChats = ['a', 'b'].map((id) => ({ id, sessionId: `ses-${id}`, title: `Chat ${id.toUpperCase()}`, engine: id === 'a' ? 'codex' : 'claude',
-  cliTerminalId: `pty-${id}`, cliSessionStarted: true, cliAccount: 'default', cliSessionId: id, items: [] } as WorkspaceChat))
+  cliTerminalId: `pty-${id}`, cliSessionStarted: true, cliAccount: 'default', cliSessionId: `123e4567-e89b-12d3-a456-42661417400${id === 'a' ? '0' : '1'}`, items: [] } as WorkspaceChat))
 const noop = async () => undefined
 
 export function CliFixture() {
@@ -46,7 +46,7 @@ export function CliFixture() {
         <ComposerToolbar attachments={<button type="button" aria-label="Anexar"><Icon name="plus" size={16}/></button>}
           configuration={<EngineControl engine={chat.engine === 'claude' ? 'claude' : 'codex'} onEngine={(engine) => setChats((current) => current.map((item) => item.id === active ? { ...item, engine } : item))}
             cliPermission={permission} onCliPermission={setPermission} cliModel={model} onCliModel={setModel} cliEffort={effort} onCliEffort={setEffort} onCliAccount={() => undefined} onCliUpdate={() => undefined}/>}
-          status={<CliComposerActivity chatId={chat.id} sessionId={session.id} engine={chat.engine === 'claude' ? 'claude' : 'codex'} hold={chat.cliHold}
+          status={<CliComposerActivity chatId={chat.id} sessionId={session.id} cliSessionId={chat.cliSessionId} engine={chat.engine === 'claude' ? 'claude' : 'codex'} hold={chat.cliHold}
             onPause={() => setChats((current) => current.map((item) => item.id === active ? { ...item, cliHold: { kind: 'paused', since: Date.now() } } : item))}
             onResume={() => setChats((current) => current.map((item) => item.id === active ? { ...item, cliHold: undefined } : item))}/> }
           send={<button type="submit" aria-label="Enviar"><Icon name="send" size={17}/></button>} hint="Enter envia · Shift+Enter cria uma linha"/>

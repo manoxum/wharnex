@@ -36,6 +36,14 @@ export function installFixtureTransport() {
   window.WebSocket = Socket as never
   window.wharnessDesktop = { cliUsage: {
     accounts: async () => [],
+    subagents: async (query: { engine: string; agentId?: string; sessionId: string }) => ({
+      observedAt: Date.now(), truncated: false,
+      agents: [{ id: 'agent-one', parentId: query.sessionId, name: `${query.engine} · Inspect routes`, kind: 'explorer', depth: 1, state: 'working', updatedAt: '', truncated: false }],
+      ...(query.agentId ? { transcript: { agentId: query.agentId, truncated: false, messages: [
+        { role: 'user', text: 'Inspect the route handlers' }, { role: 'tool_call', tool: 'Read', text: 'routes.ts' },
+        { role: 'assistant', text: 'Route inspection is in progress.' },
+      ] } } : {}),
+    }),
     read: async (engine: string, accountId: string) => ({ engine, accountId, loggedIn: true, days: [], today: 0, last7d: 0, last30d: 0, scannedFiles: 0, truncated: false,
       limits: { primary: { usedPercent: 3, windowMinutes: 300 }, secondary: { usedPercent: 0, windowMinutes: 10080 } } }),
     codexModels: async () => [

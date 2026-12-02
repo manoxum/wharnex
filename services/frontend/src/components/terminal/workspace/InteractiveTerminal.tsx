@@ -14,7 +14,7 @@ import { expireTerminalWorkspaces, observeTerminalGeneration } from './terminalW
 import { createTerminalHistory } from '../runtime/terminalHistory'
 import { handleExpiredTerminal, isTerminalTransportExit } from '../runtime/terminalExpiration'
 import { terminalClipboardShortcut } from '../runtime/terminalClipboard'
-import { refreshVisibleTerminal } from '../runtime/terminalVisibility'
+import { refreshVisibleTerminal, canFocusConnectedTerminal } from '../runtime/terminalVisibility'
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'closed' | 'error'
 
@@ -123,7 +123,7 @@ export function InteractiveTerminal({ controlRef, session, height, onError, visi
           if (!active) return
           try {
             const terminalFrame = JSON.parse(event.data) as TerminalFrame
-            if (terminalFrame.type === 'ready') { setConnectionStatus('connected'); if (visibleRef.current) terminal.focus() }
+            if (terminalFrame.type === 'ready') { setConnectionStatus('connected'); if (visibleRef.current && canFocusConnectedTerminal()) terminal.focus() }
             else if (terminalFrame.type === 'output' && terminalFrame.data) { history.append(terminalFrame.data); terminal.write(terminalFrame.data); onOutputRef.current?.(terminalFrame.data) }
             else if (terminalFrame.type === 'exit') {
               if (isTerminalTransportExit(terminalFrame)) { source?.close(); scheduleReconnect(250); return }

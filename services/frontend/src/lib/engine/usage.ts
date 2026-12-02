@@ -1,3 +1,4 @@
+import type { NativeSubagentQuery, NativeSubagentSnapshot } from './subagents'
 import { desktopBridge } from '../desktop/bridge/desktop'
 import type { CliEngine } from './contracts'
 
@@ -17,6 +18,7 @@ export type CliUsage = {
   scannedFiles: number; truncated: boolean
 }
 export interface CliUsageBridge {
+  subagents?(request: NativeSubagentQuery): Promise<NativeSubagentSnapshot>
   exportSession?(request: { engine: CliEngine; accountId: string; password: string; humanConfirmed: true }): Promise<{ cancelled: boolean; filename?: string }>
   importSession?(request: { engine: CliEngine; password: string; humanConfirmed: true }): Promise<{ cancelled: boolean; accountId?: string }>
   sessionMetadata?(request: { engine: CliEngine; accountId: string; sessionId?: string; sessionHint?: string; projectPath: string }): Promise<{ session_id: string; title: string } | undefined>
