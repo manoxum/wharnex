@@ -1,3 +1,14 @@
+## 2026-12-02 — CLI work tracking and completion review
+
+- Title follow-up: six native regressions pass, including a Claude title between large message records and later renaming. Eighteen focused frontend checks pass, including delayed generated titles for both engines and exact background-chat routing. The real active Codex session was read through the same worker API using title/identity metadata only; it returned its native name correctly without credentials, message bodies or a newest-session guess.
+
+- Desktop full syntax/security/regression check: 1,130 tests pass. Native work/registry/identity tests cover both engines, completion/interruption, typed tasks, exact active rollout ownership, ambiguous processes, cycle mismatch, symlinks and invalid task statuses.
+- Frontend focused checks: 38 tests pass for task reset/rollback, incremental work, registry ownership, exact Git SHA comparisons, native activity ordering and session identity. Four browser regressions pass for tasks, green/idle chat state, native summary, committed/pending diff navigation and narrow composer geometry; the three work/activity cases pass again after reconnect guarding. The review screenshot was inspected.
+- Frontend typecheck passes. Changed-area lint passes; the full lint reports three pre-existing errors in DrawioPreview.test.tsx and drawioModel.ts, outside this delivery. No assertion, test timeout or gate was relaxed.
+- Read-only Git domain tests pass normally and with the race detector. They assert both committed and pending diffs return real content without running external diff/textconv helpers. Go vet passes. The earlier full race run retains the three known PTY baseline timing failures documented with the terminal-history delivery.
+- Refactoring pass: native work parsing/registry reads and frontend lifecycle/store/registry/review/UI are focused domain modules, every new implementation/test file stays below 200 lines and domain directories stay below 20 files. Static launch instructions have a narrow entry point independent of UI observers. Touched oversized Git log functions were extracted to the existing preview module. New UI uses Tailwind and shared dialog/popover/diff controls; no styling exception or dependency was added.
+- Compatibility and limits are documented in ADR-0104: preserved PTYs, opaque credential boundary unchanged, task compliance is explicitly observed rather than assumed, truncated/missing data labelled, read-only Git comparison does not attribute concurrent edits to a model. Desktop restart loads the native reader update; existing CLIs receive task instructions on the next composer request.
+
 ## 2026-12-02 — Human-only terminal history
 
 - Real interactive Bash and Zsh tests verify that runtime-marked multiline commands are absent from native and Wharnex history, recognized historical CLI launch records are hidden, and manual commands survive. Existing Bash/Zsh history/navigation integration tests pass.

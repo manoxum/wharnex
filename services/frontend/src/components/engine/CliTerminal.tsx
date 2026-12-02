@@ -1,3 +1,5 @@
+import { CliWorkCompletion } from './work'
+import { useCliWorkObserver } from '../../lib/engine/work'
 import { useNativeSessionMetadata, type NativeSessionMetadata } from './session'
 import { QuestionToolbar, useQuestionInteraction } from './interaction'
 import { useTerminalActivity } from './activity'
@@ -24,10 +26,13 @@ type Props = {
  */
 export function CliTerminal({ chatId, session, engine, visible = true, permission = 'full', accountId = 'default', model, effort, sessionId, sessionStarted = false, resumeRequired = false, updateRequest, recoverRequest, handoff, onHandoffConsumed, terminalId = '', onTerminalId, onUsageLimit, onNativeSession, onError }: Props) {
   const [generation, setGeneration] = useState(0)
-  const onSessionHint = useNativeSessionMetadata({ chatId, engine, accountId, projectPath: session.project_path, sessionId, pinned: resumeRequired, onMetadata: onNativeSession })
-  const activity = useTerminalActivity(chatId, engine, generation, onSessionHint)
-  const [launch, setLaunch] = useState<TerminalRunRequest | undefined>()
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
+  const reconnecting = useRef(Boolean(terminalId && sessionStarted))
+  const onSessionHint = useNativeSessionMetadata({ chatId, engine, accountId, projectPath: session.project_path, sessionId, pinned: resumeRequired, discoverActive: reconnecting.current && status === 'connected', onMetadata: onNativeSession })
+  const activity = useTerminalActivity(chatId, engine, generation, onSessionHint)
+  const work = useCliWorkObserver({ chatId, engine, accountId }, sessionId)
+  useEffect(() => { activity.native(work.state, work.source === 'operator' ? new Date(work.boundary).toISOString() : work.native?.at || '', work.source === 'operator' || work.native?.live === true) }, [activity, work])
+  const [launch, setLaunch] = useState<TerminalRunRequest | undefined>()
   const questions = useQuestionInteraction(chatId, engine, visible, status === 'connected')
   const [height, setHeight] = useState(320)
   const frame = useRef<HTMLDivElement>(null)
@@ -48,7 +53,7 @@ export function CliTerminal({ chatId, session, engine, visible = true, permissio
   // Automatic mode updates at most once a day on launch; an explicit request updates right away.
   const run = (id: number, resume: boolean, forceUpdate = false) => {
     const update: CliUpdateStep = forceUpdate ? 'now' : loadCliSettings(engine).updateMode === 'auto' ? 'throttled' : 'none'
-    setLaunch({ id, command: cliLaunchCommand(engine, permission, accountId, { sessionId, resume, resumeRequired, update, model, effort, initialPrompt: resume ? undefined : handoff }), cwd: '.' })
+    setLaunch({ id, command: cliLaunchCommand(engine, permission, accountId, { sessionId, resume, resumeRequired, update, model, effort, trackWork: true, initialPrompt: resume ? undefined : handoff }), cwd: '.' })
   }
 
   // A PTY that already existed keeps its running CLI; only a brand-new shell is launched.
@@ -86,6 +91,7 @@ export function CliTerminal({ chatId, session, engine, visible = true, permissio
       <InteractiveTerminal controlRef={questions.terminal} key={generation} session={session} height={height} visible={visible} onError={onError} runRequest={launch}
         onOutput={watchOutput} onStatusChange={(next) => { if (next === 'connected') connectedAt.current = Date.now(); if (next === 'closed') activity.closed(); setStatus(next) }} terminalID={generation === 0 ? terminalId : ''} onTerminalIDChange={reported}/>
     </div>
+    <CliWorkCompletion scope={{ chatId, engine, accountId }} sessionId={session.id}/>
     {status === 'closed' && <div role="status" className="flex flex-none items-center gap-3 border-t border-whx-border-soft bg-whx-surface px-3 py-2 text-whx-label text-whx-soft">
       <span className="min-w-0 flex-1">A sessão da {CLI_ENGINES[engine].label} terminou. Pode retomá-la de onde ficou.</span>
       <button type="button" className="h-7 shrink-0 cursor-pointer rounded-md border border-whx-border-soft px-3 font-medium text-whx-text" onClick={() => recover()}>Retomar sessão</button>

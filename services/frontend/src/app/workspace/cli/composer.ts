@@ -10,6 +10,7 @@ export function submitWorkspaceCliPrompt(input: Input) {
   const sessionId = input.session.id
   return submitCliComposerMessage({
     ...input,
+    trackWork: true,
     saveAttachment: async (chatId, file) => (await api.cliAttachment(sessionId, chatId, file)).path,
     persistAttachments: async (cacheKey, messageId, attachments) => {
       const bridge = desktopBridge()

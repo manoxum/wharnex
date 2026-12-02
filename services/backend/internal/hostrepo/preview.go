@@ -54,3 +54,56 @@ func emptyTreeSHA(ctx context.Context, root string) (string, error) {
 	}
 	return sha, nil
 }
+
+// DiffBetween compares exact refs without executing repository-configured diff helpers.
+func DiffBetween(ctx context.Context, root, fromSHA, toSHA string, limitBytes int) (diff string, truncated bool, err error) {
+	fromSHA, toSHA = strings.TrimSpace(fromSHA), strings.TrimSpace(toSHA)
+	if fromSHA == "" || toSHA == "" {
+		return "", false, nil
+	}
+	output, err := runRaw(ctx, root, "diff", "--no-color", "--no-ext-diff", "--no-textconv", fromSHA, toSHA, "--")
+	if err != nil {
+		return "", false, fmt.Errorf("diff %s..%s failed", fromSHA, toSHA)
+	}
+	if limitBytes > 0 && len(output) > limitBytes {
+		return output[:limitBytes], true, nil
+	}
+	return output, false, nil
+}
+
+func WorktreeDiff(ctx context.Context, root string, paths []string, limitBytes int) (diff string, truncated bool, err error) {
+	args := []string{"diff", "--no-color", "--no-ext-diff", "--no-textconv", "HEAD"}
+	if len(paths) > 0 {
+		args = append(args, "--")
+		args = append(args, paths...)
+	}
+	output, err := runRaw(ctx, root, args...)
+	if err != nil {
+		return "", false, fmt.Errorf("read worktree diff failed")
+	}
+	untrackedArgs := []string{"ls-files", "--others", "--exclude-standard", "-z"}
+	if len(paths) > 0 {
+		untrackedArgs = append(untrackedArgs, "--")
+		untrackedArgs = append(untrackedArgs, paths...)
+	}
+	untracked, listErr := runRaw(ctx, root, untrackedArgs...)
+	if listErr != nil {
+		return "", false, fmt.Errorf("read untracked worktree paths failed")
+	}
+	for _, path := range strings.Split(untracked, "\x00") {
+		if path == "" {
+			continue
+		}
+		piece, pieceErr := runRaw(ctx, root, "diff", "--no-index", "--no-color", "--no-ext-diff", "--no-textconv", "--", "/dev/null", path)
+		// git diff --no-index returns exit 1 when it successfully found a
+		// difference. cmd.Output still returns the patch in that case.
+		if pieceErr != nil && piece == "" {
+			return "", false, fmt.Errorf("read untracked diff for %s failed", path)
+		}
+		output += piece
+	}
+	if limitBytes > 0 && len(output) > limitBytes {
+		return output[:limitBytes], true, nil
+	}
+	return output, false, nil
+}

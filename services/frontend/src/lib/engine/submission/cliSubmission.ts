@@ -1,3 +1,4 @@
+import { beginCliWorkRequest, cliWorkPrompt, prepareCliWorkSubmission, ensureCliRegistry } from '../work'
 import type { ChatAttachmentInfo, ChatItem, Session } from '../../../types'
 import { encodeChatAttachments } from '../../chat/attachments'
 import type { WorkspaceChat } from '../../chat'
@@ -24,6 +25,7 @@ type Submission = {
   appendChatItem: (chat: WorkspaceChat, projectPath: string, item: ChatItem) => void
   setError: (message: string) => void
   onAccepted?: () => void
+  trackWork?: boolean
 }
 
 /** Sends attachments through the selected CLI's native paste contract. */
@@ -53,6 +55,9 @@ export async function submitCliComposerMessage(input: Submission) {
 
   if (input.chat.cliHold) input.updateChat(input.chat.id, input.session.project_path, { cliHold: undefined })
   let sent = false
+  let dispatchStarted = false
+  let tracking: ReturnType<typeof beginCliWorkRequest> | undefined
+  let registryPath: string | undefined
   try {
     const known = await input.knownProjects().catch(() => [])
     const tasks = /@\{\[todo\]|@todo:/i.test(input.message) ? await input.projectTasks().catch(() => []) : []
@@ -67,10 +72,20 @@ export async function submitCliComposerMessage(input: Submission) {
       uploads,
     })
     const projectPaths = input.projectFiles.map((file) => `${input.session.project_path.replace(/\/$/, '')}/${file}`)
-    sent = await sendCliAttachmentPrompt((data) => input.writeTerminal(terminalId, data), text, projectPaths, attachments, input.chat.engine)
+    const scope = { chatId: input.chat.id, engine: input.chat.engine, accountId: input.chat.cliAccount }
+    if (input.trackWork) {
+      tracking = await prepareCliWorkSubmission(scope, input.session.id, input.chat.cliSessionId)
+      registryPath = (await ensureCliRegistry(scope, input.session.project_path, input.saveAttachment)).filePath
+    }
+    dispatchStarted = true
+    sent = await sendCliAttachmentPrompt((data) => input.writeTerminal(terminalId, data), tracking ? cliWorkPrompt(text, tracking.fresh, registryPath) : text, projectPaths, attachments, input.chat.engine)
+    if (!sent) tracking?.rollback()
   } catch (failure) {
-    input.updateChat(input.chat.id, input.session.project_path, { cliRecoverRequest: Date.now() })
-    input.setError('A sessão da CLI tinha terminado e está a ser retomada. Envie a mensagem novamente.')
+    tracking?.rollback()
+    if (dispatchStarted) {
+      input.updateChat(input.chat.id, input.session.project_path, { cliRecoverRequest: Date.now() })
+      input.setError('A sessão da CLI tinha terminado e está a ser retomada. Envie a mensagem novamente.')
+    } else input.setError(`Não foi possível preparar as tarefas da CLI: ${failure instanceof Error ? failure.message : 'erro desconhecido'}`)
     throw failure
   }
 

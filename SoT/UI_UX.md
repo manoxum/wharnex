@@ -678,3 +678,26 @@ recall and scope shortcuts also filter recognized historical launch markers;
 ordinary manually typed CLI commands remain available. Raw keyboard input is
 unchanged. Existing durable shells acquire the updated initialization only when
 explicitly reopened; rebuilding Desktop does not interrupt them to install it.
+
+### CLI task tracking and completion review (ADR-0104)
+
+Codex/Claude composers display task progress and a popover of current task states.
+Composer requests include an exact Wharnex JSON registry path and instructions to
+maintain it, independent of optional native planning tools. Missing/invalid data
+and unfinished tasks after a final response are visible. Incremental requests
+preserve unfinished tasks; the first request after confirmed completion creates a
+new empty cycle before stdin dispatch, with rollback on a failed send.
+
+The CLI terminal exposes its native completion summary and an explicit Git review
+with current pending file diffs and exact initial/current HEAD comparisons,
+including already committed work. Pre-existing/concurrent work, missing initial
+references and truncation are labelled. Native lifecycle events supplement live
+terminal signals for the green chat indicator, including resident hidden chats;
+assistant prose never determines completion. Extra composer indicators scroll
+within their available width while the send control remains visible.
+
+Native title synchronization keeps polling an exact session when its name is not
+yet generated. Existing connected Codex PTYs may resolve a unique native rollout
+identity without an OSC UUID; fresh launches cannot adopt another process through
+that recovery path. Claude title metadata is scanned with bounded file/line
+limits, including the middle of long sessions, excluding assistant/user records.

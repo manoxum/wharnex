@@ -1,8 +1,11 @@
 import path from 'node:path'
+import { activeNativeSessionIds } from '../session-transfer/index.mjs'
+import { applyTaskRegistry } from './task-registry.mjs'
+import { sessionWork } from './work-state.mjs'
 import { entries, records } from './files.mjs'
 import { clip, transcript } from './transcript.mjs'
 
-export async function claudeAgents(profile, sessionId) {
+export async function claudeAgents(profile, sessionId, workOnly = false, taskRegistry) {
   const projects = path.join(profile, 'projects')
   const directories = await entries(projects, true)
   if (directories.length > 2000) throw new Error('Demasiados projetos no perfil Claude.')
@@ -16,6 +19,12 @@ export async function claudeAgents(profile, sessionId) {
   if (!matches.length) return { agents: [], truncated: false }
   if (matches.length !== 1) throw new Error('A sessão Claude é ambígua entre projetos.')
   const parent = await records(path.join(matches[0], `${sessionId}.jsonl`))
+  const work = sessionWork(parent.rows, 'claude')
+  await applyTaskRegistry(taskRegistry, parent.rows.find((row) => typeof row.cwd === 'string')?.cwd, work, path.basename(matches[0]))
+  if (workOnly) {
+    if (work.state === 'working' && process.platform === 'linux') work.live = (await activeNativeSessionIds('claude', profile)).includes(sessionId)
+    return { agents: [], truncated: parent.truncated, work }
+  }
   const reported = new Map()
   for (const row of parent.rows) {
     const result = row.toolUseResult
@@ -48,5 +57,5 @@ export async function claudeAgents(profile, sessionId) {
       state: meta.finished === true ? 'completed' : status && (!turns.at || status.at >= turns.at) ? status.state : turns.state, updatedAt: turns.at,
       messages: turns.messages, truncated: read.truncated || turns.truncated })
   }
-  return { agents, truncated: found.length > 64 || parent.truncated }
+  return { agents, truncated: found.length > 64 || parent.truncated, work }
 }

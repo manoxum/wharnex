@@ -1,9 +1,11 @@
+import { applyTaskRegistry } from './task-registry.mjs'
+import { sessionWork } from './work-state.mjs'
 import { DatabaseSync } from 'node:sqlite'
-import { stateFile, historyRelative, UUID } from '../session-transfer/index.mjs'
+import { stateFile, historyRelative, UUID, activeNativeSessionIds } from '../session-transfer/index.mjs'
 import { records } from './files.mjs'
 import { clip, collabStates, transcript } from './transcript.mjs'
 
-export async function codexAgents(profile, sessionId, stateRoot) {
+export async function codexAgents(profile, sessionId, stateRoot, workOnly = false, taskRegistry) {
   const file = await stateFile(stateRoot)
   if (!file) throw new Error('O índice nativo Codex ainda não está disponível.')
   const db = new DatabaseSync(file, { readOnly: true, timeout: 1000 })
@@ -15,7 +17,7 @@ export async function codexAgents(profile, sessionId, stateRoot) {
     if (!main) return { agents: [], truncated: false }
     const extra = ['name', 'agent_nickname', 'agent_role'].filter((name) => fields.includes(name))
     const columns = ['id', 'source', 'rollout_path', ...extra].join(',')
-    let parents = [sessionId]
+    let parents = workOnly ? [] : [sessionId]
     const seen = new Set(parents)
     for (let depth = 1; parents.length && depth <= 8; depth++) {
       const rows = db.prepare(`SELECT ${columns} FROM threads WHERE CASE WHEN json_valid(source) THEN json_extract(source,'$.subagent.thread_spawn.parent_thread_id') END IN (${parents.map(() => '?')}) LIMIT 65`).all(...parents)
@@ -33,6 +35,12 @@ export async function codexAgents(profile, sessionId, stateRoot) {
   const parent = await records(main.rollout_path, true)
   const rootMeta = parent.rows.find((item) => item.type === 'session_meta')?.payload
   if (parent.rows.length && (!rootMeta || rootMeta.id !== sessionId || rootMeta.cwd !== main.cwd)) throw new Error('O índice nativo aponta para outra sessão.')
+  const work = sessionWork(parent.rows, 'codex')
+  await applyTaskRegistry(taskRegistry, main.cwd, work)
+  if (workOnly) {
+    if (work.state === 'working' && process.platform === 'linux') work.live = (await activeNativeSessionIds('codex', profile, main.cwd)).includes(sessionId)
+    return { agents: [], truncated: parent.truncated, work }
+  }
   const states = collabStates(parent.rows)
   const agents = []
   for (const row of children) {
@@ -49,5 +57,5 @@ export async function codexAgents(profile, sessionId, stateRoot) {
       kind: clip(spawn.agent_role || row.agent_role, 80), depth: row.depth, state: status, updatedAt: turns.at || reported?.at || '',
       messages: turns.messages, truncated: read.truncated || turns.truncated })
   }
-  return { agents, truncated: truncated || parent.truncated }
+  return { agents, truncated: truncated || parent.truncated, work }
 }

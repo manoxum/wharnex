@@ -1,0 +1,24 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Wharnex CLI task registry",
+  "type": "object",
+  "required": ["schema", "chat_id", "cycle_id", "tasks"],
+  "properties": {
+    "schema": { "const": "wharnex.cli-tasks/v1" },
+    "chat_id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+    "cycle_id": { "type": "string", "format": "uuid" },
+    "tasks": {
+      "type": "array",
+      "maxItems": 100,
+      "items": {
+        "type": "object",
+        "required": ["id", "title", "status"],
+        "properties": {
+          "id": { "type": "string", "pattern": "^[A-Za-z0-9_-]{1,80}$" },
+          "title": { "type": "string", "minLength": 1, "maxLength": 500, "pattern": "\\S" },
+          "status": { "enum": ["pending", "in_progress", "completed", "cancelled"] }
+        }
+      }
+    }
+  }
+}

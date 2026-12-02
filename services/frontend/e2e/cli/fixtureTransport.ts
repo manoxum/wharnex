@@ -1,6 +1,24 @@
+import type { NativeWork } from '../../src/lib/engine/work'
+import type { GitOverview } from '../../src/types'
+import { setCliBaseline } from '../../src/lib/engine/work/store'
 import { api } from '../../src/lib/transport/http/api'
 
 export function installFixtureTransport() {
+  const workByEngine = new Map<string, NativeWork>()
+  window.addEventListener('fixture-native-work', (event) => {
+    const detail = (event as CustomEvent<{ engine: 'codex' | 'claude'; work: NativeWork; baseline?: boolean }>).detail
+    workByEngine.set(detail.engine, detail.work)
+    if (detail.baseline) setCliBaseline({ chatId: detail.engine === 'codex' ? 'a' : 'b', engine: detail.engine }, { at: 1, repositories: [{ path: '', label: 'Superprojeto', head: '1'.repeat(40), dirty: ['already.ts'] }] })
+    window.dispatchEvent(new Event('focus'))
+  })
+  const git: GitOverview = { project_path: '/fixture/wharnex', repository: '', repositories: [], available: true, commit_mode: 'auto', detached: false, has_identity: true,
+    branches: [], remotes: [], tags: [], commits: [], pending: [], working: { clean: false, stageable_count: 1, files: [{ path: 'current.ts', kind: 'change', status: 'modified', additions: 1, deletions: 1 }] } }
+  api.gitOverview = async () => git
+  api.gitHead = async () => ({ detached: false, commit_sha: '2'.repeat(40) })
+  api.gitPreview = async () => ({ operation: 'merge', repository: '', from_label: 'before', to_label: 'after', from_sha: '1'.repeat(40), to_sha: '2'.repeat(40), diff: 'diff --git a/committed.ts b/committed.ts\n--- a/committed.ts\n+++ b/committed.ts\n@@ -1 +1 @@\n-before\n+after\n' })
+  api.gitFileDiff = async (_session, path) => ({ path, diff: `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n-before\n+after\n` })
+  api.readFile = async (_session, path) => ({ path, content: 'after\n', sha256: '', size: 6, language: 'typescript' })
+
   api.openTerminal = async (_session, input) => ({ terminal_id: input.terminal_id || 'pty', target: 'host' })
   api.cliUsage = async (_session, query) => ({ usage: { engine: query.engine === 'claude' ? 'claude' : 'codex', context_tokens: 61000,
     context_window: 100000, cache_read_tokens: 0, cache_ttl_seconds: 0 } })
@@ -37,7 +55,7 @@ export function installFixtureTransport() {
   window.wharnessDesktop = { cliUsage: {
     accounts: async () => [],
     subagents: async (query: { engine: string; agentId?: string; sessionId: string }) => ({
-      observedAt: Date.now(), truncated: false,
+      observedAt: Date.now(), truncated: false, ...(workByEngine.has(query.engine) ? { work: workByEngine.get(query.engine) } : {}),
       agents: [{ id: 'agent-one', parentId: query.sessionId, name: `${query.engine} · Inspect routes`, kind: 'explorer', depth: 1, state: 'working', updatedAt: '', truncated: false }],
       ...(query.agentId ? { transcript: { agentId: query.agentId, truncated: false, messages: [
         { role: 'user', text: 'Inspect the route handlers' }, { role: 'tool_call', tool: 'Read', text: 'routes.ts' },

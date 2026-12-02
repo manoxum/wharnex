@@ -4,7 +4,7 @@ import type { WorkspaceChat } from '../../lib/chat/history/workspaceMemory'
 import type { Session } from '../../types'
 import { CliTerminalPool } from './CliTerminalPool'
 
-type TerminalProps = { session: Session; onTerminalId: (id: string) => void; onUsageLimit: (limit: { message: string }) => void }
+type TerminalProps = { session: Session; onTerminalId: (id: string) => void; onUsageLimit: (limit: { message: string }) => void; onNativeSession: (metadata: { session_id: string; title: string }) => void }
 const rendered = vi.hoisted(() => new Map<string, TerminalProps>())
 vi.mock('./CliTerminal', () => ({ CliTerminal: (props: TerminalProps) => {
   rendered.set(props.session.id, props)
@@ -37,5 +37,18 @@ describe('CLI terminal ownership', () => {
     await screen.findByTestId('b')
     rendered.get('a')!.onUsageLimit({ message: 'quota' })
     expect(patchA).not.toHaveBeenCalled()
+  })
+  it('applies a generated native title to its owning background chat', async () => {
+    const a = chat('title-a'), b = { ...chat('title-b'), engine: 'claude' as const }
+    const patchA = vi.fn(), patchB = vi.fn()
+    const { rerender } = render(<CliTerminalPool activeChat={a} chats={[a, b]} session={session(a.id)} visible sessionBound onChatPatch={patchA}/>)
+    await screen.findByTestId(a.id)
+    rerender(<CliTerminalPool activeChat={b} chats={[a, b]} session={session(b.id)} visible sessionBound onChatPatch={patchB}/>)
+    await screen.findByTestId(b.id)
+    rendered.get(a.id)!.onNativeSession({ session_id: 'native-a', title: 'Generated Codex title' })
+    expect(patchA).toHaveBeenCalledWith(expect.objectContaining({ title: 'Generated Codex title', cliSessionId: 'native-a', cliResumeRequired: true }))
+    expect(patchB).not.toHaveBeenCalled()
+    rendered.get(b.id)!.onNativeSession({ session_id: 'native-b', title: 'Generated Claude title' })
+    expect(patchB).toHaveBeenCalledWith(expect.objectContaining({ title: 'Generated Claude title', cliSessionId: 'native-b', cliResumeRequired: true }))
   })
 })

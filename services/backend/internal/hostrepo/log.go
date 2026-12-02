@@ -234,21 +234,6 @@ func trailerValue(body, key string) string {
 
 // DiffBetween returns the unified diff between two commits, bounded so one
 // enormous change cannot blow out a stored record or an API response.
-func DiffBetween(ctx context.Context, root, fromSHA, toSHA string, limitBytes int) (diff string, truncated bool, err error) {
-	fromSHA, toSHA = strings.TrimSpace(fromSHA), strings.TrimSpace(toSHA)
-	if fromSHA == "" || toSHA == "" {
-		return "", false, nil
-	}
-	output, err := runRaw(ctx, root, "diff", "--no-color", fromSHA, toSHA)
-	if err != nil {
-		return "", false, fmt.Errorf("diff %s..%s failed", fromSHA, toSHA)
-	}
-	if limitBytes > 0 && len(output) > limitBytes {
-		return output[:limitBytes], true, nil
-	}
-	return output, false, nil
-}
-
 // CommitDiff returns one commit's patch without its prose header. The caller
 // is responsible for validating that sha belongs to a commit it intends to
 // expose.
@@ -270,39 +255,3 @@ func CommitDiff(ctx context.Context, root, sha string, limitBytes int) (diff str
 // WorktreeDiff returns the current uncommitted diff against HEAD, including
 // untracked files, bounded the same way. Git's ordinary diff omits untracked
 // files, so those are appended as /dev/null diffs after the tracked patch.
-func WorktreeDiff(ctx context.Context, root string, paths []string, limitBytes int) (diff string, truncated bool, err error) {
-	args := []string{"diff", "--no-color", "HEAD"}
-	if len(paths) > 0 {
-		args = append(args, "--")
-		args = append(args, paths...)
-	}
-	output, err := runRaw(ctx, root, args...)
-	if err != nil {
-		return "", false, fmt.Errorf("read worktree diff failed")
-	}
-	untrackedArgs := []string{"ls-files", "--others", "--exclude-standard", "-z"}
-	if len(paths) > 0 {
-		untrackedArgs = append(untrackedArgs, "--")
-		untrackedArgs = append(untrackedArgs, paths...)
-	}
-	untracked, listErr := runRaw(ctx, root, untrackedArgs...)
-	if listErr != nil {
-		return "", false, fmt.Errorf("read untracked worktree paths failed")
-	}
-	for _, path := range strings.Split(untracked, "\x00") {
-		if path == "" {
-			continue
-		}
-		piece, pieceErr := runRaw(ctx, root, "diff", "--no-index", "--no-color", "--", "/dev/null", path)
-		// git diff --no-index returns exit 1 when it successfully found a
-		// difference. cmd.Output still returns the patch in that case.
-		if pieceErr != nil && piece == "" {
-			return "", false, fmt.Errorf("read untracked diff for %s failed", path)
-		}
-		output += piece
-	}
-	if limitBytes > 0 && len(output) > limitBytes {
-		return output[:limitBytes], true, nil
-	}
-	return output, false, nil
-}

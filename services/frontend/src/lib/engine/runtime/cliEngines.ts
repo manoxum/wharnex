@@ -1,3 +1,4 @@
+import { cliWorkFlags } from '../work/runtime'
 import { claudeActivityFlags, CLI_RETURN_ACTIVITY } from './cliActivityFlags'
 import type { CliEngine, CliPermissionLevel } from '../contracts'
 
@@ -28,7 +29,7 @@ const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /** `throttled` updates at most once a day (automatic mode); `now` updates before launching (explicit request). */
 export type CliUpdateStep = 'none' | 'throttled' | 'now'
-export type CliLaunchOptions = { sessionId?: string; resume?: boolean; resumeRequired?: boolean; update?: CliUpdateStep; initialPrompt?: string; model?: string; effort?: string }
+export type CliLaunchOptions = { sessionId?: string; resume?: boolean; resumeRequired?: boolean; update?: CliUpdateStep; initialPrompt?: string; model?: string; effort?: string; trackWork?: boolean }
 
 /** Static model choices; Codex's visible account catalog is merged into the composer when available. */
 export const CLI_MODELS: Record<CliEngine, ReadonlyArray<{ value: string; label: string }>> = {
@@ -75,7 +76,7 @@ export function cliLaunchCommand(engine: CliEngine, permission: CliPermissionLev
   const resume = options.resume || options.resumeRequired
   const directory = `$HOME/.wharnex/${cli.homeDirectory}/${account}`
   const home = account === 'default' ? '' : `${cli.homeVariable}="${directory}" `
-  const flags = [cli.quiet, engine === 'claude' ? claudeActivityFlags() : '', cli.flags[permission] ?? cli.flags.full, cliModelFlags(engine, options.model, options.effort)].filter(Boolean).join(' ')
+  const flags = [cli.quiet, options.trackWork ? cliWorkFlags(engine) : '', engine === 'claude' ? claudeActivityFlags() : '', cli.flags[permission] ?? cli.flags.full, cliModelFlags(engine, options.model, options.effort)].filter(Boolean).join(' ')
   const sqlite = engine === 'codex' && account !== 'default' ? `CODEX_SQLITE_HOME="${directory}" ` : ''
   const stateFlag = sqlite ? `-c "sqlite_home=${directory}" ` : ''
   const run = (args: string) => `${cli.env}${sqlite}${home}${cli.binary} ${stateFlag}${args}`

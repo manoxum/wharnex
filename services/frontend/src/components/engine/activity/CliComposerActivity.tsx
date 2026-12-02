@@ -1,3 +1,4 @@
+import { CliTaskControl } from '../work'
 import { SubagentControl } from '../subagents'
 import { ComposerQuestionControl, requestCliCompaction, useCliQuestionReady } from '../interaction'
 import type { CliEngine, CliHold } from '../../../lib/engine'
@@ -15,6 +16,7 @@ export function CliComposerActivity({ chatId, sessionId, engine, account, cliSes
   return <>
     <CliUsageMeters sessionId={sessionId} engine={engine} account={account} cliSessionId={cliSessionId} working={working} canCompact={ready && !hold && activity === 'idle'} onCompact={() => requestCliCompaction(chatId)}/>
     <SubagentControl key={`${chatId}:${engine}:${account || 'default'}:${cliSessionId || ''}`} engine={engine} accountId={account} sessionId={cliSessionId}/>
+    <CliTaskControl scope={{ chatId, engine, accountId: account }}/>
     <ComposerQuestionControl chatId={chatId}/>
     <CliPauseControl hold={hold} working={working} onPause={onPause} onResume={onResume}/>
   </>

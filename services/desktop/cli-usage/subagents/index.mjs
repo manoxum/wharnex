@@ -16,7 +16,7 @@ function record(request, status, count = 0) {
   try {
     const engine = ['codex', 'claude'].includes(request?.engine) ? request.engine : 'unknown'
     const session = typeof request?.sessionId === 'string' && UUID.test(request.sessionId) ? request.sessionId : 'unknown'
-    console.debug(`[cli-subagents] session=${session} engine=${engine} operation=${request?.agentId ? 'transcript' : 'list'} status=${status} count=${count}`)
+    console.debug(`[cli-subagents] session=${session} engine=${engine} operation=${request?.workOnly ? 'work' : request?.agentId ? 'transcript' : 'list'} status=${status} count=${count}`)
   } catch { /* Operational recording cannot interrupt a native read. */ }
 }
 export function registerSubagentIPC({ ipcMain, trustedSender }) {

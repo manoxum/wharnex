@@ -43,7 +43,7 @@ export function CliFixture() {
       </div>
       <ComposerTerminal session={session}><ComposerFrame height={height} onHeight={setHeight} contentKey="fixture" onSubmit={(event) => event.preventDefault()}>
         <div className="composer-scroll-area"><textarea aria-label="Rascunho" defaultValue="Mensagem preservada ao recolher" className="!m-0 !min-h-24 !w-full !resize-none !border-0 !bg-transparent !p-4 !text-whx-text"/></div>
-        <ComposerToolbar attachments={<button type="button" aria-label="Anexar"><Icon name="plus" size={16}/></button>}
+        <ComposerToolbar singleLine attachments={<button type="button" aria-label="Anexar"><Icon name="plus" size={16}/></button>}
           configuration={<EngineControl engine={chat.engine === 'claude' ? 'claude' : 'codex'} onEngine={(engine) => setChats((current) => current.map((item) => item.id === active ? { ...item, engine } : item))}
             cliPermission={permission} onCliPermission={setPermission} cliModel={model} onCliModel={setModel} cliEffort={effort} onCliEffort={setEffort} onCliAccount={() => undefined} onCliUpdate={() => undefined}/>}
           status={<CliComposerActivity chatId={chat.id} sessionId={session.id} cliSessionId={chat.cliSessionId} engine={chat.engine === 'claude' ? 'claude' : 'codex'} hold={chat.cliHold}

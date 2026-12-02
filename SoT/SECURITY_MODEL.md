@@ -281,3 +281,15 @@ quota enforcement. A temporary access grant that promises enforceable owner
 revocation, expiry or token caps MUST keep native credentials with a live owner
 or an authorized service and enforce its limits there; an offline authentication
 package cannot honestly provide that guarantee.
+
+### Native CLI work observability (ADR-0104)
+
+The exact-session native read boundary may additionally return typed root lifecycle,
+visible final summary and bounded task states. A registered task JSON file is read
+only after native project/chat/cycle identity checks, symlink denial and a 128 KiB
+regular-file bound. It is inert data, never execution/configuration. Linux active
+session discovery may inspect process name/cwd/fd-link metadata only; arguments,
+environment and credentials remain forbidden. Git review uses exact SHA references
+and disables external diff/textconv execution. The feature adds no plan authority,
+Apply status, remote refresh or raw-PTY persistence. See ADR-0104 for bounds and
+migration details.

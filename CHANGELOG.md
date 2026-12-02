@@ -1,6 +1,12 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
 ### Chat 4299f9be-3515-41a4-ab75-2fd0bc90256d (2026-12-02)
 
+- Corrige a sincronização de títulos de sessões Codex já abertas sem identificador no título do terminal. No Claude, o título é encontrado também no meio de conversas longas, em vez de depender apenas dos extremos do ficheiro; nomes gerados mais tarde continuam a ser acompanhados.
+
+- Codex/Claude recebem acompanhamento de tarefas por ciclo: ficheiro JSON próprio do Wharnex, indicador no composer, estados atualizados e lista nova no pedido seguinte a uma conclusão. A lista anterior é recuperada se o envio falhar; dados inválidos ou tarefas em falta são assinalados.
+- A conclusão da CLI apresenta o resumo nativo e revisão dos diffs reais do Git, incluindo commits feitos durante o ciclo e alterações pendentes. Edições preexistentes e referências indisponíveis são identificadas; a leitura desativa helpers Git externos.
+- O indicador verde passa também a acompanhar eventos estruturados da sessão nativa, incluindo chats em segundo plano. Sessões Codex antigas podem recuperar a identidade pelos ficheiros de rollout abertos, sem ler argumentos ou ambiente de processos.
+
 - O histórico Bash/Zsh passa a excluir comandos internos de arranque e configuração, incluindo scripts com várias linhas; as entradas antigas de arranque reconhecidas deixam de aparecer na navegação. O texto introduzido pelo teclado continua intacto.
 
 - O composer Codex/Claude apresenta a contagem dos subagentes a trabalhar, uma lista de estados e um visualizador dos transcripts nativos, com atualização automática e acompanhamento em direto, sem interferir na CLI nem no rascunho.

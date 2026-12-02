@@ -23,9 +23,9 @@ export function ComposerToolbar({ attachments, context, safety, configuration, w
         {workflow && <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label={uiText("Execução e automação")}>{workflow}</div>}
         {activity}
       </div>
-      <div className={`ml-auto flex shrink-0 items-center gap-1.5 ${GHOST}`}>
+      <div className={`ml-auto flex items-center gap-1.5 ${singleLine ? 'min-w-0 shrink' : 'shrink-0'} ${GHOST}`}>
         <ComposerFoldButton/>
-        {status && <div className={`flex items-center gap-1 ${GHOST}`} role="group" aria-label={uiText("Consumo e estado")}>{status}</div>}
+        {status && <div className={`flex items-center gap-1 ${singleLine ? 'min-w-0 overflow-x-auto [scrollbar-width:thin]' : ''} ${GHOST}`} tabIndex={singleLine ? 0 : undefined} role="group" aria-label={uiText("Consumo e estado")}>{status}</div>}
       <div className="shrink-0 [&>button]:!static [&>button]:!m-0 [&>button]:!grid [&>button]:!size-9 [&>button]:!min-w-9 [&>button]:!place-items-center [&>button]:!rounded-full [&>button]:!border-0 [&>button]:!bg-whx-accent [&>button]:!p-0 [&>button]:!text-[color:var(--theme-bg)] [&>button]:!shadow-[0_4px_12px_color-mix(in_srgb,var(--theme-accent,#4f8cff)_40%,transparent)] [&>button]:transition-transform [&>button]:hover:!scale-105 motion-reduce:[&>button]:transition-none [&>button]:focus-visible:!outline-whx-accent [&>button]:disabled:!opacity-40">{send}</div>
       </div>
     </div>

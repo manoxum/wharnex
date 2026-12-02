@@ -1,3 +1,5 @@
+import { activeCodexRollouts } from './active-session.mjs'
+import { readClaudeTitle } from './claude-title.mjs'
 import { open, realpath } from 'node:fs/promises'
 import { DatabaseSync } from 'node:sqlite'
 import path from 'node:path'
@@ -27,8 +29,8 @@ async function metadataLines(file) {
   } finally { await handle.close() }
 }
 
-export async function readSessionMetadata({ engine, accountId, sessionId, sessionHint, projectPath }, { home = os.homedir(), env = process.env } = {}) {
-  if (!path.isAbsolute(projectPath || '') || projectPath.length > 4096 || (sessionId && !UUID.test(sessionId)) || (sessionHint && !hintPattern.test(sessionHint))) {
+export async function readSessionMetadata({ engine, accountId, sessionId, sessionHint, projectPath, discoverActive }, { home = os.homedir(), env = process.env, procRoot = '/proc' } = {}) {
+  if (!path.isAbsolute(projectPath || '') || projectPath.length > 4096 || (sessionId && !UUID.test(sessionId)) || (sessionHint && !hintPattern.test(sessionHint)) || (discoverActive !== undefined && typeof discoverActive !== 'boolean')) {
     throw new Error('Metadados de sessão CLI inválidos.')
   }
   const profile = cliHome(engine, accountId, { home, env })
@@ -37,20 +39,21 @@ export async function readSessionMetadata({ engine, accountId, sessionId, sessio
   if (engine === 'claude') {
     if (!sessionId) return
     const file = path.join(profile, 'projects', project.replace(/[^A-Za-z0-9]/g, '-'), `${sessionId}.jsonl`)
-    const records = (await metadataLines(file)).filter((record) => !record.sessionId || record.sessionId === sessionId)
-    const latest = (field) => [...records].reverse().find((record) => !['user', 'assistant'].includes(record.type) && typeof record[field] === 'string')?.[field]
-    return { session_id: sessionId, title: title(latest('customTitle') || latest('aiTitle') || latest('summary')) }
+    return { session_id: sessionId, title: await readClaudeTitle(file, sessionId) }
   }
   const state = accountId === 'default' && env.CODEX_SQLITE_HOME ? env.CODEX_SQLITE_HOME : profile
   const database = await stateFile(state)
   if (!database) return
+  const active = discoverActive && !sessionId && !sessionHint ? await activeCodexRollouts(profile, project, procRoot) : undefined
+  if (active && !active.length) return
   const db = new DatabaseSync(database, { readOnly: true, timeout: 1500 })
   let selected
   try {
     const fields = db.prepare('PRAGMA table_info(threads)').all().map((item) => item.name)
     const name = fields.includes('name') ? 'name' : "NULL AS name"
-    const selector = sessionId ? 'AND id=?' : sessionHint ? 'AND id LIKE ?' : ''
-    const params = [project, ...(sessionId ? [sessionId] : sessionHint ? [`${sessionHint}%`] : [])]
+    if (active && !fields.includes('source')) return
+    const selector = sessionId ? 'AND id=?' : sessionHint ? 'AND id LIKE ?' : active ? `AND id IN (${active.map(() => '?')}) AND source='cli'` : ''
+    const params = [project, ...(sessionId ? [sessionId] : sessionHint ? [`${sessionHint}%`] : active || [])]
     const rows = db.prepare(`SELECT id,${name} FROM threads WHERE cwd=? AND archived=0 ${selector} LIMIT 2`).all(...params)
     if (rows.length !== 1 || !UUID.test(rows[0].id)) return
     selected = rows[0]
