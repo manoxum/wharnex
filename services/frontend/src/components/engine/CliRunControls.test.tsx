@@ -5,7 +5,7 @@ import { CliLimitBanner, CliPauseControl } from './CliRunControls'
 describe('CLI run controls', () => {
   it('pauses a running CLI and resumes a paused one', () => {
     const onPause = vi.fn(); const onResume = vi.fn()
-    const { rerender } = render(<CliPauseControl onPause={onPause} onResume={onResume}/>)
+    const { rerender } = render(<CliPauseControl working onPause={onPause} onResume={onResume}/>)
     fireEvent.click(screen.getByRole('button', { name: /Pausar a CLI/ }))
     expect(onPause).toHaveBeenCalledOnce()
     rerender(<CliPauseControl hold={{ kind: 'paused', since: 1 }} onPause={onPause} onResume={onResume}/>)
@@ -14,6 +14,14 @@ describe('CLI run controls', () => {
     expect(resume.querySelector('svg')).toBeTruthy()
     fireEvent.click(resume)
     expect(onResume).toHaveBeenCalledOnce()
+  })
+  it('disables pause after the engine finishes its turn', () => {
+    const onPause = vi.fn()
+    render(<CliPauseControl working={false} onPause={onPause}/>)
+    const pause = screen.getByRole('button', { name: /Pausar a CLI/ })
+    expect(pause.hasAttribute('disabled')).toBe(true)
+    fireEvent.click(pause)
+    expect(onPause).not.toHaveBeenCalled()
   })
   it('hides the pause control while a usage limit holds the chat', () => {
     const { container } = render(<CliPauseControl hold={{ kind: 'limit', since: 1, message: 'limit' }}/>)

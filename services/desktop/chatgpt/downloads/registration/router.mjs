@@ -2,8 +2,8 @@ import { observeBundleDownload } from '../../transport/usage/index.mjs'
 
 export function createChatGPTDownloadRouter({
   chatGPTWorkerEntries, chatAgentWorkerActivity,
-  registerOrchestratorExecutionDownload, expectedChatGPTOrchestratorExecutions,
-  tempPath, registerChatGPTOrchestratorPlanDownload,
+
+  tempPath,
   registerChatGPTMarkdownTranslationDownload,
   registerReleaseNotesBundleDownload, expectedChatGPTReleaseNotes,
   registerChatGPTTodoClassificationDownload, registerChatGPTUITestDiscoveryDownload = () => false, expectedChatGPTBundleForDownload,
@@ -26,8 +26,6 @@ export function createChatGPTDownloadRouter({
         return wc && !wc.isDestroyed() && (sourceWebContents === wc || sourceWebContents?.hostWebContents === wc)
       })
       if (downloadingWorker) chatAgentWorkerActivity.setFor(downloadingWorker.slotId, 'downloading')
-      if (accepted(registerOrchestratorExecutionDownload(item, sourceFilename, expectedChatGPTOrchestratorExecutions, tempPath()))) return
-      if (accepted(registerChatGPTOrchestratorPlanDownload(item, sourceFilename))) return
       if (accepted(registerChatGPTMarkdownTranslationDownload(item, sourceFilename))) return
       if (accepted(registerReleaseNotesBundleDownload(item, sourceFilename, expectedChatGPTReleaseNotes, tempPath()))) return
       if (accepted(registerChatGPTTodoClassificationDownload(item, sourceFilename))) return

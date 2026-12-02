@@ -4,16 +4,15 @@ import { setLocalePreference } from './locale'
 import { ProjectTodoEmptyState } from '../../../components/project/tasks/presentation/ProjectTodoEmptyState'
 import { SettingsPage } from '../../../components/project/settings/presentation/SettingsPage'
 import { AttentionPopover } from '../../../components/attention/center/AttentionPopover'
-import { OrchestratorPhaseBadge } from '../../../components/orchestrator/planning/OrchestratorPlanRunSummary'
 import { DockerCondition } from '../../../components/docker/services/presentation/DockerCondition'
 it('translates tool states and keeps the empty task surface concise and actionable', () => {
   setLocalePreference('en')
   const add = vi.fn()
-  render(<><ProjectTodoEmptyState filter="open" onAdd={add}/><OrchestratorPhaseBadge phase="EXECUTING"/><DockerCondition state="running"/></>)
+  render(<><ProjectTodoEmptyState filter="open" onAdd={add}/><DockerCondition state="running"/></>)
   expect(screen.getByText('No tasks')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Add task' }))
   expect(add).toHaveBeenCalledOnce()
-  expect(screen.getAllByText('Running')).toHaveLength(2)
+  expect(screen.getByText('Running')).toBeTruthy()
   expect(document.querySelector('[data-empty-state] p')).toBeNull()
 })
 it('keeps settings introductions available on hover and leaves decision warnings visible', () => {

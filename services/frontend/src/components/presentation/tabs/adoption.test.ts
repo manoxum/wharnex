@@ -24,7 +24,7 @@ describe('workbench tab adoption gate', () => {
       'project/tasks/ProjectTaskTabs', 'project/tasks/ProjectTodoTabs', 'chat/tasks/ChatAgentTaskTabs',
       'database/browser/DatabaseExplorerPanel', 'database/browser/DatabaseObjectBrowser', 'artifacts/explorer/ArtifactLibraryTabs',
       'chat/panel/ChatManagementDrawer', 'chat/attachments/ComposerAttachmentTabs', 'docker/services/DockerDetailTabs',
-      'orchestrator/tasks/OrchestratorTaskDetailTabs', 'orchestrator/planning/OrchestratorPlanTabs', 'project/knowledge/EvolutionEvidenceTabs',
+      'project/knowledge/EvolutionEvidenceTabs',
       'editor/inspector/InspectorTabs', 'editor/inspector/ContextInspector', 'editor/inspector/ConflictResolverModal',
       'execution/history/diagnostics/ExecutionProblemFilters', 'execution/recovery/RestartConfirmation', 'editor/canvas/EditorTabs',
       'terminal/workspace/TerminalTabBar', 'chat/navigation/ChatTabs', 'workspace/surfaces/WorkspaceSurfaceTabs', 'workspace/projects/ProjectTabs',

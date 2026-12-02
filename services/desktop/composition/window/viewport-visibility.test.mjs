@@ -136,12 +136,11 @@ test('every class that extends another is declared after its base', async () => 
   }
 })
 
-test('a follow window stays open while its Worker is pinned to the same task', async () => {
+test('a follow window follows its own Worker lifecycle', async () => {
   const source = await readSchedulerStartupSource()
   const scheduler = source.slice(source.indexOf('chatAgentScheduler = new ChatAgentSchedulerClient('))
   const onState = scheduler.slice(scheduler.indexOf('onState: (state) =>'), scheduler.indexOf('onState: (state) =>') + 1200)
-  assert.match(onState, /const heldByTask = Boolean\(monitored && orchestrationTaskPins\.lane\(monitored\.slotId\)\) && \(state\.kind === 'settled' \|\| state\.kind === 'task-error'\)/)
-  assert.match(onState, /if \(!heldByTask\) closeWorkerMonitorAfterState\(monitored, state\.kind\)/)
+  assert.match(onState, /closeWorkerMonitorAfterState\(monitored, state\.kind\)/)
   // The monitored entry is the slot's own, never an index into a list that also holds ephemeral browsers.
   assert.doesNotMatch(onState, /closeWorkerMonitorAfterState\(chatGPTWorkerEntries\[worker - 1\]/)
 })

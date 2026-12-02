@@ -36,7 +36,7 @@ export function WorkspaceTopbar({ config, session, mode, executionMode, automati
       <div className="mode-switch" role="group" aria-label="Modo do workspace">
         <button className={mode === 'editor' ? 'active' : ''} aria-label="Editor" title="Editor" onClick={() => { announceHeaderPopover('workspace-action'); onMode('editor') }}><Icon name="code" size={15}/></button>
         <button className={mode === 'agent' ? 'active' : ''} aria-label="Agent" title="Agent" onClick={() => { announceHeaderPopover('workspace-action'); onMode('agent') }}><Icon name="agent" size={15}/></button>
-        <button className={mode === 'orchestrator' ? 'active' : ''} aria-label="Orchestrator" title="Orchestrator" onClick={() => { announceHeaderPopover('workspace-action'); onMode('orchestrator') }}><Icon name="plan" size={15}/></button>
+
       </div>
     </div>
     <div className="workspace-status max-[900px]:!col-start-2 max-[900px]:!row-start-1 max-[900px]:!min-w-0 max-[640px]:!flex-wrap">

@@ -16,8 +16,6 @@ export function createChatGPTCollections() {
     expectedChatGPTReleaseNotes: new Map(),
     expectedChatGPTTodoClassifications: new Map(),
     expectedChatGPTUITestDiscoveries: new Map(),
-    expectedChatGPTOrchestratorPlans: new Map(),
-    expectedChatGPTOrchestratorExecutions: new Map(),
     // ChatGPT delivers when it finishes, not when a Wharnex lease happens to
     // be open. A planning attempt lives only eight minutes; rejecting a late
     // exact artifact made later attempts ask the provider to produce it again.

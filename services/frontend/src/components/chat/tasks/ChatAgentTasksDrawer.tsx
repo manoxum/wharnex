@@ -21,7 +21,7 @@ const TASK_LABELS: Record<string, string> = {
   DELETE_CHAT: 'Eliminar chat', DELETE_BUNDLE: 'Limpar bundle', DELETE_TEMP_CHAT: 'Limpar chat temporário',
 }
 
-export function ChatAgentTasksDrawer({ projectPath, onClose, onError, chats = [], onGoToChat, onGoToOrchestrator, onFollowInstance }: {
+export function ChatAgentTasksDrawer({ projectPath, onClose, onError, chats = [], onGoToChat, onFollowInstance }: {
   // The project this drawer belongs to. One durable queue serves every open
   // project, so without it the panel showed each project the other projects'
   // chats, request ids and lineage — and answered a question about a backlog
@@ -33,7 +33,6 @@ export function ChatAgentTasksDrawer({ projectPath, onClose, onError, chats = []
   // id/sessionId pair, never the full workspace-chat record.
   chats?: ChatAgentTaskChatRef[]
   onGoToChat?: (chatId?: string, sessionId?: string) => void
-  onGoToOrchestrator?: () => void
   onFollowInstance?: (agentId: string, chatId?: string, sessionId?: string) => void
 }) {
   const [tasks, setTasks] = useState<ChatAgentTask[]>([])
@@ -153,11 +152,11 @@ export function ChatAgentTasksDrawer({ projectPath, onClose, onError, chats = []
     {!loading && tasks.length > 0 ? <ChatAgentTaskTabs value={activeTab} onChange={setActiveTab} tabs={taskTabs}/> : null}
     <div id="chat-agent-task-panel" className="chat-agent-tasks-body" role="tabpanel">
       {loading ? <div className="agent-drawer-empty">A carregar fila durável…</div> : !tasks.length ? <div className="agent-drawer-empty"><strong>Sem tarefas ativas neste projeto.</strong><span>{otherProjectsCount > 0 ? 'A fila deste projeto está vazia, mas os agentes partilhados estão ocupados com outros projetos.' : 'A fila e os Workers estão livres neste momento.'}</span></div> : activeTab === 'running' ?
-        <TaskSection title="Em execução" description="Instâncias com trabalho ativo neste momento." tasks={groups.running} empty="Nenhum Worker está a executar uma tarefa." disposition="running" chats={chats} onGoToChat={onGoToChat} onGoToOrchestrator={onGoToOrchestrator} onFollowInstance={onFollowInstance} workers={workers} onAssignTask={assignTask}/> : activeTab === 'due' ?
-        <TaskSection title="Por executar" description="Fila pronta para atribuição, ordenada por prioridade." tasks={groups.due} empty="Nenhuma tarefa está pronta para atribuição." disposition="due" showPosition chats={chats} onGoToChat={onGoToChat} onGoToOrchestrator={onGoToOrchestrator} onFollowInstance={onFollowInstance} workers={workers} onAssignTask={assignTask}/> : activeTab === 'guarded' ?
-        <TaskSection title="Aguardam liberação" description="Trabalho protegido por conversa, conta ou provider." tasks={groups.guarded} empty="Nenhuma tarefa aguarda liberação." disposition="guarded" guardReasons={groups.guardReasons} chats={chats} onGoToChat={onGoToChat} onGoToOrchestrator={onGoToOrchestrator} workers={workers} onAssignTask={assignTask}/> : activeTab === 'scheduled' ?
-        <TaskSection title="Agendadas" description={`Aguardam a data de execução, não um Worker.${groups.scheduled.length ? ` Próxima: ${timeLabel(queueSummary?.next_not_before || groups.scheduled[0].not_before)}` : ''}`} tasks={groups.scheduled} empty="Nenhuma tarefa está agendada." disposition="scheduled" chats={chats} onGoToChat={onGoToChat} onGoToOrchestrator={onGoToOrchestrator} workers={workers} onAssignTask={assignTask}/> :
-        <TaskSection title="Sem tentativas" description="Tarefas que atingiram o limite configurado de tentativas." tasks={groups.blocked} empty="Nenhuma tarefa está bloqueada por tentativas." disposition="blocked" chats={chats} onGoToChat={onGoToChat} onGoToOrchestrator={onGoToOrchestrator} workers={workers} onAssignTask={assignTask}/>}
+        <TaskSection title="Em execução" description="Instâncias com trabalho ativo neste momento." tasks={groups.running} empty="Nenhum Worker está a executar uma tarefa." disposition="running" chats={chats} onGoToChat={onGoToChat} onFollowInstance={onFollowInstance} workers={workers} onAssignTask={assignTask}/> : activeTab === 'due' ?
+        <TaskSection title="Por executar" description="Fila pronta para atribuição, ordenada por prioridade." tasks={groups.due} empty="Nenhuma tarefa está pronta para atribuição." disposition="due" showPosition chats={chats} onGoToChat={onGoToChat} onFollowInstance={onFollowInstance} workers={workers} onAssignTask={assignTask}/> : activeTab === 'guarded' ?
+        <TaskSection title="Aguardam liberação" description="Trabalho protegido por conversa, conta ou provider." tasks={groups.guarded} empty="Nenhuma tarefa aguarda liberação." disposition="guarded" guardReasons={groups.guardReasons} chats={chats} onGoToChat={onGoToChat} workers={workers} onAssignTask={assignTask}/> : activeTab === 'scheduled' ?
+        <TaskSection title="Agendadas" description={`Aguardam a data de execução, não um Worker.${groups.scheduled.length ? ` Próxima: ${timeLabel(queueSummary?.next_not_before || groups.scheduled[0].not_before)}` : ''}`} tasks={groups.scheduled} empty="Nenhuma tarefa está agendada." disposition="scheduled" chats={chats} onGoToChat={onGoToChat} workers={workers} onAssignTask={assignTask}/> :
+        <TaskSection title="Sem tentativas" description="Tarefas que atingiram o limite configurado de tentativas." tasks={groups.blocked} empty="Nenhuma tarefa está bloqueada por tentativas." disposition="blocked" chats={chats} onGoToChat={onGoToChat} workers={workers} onAssignTask={assignTask}/>}
     </div>
   </section>
 }
@@ -165,22 +164,17 @@ export function ChatAgentTasksDrawer({ projectPath, onClose, onError, chats = []
 type TaskNavProps = {
   chats?: ChatAgentTaskChatRef[]
   onGoToChat?: (chatId?: string, sessionId?: string) => void
-  onGoToOrchestrator?: () => void
   onFollowInstance?: (agentId: string, chatId?: string, sessionId?: string) => void
   workers?: DesktopAgentRuntimeAgent[]
   onAssignTask?: (task: ChatAgentTask, workerID: string, keepFlowing: boolean) => Promise<void>
 }
 
-function TaskSection({ title, description, tasks, empty, disposition, guardReasons, showPosition = false, chats, onGoToChat, onGoToOrchestrator, onFollowInstance, workers, onAssignTask }: { title: string; description?: string; tasks: ChatAgentTask[]; empty: string; disposition: TaskDisposition; guardReasons?: Map<string, string>; showPosition?: boolean } & TaskNavProps) {
-  return <section className="chat-agent-task-section"><header><div><strong>{title}</strong>{description ? <small>{description}</small> : null}</div><span>{tasks.length}</span></header>{tasks.length ? <div className="chat-agent-task-list">{tasks.map((task, index) => <TaskCard key={task.task_id} task={task} disposition={disposition} guardReason={guardReasons?.get(task.task_id)} queuePosition={showPosition ? index + 1 : undefined} chats={chats} onGoToChat={onGoToChat} onGoToOrchestrator={onGoToOrchestrator} onFollowInstance={onFollowInstance} workers={workers} onAssignTask={onAssignTask}/>)}</div> : <p>{empty}</p>}</section>
+function TaskSection({ title, description, tasks, empty, disposition, guardReasons, showPosition = false, chats, onGoToChat, onFollowInstance, workers, onAssignTask }: { title: string; description?: string; tasks: ChatAgentTask[]; empty: string; disposition: TaskDisposition; guardReasons?: Map<string, string>; showPosition?: boolean } & TaskNavProps) {
+  return <section className="chat-agent-task-section"><header><div><strong>{title}</strong>{description ? <small>{description}</small> : null}</div><span>{tasks.length}</span></header>{tasks.length ? <div className="chat-agent-task-list">{tasks.map((task, index) => <TaskCard key={task.task_id} task={task} disposition={disposition} guardReason={guardReasons?.get(task.task_id)} queuePosition={showPosition ? index + 1 : undefined} chats={chats} onGoToChat={onGoToChat} onFollowInstance={onFollowInstance} workers={workers} onAssignTask={onAssignTask}/>)}</div> : <p>{empty}</p>}</section>
 }
 
-// A task only ever offers the navigation it can actually resolve: following an
-// instance needs a live Worker lease, going to chat needs a chat/session id
-// that matches a known Harness chat, and going to orchestration is offered
-// only for a task whose origin is the Orchestrator planning pipeline. Guessing
-// any of these from partial data would send the operator somewhere wrong.
-function TaskCard({ task, disposition, guardReason, queuePosition, chats = [], onGoToChat, onGoToOrchestrator, onFollowInstance, workers = [], onAssignTask }: { task: ChatAgentTask; disposition: TaskDisposition; guardReason?: string; queuePosition?: number } & TaskNavProps) {
+// Offer navigation only when the live instance or existing chat resolves.
+function TaskCard({ task, disposition, guardReason, queuePosition, chats = [], onGoToChat, onFollowInstance, workers = [], onAssignTask }: { task: ChatAgentTask; disposition: TaskDisposition; guardReason?: string; queuePosition?: number } & TaskNavProps) {
   const running = disposition === 'running'
   const [assignmentWorker, setAssignmentWorker] = useState(task.assigned_worker || '')
   const [assignmentMode, setAssignmentMode] = useState<'standard' | 'keep_flowing'>(task.keep_flowing ? 'keep_flowing' : 'standard')
@@ -193,7 +187,6 @@ function TaskCard({ task, disposition, guardReason, queuePosition, chats = [], o
   useEffect(() => { setAssignmentWorker(task.assigned_worker || ''); setAssignmentMode(task.keep_flowing ? 'keep_flowing' : 'standard') }, [task.assigned_worker, task.keep_flowing])
   const workerId = running ? extractWorkerId(task.lease_owner) : undefined
   const resolvedChatId = resolveTaskChatId(task, chats)
-  const orchestratorOrigin = task.type === 'ORCHESTRATOR_PLAN'
   const schedule = running
     ? `Lease ${relativeMoment(task.lease_expires_at)}`
     : disposition === 'scheduled'
@@ -211,10 +204,9 @@ function TaskCard({ task, disposition, guardReason, queuePosition, chats = [], o
     </div>
     <div className="chat-agent-task-worker"><span><Icon name="agent" size={13}/><b>{assignmentLabel(task, disposition)}</b></span><small title={schedule}>{schedule}</small></div>
     {!running && disposition !== 'blocked' && workers.length > 0 && onAssignTask ? <div className="chat-agent-task-assignment" aria-label="Atribuir tarefa ao Worker"><select aria-label="Worker" value={assignmentWorker} disabled={assigning} onChange={(event) => setAssignmentWorker(event.target.value)}><option value="">Selecionar Worker…</option>{workers.map((worker) => <option key={worker.id} value={worker.id}>{worker.label} · {statusLabelForWorker(worker)}</option>)}</select><select aria-label="Modo de execução" value={assignmentMode} disabled={assigning} onChange={(event) => setAssignmentMode(event.target.value === 'keep_flowing' ? 'keep_flowing' : 'standard')}><option value="standard">Modo atual do Worker</option><option value="keep_flowing">Keep flowing temporário</option></select><button type="button" disabled={assigning || !assignmentWorker} onClick={() => { if (!assignmentWorker) return; setAssigning(true); void onAssignTask(task, assignmentWorker, assignmentMode === 'keep_flowing').finally(() => setAssigning(false)) }}>{assigning ? 'A atribuir…' : 'Atribuir'}</button></div> : null}
-    {((workerId && onFollowInstance) || (resolvedChatId && onGoToChat) || (orchestratorOrigin && onGoToOrchestrator)) && <div className="chat-agent-task-nav" aria-label="Navegação da tarefa">
+    {((workerId && onFollowInstance) || (resolvedChatId && onGoToChat)) && <div className="chat-agent-task-nav" aria-label="Navegação da tarefa">
       {workerId && onFollowInstance ? <button type="button" onClick={() => onFollowInstance(workerId, resolvedChatId, task.session_id)} title="Acompanhar em tempo real a instância do Worker que executa esta tarefa"><Icon name="monitor" size={13}/> Acompanhar instância</button> : null}
       {resolvedChatId && onGoToChat ? <button type="button" onClick={() => onGoToChat(resolvedChatId, task.session_id)} title="Abrir o chat Harness desta tarefa"><Icon name="bridge" size={13}/> Ver chat</button> : null}
-      {orchestratorOrigin && onGoToOrchestrator ? <button type="button" onClick={() => onGoToOrchestrator()} title="Abrir o Orchestrator para este planeamento"><Icon name="plan" size={13}/> Ver orquestração</button> : null}
     </div>}
     <div className="chat-agent-task-metrics" aria-label="Resumo da tarefa">
       <TaskMetric label={disposition === 'scheduled' ? 'Criada' : 'Fila'} value={relativeAge(task.created_at)}/>

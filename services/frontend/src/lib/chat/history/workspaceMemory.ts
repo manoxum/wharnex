@@ -21,7 +21,7 @@ const LEGACY_TRANSPORT_OPTIONS_STORAGE_KEY = 'kernl.workspace.transport-options.
 export const TRANSPORT_OPTIONS_STORAGE_KEY = 'kernl.workspace.transport-options.v3'
 
 
-export type BootstrapEntryMode = 'agent' | 'orchestrator'
+export type BootstrapEntryMode = 'agent'
 
 export type BootstrapLaunchOptions = {
   entryMode: BootstrapEntryMode
@@ -259,7 +259,7 @@ function normalizeBootstrapLaunchOptions(value?: Partial<BootstrapLaunchOptions>
   const reasoningEffort: ReasoningEffort = value?.reasoningEffort === 'instant' || value?.reasoningEffort === 'medium' ? value.reasoningEffort : 'high'
   const chatTransportMode: ChatTransportMode = value?.chatTransportMode === 'manual' ? 'manual' : 'scraper'
   return {
-    entryMode: value?.entryMode === 'orchestrator' ? 'orchestrator' : 'agent',
+    entryMode: 'agent',
     artifacts: {
       context: value?.artifacts?.context !== false,
       prompt: true,

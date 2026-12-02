@@ -41,21 +41,6 @@ host path and executes no model-supplied shell. The next derived ZIP carries
 the cumulative selected file bodies plus the maps and ordinary history.
 Selected paths do not confer write authority.
 
-`ORCHESTRATOR_PLAN` uses the owning session's modality. Its Partial request ZIP
-carries maps first, plus the same normative seed when the request includes
-context; a response ZIP with `context-request.json` and protocol
-`harness.orchestrator-context-request/v1` asks for one or more exact captured file
-paths, and the Worker sends a follow-up request ZIP with cumulative selected
-bodies in the same conversation. Increments are not round-limited. A
-normal `plan.json` response ends planning. Because the context-request answer
-and the final plan share one canonical result filename, after an increment the
-Worker MUST accept only an artifact from a turn newer than its resubmission; a
-re-import that grants no new file MUST NOT be resent. The composer's "include
-context" choice is respected in both modes: Partial never forces the maps into
-a request the operator sent without context. `ORCHESTRATOR_EXECUTE` inherits the
-owning session's modality into its Agent session before submitting its Main
-Request, then follows the same Agent increment protocol.
-
 ## Bootstrap artifacts
 
 For every session Wharness creates:

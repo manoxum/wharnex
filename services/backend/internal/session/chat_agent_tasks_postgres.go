@@ -169,7 +169,7 @@ func (s *Store) postgresClaimChatAgentTask(owner string, lease time.Duration, op
 		return nil, fmt.Errorf("requeue expired chat agent leases: %w", err)
 	}
 	seconds := int64(lease / time.Second)
-	laneExpr := `CASE WHEN ` + chatAgentTaskOrchestratorChatSQL("t") + ` THEN 'h:'||t.chat_id WHEN t.conversation_id<>'' THEN 'c:'||t.conversation_id ELSE 'h:'||t.chat_id END`
+	laneExpr := `CASE WHEN t.conversation_id<>'' THEN 'c:'||t.conversation_id ELSE 'h:'||t.chat_id END`
 	args := []any{owner, seconds, options.PreferredLane, options.FallbackMode, options.WorkerID}
 	excludedSQL := ""
 	if len(options.ExcludedLanes) > 0 {
@@ -180,14 +180,14 @@ func (s *Store) postgresClaimChatAgentTask(owner string, lease time.Duration, op
 		}
 		excludedSQL = " AND " + laneExpr + " NOT IN (" + strings.Join(parts, ",") + ")"
 	}
-	excludedTypesSQL := ""
+	excludedTypesSQL := " AND t.type NOT IN ('ORCHESTRATOR_PLAN','ORCHESTRATOR_EXECUTE') AND t.chat_id NOT LIKE 'otk\\_%' AND t.chat_id NOT LIKE 'otk-%'"
 	if len(options.ExcludedTypes) > 0 {
 		parts := make([]string, 0, len(options.ExcludedTypes))
 		for _, taskType := range options.ExcludedTypes {
 			args = append(args, taskType)
 			parts = append(parts, fmt.Sprintf("$%d", len(args)))
 		}
-		excludedTypesSQL = " AND t.type NOT IN (" + strings.Join(parts, ",") + ")"
+		excludedTypesSQL += " AND t.type NOT IN (" + strings.Join(parts, ",") + ")"
 	}
 	// Project scoping belongs in the claim itself, not after it: a claim charges
 	// an attempt, so claiming and releasing would spend a task's own retry

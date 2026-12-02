@@ -25,6 +25,8 @@ export type PlannerChatConfiguration = {
   cliSessionId?: string
   /** True once the CLI ran in this chat, so the next launch resumes instead of starting fresh. */
   cliSessionStarted?: boolean
+  /** A transferred native conversation must resume exactly, never fall back to a fresh session. */
+  cliResumeRequired?: boolean
   /** Timestamp of the last explicit "update the CLI" request; a change restarts the terminal with an update step. */
   cliUpdateRequest?: number
   /** Timestamp of a request to resume a dead terminal (a send found no live PTY). */

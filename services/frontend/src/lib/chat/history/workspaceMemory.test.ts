@@ -90,7 +90,7 @@ describe('workspace memory', () => {
     saveWorkspaceDirectory('/workspace')
     expect(loadWorkspaceDirectory()).toBe('/workspace')
     savePendingProjectLaunch('/workspace/demo', {
-      entryMode: 'orchestrator',
+      entryMode: 'agent',
       artifacts: { context: false, prompt: true, result: false, error: false },
       requestMode: 'plan_first',
       automationMode: 'auto_approve',
@@ -100,7 +100,7 @@ describe('workspace memory', () => {
       chatTransportMode: 'manual',
     })
     expect(loadPendingProjectLaunch('/workspace/demo')).toEqual({
-      entryMode: 'orchestrator',
+      entryMode: 'agent',
       artifacts: { context: false, prompt: true, result: false, error: false },
       requestMode: 'plan_first',
       automationMode: 'auto_approve',
@@ -247,4 +247,9 @@ describe('workspace memory', () => {
     expect(plannerChatTitle('WHARNEX INPUT req_123')).toBe('')
     expect(plannerChatTitle('req_20260912T222335_af9bc62ec2a19770')).toBe('')
   })
+})
+
+it('opens old Orchestrator bootstrap preferences in Agent instead of restoring the retired mode', () => {
+  localStorage.setItem('kernl.workspace.bootstrap-launch.v1:/workspace/legacy', JSON.stringify({ entryMode: 'orchestrator' }))
+  expect(loadPendingProjectLaunch('/workspace/legacy')?.entryMode).toBe('agent')
 })

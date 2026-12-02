@@ -9,9 +9,6 @@ export const taskCategories: readonly TaskCategory[] = [
   { id: 'conversation', label: 'Conversa', description: 'Pedidos dos chats: envio, recuperação e acompanhamento da resposta.', types: [
     ['BOT_WRITE', 'Enviar pedido'], ['RECOVERY_WRITE', 'Recuperar ou continuar pedido'], ['AWAIT_RESPONSE', 'Acompanhar resposta'],
   ] },
-  { id: 'orchestration', label: 'Orquestração', description: 'Planeamento e execução das tarefas do Orchestrator.', types: [
-    ['ORCHESTRATOR_PLAN', 'Planear tarefa'], ['ORCHESTRATOR_EXECUTE', 'Executar tarefa'],
-  ] },
   { id: 'ui-testing', label: 'Testes UI', description: 'Descoberta e execução dos testes do UI Lab.', types: [
     ['UI_TEST_DISCOVER', 'Descobrir testes UI'], ['UI_TEST_RUN', 'Executar teste UI'],
   ] },

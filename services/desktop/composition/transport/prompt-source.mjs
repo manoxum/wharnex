@@ -64,28 +64,6 @@ export async function readPromptTransportSource() {
     throw new Error('Response lineage domain composition missing')
   }
   main = `${main.slice(0, lineageCompositionStart)}${lineage.slice(lineageStart, lineageEnd).replace(/^  /gm, '').trim()}\n${main.slice(lineageCompositionEnd)}`
-  const request = await readFile(new URL('../../agent/orchestration/request/runtime.mjs', import.meta.url), 'utf8')
-  const requestStart = request.indexOf('  async function orchestratorRequestSupervision(')
-  const requestEnd = request.lastIndexOf('\n  return { orchestratorRequestSupervision,')
-  const requestCompositionStart = main.indexOf('const {\n  orchestratorRequestSupervision, adoptOrchestratorRequest,')
-  const requestCompositionEnd = main.indexOf('\nasync function chatAgentLifecycleBlocked(', requestCompositionStart)
-  const requestIndex = await readFile(new URL('../../agent/orchestration/request/index.mjs', import.meta.url), 'utf8')
-  if (requestStart < 0 || requestEnd <= requestStart || requestCompositionStart < 0
-      || requestCompositionEnd <= requestCompositionStart || !requestIndex.includes("from './runtime.mjs'")) {
-    throw new Error('Orchestrator request domain composition missing')
-  }
-  main = `${main.slice(0, requestCompositionStart)}${request.slice(requestStart, requestEnd).replace(/^  /gm, '').trim()}\n${main.slice(requestCompositionEnd)}`
-  const planImport = await readFile(new URL('../../agent/orchestration/plan/import-runtime.mjs', import.meta.url), 'utf8')
-  const planImportStart = planImport.indexOf('  async function importOrchestratorWorkerPlanBundle(')
-  const planImportEnd = planImport.lastIndexOf('\n  return {')
-  const planImportCompositionStart = main.indexOf('const {\n  importOrchestratorWorkerPlanBundle, importOrchestratorWorkerPlan,')
-  const planImportCompositionEnd = main.indexOf('\nconst executeChatAgentOrchestratorPlan =', planImportCompositionStart)
-  const planIndex = await readFile(new URL('../../agent/orchestration/plan/index.mjs', import.meta.url), 'utf8')
-  if (planImportStart < 0 || planImportEnd <= planImportStart || planImportCompositionStart < 0
-      || planImportCompositionEnd <= planImportCompositionStart || !planIndex.includes("from './import-runtime.mjs'")) {
-    throw new Error('Orchestrator plan import domain composition missing')
-  }
-  main = `${main.slice(0, planImportCompositionStart)}${planImport.slice(planImportStart, planImportEnd).replace(/^  /gm, '').trim()}\n${main.slice(planImportCompositionEnd)}`
   const withTransport = main
   const lease = await readFile(new URL('../../agent/supervision/response/supervisor-lease.mjs', import.meta.url), 'utf8')
   const leaseStart = lease.indexOf('  async function superviseChatAgentResponse(')

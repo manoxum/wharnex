@@ -1,12 +1,12 @@
 export function createChatGPTThrottle({
   expectedChatGPTBundles, expectedChatGPTTranslations,
   expectedChatGPTReleaseNotes, expectedChatGPTTodoClassifications, expectedChatGPTUITestDiscoveries = new Map(),
-  expectedChatGPTOrchestratorPlans, chatgptViews, pendingChatGPTComments,
+  chatgptViews, pendingChatGPTComments,
   windowStateForEntry,
 }) {
   function chatGPTArtifactExpectationArmed(key) {
     if (expectedChatGPTBundles.has(key)) return true
-    for (const map of [expectedChatGPTTranslations, expectedChatGPTReleaseNotes, expectedChatGPTTodoClassifications, expectedChatGPTUITestDiscoveries, expectedChatGPTOrchestratorPlans]) {
+    for (const map of [expectedChatGPTTranslations, expectedChatGPTReleaseNotes, expectedChatGPTTodoClassifications, expectedChatGPTUITestDiscoveries, ]) {
       for (const expected of map.values()) if (expected?.key === key) return true
     }
     return false
@@ -31,7 +31,7 @@ export function createChatGPTThrottle({
     // is collected without ever re-navigating the conversation.
     //
     // The same is required of the utility artifacts — TODO classification,
-    // markdown translation, orchestrator plan — and used not to be, because this
+    // markdown translation, plan — and used not to be, because this
     // predicate only knew about `expectedChatGPTBundles`. Those three run on a
     // hidden Worker with no transport preparation held across the response wait,
     // so Chromium background-throttled the very renderer that had to stream the

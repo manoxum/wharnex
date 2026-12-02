@@ -20,7 +20,7 @@ export type ProjectTodo = {
   execution_request_id?: string
   execution_session_id?: string
   execution_chat_id?: string
-  execution_target?: 'chat' | 'orchestrator' | string
+  execution_target?: string
   execution_plan_id?: string
   execution_error?: string
   archived_at?: string

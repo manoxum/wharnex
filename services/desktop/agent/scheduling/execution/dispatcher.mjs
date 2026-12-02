@@ -4,8 +4,8 @@ export function createChatAgentTaskDispatcher(context) {
     chatAgentTaskPayload, sanitizeChatCacheKey, chatAgentConversationURL, chatGPTSupervisorOwnsExpectedResponse,
     CHAT_AGENT_AWAIT_PROBE_MS, assignChatGPTWorker, chatAgentResidency, sameConversationURL,
     loadAndSettleChatGPTWorkerConversation, isTrustedChatGPTOrigin, CHATGPT_URL, waitForChatGPTSurfaceReady,
-    ChatGPTRateLimitDeferral, CHAT_AGENT_STALE_ASSIGNMENT_RETRY_MS, executeChatAgentOrchestratorPlan, executeOrchestratorExecution,
-    orchestratorExecutionWorkerRuntime, executeChatAgentTodoClassification, executeReleaseNotesBundleTask, releaseNotesWorkerRuntime, executeUITestingTask,
+    ChatGPTRateLimitDeferral, CHAT_AGENT_STALE_ASSIGNMENT_RETRY_MS,
+    executeChatAgentTodoClassification, executeReleaseNotesBundleTask, releaseNotesWorkerRuntime, executeUITestingTask,
     probeChatAgentResponse, executeChatAgentWrite, executeChatAgentTitleDiscover, executeChatAgentTempTitle,
     executeChatAgentTitleAwait, executeChatAgentAccountTask,
   } = context
@@ -18,10 +18,8 @@ export function createChatAgentTaskDispatcher(context) {
     if (initialRateLimitDelay > 0) {
       return { status: 'waiting', delayMs: initialRateLimitDelay, observation: true, error: 'ChatGPT rate-limit cooldown is active' }
     }
-    const readCooldown = task.type === 'ORCHESTRATOR_EXECUTE' || task.type === 'ORCHESTRATOR_PLAN' ? chatGPTConversationReadGateMs(task.task_id) : 0
-    if (readCooldown > 0) {
-      return { status: 'waiting', delayMs: readCooldown, observation: true, error: 'ChatGPT conversation reads are cooling down' }
-    }
+    const readCooldown = chatGPTConversationReadGateMs(task.task_id)
+    if (readCooldown > 0) return { status: 'waiting', delayMs: readCooldown, observation: true, error: 'ChatGPT conversation reads are cooling down' }
     const payload = chatAgentTaskPayload(task)
     const taskKey = sanitizeChatCacheKey(task?.chat_id || task?.chatId)
     const taskConversationURL = chatAgentConversationURL(task, payload)
@@ -31,19 +29,9 @@ export function createChatAgentTaskDispatcher(context) {
     const assigned = assignChatGPTWorker(entry, { ...task, payload })
     const key = assigned.key
     const conversationURL = taskConversationURL || assigned.conversationURL
-    // An Orchestrator execution opens its conversation itself, and only when the
-    // attempt needs it: to resume a live request or to submit a new one. Opening
-    // it at every claim spent a throttled conversation read on attempts that
-    // only observed the Agent executing locally.
-    const executorNavigates = task.type === 'ORCHESTRATOR_EXECUTE'
     try {
       if (assigned.assignment.rebind) {
-        if (executorNavigates) {
-          // A task's round driver opens the task's own conversation itself, and
-          // only when a round needs the page. A blank page is never sent to the
-          // home surface first: that cost a second full load on every start.
-          if (!chatAgentResidency.settleAssignment(entry.slotId, assigned.assignment.epoch, assigned.lane)) throw new Error('stale worker assignment before execution')
-        } else if (conversationURL && !sameConversationURL(entry.view.webContents.getURL(), conversationURL)) {
+        if (conversationURL && !sameConversationURL(entry.view.webContents.getURL(), conversationURL)) {
           await loadAndSettleChatGPTWorkerConversation(key, entry, conversationURL, `chat-agent-${String(task.type || '').toLowerCase()}`, assigned.assignment)
         } else if (!conversationURL && !isTrustedChatGPTOrigin(entry.view.webContents.getURL())) {
           // A fresh hidden Worker starts on about:blank. Background continuations
@@ -82,8 +70,6 @@ export function createChatAgentTaskDispatcher(context) {
       throw error
     }
     switch (task.type) {
-      case 'ORCHESTRATOR_PLAN': return executeChatAgentOrchestratorPlan(task, entry, key, payload, owner)
-      case 'ORCHESTRATOR_EXECUTE': return executeOrchestratorExecution(task, entry, key, payload, owner, orchestratorExecutionWorkerRuntime())
       case 'TODO_CLASSIFY': return executeChatAgentTodoClassification(task, entry, key, payload)
       case 'RELEASE_NOTES': return executeReleaseNotesBundleTask(task, entry, key, payload, releaseNotesWorkerRuntime())
       case 'UI_TEST_DISCOVER':

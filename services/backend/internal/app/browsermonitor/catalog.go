@@ -7,8 +7,6 @@ import (
 	"strings"
 
 	"kernl.local/harness/backend/internal/domain"
-	"kernl.local/harness/backend/internal/orchestrator"
-	"kernl.local/harness/backend/internal/session"
 )
 
 var conversationID = regexp.MustCompile(`^[A-Za-z0-9-]{1,128}$`)
@@ -50,8 +48,8 @@ func URLForID(id string) string {
 	return "https://chatgpt.com/c/" + id
 }
 
-func Build(workspace []domain.WorkspaceChat, tasks []orchestrator.Task, planning []session.ChatAgentTask, owners map[string]string) []Chat {
-	chats := make([]Chat, 0, len(workspace)+len(tasks)+len(planning))
+func Build(workspace []domain.WorkspaceChat) []Chat {
+	chats := make([]Chat, 0, len(workspace))
 	for _, item := range workspace {
 		address := ConversationURL(item.ChatGPTURL)
 		if address == "" {
@@ -65,37 +63,6 @@ func Build(workspace []domain.WorkspaceChat, tasks []orchestrator.Task, planning
 			title = "Chat " + item.ID
 		}
 		chats = append(chats, Chat{Key: "workspace:" + item.ID, ProjectPath: item.ProjectPath, ChatID: item.ID, SessionID: item.SessionID, Title: title, URL: address, Kind: "workspace", Archived: item.Archived()})
-	}
-	for _, item := range tasks {
-		address := ConversationURL(item.ConversationURL)
-		if address == "" {
-			address = URLForID(item.ConversationID)
-		}
-		if address == "" {
-			continue
-		}
-		title := strings.TrimSpace(item.Title)
-		if title == "" {
-			title = "Task " + item.ID
-		}
-		chats = append(chats, Chat{Key: "task:" + item.ID, ProjectPath: item.ProjectPath, ChatID: item.ID, SessionID: owners[item.ProjectPath], Title: title, URL: address, Kind: "task", Archived: item.Status == orchestrator.TaskArchived})
-	}
-	seen := make(map[string]bool)
-	for _, item := range planning {
-		key := item.ProjectID + ":" + item.ChatID
-		if item.Type != "ORCHESTRATOR_PLAN" || seen[key] {
-			continue
-		}
-		address := URLForID(item.ConversationID)
-		if address == "" {
-			continue
-		}
-		seen[key] = true
-		title := strings.TrimSpace(item.Title)
-		if title == "" {
-			title = "Planeamento " + item.ChatID
-		}
-		chats = append(chats, Chat{Key: "planning:" + item.ChatID, ProjectPath: item.ProjectID, ChatID: item.ChatID, SessionID: item.SessionID, Title: title, URL: address, Kind: "planning"})
 	}
 	sort.Slice(chats, func(i, j int) bool {
 		return chats[i].ProjectPath < chats[j].ProjectPath || chats[i].ProjectPath == chats[j].ProjectPath && chats[i].Title < chats[j].Title

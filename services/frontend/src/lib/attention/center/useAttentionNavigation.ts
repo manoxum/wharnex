@@ -1,4 +1,4 @@
-import { useRef, useState } from 'react'
+import { useRef } from 'react'
 import type { Session, WorkspaceMode } from '../../../types'
 import type { AttentionItem, AttentionTarget } from './attentionCenter'
 
@@ -18,26 +18,13 @@ type Options = {
   focusInspector: (target: AttentionTarget) => void
 }
 
-export function useAttentionNavigation({ session, activeChatId, chats, allAttentionItems, chatgptHumanActionActive, acknowledge, openHumanAction, setMode, selectChat, openRestart, focusInspector }: Options) {
+export function useAttentionNavigation({ activeChatId, chats, allAttentionItems, chatgptHumanActionActive, acknowledge, openHumanAction, setMode, selectChat, openRestart, focusInspector }: Options) {
   const currentAttention = useRef(allAttentionItems)
   currentAttention.current = allAttentionItems
-  const [orchestratorTaskFocus, setOrchestratorTaskFocus] = useState<{ projectPath: string; taskId: string; nonce: number }>({ projectPath: '', taskId: '', nonce: 0 })
-
-  function openOrchestratorTask(taskId: string) {
-    const target = taskId.trim()
-    if (!session || !target) return
-    setMode('orchestrator')
-    setOrchestratorTaskFocus((current) => ({ projectPath: session.project_path, taskId: target, nonce: current.nonce + 1 }))
-  }
-
   async function openAttentionItem(item: AttentionItem) {
     acknowledge(item)
     if (item.id.endsWith(':chatgpt-human-action') && item.chatId === activeChatId && chatgptHumanActionActive) {
       await openHumanAction()
-      return
-    }
-    if (item.kind === 'task-completed' && item.orchestratorTaskId) {
-      openOrchestratorTask(item.orchestratorTaskId)
       return
     }
     setMode('agent')
@@ -54,10 +41,6 @@ export function useAttentionNavigation({ session, activeChatId, chats, allAttent
       const completed = currentAttention.current.find((item) => item.id === notice.id && item.kind === 'task-completed')
       if (completed) {
         acknowledge(completed)
-        if (completed.orchestratorTaskId) {
-          openOrchestratorTask(completed.orchestratorTaskId)
-          return
-        }
       }
     }
     setMode('agent')
@@ -65,5 +48,5 @@ export function useAttentionNavigation({ session, activeChatId, chats, allAttent
     if (notice.kind === 'restart-pending') await openRestart(notice.chatId)
   }
 
-  return { orchestratorTaskFocus, openAttentionItem, openDesktopNotification }
+  return { openAttentionItem, openDesktopNotification }
 }

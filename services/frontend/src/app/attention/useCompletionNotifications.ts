@@ -1,6 +1,5 @@
 import { useEffect, useRef } from 'react'
 import { desktopBridge } from '../../lib/desktop/bridge/desktop'
-import { shouldPublishNativeAttentionAfterBaseline } from '../../lib/orchestrator'
 import type { AttentionItem } from '../../lib/attention'
 
 export function useCompletionNotifications(projectPath: string, attentionItems: AttentionItem[]) {
@@ -12,7 +11,7 @@ export function useCompletionNotifications(projectPath: string, attentionItems: 
     for (const entry of attentionItems) {
       if (!entry.kind || !entry.occurredAt || nativeNotificationIdsRef.current.has(entry.id)) continue
       nativeNotificationIdsRef.current.add(entry.id)
-      if (!shouldPublishNativeAttentionAfterBaseline(entry, nativeCompletionBaselineRef.current)) continue
+      if (entry.kind === 'task-completed' && Date.parse(entry.occurredAt) < nativeCompletionBaselineRef.current) continue
       void notifications.publish({
         id: entry.id,
         projectPath,

@@ -1,13 +1,12 @@
+import { desktopBridge } from '../../../lib/desktop/bridge/desktop'
+import { encodeChatAttachments } from '../../../lib/chat/attachments/chatAttachments'
 import { translate as uiText, formatMessage } from '../../../lib/workspace/localization'
 import { ProjectTodoTabs, type ProjectTodoFilter } from './ProjectTodoTabs'
 import { ProjectTodoEmptyState, TodoCard } from './presentation'
 import { useEffect, useMemo, useState, type ComponentProps } from 'react'
 import type { ProjectTodo, Session } from '../../../types'
 import { api } from '../../../lib/transport/http/api'
-import { desktopBridge } from '../../../lib/desktop/bridge/desktop'
-import { encodeChatAttachments } from '../../../lib/chat/attachments/chatAttachments'
 import { errorMessage } from '../../../lib/workspace/dialogs/errorMessage'
-import { storedAttachmentFile, withProjectTodoPrePlan } from '../../../lib/project/context/projectTodoForwarding'
 import { confirmDialog } from '../../../lib/desktop/bridge/appDialog'
 import { ChatPanel } from '../../chat/panel/ChatPanel'
 import { Icon } from '../../presentation/chrome/Icon'
@@ -19,7 +18,6 @@ type Props = {
   onPromoteToChat?: (todo: ProjectTodo) => Promise<void>
   onPromoteToCurrentChat?: (todo: ProjectTodo) => Promise<void>
   onLocateChat?: (chatId: string) => void
-  onGoToOrchestrator?: () => void
   onError: (message: string) => void
 }
 
@@ -33,7 +31,7 @@ function todoFilter(todo: ProjectTodo): ProjectTodoFilter {
   return 'open'
 }
 
-export function ProjectTodoPanel({ session, chatProps, onClose, onPromoteToChat, onPromoteToCurrentChat, onLocateChat, onGoToOrchestrator, onError }: Props) {
+export function ProjectTodoPanel({ session, chatProps, onClose, onPromoteToChat, onPromoteToCurrentChat, onLocateChat, onError }: Props) {
   const [items, setItems] = useState<ProjectTodo[]>([])
   const [filter, setFilter] = useState<ProjectTodoFilter>('open')
   const [busy, setBusy] = useState(false)
@@ -109,44 +107,6 @@ export function ProjectTodoPanel({ session, chatProps, onClose, onPromoteToChat,
     finally { setBusy(false) }
   }
 
-  async function promoteToOrchestrator(todo: ProjectTodo) {
-    setBusy(true)
-    const bridge = desktopBridge()
-    const sourceFiles: File[] = []
-    const cacheKey = `orch_todo_${crypto.randomUUID().replaceAll('-', '_')}`
-    let ownsCache = false
-    try {
-      for (const attachment of todo.attachments || []) {
-        if (!bridge) throw new Error(uiText('Encaminhar anexos do TODO requer o Wharnex Desktop.'))
-        const stored = await bridge.attachments.read({ storageRef: attachment.storage_ref })
-        sourceFiles.push(storedAttachmentFile(stored, attachment.mime || 'application/octet-stream'))
-      }
-      const files = withProjectTodoPrePlan(todo, sourceFiles)
-      if (files.length && !bridge) throw new Error(uiText('Encaminhar a pré-análise do TODO requer o Wharnex Desktop.'))
-
-      let attachments: Array<{ name: string; size: number; mime: string; storage_ref: string }> | undefined
-      if (files.length && bridge) {
-        const encoded = await encodeChatAttachments(files)
-        const stored = await bridge.attachments.persist({ cacheKey, messageId: crypto.randomUUID(), attachments: encoded })
-        ownsCache = true
-        attachments = stored.attachments.map((file) => ({ name: file.name, size: file.size, mime: file.mime, storage_ref: file.storageRef }))
-      }
-
-      const result = await api.proposeOrchestratorPlan(session.id, todo.body, {
-        include_context: false, project_files: todo.project_files || [], attachment_cache_key: attachments?.length ? cacheKey : undefined, attachments, todo_ids: [todo.id],
-      })
-      if (!result.worker_task_id && ownsCache && bridge) {
-        await bridge.attachments.removeChat({ cacheKey }).catch(() => undefined)
-        ownsCache = false
-      }
-      await refresh()
-      onGoToOrchestrator?.()
-    } catch (reason) {
-      if (ownsCache && bridge) await bridge.attachments.removeChat({ cacheKey }).catch(() => undefined)
-      onError(errorMessage(reason, uiText('Não foi possível enviar o TODO para o Orchestrator.')))
-    } finally { setBusy(false) }
-  }
-
   const visible = useMemo(() => items
     .filter((item) => todoFilter(item) === filter)
     .sort((left, right) => (URGENCY_ORDER[left.urgency || ''] ?? 4) - (URGENCY_ORDER[right.urgency || ''] ?? 4)), [items, filter])
@@ -166,7 +126,7 @@ export function ProjectTodoPanel({ session, chatProps, onClose, onPromoteToChat,
     </header>
     <ProjectTodoTabs value={filter} onChange={setFilter} counts={counts}/>
     <div className={`grid min-h-0 min-w-0 gap-2.5 overflow-auto [scrollbar-gutter:stable] px-2.5 pt-3 ${visible.length || initialLoad ? 'content-start' : 'content-center'} ${composerOpen || showContextualAdd ? 'pb-3' : 'pb-[86px]'}`}>
-      {initialLoad ? <p role="status" className="m-0 px-4 py-6 text-center text-whx-label text-whx-faint">{uiText("A carregar TODOs…")}</p> : visible.length ? visible.map((todo) => <TodoCard key={todo.id} todo={todo} busy={busy} onStatus={() => void updateStatus(todo)} onRetry={() => void retryClassification(todo)} onChat={() => void onPromoteToChat?.(todo)} onCurrentChat={() => void onPromoteToCurrentChat?.(todo)} onLocate={() => todo.execution_chat_id && onLocateChat?.(todo.execution_chat_id)} onOrchestrator={() => void promoteToOrchestrator(todo)} onDelete={() => void deleteTodo(todo)}/>) : <ProjectTodoEmptyState filter={filter} onAdd={() => setComposerOpen(true)}/>}
+      {initialLoad ? <p role="status" className="m-0 px-4 py-6 text-center text-whx-label text-whx-faint">{uiText("A carregar TODOs…")}</p> : visible.length ? visible.map((todo) => <TodoCard key={todo.id} todo={todo} busy={busy} onStatus={() => void updateStatus(todo)} onRetry={() => void retryClassification(todo)} onChat={() => void onPromoteToChat?.(todo)} onCurrentChat={() => void onPromoteToCurrentChat?.(todo)} onLocate={() => todo.execution_chat_id && onLocateChat?.(todo.execution_chat_id)} onDelete={() => void deleteTodo(todo)}/>) : <ProjectTodoEmptyState filter={filter} onAdd={() => setComposerOpen(true)}/>}
     </div>
     {composerOpen ? <div className="project-todo-composer" aria-label={uiText("Nova ideia")}>
       <header><div><span>{uiText("Nova ideia")}</span><strong>{uiText("Registar TODO")}</strong></div><button type="button" onClick={() => setComposerOpen(false)} aria-label={uiText("Fechar nova ideia")}><Icon name="close" size={13}/></button></header>

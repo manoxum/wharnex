@@ -1,3 +1,7 @@
+# Retired 2026-12-02
+
+The operator removed Orchestrator and its implementation. Only Editor and Agent remain. This ADR is a historical record, not a current requirement. Persisted historical records are retained without active planning/execution support.
+
 # ADR-0032 — Project Orchestrator mode
 
 ## Status

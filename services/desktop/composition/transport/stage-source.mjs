@@ -13,7 +13,6 @@ const promptSections = [
 ]
 const pacingSections = [
   ['../../chatgpt/session/health/conversation-reads/health.mjs', '  const CHATGPT_CONVERSATION_LOAD_BACKOFF_MS =', '\n  return { chatGPTConversationReadCooldownMs,'],
-  ['./pacing/runtime.mjs', '  function noteOrchestrationTaskPin(', '\n  const resume = createChatGPTRateLimitResume({'],
   ['../../chatgpt/session/health/rate-limit-resume.mjs', '  function chatAgentRateLimitDelayMs()', '\n  return { chatAgentRateLimitDelayMs,'],
   ['../../agent/scheduling/residency/worker-pacing.mjs', '  function chatAgentNavigationGapMs()', '\n  return {\n    ChatGPTRateLimitDeferral,'],
   ['../../chatgpt/transport/uploads/paste-runtime.mjs', '  async function pasteChatGPTFile(', '\n  return { pasteChatGPTFile }'],

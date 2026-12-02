@@ -61,7 +61,6 @@ export const messages: Record<string, string> = {
   "Pesquisar tasks e dependências": "Search tasks and dependencies",
   "Planejamento encerrado.": "Planning closed.",
   "Plano proposto ·": "Proposed plan ·",
-  "Pode sair do Orchestrator: um Worker continuará esta entrega.": "The worker continues in the background.",
   "Ponto de entrada": "Entry point",
   "Ponto de entrada · sem dependências": "Entry point · no dependencies",
   "Popups de erro": "Error notifications",

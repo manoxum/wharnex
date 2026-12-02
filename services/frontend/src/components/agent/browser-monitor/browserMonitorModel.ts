@@ -42,8 +42,7 @@ export function operationalState(agent: DesktopAgentRuntimeAgent): { key: Operat
   if (agent.role === 'worker' && agent.suspended && !task) return { key: 'paused', label: 'Suspenso' }
   if (task?.type === 'AWAIT_RESPONSE' || ['expected-bundle', 'bundle-delivery'].includes(agent.binding_hold || '')) return { key: 'listening', label: 'GPT a processar' }
   if (task?.status === 'WAITING') return { key: 'waiting', label: 'A aguardar' }
-  if (task && ['BOT_WRITE', 'RECOVERY_WRITE', 'ORCHESTRATOR_PLAN'].includes(task.type)) return { key: 'writing', label: 'A enviar ao GPT' }
-  if (agent.pinned_task_id && !agent.task) return { key: 'waiting', label: 'A aguardar próxima ronda' }
+  if (task && ['BOT_WRITE', 'RECOVERY_WRITE'].includes(task.type)) return { key: 'writing', label: 'A enviar ao GPT' }
   if (task?.status === 'WAITING' || (agent.occupied && !agent.task)) return { key: 'waiting', label: 'A aguardar' }
   if (task || agent.occupied || agent.status === 'running' || agent.status === 'claimed') return { key: 'working', label: 'A preparar / validar' }
   if (agent.chat_id) return { key: 'chat-empty', label: 'Chat sem jobs' }

@@ -12,3 +12,4 @@ export { buildHandoff, type CliTranscriptMessage, type SubagentSummary } from '.
 export { detectUsageLimit, type UsageLimit } from './usageLimit'
 export { fromChatItems, fromCliMessages, summarizeProblem, type TranscriptEntry } from './transcript'
 export { cliUsageAvailable, readCliUsage, listCliAccountsOnDisk, listCodexModels, logoutCliAccount, formatTokens, formatReset, planLabel, type CliModelOption, type CliUsage, type CliUsageLimit } from './usage'
+export { transferCliAccount } from './account'

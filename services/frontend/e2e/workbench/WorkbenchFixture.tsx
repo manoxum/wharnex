@@ -3,8 +3,7 @@ import { WorkspaceSideRail, WorkspaceTopbar, WorkbenchStatusBar, WorkbenchComman
 import { DeferredEditorWorkspace } from '../../src/components/editor'
 import { ChatPanel } from '../../src/components/chat/panel/ChatPanel'
 import { ProjectSettings } from '../../src/components/project/settings/ProjectSettings'
-import { OrchestratorWorkspace } from '../../src/components/orchestrator'
-import { createCodexComposerControls, type PlannerChatConfiguration } from '../../src/lib/codex'
+import type { PlannerChatConfiguration } from '../../src/lib/engine'
 import { projectPath, session } from './catalog'
 import type { ChatItem, WorkspaceMode } from '../../src/types'
 
@@ -12,14 +11,14 @@ const nothing = async () => {}
 const chats = [{ id: 'chat-fixture', sessionId: session.id, title: 'Rever o projeto Atlas', createdAt: session.created_at, updatedAt: session.created_at }]
 export function WorkbenchFixture() {
   const layout = useWorkbenchLayout(projectPath, projectPath)
-  const [mode, setMode] = useState<WorkspaceMode>(new URLSearchParams(location.search).get('workspace') === 'orchestrator' ? 'orchestrator' : 'editor')
+  const [mode, setMode] = useState<WorkspaceMode>('editor')
   const [settings, setSettings] = useState(false)
   const [path, setPath] = useState('src/app.ts')
   const [openNonce, setOpenNonce] = useState(1)
   const [error, setError] = useState('')
   const [items, setItems] = useState<ChatItem[]>([])
   const [chat, setChat] = useState<PlannerChatConfiguration>({ engine: 'chatgpt' })
-  const controls = createCodexComposerControls(chat, false, false, (patch) => setChat((current) => ({ ...current, ...patch })))
+  const controls = { engine: chat.engine, onEngine: (engine: 'whx' | 'manual' | 'codex' | 'claude') => setChat({ engine: engine === 'manual' ? 'whx' : engine }) }
   const openFile = (next: string) => { setPath(next); setOpenNonce((value) => value + 1); setMode('editor') }
   const rail = { session, busy: false, chats, savedChats: [], archivedChats: [], activeChatId: 'chat-fixture', activeEvents: [], attentionItems: [], executionFIFO: [], activeExecutionCount: 0, onOpenAttention: nothing, onAttentionAction: nothing, onRestoreChat: nothing, onDeleteArchivedChat: nothing, onOpenFile: openFile, onError: setError, terminalOpen: layout.terminalOpen, onToggleTerminal: layout.toggleTerminal }
   return <main className={workbenchPresentation(layout.focusMode, layout.zenMode)}>
@@ -31,7 +30,6 @@ export function WorkbenchFixture() {
         <div className="workspace-center-column">
           <div className={mode === 'editor' ? 'flex min-h-0 flex-1' : 'hidden'}><DeferredEditorWorkspace session={session} active={mode === 'editor'} openPath={path} openNonce={openNonce} onError={setError} onRunInTerminal={() => {}}/></div>
           <div className={mode === 'agent' ? 'flex min-h-0 flex-1' : 'hidden'}><ChatPanel session={session} chats={chats} activeChatId="chat-fixture" items={items} busy={false} hideSwitcher attachmentsEnabled {...controls} onSend={async (text) => setItems((current) => [...current, { id: String(current.length), role: 'user', text, createdAt: new Date().toISOString() }])} onNewChat={nothing} onSelectChat={nothing} onArchiveChat={nothing} onRestoreChat={nothing} onDeleteArchivedChat={nothing}/></div>
-          {mode === 'orchestrator' && <OrchestratorWorkspace session={session} chats={chats} active onError={(message) => setError(message || '')} chatProps={{ session, chats, activeChatId: 'chat-fixture', items: [], busy: false, ...controls, onSend: nothing, onNewChat: nothing, onSelectChat: nothing, onArchiveChat: nothing }}/>}
 
         </div>
         <WorkspaceSideRail {...rail} drawer={layout.rightDrawer} onDrawer={layout.setRightDrawer} side="right" tools={layout.railLayout.right} pinnedTools={layout.railLayout.pinned.right} drawerWidth={layout.rightDrawerWidth} onDrawerWidth={layout.setRightDrawerWidth}/>

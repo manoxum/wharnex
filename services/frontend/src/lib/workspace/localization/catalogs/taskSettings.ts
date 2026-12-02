@@ -113,7 +113,6 @@ export const taskSettings: Record<string, string> = {
   "O ficheiro exportado pode conter uma sessão autenticada. Trate-o como segredo.": "The export may contain an authenticated session. Keep it private.",
   "O novo projeto é criado e vinculado imediatamente a esta janela.": "The project opens in this window.",
   "Opcional. Se vazio, todos os ficheiros elegíveis são considerados.": "Leave empty to include all eligible files.",
-  "Orquestração": "Orchestration",
   "Os projetos que abrir aparecerão aqui.": "Opened projects appear here.",
   "Padrão: 10. Intervalo permitido: 1–20.": "Default: 10. Range: 1–20.",
   "Padrão: 100 MiB. Limite do request lógico completo.": "Default: 100 MiB for the complete request.",

@@ -2,7 +2,7 @@ import { ExecutionQueue, TaskOverview } from './operations'
 import { EmptyState, Button } from '../../presentation/workbench'
 import { ProjectTaskTabs } from './ProjectTaskTabs'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
-import type { ChatAgentTask, HarnessEvent, OrchestratorTaskRun, Session } from '../../../types'
+import type { ChatAgentTask, HarnessEvent, Session } from '../../../types'
 import { api } from '../../../lib/transport/http/api'
 import type { ExecutionFIFOItem } from '../../../lib/execution/history/executionQueueView'
 import type { WorkspaceChat } from '../../../lib/chat/history/workspaceMemory'
@@ -24,12 +24,12 @@ import { ProjectTaskCardShell } from './ProjectTaskCardShell'
 import { ProjectTaskListPanel } from './ProjectTaskListPanel'
 const ACTIVE = new Set(['PENDING', 'LEASED', 'RUNNING', 'WAITING', 'READY', 'DOING', 'REVIEW'])
 const FAILED = new Set(['FAILED', 'ATTENTION'])
-const REQUEST_TASK_TYPES = new Set(['AWAIT_RESPONSE', 'BOT_WRITE', 'RECOVERY_WRITE', 'ORCHESTRATOR_PLAN'])
+const REQUEST_TASK_TYPES = new Set(['AWAIT_RESPONSE', 'BOT_WRITE', 'RECOVERY_WRITE'])
 type ProjectTaskTab = 'queue' | 'completed' | 'archived'
 type HistoricalProjectTaskTab = Exclude<ProjectTaskTab, 'queue'>
 
 const HISTORY_PAGE_SIZE = 40
-type ProjectTaskSource = 'chat' | 'worker' | 'translation' | 'release' | 'todo' | 'orchestrator' | 'system'
+type ProjectTaskSource = 'chat' | 'worker' | 'translation' | 'release' | 'todo' | 'system'
 
 type ProjectTask = {
   key: string
@@ -260,26 +260,18 @@ function RequestTaskDetail({ item, currentSession, activeChatId, activeEvents, o
   </div>
 }
 
-function StandaloneTaskDetail({ item, currentSession }: { item: ProjectTask; currentSession: Session }) {
+function StandaloneTaskDetail({ item }: { item: ProjectTask; currentSession: Session }) {
   const task = item.tasks[0]
   const payload = objectValue(task?.payload)
-  const [runs, setRuns] = useState<OrchestratorTaskRun[]>([])
-  const isOrchestrator = item.source === 'orchestrator'
-  useEffect(() => {
-    let active = true
-    if (!isOrchestrator || !task?.task_id) return () => { active = false }
-    void api.orchestratorTaskRuns(item.sessionId || currentSession.id, task.task_id).then((value) => { if (active) setRuns(value.runs || []) }).catch(() => undefined)
-    return () => { active = false }
-  }, [currentSession.id, isOrchestrator, item.sessionId, task?.task_id, task?.updated_at])
   const dependencies = stringList(payload.depends_on)
   const criteria = stringList(payload.acceptance_criteria)
+
   return <div className="project-task-detail-grid">
     <section><header><Icon name="info" size={12}/><strong>Metadados</strong></header><dl className="project-task-metadata"><Meta label="Origem" value={sourceLabel(item.source)}/><Meta label="Tipo" value={taskTypeLabel(item.taskType)}/><Meta label="Estado" value={task?.status}/><Meta label="Prioridade" value={String(task?.priority ?? '—')}/><Meta label="Tentativa" value={`${task?.attempt ?? 0}/${task?.max_attempts ?? 0}`}/><Meta label="Worker" value={task?.assigned_worker || '—'}/><Meta label="Plano" value={task?.plan_id || String(payload.plan_id || '—')}/><Meta label="Condição" value={task?.condition || String(payload.condition || '—')}/></dl></section>
     {dependencies.length || criteria.length ? <section><header><Icon name="plan" size={12}/><strong>Plano e dependências</strong></header>{dependencies.length ? <div className="project-task-detail-copy"><b>Dependências</b><p>{dependencies.join(', ')}</p></div> : null}{criteria.length ? <div className="project-task-detail-copy"><b>Critérios de conclusão</b><ul>{criteria.map((criterion) => <li key={criterion}>{criterion}</li>)}</ul></div> : null}</section> : null}
-    {isOrchestrator ? <section><header><Icon name="history" size={12}/><strong>Execuções e subexecuções</strong><span>{runs.length}</span></header>{runs.length ? <div className="project-task-run-list">{runs.map((run) => <div key={run.id} className={run.error ? 'failed' : ''}><span>#{run.attempt}</span><div><strong>{run.status}</strong><small>{formatDate(run.started_at)}{run.execution_plan_id ? ` · ${run.execution_plan_id}` : ''}</small>{run.error ? <p>{run.error}</p> : null}</div></div>)}</div> : <p className="project-task-empty-detail">Nenhuma execução registada.</p>}</section> : null}
     {task?.last_error ? <section className="project-task-error-detail"><header><Icon name="alert" size={12}/><strong>Último erro</strong></header><p>{task.last_error}</p></section> : null}
     <section><header><Icon name="code" size={12}/><strong>Payload durável</strong></header><pre className="project-task-payload">{JSON.stringify(task?.payload ?? {}, null, 2)}</pre></section>
-    {task?.task_id && item.source !== 'orchestrator' ? <section><header><Icon name="agent" size={12}/><strong>Eventos da tarefa</strong></header><ChatAgentTaskTimeline taskId={task.task_id} enabled/></section> : null}
+    {task?.task_id ? <section><header><Icon name="agent" size={12}/><strong>Eventos da tarefa</strong></header><ChatAgentTaskTimeline taskId={task.task_id} enabled/></section> : null}
   </div>
 }
 
@@ -371,7 +363,6 @@ function mainPrompt(tasks: ChatAgentTask[]) {
 
 function normalizeTaskSource(task: ChatAgentTask): ProjectTaskSource {
   const source = String(task.source || '').toLowerCase()
-  if (source.includes('orchestrat')) return 'orchestrator'
   if (source.includes('translat') || task.type === 'TRANSLATE_MARKDOWN') return 'translation'
   if (source.includes('release') || task.type === 'RELEASE_NOTES') return 'release'
   if (source.includes('todo') || task.type === 'TODO_CLASSIFY') return 'todo'
@@ -386,17 +377,16 @@ function mergeTaskPages(current: ChatAgentTask[], incoming: ChatAgentTask[]) {
   return [...merged.values()].sort((a, b) => b.updated_at.localeCompare(a.updated_at))
 }
 
-function sourceLabel(source: ProjectTaskSource) { return ({ chat: 'Chat', worker: 'Worker', translation: 'Tradução', release: 'Release', todo: 'TODO', orchestrator: 'Orquestração', system: 'Sistema' })[source] }
+function sourceLabel(source: ProjectTaskSource) { return ({ chat: 'Chat', worker: 'Worker', translation: 'Tradução', release: 'Release', todo: 'TODO', system: 'Sistema' })[source] }
 function sourceIcon(source: ProjectTaskSource) {
   if (source === 'chat') return <Icon name="chatgpt" size={11}/>
   if (source === 'worker') return <Icon name="agent" size={11}/>
-  if (source === 'orchestrator') return <Icon name="plan" size={11}/>
   if (source === 'translation') return <Icon name="file" size={11}/>
   if (source === 'release') return <Icon name="package" size={11}/>
   if (source === 'todo') return <Icon name="check" size={11}/>
   return <Icon name="terminal" size={11}/>
 }
-function taskTypeLabel(type: string) { const labels: Record<string, string> = { TRANSLATE_MARKDOWN: 'Tradução Markdown', RELEASE_NOTES: 'Notas de release', TODO_CLASSIFY: 'Classificação TODO', ORCHESTRATOR_TASK: 'Tarefa orquestrada', ORCHESTRATOR_PLAN: 'Planeamento do orquestrador', BOT_WRITE: 'Resposta do chat', RECOVERY_WRITE: 'Recuperação do chat', AWAIT_RESPONSE: 'Aguardar resposta' }; return labels[type] || type.replaceAll('_', ' ').toLocaleLowerCase().replace(/^./, (value) => value.toLocaleUpperCase()) }
+function taskTypeLabel(type: string) { const labels: Record<string, string> = { TRANSLATE_MARKDOWN: 'Tradução Markdown', RELEASE_NOTES: 'Notas de release', TODO_CLASSIFY: 'Classificação TODO', BOT_WRITE: 'Resposta do chat', RECOVERY_WRITE: 'Recuperação do chat', AWAIT_RESPONSE: 'Aguardar resposta' }; return labels[type] || type.replaceAll('_', ' ').toLocaleLowerCase().replace(/^./, (value) => value.toLocaleUpperCase()) }
 function standaloneFallback(item: ProjectTask) { return item.kind === 'standalone' ? `${taskTypeLabel(item.taskType)} sem descrição adicional.` : 'Main Request registada sem texto de prompt disponível no payload durável.' }
 function presentationPrompt(value: string) {
   const lines = value.split(/\r?\n/).filter((line) => !/^(WHARNEX (REQUEST METADATA|OUTPUT MODE)|EXPECTED_FILE:|Chat(Id|Hash|Title):|RequestedAt:|Do not answer this request|Build the required ZIP)/i.test(line.trim()))

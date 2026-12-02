@@ -79,10 +79,6 @@ func chatAgentTaskSource(taskType string) string {
 		return "todo"
 	case "UI_TEST_DISCOVER", "UI_TEST_RUN":
 		return "ui-testing"
-	case "ORCHESTRATOR_PLAN":
-		return "orchestration"
-	case "ORCHESTRATOR_EXECUTE":
-		return "orchestration"
 	default:
 		return "chat"
 	}
@@ -169,7 +165,7 @@ func chatAgentTaskActive(status string) bool {
 }
 
 var chatAgentWriterTypes = []string{
-	"TRANSLATE_MARKDOWN", "RELEASE_NOTES", "TODO_CLASSIFY", "UI_TEST_DISCOVER", "UI_TEST_RUN", "ORCHESTRATOR_PLAN", "ORCHESTRATOR_EXECUTE", "BOT_WRITE", "RECOVERY_WRITE", "ORGANIZE_CHAT", "RENAME_CHAT", "ARCHIVE_CHAT", "DELETE_CHAT", "DELETE_TEMP_CHAT",
+	"TRANSLATE_MARKDOWN", "RELEASE_NOTES", "TODO_CLASSIFY", "UI_TEST_DISCOVER", "UI_TEST_RUN", "BOT_WRITE", "RECOVERY_WRITE", "ORGANIZE_CHAT", "RENAME_CHAT", "ARCHIVE_CHAT", "DELETE_CHAT", "DELETE_TEMP_CHAT",
 }
 
 var chatAgentAccountTypes = []string{
@@ -258,29 +254,14 @@ func chatAgentTaskSupervisorSQL(column string) string {
 	return chatAgentTaskTypesSQL(column, chatAgentSupervisorTypes)
 }
 
-// An Orchestrator task is one agentic Main Request whose chat is the task
-// itself (chat id "otk_…"). Its write, supervision and recovery tasks are the
-// agentic ones, but a Worker serves them in the Supervisor's role (ADR-0081),
-// and they share the task's lane "h:<task id>" whatever their conversation, so
-// the Worker pinned to the task (ADR-0082) serves every round of it.
-const chatAgentOrchestratorChatPrefix = "otk_"
-
-func chatAgentTaskOrchestratorChat(task ChatAgentTask) bool {
-	return strings.HasPrefix(strings.TrimSpace(task.ChatID), chatAgentOrchestratorChatPrefix)
-}
-
-func chatAgentTaskOrchestratorChatSQL(alias string) string {
-	return alias + `.chat_id LIKE 'otk\_%'`
-}
-
 // chatAgentTaskForSupervisor reports whether the Supervisor pool serves this
 // task: a Supervisor type in a person's chat.
 func chatAgentTaskForSupervisor(task ChatAgentTask) bool {
-	return chatAgentTaskSupervisor(task.Type) && !chatAgentTaskOrchestratorChat(task)
+	return chatAgentTaskSupervisor(task.Type)
 }
 
 func chatAgentTaskForSupervisorSQL(alias string) string {
-	return "(" + chatAgentTaskSupervisorSQL(alias+".type") + " AND NOT " + chatAgentTaskOrchestratorChatSQL(alias) + ")"
+	return chatAgentTaskSupervisorSQL(alias + ".type")
 }
 
 // chatAgentEphemeralTypes are served by the ephemeral utility pool (role
@@ -289,7 +270,7 @@ func chatAgentTaskForSupervisorSQL(alias string) string {
 // whose configured count and auto scale serve Orchestrator execution. UI Lab
 // exchanges are deliberately absent: they run on the persistent Workers, where
 // pacing, suspension and upload spend stay under operator control (ADR-0093).
-var chatAgentEphemeralTypes = []string{"TRANSLATE_MARKDOWN", "ORCHESTRATOR_PLAN", "RELEASE_NOTES"}
+var chatAgentEphemeralTypes = []string{"TRANSLATE_MARKDOWN", "RELEASE_NOTES"}
 
 func chatAgentTaskEphemeral(taskType string) bool {
 	return chatAgentTaskTypeIn(taskType, chatAgentEphemeralTypes)

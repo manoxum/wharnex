@@ -132,7 +132,7 @@ it('places the active branch and project version before the mode selector', asyn
 
 it('renders shell workspace modes as icon-only controls with accessible names', () => {
     render(<ShellChrome projects={['/tmp/legacy']} activeProject="/tmp/legacy" mode="agent" busy={false} onActivate={vi.fn()} onMode={vi.fn()} onSettings={vi.fn()} onUnbind={vi.fn()} onBind={vi.fn()} onNewWindow={vi.fn()} />)
-    for (const name of ['Editor', 'Agent', 'Orchestrator']) {
+    for (const name of ['Editor', 'Agent']) {
       const button = screen.getByRole('button', { name })
       expect(button.textContent).toBe('')
       expect(button.getAttribute('title')).toBe(name)

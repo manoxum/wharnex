@@ -23,7 +23,6 @@ export const projectTasks: Record<string, string> = {
   "Não foi possível eliminar o TODO.": "Could not delete task.",
   "Encaminhar anexos do TODO requer o Wharnex Desktop.": "Forwarding task attachments requires Wharnex Desktop.",
   "Encaminhar a pré-análise do TODO requer o Wharnex Desktop.": "Forwarding task analysis requires Wharnex Desktop.",
-  "Não foi possível enviar o TODO para o Orchestrator.": "Could not send task to Orchestrator.",
   "Não foi possível criar o TODO.": "Could not create task.",
   "Eliminar definitivamente \"{title}\"? Esta ação não pode ser desfeita.": "Permanently delete \"{title}\"? This cannot be undone.",
   "{open} abertos · {running} em execução · {done} feitos": "{open} open · {running} running · {done} done",

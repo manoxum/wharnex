@@ -1,13 +1,11 @@
 package app
 
 import (
-	"context"
 	"fmt"
 	"strings"
 
 	"kernl.local/harness/backend/internal/directives"
 	"kernl.local/harness/backend/internal/domain"
-	"kernl.local/harness/backend/internal/orchestrator"
 	"kernl.local/harness/backend/internal/session"
 )
 
@@ -141,79 +139,5 @@ func (s *Service) setProjectTodosByRequest(requestID, status, detail string) {
 			item.ExecutionStatus, item.ExecutionError = status, strings.TrimSpace(detail)
 			_, _ = s.store.SaveProjectTodo(item)
 		}
-	}
-}
-
-func (s *Service) bindProjectTodosToOrchestratorPlan(requestID, planID string) {
-	for _, session := range s.store.List() {
-		items, err := s.store.ListProjectTodos(session.ProjectPath)
-		if err != nil {
-			continue
-		}
-		for _, item := range items {
-			if item.ExecutionRequestID != requestID {
-				continue
-			}
-			item.ExecutionPlanID = planID
-			_, _ = s.store.SaveProjectTodo(item)
-		}
-	}
-}
-
-func (s *Service) rebindProjectTodosForOrchestratorRevision(projectPath, previousPlanID, requestID, planID string) {
-	items, err := s.store.ListProjectTodos(projectPath)
-	if err != nil {
-		return
-	}
-	for _, item := range items {
-		if item.ExecutionPlanID != previousPlanID {
-			continue
-		}
-		item.ExecutionRequestID = requestID
-		item.ExecutionPlanID = planID
-		item.ExecutionStatus = domain.ProjectTodoExecutionProcessing
-		item.ExecutionError = ""
-		_, _ = s.store.SaveProjectTodo(item)
-	}
-}
-
-func (s *Service) reconcileProjectTodosForOrchestratorPlan(ctx context.Context, projectPath, planID string) {
-	if strings.TrimSpace(planID) == "" {
-		return
-	}
-	tasks, err := s.orchestrator.ListTasks(ctx, projectPath)
-	if err != nil {
-		return
-	}
-	count, complete := 0, 0
-	for _, task := range tasks {
-		if task.PlanID != planID {
-			continue
-		}
-		count++
-		if task.Condition == orchestrator.ConditionFailedRun {
-			s.setProjectTodosByPlan(projectPath, planID, domain.ProjectTodoExecutionFailed, "orchestrator task failed")
-			return
-		}
-		if task.Status == orchestrator.TaskComplete {
-			complete++
-		}
-	}
-	if count > 0 && complete == count {
-		s.setProjectTodosByPlan(projectPath, planID, domain.ProjectTodoExecutionDone, "")
-	}
-}
-
-func (s *Service) setProjectTodosByPlan(projectPath, planID, status, detail string) {
-	items, err := s.store.ListProjectTodos(projectPath)
-	if err != nil {
-		return
-	}
-	for _, item := range items {
-		if item.ExecutionPlanID != planID {
-			continue
-		}
-		item.ExecutionStatus, item.ExecutionError = status, strings.TrimSpace(detail)
-		_, _ = s.store.SaveProjectTodo(item)
 	}
 }

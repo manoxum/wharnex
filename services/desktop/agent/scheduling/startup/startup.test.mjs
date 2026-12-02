@@ -60,15 +60,12 @@ test('Worker claims obey current suspension and exclude Supervisor lanes before 
     chatAgentKeepFlowingActive: () => false,
     chatAgentSupervisingLiveResponse: () => false,
     projectWindowRegistry: { openProjects: () => ['/project'] },
-    orchestrationTaskPins: {
-      retain() {}, lane: () => '', lanesHeldByOthers: () => new Set(['pinned-chat']),
-    },
     chatGPTWorkerEntries: [entry],
   })
   assert.equal(scheduler.options.role, 'worker')
   assert.deepEqual(scheduler.options.claimOptions(1), {
     preferred_lane: '', fallback_mode: 'any',
-    excluded_lanes: ['pinned-chat', 'owned-chat'],
+    excluded_lanes: ['owned-chat'],
     project_scoped: true, open_projects: ['/project'], excluded_types: [],
   })
   assert.deepEqual(released, [['worker-1', 'owned-chat']])

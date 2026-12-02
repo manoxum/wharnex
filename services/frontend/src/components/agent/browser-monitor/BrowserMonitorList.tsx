@@ -18,7 +18,7 @@ function AgentGroup({ title, agents, selectedId, onSelect }: {
         className={`group flex w-full items-center gap-3 rounded-xl border px-3 py-3 text-left text-whx-text transition duration-150 ${selected ? 'border-whx-accent bg-whx-hover! shadow-[inset_2px_0_0_var(--theme-accent)]' : 'border-transparent bg-transparent! hover:border-whx-border-soft hover:bg-whx-muted!'}`}>
         <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${stateDot(operationalState(agent).key)}`} aria-hidden="true" />
         <span className="min-w-0 flex-1"><strong className="block truncate text-whx-label font-semibold leading-5 text-whx-text">{agent.label}</strong><small className="block truncate text-whx-caption leading-relaxed text-whx-faint">{activityLabel(agent)}</small></span>
-        {task ? <span className="max-w-[72px] truncate rounded-md bg-whx-muted px-2 py-1 text-whx-caption font-medium text-whx-soft" title={task.type}>{task.type.replace('ORCHESTRATOR_', '')}</span> : null}
+        {task ? <span className="max-w-[72px] truncate rounded-md bg-whx-muted px-2 py-1 text-whx-caption font-medium text-whx-soft" title={task.type}>{task.type}</span> : null}
         <svg className={`h-3.5 w-3.5 shrink-0 ${selected ? 'text-whx-accent' : 'text-whx-faint group-hover:text-whx-faint'}`} viewBox="0 0 16 16" fill="none" aria-hidden="true"><path d="m6 3 5 5-5 5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" /></svg>
       </button>
     })}</div>

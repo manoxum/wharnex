@@ -13,7 +13,7 @@ test('task-scoped Keep flowing survives WAITING and ends when that task is termi
   assert.match(sponsorship, /taskEnabled\(runtime\?\.lastTask\)/)
   assert.match(sponsorship, /sponsored\(runtime\)/)
   assert.match(source, /chatAgentKeepFlowingActive: keepFlowing\.active/)
-  assert.match(snapshot, /chatAgentKeepFlowingActive\(worker\) \|\| pinnedTaskId \? 'claimed' : 'idle'/)
+  assert.match(snapshot, /chatAgentKeepFlowingActive\(worker\) \? 'claimed' : 'idle'/)
   assert.match(projection, /keep_flowing: task\.keep_flowing === true/)
 })
 
@@ -77,18 +77,7 @@ test('initial Supervisor navigation retries when a trusted URL remains loading',
   assert.match(retry, /if \(entry\.navigationPromise !== operation \|\| wc\.isDestroyed\(\) \|\| \(!wc\.isLoading\(\) && isTrustedChatGPTOrigin\(wc\.getURL\(\)\)\)\) return/)
 })
 
-test('a task request whose supervision raised attention reads as ended, not as still owned', async () => {
-  const source = await readResponseSource()
-  const supervision = source.slice(source.indexOf('async function orchestratorRequestSupervision('))
-  const body = supervision.slice(0, supervision.indexOf('\n}\n'))
-  // The durable queue is read before the in-memory expectation.
-  assert.ok(body.indexOf('chatAgentScheduler.list') < body.indexOf('expectedChatGPTBundles.get'))
-  assert.match(body, /if \(latest && latest\.status !== 'DONE'\) return \{ state: 'ended'/)
-  const send = source.slice(source.indexOf('async function sendOrchestratorMainRequest('))
-  assert.match(send.slice(0, 600), /disarmExpectedChatGPTBundle\(key, current\.request_id\)\n\s+clearChatGPTHumanAction\(key,/)
-  // A task has no workspace chat to update.
-  assert.match(source, /if \(key\.startsWith\('otk_'\)\) return ''/)
-})
+
 
 test('supervision reads an idle reloaded conversation whose last turn is the answer as complete', async () => {
   const source = await readResponseSource()
@@ -99,7 +88,6 @@ test('supervision reads an idle reloaded conversation whose last turn is the ans
   // The rebase happens before the thinking/stall decisions read the completion.
   assert.ok(body.indexOf('baseline-rebased') < body.indexOf('if (completion?.thinking === true)'))
   // A task's pinned Worker returns to its conversation instead of standing back forever.
-  assert.match(body, /if \(orchestratorTaskChat\(task\)\) \{\n\s+await paceChatGPTWorkerNavigation\(\)\n\s+await loadOwnedChatGPTURL\(key, entry, conversationURL, 'orchestrator-task-return'\)/)
 })
 
 test('before judging a page silent, supervision looks for the exact response ZIP anywhere', async () => {

@@ -15,7 +15,6 @@ import (
 	"kernl.local/harness/backend/internal/audit"
 	"kernl.local/harness/backend/internal/config"
 	contextbundle "kernl.local/harness/backend/internal/contextbundle"
-	"kernl.local/harness/backend/internal/orchestrator"
 	"kernl.local/harness/backend/internal/pendingcommit"
 	"kernl.local/harness/backend/internal/planner"
 	"kernl.local/harness/backend/internal/planner/manual"
@@ -45,14 +44,7 @@ func main() {
 	}
 	defer store.Close()
 	startup.phase("session store")
-	orchestratorCtx, orchestratorCancel := context.WithTimeout(context.Background(), 30*time.Second)
-	orchestratorStore, err := orchestrator.NewPostgresStore(orchestratorCtx, cfg.DatabaseURL)
-	orchestratorCancel()
-	if err != nil {
-		log.Fatalf("orchestrator store: %v", err)
-	}
-	defer orchestratorStore.Close()
-	startup.phase("orchestrator store")
+
 	bus := audit.NewPersistentBus(store)
 	stopOperationalLog := configureOperationalLog(store, bus)
 	defer stopOperationalLog()
@@ -99,7 +91,6 @@ func main() {
 		log.Fatalf("execution settings: %v", err)
 	}
 	service.SetExecutionConcurrency(executionSettings.ProjectConcurrency)
-	service.SetOrchestratorStore(orchestratorStore)
 	service.SetGitSurface(cfg.GitSettingsFile, pendingcommit.NewStore(cfg.GitPendingCommitsFile))
 	service.SetRuntimeInstanceID(cfg.InstanceID)
 	service.SetEnvironmentProber(sandboxenv.NewProber(cfg.RunnerImage, cfg.Sandbox))

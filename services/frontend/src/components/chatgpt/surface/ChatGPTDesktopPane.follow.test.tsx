@@ -33,7 +33,7 @@ describe('ChatGPTDesktopPane Worker follow', () => {
     await waitFor(() => expect(desktop.chatgpt.show).toHaveBeenCalled())
   })
 
-  it('follows an available ephemeral Orchestrator Worker selected from the runtime drawer', async () => {
+  it('follows an available ephemeral release-notes Worker selected from the runtime drawer', async () => {
     const desktop = followBridge()
     const runtime = await desktop.agents.state()
     const agentId = `ephemeral-cat_${'a'.repeat(20)}`

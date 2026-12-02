@@ -12,7 +12,7 @@ export {
 export {
   CHAT_AGENT_TRANSLATION_ACTION_GAP_MS, CHAT_AGENT_WORKER_ACTION_GAP_MS, ChatAgentGlobalPacer, WorkerActivity,
   ChatAgentResidency, CHAT_AGENT_NAVIGATION_GAP_MS, CHAT_AGENT_AWAIT_PROBE_MS, chatAgentLane,
-  orchestratorTaskChat, createWorkerPacing,
+  createWorkerPacing,
 } from './residency/index.mjs'
 export {
   createChatAgentExecution,

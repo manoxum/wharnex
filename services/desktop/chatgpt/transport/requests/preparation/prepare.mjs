@@ -48,11 +48,7 @@ export function createPromptPreparation(context) {
     if (!text) throw new Error('Prepared prompt is empty')
     if (text.length > 1024 * 1024) throw new Error('Prepared prompt exceeds 1 MiB limit')
     const key = sanitizeChatCacheKey(request?.cacheKey)
-    // An Orchestrator task is a Main Request without a workspace chat: it names
-    // its own input archive, and a hidden Worker may submit at an unconfirmed
-    // reasoning level (adr/ADR-0078, adr/ADR-0081).
-    const orchestratorTask = request?.orchestratorTask === true
-    const workspaceChatId = orchestratorTask ? '' : durableWorkspaceChatID(key, request?.workspaceChatId)
+    const workspaceChatId = durableWorkspaceChatID(key, request?.workspaceChatId)
     const requestId = String(request?.requestId || '').trim()
     const requestedTitle = String(request?.chatTitle || '').replace(/\s+/g, ' ').trim().slice(0, 82)
     const expectedFilename = authoritativeBundleFilename(request?.expectedFilename, requestId, key)
@@ -88,8 +84,7 @@ export function createPromptPreparation(context) {
     // tunnel, so a slow or absent provider cannot delay the bundle.
     const timer = requestPreparationTimer(requestId)
     const directPrompt = text
-    const bundleChatId = orchestratorTask && request?.bundleChatId ? String(request.bundleChatId) : undefined
-    const input = await withRequestPreparationDeadline(signal, (bounded) => materializeChatInput(key, request?.sessionId, requestId, request?.attachments || [], request?.artifacts || [], directPrompt, includeContext, request?.projectFiles || [], requestMetadata, bounded, bundleChatId))
+    const input = await withRequestPreparationDeadline(signal, (bounded) => materializeChatInput(key, request?.sessionId, requestId, request?.attachments || [], request?.artifacts || [], directPrompt, includeContext, request?.projectFiles || [], requestMetadata, bounded))
     throwIfChatGPTTransportAborted(signal)
     timer.phase('archive', `bytes=${input.bytes} parts=${input.uploadPaths.length}`)
     const bootstrap = localChatInputBootstrap(requestId, input.archiveName, expectedFilename, input.requestMetadata, input.multipart)
@@ -118,7 +113,7 @@ export function createPromptPreparation(context) {
       if (adopted) return adopted
       if (request?.observeSubmittedOnly === true) throw Object.assign(new Error('The exact request ZIP was not found in an owned user turn; observation was not armed'), { retryTransport: false })
     }
-    if (autoSubmit) await verifyChatGPTDraft(key, target, !orchestratorTask)
+    if (autoSubmit) await verifyChatGPTDraft(key, target, true)
     if (!linkedConversation) syncChatGPTAffinityURL(key, target.entry)
     const filled = await executeChatGPTDOMScript(key, target.entry, 'fill-composer', chatGPTFillComposerScript(bootstrap))
     throwIfChatGPTTransportAborted(signal)
@@ -136,7 +131,7 @@ export function createPromptPreparation(context) {
       armExpectedChatGPTBundle(key, requestId, assistantBaseline, bootstrap, [], directPrompt, request?.sessionId, expectedFilename, input.requestMetadata)
       try {
         throwIfChatGPTTransportAborted(signal)
-        await submitChatGPTDraft(key, target.entry, target.conversationUrl, target, { rateLimitExempt: !pacedWorker, requireReasoningEffort: !orchestratorTask })
+        await submitChatGPTDraft(key, target.entry, target.conversationUrl, target, { rateLimitExempt: !pacedWorker, requireReasoningEffort: true })
       } catch (error) {
         disarmExpectedChatGPTBundle(key, requestId)
         throw error

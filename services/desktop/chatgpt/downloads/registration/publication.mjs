@@ -1,8 +1,7 @@
-const ORCHESTRATOR_TASK_KEY = /^otk_[0-9]{8}T[0-9]{6}_[a-f0-9]{16}$/
 
 export function createChatGPTDownloadPublication({
-  sendToChatGPTKey, sanitizeChatCacheKey, parseBundleName, path,
-  deliverOrchestratorTaskBundle, wharnessBundleRequestIdFromFilename,
+  sendToChatGPTKey,
+  wharnessBundleRequestIdFromFilename,
   expectedChatGPTBundles,
 }) {
   function publishPlanDownload(payload) {
@@ -14,22 +13,7 @@ export function createChatGPTDownloadPublication({
     sendToChatGPTKey(cacheKey, 'wharness:chatgpt:plan-download-error', { message, filename, cacheKey })
   }
 
-  function orchestratorTaskIdForBundle(payload) {
-    const key = sanitizeChatCacheKey(payload?.cacheKey || '')
-    if (ORCHESTRATOR_TASK_KEY.test(key)) return key
-    const chat = String(parseBundleName(path.basename(String(payload?.filename || '')))?.chatId || '')
-    const id = chat.replace(/-/g, '_')
-    return ORCHESTRATOR_TASK_KEY.test(id) ? id : ''
-  }
-
-  // A cross-request payload carries its true cacheKey; routingKey only selects
-  // a mounted window that can forward it to the workspace-wide request router.
   function publishBundleDownload(payload, routingKey = '') {
-    const orchestratorTaskId = orchestratorTaskIdForBundle(payload)
-    if (orchestratorTaskId) {
-      void deliverOrchestratorTaskBundle(orchestratorTaskId, payload)
-      return
-    }
     sendToChatGPTKey(routingKey || payload?.cacheKey || '', 'wharness:chatgpt:bundle-downloaded', payload)
   }
 

@@ -1,5 +1,5 @@
 import {
-  ChatAgentGlobalPacer, ChatAgentResidency, OrchestrationTaskPins,
+  ChatAgentGlobalPacer, ChatAgentResidency,
   WorkerActivity, DEFAULT_SUPERVISOR_SLOTS, DEFAULT_WORKER_SLOTS,
   normalizeChatAgentPolicies,
 } from '../../agent/index.mjs'
@@ -26,7 +26,6 @@ export function createDesktopRuntimeState({ clipboard, ClipboardItem, environmen
         provider: { provider: 'chatgpt', paused: false, paused_until: '', reason: '', rate_limit_level: 0, last_rate_limit_at: '', last_rate_limit_source: '', last_valid_bundle_at: '', average_processing_ms: 0, valid_sample_count: 0, initial_wait_ms: 60_000, updated_at: '' },
       },
       chatAgentResidency: new ChatAgentResidency({ minResidenceMs: Number(environment.WHARNESS_CHAT_AGENT_RESIDENCY_MS || 30_000) }),
-      orchestrationTaskPins: new OrchestrationTaskPins(),
       chatGPTWorkerPacer: new ChatAgentGlobalPacer(),
       chatAgentWorkerActivity: new WorkerActivity({
         onChange: () => {

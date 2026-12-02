@@ -30,8 +30,6 @@ export type AttentionItem = {
   requestId?: string
   kind?: AttentionKind
   occurredAt?: string
-  orchestratorTaskId?: string
-  orchestratorRunId?: string
 }
 
 export type AttentionSummary = {

@@ -1,3 +1,31 @@
+## 2026-12-02 — Composer history and native CLI continuation
+
+- Composer navigation, attachment recovery, draft restoration and asynchronous races: 16 new passing tests under `components/chat/composer/history`.
+- CLI submissions persist attachment bytes before native paste; failed persistence sends no partial prompt. Native Codex transfer and IPC trust: 20 passing Desktop tests.
+- The native SQLite adapter runs outside the Desktop event loop and preserves unrelated conversations and account authentication. Backend-only transfer explicitly rejects paginated Codex history.
+- Focused backend CLI/session/retirement tests pass. The complete normal Go suite passed with `umask 022`; the race run still hits three persistent-PTY timing failures in unchanged sandbox tests.
+- Work in progress for CLI question controls, horizontal auxiliary-terminal layout and native titles is excluded from the consolidation commit.
+
+## 2026-12-02 — CLI account continuity and Orchestrator retirement
+
+Current contract: ADR-0100 and ADR-0101. Only Editor and Agent remain.
+The historical Orchestrator checks below describe removed behavior and are no
+longer applicable gates; they remain here only as a chronological record.
+
+- Native CLI history transfer and return: `go test ./internal/clisession`.
+- Retired browser jobs cannot enqueue or claim: `go test ./internal/session -run TestRetiredWorkspaceCannotEnqueueOrClaim`.
+- Retired planning/execution routes are absent: `go test ./internal/transport/httpapi/workspacemodes`.
+- Account switching, exact resume and concurrency: frontend tests under `src/app/workspace/cli` and `src/lib/engine/runtime/cliContinuation.test.ts`.
+- Editor/Agent browser switching: `playwright test e2e/workbench/modes.spec.ts`.
+- Desktop composition and full Node suite; independent frontend/webapp typechecks and builds.
+
+The full Desktop suite passed 1,095 tests; webapp passed 13 tests. Three lint
+errors in unchanged Drawio files also reproduce from HEAD. The broader visual
+matrix encounters a footer intercepting its terminal-tab click; the new
+workspace-mode E2E passes without forced interactions. Full backend verification
+uses the test suite's expected `umask 022` so executable-mode fixtures are not
+created as 0700 by this environment's inherited 0077 mask.
+
 ## 2026-09-29 — Orchestrator SoT, affinity and cross-regression consolidation
 
 - Backend integrated contract: `cd services/backend && go test ./internal/app -run 'Test(OrchestratorExecutionContractSurvivesRestartRetryReclaimAndArchive|OrchestratorManualRegressionIsBlockedAfterDoing|OrchestratorRetryAttemptReusesTheTaskConversation|ReclaimedWorkerStartsInTheDefinitiveConversation|OrchestratorTaskDetail)'`. It covers service reconstruction over the same durable stores, immutable conversation reuse across retry/reclaim, the post-DOING manual barrier, historical archive and Engine lease release.

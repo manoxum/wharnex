@@ -8,11 +8,9 @@ import { api } from '../../lib/transport/http/api'
 import { desktopBridge } from '../../lib/desktop/bridge/desktop'
 import { errorMessage as messageOf } from '../../lib/workspace/dialogs/errorMessage'
 
-type RestartState = { chats: WorkspaceChat[]; sessions: Record<string, Session> }
 type Params = {
   session?: Session
   chats: WorkspaceChat[]
-  orchestratorRestart: RestartState
   activeChatId: string
   attentionSessions: Record<string, Session | undefined>
   sessionCacheRef: MutableRefObject<Record<string, Session>>
@@ -26,11 +24,11 @@ type Params = {
   appendChatItem: (chat: WorkspaceChat, projectPath: string, item: ChatItem) => void
 }
 
-export function createRestartActions({ session, chats, orchestratorRestart, activeChatId, attentionSessions, sessionCacheRef, restartReports, busy, setRestartReports, setRestartModalOpen, setError, setBusy, acceptSessionForChat, appendChatItem }: Params) {
+export function createRestartActions({ session, chats, activeChatId, attentionSessions, sessionCacheRef, restartReports, busy, setRestartReports, setRestartModalOpen, setError, setBusy, acceptSessionForChat, appendChatItem }: Params) {
   async function refreshRestartReports(focusChatId = '', openWhenReady = false) {
     if (!session) return [] as RestartReport[]
-    const candidates = [...chats, ...orchestratorRestart.chats].filter((chat) => {
-      const projected = chat.id === activeChatId && chat.sessionId === session.id ? session : attentionSessions[chat.id] || orchestratorRestart.sessions[chat.id]
+    const candidates = chats.filter((chat) => {
+      const projected = chat.id === activeChatId && chat.sessionId === session.id ? session : attentionSessions[chat.id]
       return chat.id === focusChatId || isRestartConfirmationReady(projected)
     })
     const reports = (await Promise.all(candidates.map(async (chat): Promise<RestartReport | undefined> => {
@@ -68,8 +66,7 @@ export function createRestartActions({ session, chats, orchestratorRestart, acti
     const reports = [...restartReports]
     const targetReport = reports.find((report) => report.chatId === activeChatId) || reports[0]
     const targetChat = chats.find((chat) => chat.id === targetReport.chatId)
-    // An Orchestrator task has no workspace chat; its session is activated the same way.
-    if (!targetChat && !orchestratorRestart.chats.some((chat) => chat.id === targetReport.chatId)) return
+    if (!targetChat) return
     setBusy(true); setError(undefined)
     try {
       const updated = await api.restartSelfEvolution(targetReport.sessionId)

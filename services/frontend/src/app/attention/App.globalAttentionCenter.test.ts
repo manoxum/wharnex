@@ -8,7 +8,6 @@ const source = [
   'src/app/attention/useCompletionNotifications.ts',
   'src/app/workspace/useEmbeddedProjectBridge.ts',
 ].map((path) => readFileSync(resolve(process.cwd(), path), 'utf8')).join('\n')
-const routingSource = readFileSync(resolve(process.cwd(), 'src/lib/attention/center/useAttentionNavigation.ts'), 'utf8')
 
 describe('App global attention session refresh', () => {
   it('feeds background completions into the shared notification pipeline', () => {
@@ -21,12 +20,10 @@ describe('App global attention session refresh', () => {
     // every six seconds grew the renderer until it was killed once a workspace
     // held many chats (see App.attentionMemory.test.ts).
     expect(source).toMatch(/await api\.workspaceAttention\(session\.project_path\)/)
-    expect(source).toContain('setOrchestratorConclusionState({ projectPath: session.project_path, items: snapshot.orchestratorConclusions })')
     expect(source).toMatch(/window\.setInterval\(\(\) => void refresh\(\), ATTENTION_REFRESH_INTERVAL_MS\)/)
     // The shell collects the attention list, because the top-chrome preview
     // and the full side drawer are two views of one project-wide list.
     expect(source).toMatch(/collectAttentionItems\(chats, attentionSessions, chatgptHumanActions\)/)
-    expect(source).toContain('orchestratorConclusionAttentionItems(orchestratorConclusions)')
     expect(source).toContain('const allAttentionItems = mergeAttentionItems(')
     expect(source).toMatch(/attentionItems=\{attentionItems\}/)
   })
@@ -34,8 +31,7 @@ describe('App global attention session refresh', () => {
   it('publishes only post-baseline completion notifications while keeping restart notifications unchanged', () => {
     expect(source).toContain('nativeNotificationIdsRef.current.has(entry.id)')
     expect(source).toContain('nativeNotificationIdsRef.current.add(entry.id)')
-    expect(source).toContain('shouldPublishNativeAttentionAfterBaseline(entry, nativeCompletionBaselineRef.current)')
-    expect(source).toContain("collectAttentionItems(orchestratorRestart.chats, orchestratorRestart.sessions).filter((item) => item.kind === 'restart-pending')")
+    expect(source).toContain('Date.parse(entry.occurredAt) < nativeCompletionBaselineRef.current')
   })
 
   it('acknowledges clicked task completions and keeps them outside the active alert count', () => {
@@ -45,20 +41,7 @@ describe('App global attention session refresh', () => {
     expect(source).toContain('attentionHistoryItems: attentionHistory')
   })
 
-  it('routes Orchestrator conclusions to their task without treating the synthetic execution id as a chat', () => {
-    expect(source).toContain('useAttentionNavigation({')
-    expect(source).toContain('focusTaskId={orchestratorTaskFocus.projectPath === session.project_path ? orchestratorTaskFocus.taskId : undefined}')
-    expect(routingSource).toContain("if (item.kind === 'task-completed' && item.orchestratorTaskId)")
-    expect(routingSource).toContain('openOrchestratorTask(item.orchestratorTaskId)')
-    expect(routingSource).toContain("setMode('orchestrator')")
-    expect(routingSource).toContain('openOrchestratorTask(completed.orchestratorTaskId)')
-    expect(routingSource).toContain('acknowledge(completed)')
-    expect(routingSource).toContain("setMode('agent')")
-    expect(routingSource).toContain('chats.some((chat) => chat.id === item.chatId)')
-    expect(source).toContain('attentionSessions, orchestratorConclusionState])')
-    expect(routingSource).toContain("if (item.kind === 'restart-pending') {")
-    expect(routingSource).toContain("if (notice.kind === 'restart-pending') await openRestart(notice.chatId)")
-  })
+
 
 
   it('routes the top-chrome bell through the compact preview before the full drawer', () => {

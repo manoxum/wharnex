@@ -4,6 +4,11 @@ import {
 } from '../../../agent/index.mjs'
 
 export function createAgentWorkerRuntime(deps) {
+  async function chatAgentLifecycleBlocked(task) {
+    const listed = await deps.getScheduler().list({ chat_id: task.chat_id })
+    return (listed?.tasks || []).some((item) => item.task_id !== task.task_id && ['PENDING', 'LEASED', 'RUNNING', 'WAITING'].includes(item.status) && ['BOT_WRITE', 'RECOVERY_WRITE', 'AWAIT_RESPONSE'].includes(item.type))
+  }
+
   const {
     chatAgentBackoff, persistWorkspaceChatRemote, hydrateExpectedChatAgentBundle, recentlyDeliveredChatGPTBundleRequestId, disarmExpectedChatGPTBundle,
     pendingChatGPTBundleDeliveries, CHAT_AGENT_AWAIT_PROBE_MS, chatgptTransportModes, chatGPTHumanActionMessage, AWAIT_STALL_ATTENTION_MS,
@@ -16,10 +21,10 @@ export function createAgentWorkerRuntime(deps) {
     EPHEMERAL_WORKER_PACE_PRIORITY, chatAgentWorkerActivity, parkChatGPTWorkerAfterLoadFailure, releaseChatGPTConversationReadProbe, organizeChatGPTConversation,
     accountFailureDetail, enqueueChatAgentTask, chatAgentConversationID, archiveChatGPTConversation, deleteChatGPTConversation,
     parseBundleName, deleteChatGPTLibraryArtifact, workerEntryForIndex, chatAgentRateLimitDelayMs, chatGPTConversationReadGateMs,
-    ChatGPTRateLimitDeferral, CHAT_AGENT_STALE_ASSIGNMENT_RETRY_MS, executeChatAgentOrchestratorPlan, executeOrchestratorExecution, orchestratorExecutionWorkerRuntime,
+    ChatGPTRateLimitDeferral, CHAT_AGENT_STALE_ASSIGNMENT_RETRY_MS,
     executeChatAgentTodoClassification, executeReleaseNotesBundleTask, releaseNotesWorkerRuntime, executeUITestingTask, probeChatAgentResponse, executeChatAgentTitleDiscover,
     executeChatAgentTempTitle, executeChatAgentTitleAwait,
-    chatAgentLifecycleBlocked, chatGPTSupervisorOwnsExpectedResponse,
+    chatGPTSupervisorOwnsExpectedResponse,
   } = deps
 
   async function chatAgentLifecycleRetry(task, key, conversationURL, error, { persist = true } = {}) {
@@ -121,9 +126,6 @@ export function createAgentWorkerRuntime(deps) {
     waitForChatGPTSurfaceReady,
     ChatGPTRateLimitDeferral,
     CHAT_AGENT_STALE_ASSIGNMENT_RETRY_MS,
-    executeChatAgentOrchestratorPlan,
-    executeOrchestratorExecution,
-    orchestratorExecutionWorkerRuntime,
     executeChatAgentTodoClassification,
     executeReleaseNotesBundleTask,
     releaseNotesWorkerRuntime,

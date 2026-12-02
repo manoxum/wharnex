@@ -1,6 +1,6 @@
 import type {
-  AgentProviderState, AgentQueueSummary, AppConfig, Artifact, AttentionRecord, ChatItem, ChatItemWire, EvolutionEvidence, ExecutionError, FileEntry, KnowledgeCatalog, OrchestratorOverview, OrchestratorProposalResult,
-  OrchestratorRunResult, PostgresCatalog, PostgresConnection, PostgresQueryResult, ProjectConfig, ProjectHistoryEntry, ProjectTodo, QueueTask, RemoteDispatchInput, RemoteInputConfig, RequestMode, Session, StorageUsage,
+  AgentProviderState, AgentQueueSummary, AppConfig, Artifact, AttentionRecord, ChatItem, ChatItemWire, EvolutionEvidence, ExecutionError, FileEntry, KnowledgeCatalog,
+  PostgresCatalog, PostgresConnection, PostgresQueryResult, ProjectConfig, ProjectHistoryEntry, ProjectTodo, QueueTask, RemoteDispatchInput, RemoteInputConfig, RequestMode, Session, StorageUsage,
   TunnelTestResult, UIPreferences, WorkspaceChat,
 } from './contracts'
 
@@ -68,10 +68,6 @@ export const api = {
   git: (id: string) => request<Record<string, unknown>>(`/api/sessions/${id}/git/overview`),
   docker: (id: string) => request<Record<string, unknown>>(`/api/sessions/${id}/docker`),
   dockerAction: (id: string, containerID: string, action: 'start' | 'stop' | 'restart') => request(`/api/sessions/${id}/docker/containers/${encodeURIComponent(containerID)}/${action}`, { method: 'POST', body: '{}' }),
-  orchestrator: (id: string) => request<OrchestratorOverview>(`/api/sessions/${id}/orchestrator/overview`),
-  proposeOrchestrator: (id: string, objective: string) => request<OrchestratorProposalResult>(`/api/sessions/${id}/orchestrator/plans/propose`, { method: 'POST', body: JSON.stringify({ objective, include_context: true }) }),
-  approveOrchestrator: (id: string, planID: string) => request<OrchestratorOverview>(`/api/sessions/${id}/orchestrator/plans/${encodeURIComponent(planID)}/approve`, { method: 'POST', body: '{}' }),
-  startOrchestratorTask: (id: string, taskID: string) => request<OrchestratorRunResult>(`/api/sessions/${id}/orchestrator/tasks/${encodeURIComponent(taskID)}/start`, { method: 'POST', body: '{}' }),
   testTunnel: (instanceID: string) => request<TunnelTestResult>('/api/tunnel/test', { method: 'POST', body: JSON.stringify({ instance_id: instanceID }) }),
   controlTunnel: (instanceID: string, action: 'pause' | 'stop' | 'resume') => request<{ remote_input: RemoteInputConfig }>('/api/tunnel/control', { method: 'POST', body: JSON.stringify({ instance_id: instanceID, action }) }),
 }

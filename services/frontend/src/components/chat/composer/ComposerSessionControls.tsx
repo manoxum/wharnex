@@ -17,7 +17,7 @@ export function ComposerSessionControls({ session, workspaceChatId, conversation
   const chatTransportMode = controls.chatTransportMode || session.chat_transport_mode || 'scraper'
   const effective = engine ?? (chatTransportMode === 'manual' ? 'manual' : 'whx')
   const cli = isCliEngine(effective)
-  // The engine menu belongs to chats; surfaces without engine switching (the orchestrator) keep the transport choice.
+  // The engine menu belongs to chats; surfaces without engine switching keep the transport choice.
   const engineMenu = Boolean(projectPath && onEngine)
   return <>
     {engineMenu && <EngineControl engine={effective} onEngine={onEngine} cliPermission={cliPermission} onCliPermission={onCliPermission} cliAccount={cliAccount} onCliAccount={onCliAccount} cliModel={cliModel} onCliModel={onCliModel} cliEffort={cliEffort} onCliEffort={onCliEffort} onCliUpdate={onCliUpdate} hasContext={hasContext} disabled={controls.busy || (requestActive && !cli)}/>}

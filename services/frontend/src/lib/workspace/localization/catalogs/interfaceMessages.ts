@@ -34,7 +34,6 @@ export const messages: Record<string, string> = {
   "Supervisor e Workers": "Supervisor and Workers",
   "Codex · conta, consumo e conversas": "Codex · account, usage and conversations",
   "Tarefas do projeto": "Project tasks",
-  "Chats, workers, traduções, orquestração e execuções": "Chats, workers, translations, orchestration and runs",
   "Erros de execução": "Runtime errors",
   "Ocorrências, causas, logs e soluções": "Incidents, causes, logs and solutions",
   "Logs de auto-evolução": "Auto Evolution logs",

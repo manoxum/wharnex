@@ -11,10 +11,10 @@ const remaining = (ms: number) => {
 }
 
 /** Pause the CLI's current turn, or resume it. Hidden while a usage limit holds the chat (the banner owns that case). */
-export function CliPauseControl({ hold, onPause, onResume }: { hold?: CliHold; onPause?: () => void; onResume?: () => void }) {
+export function CliPauseControl({ hold, working = false, onPause, onResume }: { hold?: CliHold; working?: boolean; onPause?: () => void; onResume?: () => void }) {
   if (hold?.kind === 'limit') return null
   if (hold?.kind === 'paused') return <IconButton label={uiText('Retomar a CLI')} icon="play" tone="primary" disabled={!onResume} onClick={onResume} title={uiText('Retomar a CLI de onde parou')}/>
-  return <IconButton label={uiText('Pausar a CLI')} icon="pause" disabled={!onPause} onClick={onPause} title={uiText('Interrompe o turno atual da CLI. Pode retomar depois.')}/>
+  return <IconButton label={uiText('Pausar a CLI')} icon="pause" disabled={!working || !onPause} onClick={onPause} title={uiText(working ? 'Interrompe o turno atual da CLI. Pode retomar depois.' : 'A CLI não tem um turno em execução.')}/>
 }
 
 /** Shown above the composer when the CLI stopped for lack of usage allowance: resume now, or have Wharnex resume when it returns. */

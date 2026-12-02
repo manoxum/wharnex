@@ -10,6 +10,7 @@ function input(attachments: File[]) {
     session: { id: 's', project_path: '/project', context: {} },
     currentTerminalId: () => 'pty-a',
     saveAttachment: vi.fn(async (_chat: string, file: { name: string }) => `/stage/${file.name}`),
+    persistAttachments: vi.fn(async () => attachments.map((file) => ({ name: file.name, size: file.size, storageRef: `history/${file.name}` }))),
     writeTerminal: vi.fn(async (_id: string, text: string) => { written.push(text) }),
     knownProjects: async () => [], projectTasks: async () => [],
     updateChat: vi.fn(), appendChatItem: vi.fn(), setError: vi.fn(), onAccepted: vi.fn(),
@@ -25,7 +26,20 @@ describe('native Codex composer attachments', () => {
       'Veja estes anexos', '\r',
     ])
     expect(submission.appendChatItem).toHaveBeenCalledOnce()
+    expect(submission.appendChatItem.mock.calls[0][2]).toMatchObject({
+      text: submission.message,
+      attachments: [{ name: 'first image.png', storageRef: 'history/first image.png' }, { name: 'second.png', storageRef: 'history/second.png' }],
+    })
     expect(submission.onAccepted).toHaveBeenCalledOnce()
+  })
+
+  it('preserves history attachments before sending and fails without a partial terminal submission', async () => {
+    const submission = input([new File(['image'], 'proof.png', { type: 'image/png' })])
+    submission.persistAttachments.mockRejectedValueOnce(new Error('disk full'))
+    await expect(submitCliComposerMessage(submission)).rejects.toThrow('disk full')
+    expect(submission.writeTerminal).not.toHaveBeenCalled()
+    expect(submission.appendChatItem).not.toHaveBeenCalled()
+    expect(submission.setError).toHaveBeenCalledWith(expect.stringContaining('disk full'))
   })
 
   it('pastes text content natively and keeps binary documents as file references', async () => {

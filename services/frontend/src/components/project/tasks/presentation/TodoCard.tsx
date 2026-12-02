@@ -5,7 +5,7 @@ import { Icon } from '../../../presentation/chrome/Icon'
 const KIND_LABEL: Record<string, string> = { feature: 'Funcionalidade', improvement: 'Melhoria', error: 'Erro' }
 const URGENCY_LABEL: Record<string, string> = { very_urgent: 'Muito urgente', urgent: 'Urgente', normal: 'Normal', no_urgency: 'Sem urgência' }
 
-export function TodoCard({ todo, busy, onStatus, onRetry, onChat, onCurrentChat, onLocate, onOrchestrator, onDelete }: { todo: ProjectTodo; busy: boolean; onStatus: () => void; onRetry: () => void; onChat: () => void; onCurrentChat: () => void; onLocate: () => void; onOrchestrator: () => void; onDelete: () => void }) {
+export function TodoCard({ todo, busy, onStatus, onRetry, onChat, onCurrentChat, onLocate, onDelete }: { todo: ProjectTodo; busy: boolean; onStatus: () => void; onRetry: () => void; onChat: () => void; onCurrentChat: () => void; onLocate: () => void; onDelete: () => void }) {
   const uiText = useTranslation()
   const classified = todo.classification_status === 'classified'
   const classification = classified
@@ -32,7 +32,6 @@ export function TodoCard({ todo, busy, onStatus, onRetry, onChat, onCurrentChat,
     <div className="project-todo-actions">
       <button type="button" className="primary" disabled={busy} onClick={onChat}><Icon name="chatgpt" size={12}/> {' '}{uiText("Novo chat")}</button>
       <button type="button" disabled={busy} onClick={onCurrentChat}><Icon name="chatgpt" size={12}/> {' '}{uiText("Chat atual")}</button>
-      <button type="button" disabled={busy} onClick={onOrchestrator}><Icon name="plan" size={12}/> Orchestrator</button>
       {todo.execution_chat_id ? <button type="button" disabled={busy} onClick={onLocate}><Icon name="link" size={12}/> {' '}{uiText("Localizar chat")}</button> : null}
       <button type="button" disabled={busy} onClick={onStatus}><Icon name="check" size={12}/>{todo.status === 'done' ? uiText("Reabrir") : uiText("Concluir")}</button>
       <button type="button" className="danger" disabled={busy} onClick={onDelete} aria-label={uiText("Eliminar TODO")} title={uiText("Eliminar definitivamente")}><Icon name="trash" size={12}/> {' '}{uiText("Eliminar")}</button>

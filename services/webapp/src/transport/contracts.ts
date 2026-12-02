@@ -44,11 +44,6 @@ export type QueueTask = { task_id: string; type: string; status: string; title?:
 export type ProjectTodo = { id: string; body: string; status: 'open' | 'done'; kind?: string; urgency?: string; classification_status?: string; execution_status?: string; archived_at?: string }
 export type FileEntry = { path: string; name?: string; is_dir?: boolean; size?: number }
 export type Artifact = { id?: string; artifact_id?: string; filename?: string; name?: string; kind?: string; request_id?: string; created_at?: string }
-export type OrchestratorPlan = { id: string; title: string; objective: string; status: string }
-export type OrchestratorTask = { id: string; plan_id?: string; title: string; description?: string; status: string; condition?: string; priority?: string }
-export type OrchestratorOverview = { plans: OrchestratorPlan[]; tasks: OrchestratorTask[]; planning_requests: Array<Record<string, unknown>>; mutation_slots: number; mutation_slots_used: number }
-export type OrchestratorProposalResult = { request_id: string; worker_task_id?: string; delivery_status?: string; manual_prompt?: string }
-export type OrchestratorRunResult = { task: OrchestratorTask; run: { session_id?: string; request_id?: string; status: string }; manual_prompt?: string }
 export type PanelName = 'notifications' | 'archive' | 'todos' | 'project' | 'library' | 'knowledge' | 'git' | 'agents' | 'tasks' | 'errors' | 'evolution' | 'database' | 'docker' | 'files' | 'artifacts' | 'tunnels'
 
 export type ProjectConfig = {

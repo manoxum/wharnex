@@ -145,7 +145,7 @@ export function WorkspaceShell() {
       }
       if (event.data?.type === 'wharness:workspace-mode') {
         const projectPath = String(event.data.projectPath || '')
-        const mode = event.data.mode === 'editor' ? 'editor' : event.data.mode === 'agent' ? 'agent' : event.data.mode === 'orchestrator' ? 'orchestrator' : undefined
+        const mode = event.data.mode === 'editor' ? 'editor' : event.data.mode === 'agent' ? 'agent' : undefined
         if (projectPath && mode) setProjectModes((current) => ({ ...current, [projectPath]: mode }))
       }
     }

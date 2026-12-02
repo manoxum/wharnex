@@ -1,10 +1,4 @@
 export {
-  orchestratorCompletionDiagnostic, createOrchestratorConversationGuard, executeOrchestratorExecution, orchestratorContextIncrementPaths,
-  rearmOrchestratorPlanDownload, sendOrchestratorContextIncrement, createOrchestratorPlanWorker, createOrchestratorPlanImport, orchestratorPlanFilename, orchestratorBundleFilename, orchestratorDeliveryFor, orchestratorRetryInput,
-  registerOrchestratorExecutionDownload, createOrchestratorBundleDelivery, OrchestrationTaskPins, orchestratorRequestFilename,
-  writeOrchestratorRequestBundle, createOrchestratorRequestTransport,
-} from './orchestration/index.mjs'
-export {
   captureChatGPTAgentPage, captureParkedWorkerPage, createResponseProbe, createSupervisorResponseLease, createAgentWrite, createResponseLineage, createChatAgentFollowups, createChatGPTActivityPoll,
   createBrowserMonitorPresentation, createSupervisorOwnership, createSupervisorPool, createSupervisorSurfaceSlots,
   createSupervisorSurfaceVisibility, createSupervisorSurfaceNavigation, createWorkerInteraction, createDesktopSupervisorSurfaces,
@@ -21,7 +15,7 @@ export {
   chatAgentBackoff, createChatAgentTaskQueue, chatAgentTaskPayload, createChatAgentConversationURL,
   CHAT_AGENT_TRANSLATION_ACTION_GAP_MS, CHAT_AGENT_WORKER_ACTION_GAP_MS, ChatAgentGlobalPacer,
   WorkerActivity, ChatAgentResidency, CHAT_AGENT_NAVIGATION_GAP_MS, CHAT_AGENT_AWAIT_PROBE_MS,
-  chatAgentLane, orchestratorTaskChat, createChatAgentExecution, createWorkerPacing,
+  chatAgentLane, createChatAgentExecution, createWorkerPacing,
   createLegacyTitleTasks,
   createWorkerScheduler, createTranslatorScheduler, createSupervisorScheduler,
   createChatAgentSchedulingOperations, createChatAgentRuntimeRefresh,

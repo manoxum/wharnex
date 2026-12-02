@@ -3,6 +3,7 @@ package app
 import (
 	"errors"
 	"fmt"
+	"kernl.local/harness/backend/internal/clisession"
 	"kernl.local/harness/backend/internal/clitranscript"
 	"os"
 	"path/filepath"
@@ -133,4 +134,21 @@ func (s *Service) CLIUsage(sessionID, engine, account, cliSessionID string) (*cl
 		projectPath = item.ProjectPath
 	}
 	return clitranscript.ReadUsage(home, engine, account, cliSessionID, projectPath)
+}
+
+// TransferCLIAccount is an explicit human chat action, separate from planner execution.
+func (s *Service) TransferCLIAccount(sessionID, engine, from, to, cliSessionID string) (string, error) {
+	item, err := s.store.Get(sessionID)
+	if err != nil {
+		return "", err
+	}
+	home, err := os.UserHomeDir()
+	if err != nil {
+		return "", err
+	}
+	project, err := filepath.EvalSymlinks(item.ProjectPath)
+	if err != nil {
+		return "", err
+	}
+	return clisession.Transfer(home, engine, from, to, cliSessionID, project)
 }

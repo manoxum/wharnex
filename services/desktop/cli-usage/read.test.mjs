@@ -74,6 +74,12 @@ test('the IPC channel only answers trusted senders and passes engine and account
   assert.equal(trusted, 1)
 })
 
+test('native history transfer checks sender trust before touching account state', async () => {
+  const handlers = new Map()
+  registerCliUsageIPC({ ipcMain: { handle: (name, fn) => handlers.set(name, fn) }, trustedSender: () => { throw new Error('untrusted sender') } })
+  await assert.rejects(handlers.get('wharnex:cli-usage:transfer-codex-session')({}, {}), /untrusted sender/)
+})
+
 test('existing named accounts are listed by id only, ignoring anything else in the folder', async () => {
   const home = await tmp()
   await mkdir(path.join(home, '.wharnex', 'claude', ID), { recursive: true })

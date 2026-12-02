@@ -13,7 +13,7 @@ export function TaskOverview({ counts, runningCount, attentionCount, query, sour
     </div>
     <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,11rem),1fr))] gap-2 px-3 py-3" role="group" aria-label={uiText("Pesquisa e origem das tarefas")}>
       <Input value={query} onChange={(event) => onQuery(event.target.value)} placeholder={uiText("Pesquisar tarefas…")} aria-label={uiText("Pesquisar tarefas")}/>
-      <Select value={source} onChange={(event) => onSource(event.target.value)} aria-label={uiText("Filtrar tarefas por origem")}><option value="all">{uiText("Todas as origens")}</option><option value="chat">Chats</option><option value="worker">Workers</option><option value="orchestrator">{uiText("Orquestração")}</option><option value="translation">{uiText("Traduções")}</option><option value="release">Releases</option><option value="todo">TODO</option><option value="system">{uiText("Sistema")}</option></Select>
+      <Select value={source} onChange={(event) => onSource(event.target.value)} aria-label={uiText("Filtrar tarefas por origem")}><option value="all">{uiText("Todas as origens")}</option><option value="chat">Chats</option><option value="worker">Workers</option><option value="translation">{uiText("Traduções")}</option><option value="release">Releases</option><option value="todo">TODO</option><option value="system">{uiText("Sistema")}</option></Select>
     </div>
   </>
 }

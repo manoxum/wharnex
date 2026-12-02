@@ -1,4 +1,4 @@
-import type { ChatItem, Session } from '../../../types'
+import type { ChatAttachmentInfo, ChatItem, Session } from '../../../types'
 import { encodeChatAttachments } from '../../chat/attachments'
 import type { WorkspaceChat } from '../../chat'
 import { cliDirectiveText } from './cliDirectives'
@@ -16,6 +16,7 @@ type Submission = {
   projectFiles: string[]
   currentTerminalId: (chatId: string) => string | undefined
   saveAttachment: (chatId: string, file: { name: string; mime?: string; contentBase64: string }) => Promise<string>
+  persistAttachments: (chatId: string, messageId: string, files: Awaited<ReturnType<typeof encodeChatAttachments>>) => Promise<ChatAttachmentInfo[]>
   writeTerminal: (terminalId: string, data: string) => Promise<unknown>
   knownProjects: () => Promise<ProjectReference[]>
   projectTasks: () => Promise<ProjectTask[]>
@@ -38,9 +39,12 @@ export async function submitCliComposerMessage(input: Submission) {
     throw new Error('Terminal da CLI indisponível.')
   }
 
+  const messageId = crypto.randomUUID()
+  let persistedAttachments: ChatAttachmentInfo[] = []
   let attachments: Awaited<ReturnType<typeof stageCliAttachments>>
   try {
     const encoded = await encodeChatAttachments(input.attachments)
+    if (encoded.length) persistedAttachments = await input.persistAttachments(input.chat.id, messageId, encoded)
     attachments = await stageCliAttachments(input.chat.engine, encoded, (file) => input.saveAttachment(input.chat.id, file))
   } catch (failure) {
     input.setError(`Não foi possível guardar os anexos para a CLI: ${failure instanceof Error ? failure.message : 'erro desconhecido'}`)
@@ -71,8 +75,8 @@ export async function submitCliComposerMessage(input: Submission) {
   }
 
   if (sent) input.appendChatItem(input.chat, input.session.project_path, {
-    id: crypto.randomUUID(), role: 'user', source: 'user',
-    text: input.attachments.length ? `${input.message}\n\n${input.attachments.map((file) => `📎 ${file.name}`).join('\n')}`.trim() : input.message,
+    id: messageId, role: 'user', source: 'user',
+    text: input.message, attachments: persistedAttachments,
     createdAt: new Date().toISOString(),
   })
   input.onAccepted?.()

@@ -24,7 +24,6 @@ var keywords = []KeywordSpec{
 	{Kind: KindChat, Keyword: "chat"},
 	{Kind: KindLib, Keyword: "lib", Aliases: []string{"library"}},
 	{Kind: KindTodo, Keyword: "todo", Aliases: []string{"TODO"}},
-	{Kind: KindTask, Keyword: "task"},
 }
 
 // Keywords returns the directive vocabulary, so a menu — or a test — can

@@ -10,8 +10,4 @@ export const MAX_UI_TEST_DISCOVERY_BYTES = 2 * 1024 * 1024
 export const UI_TEST_DISCOVERY_TIMEOUT_MS = 8 * 60 * 1000
 export const MARKDOWN_TRANSLATION_TIMEOUT_MS = 5 * 60 * 1000
 export const MARKDOWN_TRANSLATION_POLL_MS = 1_000
-export const MAX_ORCHESTRATOR_PLAN_BYTES = 2 * 1024 * 1024
-export const ORCHESTRATOR_PLAN_TIMEOUT_MS = 8 * 60 * 1000
 // A producing page near its lease deadline still has time to finish.
-export const ORCHESTRATOR_PLAN_GENERATING_GRACE_MS = 60_000
-export const ORCHESTRATOR_PLAN_OBSERVE_AGAIN_MS = 30_000

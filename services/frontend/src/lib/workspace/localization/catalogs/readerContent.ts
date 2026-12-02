@@ -1,5 +1,4 @@
 export const messages: Record<string, string> = {
-  "Ver o detalhe desta orquestração no painel lateral": "Open plan details",
   "Ver original": "Show original",
   "Ver prompt": "Show prompt",
   "Ver tasks": "Show tasks",

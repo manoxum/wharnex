@@ -11,7 +11,6 @@ const mocks = vi.hoisted(() => ({
   updateExecutionConcurrency: vi.fn(),
   getSession: vi.fn(),
   eventHistory: vi.fn(),
-  orchestratorTaskRuns: vi.fn(),
   chatAgentTaskEvents: vi.fn(),
 }))
 
@@ -24,7 +23,7 @@ const legacyCss = readStyleSource('styles/legacy/styles.css')
 
 function task(taskID: string, status: string, overrides: Partial<ChatAgentTask> = {}): ChatAgentTask {
   return {
-    task_id: taskID, type: 'ORCHESTRATOR_TASK', source: 'orchestrator', project_id: '/project/a', chat_id: `chat-${taskID}`, session_id: 'session-current',
+    task_id: taskID, type: 'UI_TEST_RUN', source: 'worker', project_id: '/project/a', chat_id: `chat-${taskID}`, session_id: 'session-current',
     request_id: '', root_request_id: '', conversation_id: '', parent_task_id: '', title: taskID, description: `Descrição ${taskID}`, priority: 0, status,
     not_before: '2026-09-28T05:00:00Z', attempt: 0, max_attempts: 3, dedupe_key: '', assigned_worker: '', keep_flowing: false, lease_owner: '',
     payload: {}, last_error: '', created_at: '2026-09-28T05:00:00Z', updated_at: '2026-09-28T05:00:00Z', ...overrides,
@@ -65,7 +64,7 @@ describe('ProjectTaskCardShell', () => {
     const prompt = 'Primeira linha do resumo com contexto útil. Segunda linha com detalhes operacionais. Terceira linha ainda legível. Quarta linha deve ficar limitada pela prévia.'
     const requestId = 'req_20260927T195701_4ea09202f147a886_with_an_extra_long_identifier_segment'
     const metadata = 'Worker: worker-with-an-extraordinarily-long-runtime-identifier-that-must-wrap'
-    const view = render(<ProjectTaskCardShell disposition="completed" failed={false} source="orchestrator" sourceLabel="Orchestrator" sourceIcon={<span>AI</span>} stateLabel="Concluída" title={title} updatedAt="2026-09-27T19:57:14Z" updatedLabel="27/09, 19:57" prompt={prompt} rootRequestId={requestId} metadata={<span>{metadata}</span>} renderDetails={() => <div>Detalhes</div>}/>)
+    const view = render(<ProjectTaskCardShell disposition="completed" failed={false} source="worker" sourceLabel="Worker" sourceIcon={<span>AI</span>} stateLabel="Concluída" title={title} updatedAt="2026-09-27T19:57:14Z" updatedLabel="27/09, 19:57" prompt={prompt} rootRequestId={requestId} metadata={<span>{metadata}</span>} renderDetails={() => <div>Detalhes</div>}/>)
 
     const heading = view.getByText(title)
     const preview = view.getByText(prompt)
@@ -111,7 +110,6 @@ describe('ProjectTasksDrawer progressive loading', () => {
     mocks.updateExecutionConcurrency.mockResolvedValue({ concurrency: 1, max: 2 })
     mocks.getSession.mockResolvedValue({ ...currentSession, id: 'session-history' })
     mocks.eventHistory.mockResolvedValue({ events: [] })
-    mocks.orchestratorTaskRuns.mockResolvedValue({ runs: [] })
     mocks.chatAgentTaskEvents.mockResolvedValue({ events: [] })
   })
 

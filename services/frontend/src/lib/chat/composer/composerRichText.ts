@@ -20,7 +20,7 @@ type QuillEditor = ReturnType<ReactQuill['getEditor']>
 // Every mounted ComposerRichEditor registers its live Quill instance here,
 // keyed by its own root DOM node. A ref threaded down from wherever ChatPanel
 // was rendered covers the common case (ChatPanelHandle.getComposerEditor()),
-// but a composer embedded several components deep (OrchestratorOverview, say)
+// but a composer embedded several components deep (ChatPanel, for example)
 // would need that ref forwarded through every layer in between just so a test
 // can drive it. This registry answers "which editor lives under this
 // container" directly from any rendered DOM instead.
@@ -150,6 +150,5 @@ export function directiveChipBadge(kind: DirectiveKind): string {
   if (kind === 'see') return 'SEE'
   if (kind === 'chat') return 'CHAT'
   if (kind === 'lib') return 'LIB'
-  if (kind === 'task') return 'TASK'
   return 'TODO'
 }

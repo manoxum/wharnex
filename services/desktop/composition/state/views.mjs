@@ -7,7 +7,6 @@ export function createDesktopStateAccessors(desktopState) {
     // Stable runtime collaborators: created once, never reassigned.
     chatAgentResidency: desktopState.agent.chatAgentResidency,
     chatAgentWorkerActivity: desktopState.agent.chatAgentWorkerActivity,
-    orchestrationTaskPins: desktopState.agent.orchestrationTaskPins,
     chatGPTWorkerPacer: desktopState.agent.chatGPTWorkerPacer,
     manualChatGPTTransport: desktopState.chatgpt.manualChatGPTTransport,
     chatGPTAccountProviders: desktopState.chatgpt.chatGPTAccountProviders,

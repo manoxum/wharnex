@@ -1,6 +1,5 @@
-import { createOrchestratorBundleDelivery } from '../../agent/index.mjs'
 import {
-  createChatGPTUtilityDownloads, createOrchestratorPlanDownloads,
+  createChatGPTUtilityDownloads,
   createLegacyPlanDownload, createChatGPTBundleDownload,
   createChatGPTDownloadPublication, createChatGPTDownloadSource,
   createValidBundleMetric, createChatGPTDownloadRouter,
@@ -14,17 +13,8 @@ export function createDesktopDownloadRuntime(d) {
     sendToChatGPTKey: d.sendToChatGPTKey,
     sanitizeChatCacheKey: d.sanitizeChatCacheKey,
     parseBundleName: d.parseBundleName, path: d.path,
-    deliverOrchestratorTaskBundle: d.deliverOrchestratorTaskBundle,
     wharnessBundleRequestIdFromFilename: d.wharnessBundleRequestIdFromFilename,
     expectedChatGPTBundles: d.expectedChatGPTBundles,
-  })
-
-  const { deliverOrchestratorTaskBundle } = createOrchestratorBundleDelivery({
-    backendURL: d.BACKEND_URL,
-    pendingDeliveries: d.pendingChatGPTBundleDeliveries,
-    acknowledge: d.acknowledgeChatGPTBundle,
-    scheduler: d.scheduler, enqueue: d.enqueueChatAgentTask,
-    canonicalURL: d.canonicalChatGPTConversationURL,
   })
 
   const {
@@ -44,17 +34,6 @@ export function createDesktopDownloadRuntime(d) {
   })
 
   const chatGPTDownloadIsHumanBrowsing = createChatGPTDownloadSource(d.internalChatGPTBrowsers)
-  const orchestratorPlanDownloads = createOrchestratorPlanDownloads({
-    expectedChatGPTOrchestratorPlans: d.expectedChatGPTOrchestratorPlans,
-    tempPath: d.tempPath,
-    MAX_ORCHESTRATOR_PLAN_BYTES: d.MAX_ORCHESTRATOR_PLAN_BYTES,
-    ORCHESTRATOR_PLAN_TIMEOUT_MS: d.ORCHESTRATOR_PLAN_TIMEOUT_MS,
-  })
-  const {
-    registerChatGPTOrchestratorPlanDownload,
-    takeRetainedChatGPTOrchestratorPlan,
-  } = orchestratorPlanDownloads
-
   const handleLegacyPlanDownload = createLegacyPlanDownload({
     tempPath: d.tempPath, maxBytes: d.MAX_PLAN_BYTES,
     requestIdFromFilename: d.wharnessPlanRequestIdFromFilename,
@@ -89,9 +68,7 @@ export function createDesktopDownloadRuntime(d) {
   const { registerChatGPTPlanDownloads } = createChatGPTDownloadRouter({
     chatGPTWorkerEntries: d.chatGPTWorkerEntries,
     chatAgentWorkerActivity: d.chatAgentWorkerActivity,
-    registerOrchestratorExecutionDownload: d.registerOrchestratorExecutionDownload,
-    expectedChatGPTOrchestratorExecutions: d.expectedChatGPTOrchestratorExecutions,
-    tempPath: d.tempPath, registerChatGPTOrchestratorPlanDownload,
+    tempPath: d.tempPath,
     registerChatGPTMarkdownTranslationDownload,
     registerReleaseNotesBundleDownload: d.registerReleaseNotesBundleDownload,
     expectedChatGPTReleaseNotes: d.expectedChatGPTReleaseNotes,
@@ -106,12 +83,9 @@ export function createDesktopDownloadRuntime(d) {
   return {
     publishPlanDownload, publishPlanDownloadError,
     publishBundleDownload, publishBundleDownloadError,
-    deliverOrchestratorTaskBundle,
     registerChatGPTMarkdownTranslationDownload,
     registerChatGPTTodoClassificationDownload, registerChatGPTUITestDiscoveryDownload,
-    chatGPTDownloadIsHumanBrowsing, orchestratorPlanDownloads,
-    registerChatGPTOrchestratorPlanDownload,
-    takeRetainedChatGPTOrchestratorPlan,
+    chatGPTDownloadIsHumanBrowsing,
     handleLegacyPlanDownload, recordValidBundleMetric,
     handleBundleDownload, registerChatGPTPlanDownloads,
   }

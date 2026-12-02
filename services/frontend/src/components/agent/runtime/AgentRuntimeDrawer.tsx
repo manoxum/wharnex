@@ -13,7 +13,7 @@ type Runtime = DesktopAgentRuntimeState
 
 type Snapshot = { agentId: string; dataUrl: string; capturedAt: string }
 
-const writingTaskTypes = new Set(['BOT_WRITE', 'RECOVERY_WRITE', 'ORCHESTRATOR_PLAN'])
+const writingTaskTypes = new Set(['BOT_WRITE', 'RECOVERY_WRITE'])
 
 // What a Worker is actually doing inside its task, reported by the Desktop.
 // Inferring it from the task type showed a Worker still waiting its turn at
@@ -42,7 +42,6 @@ function agentOperationalState(agent: DesktopAgentRuntimeAgent): { key: Operatio
   if (agent.role === 'worker' && agent.suspended && !task) return { key: 'paused', label: 'Suspenso' }
   if (task?.type === 'AWAIT_RESPONSE' || agent.binding_hold === 'expected-bundle' || agent.binding_hold === 'bundle-delivery') return { key: 'listening', label: 'A escutar' }
   if (task && writingTaskTypes.has(task.type)) return { key: 'writing', label: 'A escrever' }
-  if (agent.pinned_task_id && !agent.task) return { key: 'waiting', label: 'Preso à tarefa' }
   if (task?.status === 'WAITING' || (agent.occupied && !agent.task)) return { key: 'waiting', label: 'A aguardar' }
   if (task || agent.occupied || agent.status === 'running' || agent.status === 'claimed') return { key: 'working', label: 'Em tarefa' }
   if (agent.chat_id) return { key: 'chat-empty', label: 'Chat sem jobs' }

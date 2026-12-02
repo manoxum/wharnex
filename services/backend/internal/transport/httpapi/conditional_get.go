@@ -15,7 +15,7 @@ import (
 // document again — the project tree alone is megabytes every 4.5 seconds per
 // open explorer — and every renderer re-parsed and re-rendered it. These
 // routes answer a matching If-None-Match with 304 and no body instead.
-var polledSnapshotRoutes = regexp.MustCompile(`^/api/(sessions/[^/]+(/files|/git/overview|/git/head|/orchestrator/overview)?|chat-agent/tasks(/summary)?|chat-agent/provider|workspace-attention)$`)
+var polledSnapshotRoutes = regexp.MustCompile(`^/api/(sessions/[^/]+(/files|/git/overview|/git/head)?|chat-agent/tasks(/summary)?|chat-agent/provider|workspace-attention)$`)
 
 var snapshotBuffers = sync.Pool{New: func() any { return new(bytes.Buffer) }}
 

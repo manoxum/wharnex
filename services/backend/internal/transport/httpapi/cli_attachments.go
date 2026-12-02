@@ -63,3 +63,37 @@ func (a *API) cliUsage(w http.ResponseWriter, r *http.Request) {
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"usage": usage})
 }
+
+// registerCLIRoutes keeps the human CLI surface separate from protocol execution.
+func (a *API) registerCLIRoutes(mux *http.ServeMux) {
+	mux.HandleFunc("POST /api/sessions/{id}/cli-attachments", a.cliAttachment)
+	mux.HandleFunc("GET /api/sessions/{id}/cli-transcript", a.cliTranscript)
+	mux.HandleFunc("GET /api/sessions/{id}/cli-usage", a.cliUsage)
+	mux.HandleFunc("POST /api/sessions/{id}/cli-account-transfer", a.cliAccountTransfer)
+}
+
+func (a *API) cliAccountTransfer(w http.ResponseWriter, r *http.Request) {
+	var body struct {
+		Engine    string `json:"engine"`
+		From      string `json:"from"`
+		To        string `json:"to"`
+		SessionID string `json:"session_id"`
+		Confirmed bool   `json:"human_confirmed"`
+	}
+	decoder := json.NewDecoder(http.MaxBytesReader(w, r.Body, 2048))
+	decoder.DisallowUnknownFields()
+	if err := decoder.Decode(&body); err != nil {
+		writeError(w, http.StatusBadRequest, "invalid_json", "Invalid CLI account transfer")
+		return
+	}
+	if !body.Confirmed {
+		writeError(w, http.StatusBadRequest, "human_confirmation_required", "CLI account transfer requires an explicit human action")
+		return
+	}
+	id, err := a.service.TransferCLIAccount(r.PathValue("id"), body.Engine, body.From, body.To, body.SessionID)
+	if err != nil {
+		writeError(w, http.StatusBadRequest, "cli_account_transfer_failed", err.Error())
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]string{"session_id": id})
+}

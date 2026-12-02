@@ -54,20 +54,7 @@ test('an expired ChatGPT artifact is re-requested instead of clicked forever', a
   assert.match(httpStatus, /status === 404/)
   assert.match(httpStatus, /noteChatGPTExpiredArtifact\(expiredConversation\)/)
 
-  const worker = await readFile(new URL('../../agent/orchestration/plan/observation.mjs', import.meta.url), 'utf8')
-  assert.match(worker, /chatGPTArtifactExpiredSince\(chatAgentConversationID\(flow\.conversationUrl\), flow\.lastRequestedAt\)/)
-  // Bounded, and it must not restart the planning work it already did.
-  const orchestration = await readFile(new URL('../orchestration/runtime.mjs', import.meta.url), 'utf8')
-  assert.match(source, /compose\(ctx, 'orchestration', createOrchestrationRuntime\)/)
-  assert.match(orchestration, /maxBundleContinuations: MAX_BUNDLE_CONTINUATIONS/)
-  assert.match(worker, /rerequests >= maxBundleContinuations/)
-  // Once the artifacts are collected the conversation can never deliver again,
-  // so exhaustion clears the checkpoint and the next attempt starts fresh
-  // instead of resuming the same dead conversation until the budget runs out.
-  assert.match(worker, /conversation_url: '', expected_filename: '', assistant_baseline: 0/)
-  assert.match(worker, /writeOrchestratorRequestBundle\(requestPath, \{/)
-  assert.match(worker, /redelivery: true/)
-  assert.match(worker, /pasteChatGPTFile\(target\.entry, requestPath, 1, 1/)
+
 })
 
 // Every recognizer in the will-download handler may decline, and the handler

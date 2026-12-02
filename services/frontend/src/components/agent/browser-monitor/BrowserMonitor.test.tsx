@@ -29,7 +29,7 @@ it('lists every browser and follows a Worker in the independent window', async (
     agents: [
       { ...state.agents[0], id: 'supervisor-1', label: 'Supervisor 1', role: 'supervisor' },
       state.agents[1],
-      { ...state.agents[1], id: 'ephemeral-cat_123', label: 'Worker efémero', task: { type: 'ORCHESTRATOR_PLAN', task_id: 'task-1' } as DesktopAgentRuntimeTask },
+      { ...state.agents[1], id: 'ephemeral-cat_123', label: 'Worker efémero', task: { type: 'RELEASE_NOTES', task_id: 'task-1' } as DesktopAgentRuntimeTask },
     ],
   })
   window.wharnessDesktop = desktop
@@ -43,7 +43,7 @@ it('lists every browser and follows a Worker in the independent window', async (
   await waitFor(() => expect(desktop.agents.presentInMonitor).toHaveBeenCalledWith('ephemeral-cat_123', expect.any(Object)))
   expect(desktop.agents.releaseFromMonitor).toHaveBeenCalledWith('supervisor-1')
   expect(desktop.agents.openInteraction).not.toHaveBeenCalledWith('ephemeral-cat_123', expect.any(Object))
-  expect(screen.getByTitle('ORCHESTRATOR PLAN · task-1')).toBeTruthy()
+  expect(screen.getByTitle('RELEASE NOTES · task-1')).toBeTruthy()
   act(() => fireEvent.click(screen.getByRole('button', { name: /Worker 2/ })))
   await waitFor(() => expect(desktop.agents.presentInMonitor).toHaveBeenCalledWith('worker-2', expect.any(Object)))
   expect(desktop.agents.snapshot).not.toHaveBeenCalled()
@@ -179,22 +179,4 @@ it('uses the saved interface theme in the standalone monitor window', () => {
   render(<BrowserMonitor />)
   expect(document.documentElement.dataset.theme).toBe('dark')
   expect(document.documentElement.dataset.uiTheme).toBe('vscode-dark')
-})
-
-it('finds bundles for a planning Worker by its request when its queue chat is not the artifact chat', async () => {
-  const desktop = bridge()
-  const state = await desktop.agents.state()
-  const requestId = 'orp_20261005T100000_1234567890abcdef'
-  const worker = { ...state.agents[1], id: 'worker-2', chat_id: requestId, project_id: '/work', task: { ...state.agents[1].task!, type: 'ORCHESTRATOR_PLAN', chat_id: requestId, request_id: requestId, project_id: '/work' } }
-  const bundle = { id: 'planning-bundle', request_id: requestId, direction: 'input' as const, kind: 'bundle', name: `whx_bundle_req_orchestrator_${requestId}.zip`, size: 4096, sha256: 'a'.repeat(64), created_at: '2026-10-05T10:00:00Z', expires_at: '2026-11-05T10:00:00Z', bundle: true }
-  vi.mocked(desktop.agents.state).mockResolvedValue({ ...state, agents: [worker] })
-  apiMocks.managedArtifacts.mockResolvedValue({ artifacts: [
-    { session_id: 'ses_owner', project_path: '/work', chat_id: 'owner-chat', artifact: bundle },
-    { session_id: 'ses_other', project_path: '/other', chat_id: 'owner-chat', artifact: { ...bundle, id: 'other-project' } },
-  ] })
-  window.wharnessDesktop = desktop
-  render(<BrowserMonitor />)
-  await waitFor(() => expect(apiMocks.managedArtifacts).toHaveBeenCalledWith(requestId, true, 'bundle'))
-  expect(await screen.findByText(bundle.name)).toBeTruthy()
-  expect(screen.getByRole('region', { name: 'Bundles trocados' }).querySelectorAll('button[title^="Explorar"]')).toHaveLength(1)
 })

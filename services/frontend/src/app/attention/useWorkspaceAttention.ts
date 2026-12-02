@@ -1,9 +1,7 @@
 import { useEffect, useState } from 'react'
 import { api } from '../../lib/transport/http/api'
-import type { OrchestratorTaskConclusion, Session } from '../../types'
+import type { Session } from '../../types'
 import type { WorkspaceChat } from '../../lib/chat/history/workspaceMemory'
-import { normalizeWorkspaceAttentionPayload } from '../../lib/orchestrator/coordination/orchestratorAttention'
-import { orchestratorRestartChats } from '../../lib/orchestrator/coordination/orchestratorRestart'
 import { attentionSessionFrom } from './attentionSession'
 
 const ATTENTION_REFRESH_INTERVAL_MS = 15_000
@@ -13,12 +11,10 @@ type Params = {
   chats: WorkspaceChat[]
   activeChatId: string
   activeChatOwnsSession: boolean
-  setOrchestratorRestart: (value: { chats: WorkspaceChat[]; sessions: Record<string, Session> }) => void
 }
 
-export function useWorkspaceAttention({ session, chats, activeChatId, activeChatOwnsSession, setOrchestratorRestart }: Params) {
+export function useWorkspaceAttention({ session, chats, activeChatId, activeChatOwnsSession }: Params) {
   const [attentionSessions, setAttentionSessions] = useState<Record<string, Session | undefined>>({})
-  const [orchestratorConclusionState, setOrchestratorConclusionState] = useState<{ projectPath: string; items: OrchestratorTaskConclusion[] }>({ projectPath: '', items: [] })
   useEffect(() => {
     if (!session || !activeChatOwnsSession || !activeChatId) return
     setAttentionSessions((current) => current[activeChatId] === session ? current : { ...current, [activeChatId]: session })
@@ -27,7 +23,6 @@ export function useWorkspaceAttention({ session, chats, activeChatId, activeChat
   useEffect(() => {
     if (!session) {
       setAttentionSessions({})
-      setOrchestratorConclusionState({ projectPath: '', items: [] })
       return
     }
     let cancelled = false
@@ -41,8 +36,8 @@ export function useWorkspaceAttention({ session, chats, activeChatId, activeChat
         // patches, artifact inventories), so a workspace with many chats pulled
         // and parsed tens of megabytes per poll — enough to block the
         // renderer's main thread until the window was killed and restarted.
-        let snapshot: ReturnType<typeof normalizeWorkspaceAttentionPayload>
-        try { snapshot = normalizeWorkspaceAttentionPayload(await api.workspaceAttention(session.project_path)) }
+        let snapshot: { records: import('../../types').AttentionRecord[] }
+        try { snapshot = await api.workspaceAttention(session.project_path) }
         catch { return }
         if (cancelled) return
         const bySession = new Map(snapshot.records.map((record) => [record.session_id, record]))
@@ -53,8 +48,6 @@ export function useWorkspaceAttention({ session, chats, activeChatId, activeChat
         })
         if (!cancelled) {
           setAttentionSessions(Object.fromEntries(entries))
-          setOrchestratorConclusionState({ projectPath: session.project_path, items: snapshot.orchestratorConclusions })
-          setOrchestratorRestart(orchestratorRestartChats(snapshot.records, chats, (record) => attentionSessionFrom(record, session.project_path)))
         }
       } finally { refreshing = false }
     }
@@ -63,5 +56,5 @@ export function useWorkspaceAttention({ session, chats, activeChatId, activeChat
     return () => { cancelled = true; window.clearInterval(timer) }
   }, [activeChatId, chats, session])
 
-  return { attentionSessions, orchestratorConclusionState }
+  return { attentionSessions }
 }

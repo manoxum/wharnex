@@ -1,1 +1,1 @@
-export type WorkspaceMode = 'editor' | 'agent' | 'orchestrator'
+export type WorkspaceMode = 'editor' | 'agent'

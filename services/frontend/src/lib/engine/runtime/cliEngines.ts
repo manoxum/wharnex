@@ -1,3 +1,4 @@
+import { claudeActivityFlags, CLI_RETURN_ACTIVITY } from './cliActivityFlags'
 import type { CliEngine, CliPermissionLevel } from '../contracts'
 
 type Definition = { label: string; binary: string; homeVariable: string; homeDirectory: string; flags: Record<CliPermissionLevel, string>; quiet: string; env: string; update: string }
@@ -5,7 +6,7 @@ export const CLI_ENGINES: Record<CliEngine, Definition> = {
   codex: {
     label: 'Codex', binary: 'codex', homeVariable: 'CODEX_HOME', homeDirectory: 'codex',
     // The update prompt would otherwise block the terminal on a menu before the first prompt.
-    quiet: '-c check_for_update_on_startup=false --no-alt-screen', env: '', update: 'npm install -g @openai/codex@latest',
+    quiet: `-c check_for_update_on_startup=false -c 'tui.terminal_title=["status"]' --no-alt-screen`, env: '', update: 'npm install -g @openai/codex@latest',
     flags: {
       ask: '--sandbox workspace-write --ask-for-approval on-request',
       // Codex has no planning mode; the closest launch posture is read-only.
@@ -27,7 +28,7 @@ const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /** `throttled` updates at most once a day (automatic mode); `now` updates before launching (explicit request). */
 export type CliUpdateStep = 'none' | 'throttled' | 'now'
-export type CliLaunchOptions = { sessionId?: string; resume?: boolean; update?: CliUpdateStep; initialPrompt?: string; model?: string; effort?: string }
+export type CliLaunchOptions = { sessionId?: string; resume?: boolean; resumeRequired?: boolean; update?: CliUpdateStep; initialPrompt?: string; model?: string; effort?: string }
 
 /** Static model choices; Codex's visible account catalog is merged into the composer when available. */
 export const CLI_MODELS: Record<CliEngine, ReadonlyArray<{ value: string; label: string }>> = {
@@ -70,21 +71,24 @@ export function cliLaunchCommand(engine: CliEngine, permission: CliPermissionLev
   const cli = CLI_ENGINES[engine]
   const account = ACCOUNT_ID.test(accountId) ? accountId : 'default'
   const sessionId = SESSION_ID.test(options.sessionId ?? '') ? options.sessionId : undefined
+  if (options.resumeRequired && !sessionId) return "printf '%s\n' 'Não foi possível retomar a conversa: sessão CLI inválida.'; exit 1"
+  const resume = options.resume || options.resumeRequired
   const directory = `$HOME/.wharnex/${cli.homeDirectory}/${account}`
   const home = account === 'default' ? '' : `${cli.homeVariable}="${directory}" `
-  const flags = [cli.quiet, cli.flags[permission] ?? cli.flags.full, cliModelFlags(engine, options.model, options.effort)].filter(Boolean).join(' ')
-  const run = (args: string) => `${cli.env}${home}${cli.binary} ${args}`
+  const flags = [cli.quiet, engine === 'claude' ? claudeActivityFlags() : '', cli.flags[permission] ?? cli.flags.full, cliModelFlags(engine, options.model, options.effort)].filter(Boolean).join(' ')
+  const sqlite = engine === 'codex' && account !== 'default' ? `CODEX_SQLITE_HOME="${directory}" ` : ''
+  const run = (args: string) => `${cli.env}${sqlite}${home}${cli.binary} ${args}`
   // A transferred context is the CLI's first prompt, decoded by the shell so no text is ever parsed as code.
-  const prompt = options.initialPrompt && !options.resume ? ` "$(printf %s '${encodeBase64(options.initialPrompt)}' | base64 -d)"` : ''
+  const prompt = options.initialPrompt && !resume ? ` "$(printf %s '${encodeBase64(options.initialPrompt)}' | base64 -d)"` : ''
   const fresh = engine === 'claude' && sessionId ? run(`--session-id ${sessionId} ${flags}${prompt}`) : run(`${flags}${prompt}`)
-  const resumeCommand = engine === 'codex' ? run(`resume --last ${flags}`) : sessionId ? run(`--resume ${sessionId} ${flags}`) : run(`--continue ${flags}`)
-  const body = options.resume ? `${resumeCommand} || ${fresh}` : fresh
+  const resumeCommand = engine === 'codex' ? run(`resume ${options.resumeRequired && sessionId ? sessionId : '--last'} ${flags}`) : sessionId ? run(`--resume ${sessionId} ${flags}`) : run(`--continue ${flags}`)
+  const body = resume ? options.resumeRequired ? resumeCommand : `${resumeCommand} || ${fresh}` : fresh
   const root = `$HOME/.wharnex/${cli.homeDirectory}`
   const stamp = `${root}/.update-stamp`
   const update = options.update === 'now' ? `${cli.update}; `
     : options.update === 'throttled' ? `[ -n "$(find "${stamp}" -mmin -1440 2>/dev/null)" ] || { ${cli.update} && touch "${stamp}"; }; ` : ''
   const directories = account === 'default' ? `"${root}"` : `"${directory}"`
-  return `mkdir -p ${directories} && { ${update}${body}; }`
+  return `mkdir -p ${directories} && { ${update}${body}; ${CLI_RETURN_ACTIVITY}; }`
 }
 
 /** Shell command that signs an account in through the CLI's own login flow (opens the provider's page on the host). */

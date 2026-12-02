@@ -1,7 +1,7 @@
 export function createResponseProbe(context) {
   const {
     hydrateExpectedChatAgentBundle, chatGPTSupervisorOwnsExpectedResponse, CHAT_AGENT_AWAIT_PROBE_MS, recentlyDeliveredChatGPTBundleRequestId, pendingChatGPTBundleDeliveries, disarmExpectedChatGPTBundle,
-    sameConversationURL, orchestratorTaskChat, paceChatGPTWorkerNavigation, loadOwnedChatGPTURL, waitForChatGPTSurfaceReady, executeChatGPTDOMScript,
+    sameConversationURL, waitForChatGPTSurfaceReady, executeChatGPTDOMScript,
     chatGPTHumanActionScript, noteChatGPTRateLimitGate, chatAgentRateLimitDelayMs, chatGPTHumanActionMessage, chatAgentKeepFlowingEnabled, chooseChatGPTRecoveryAction,
     performChatGPTRecoveryAction, chatGPTResponseCompletionScript, PROCESSING_SIGNAL_GRACE_MS, enqueueChatAgentContinuation, DOM_DOWNLOAD_RETRY_MS, chatGPTExpectedDownloadScript,
     setRecentExpectedDownload, AWAIT_STALL_ATTENTION_MS, captureChatGPTProcessingDuration, DOWNLOAD_INFLIGHT_TIMEOUT_MS, noteChatGPTRecoveryAssistantCount, isChatGPTAffinityAwaitingSettlement,
@@ -23,18 +23,7 @@ export function createResponseProbe(context) {
       return { status: 'done' }
     }
     if (conversationURL && !sameConversationURL(entry.view.webContents.getURL(), conversationURL)) {
-      // A Worker pinned to an Orchestrator task plays that task's Supervisor
-      // (adr/ADR-0081): when it is not on the task's conversation (a new or
-      // parked page) it returns to it, as a Supervisor never leaves its own.
-      if (orchestratorTaskChat(task)) {
-        await paceChatGPTWorkerNavigation()
-        await loadOwnedChatGPTURL(key, entry, conversationURL, 'orchestrator-task-return')
-      } else {
-        // Nothing was attempted: the slot simply was not where this probe needed it.
-        // Charging the attempt budget for a scheduling artefact is what retired 23
-        // healthy supervisions with "exhausted maximum attempts while waiting".
-        return { status: 'waiting', delayMs: CHAT_AGENT_AWAIT_PROBE_MS, observation: true, error: 'resident worker is no longer on the expected conversation' }
-      }
+      return { status: 'waiting', delayMs: CHAT_AGENT_AWAIT_PROBE_MS, observation: true, error: 'resident worker is no longer on the expected conversation' }
     }
     // AWAIT_RESPONSE is deliberately passive: observe the already-resident page,
     // never focus the composer, reload, or navigate a healthy conversation.

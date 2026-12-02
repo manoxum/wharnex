@@ -11,7 +11,7 @@ Every exchange Wharnex has with the model provider is a bundle in both direction
 - This rule governs every Wharnex-owned request for GPT processing or reasoning, including utility workers, discovery, title generation, follow-ups and recovery. Only deterministic account-management controls and direct human browsing are outside it. The historical temporary-title prompt exception is superseded: it MUST NOT be used as precedent for a non-bundle processing flow.
 - Legacy non-bundle shapes remain parseable only where an already in-flight request was checkpointed under one — the orchestrator's historical per-task JSON artifact. Nothing new is ever requested in those shapes.
 
-The exchanges include planner, orchestrator, translation, classification, release notes and `UI_TEST_DISCOVER`; this list is not exhaustive. New or maintained provider-processing paths MUST prove request attachment, exact response correlation and fail-closed validation with automated tests. See `adr/ADR-0087-gpt-bundle-contract.md`.
+The exchanges include planner, translation, classification, release notes and `UI_TEST_DISCOVER`; this list is not exhaustive. New or maintained provider-processing paths MUST prove request attachment, exact response correlation and fail-closed validation with automated tests. See `adr/ADR-0087-gpt-bundle-contract.md`.
 
 Transport retries MUST first check the owned conversation for exact user-turn
 evidence of every input part. Proven submission adopts durable response

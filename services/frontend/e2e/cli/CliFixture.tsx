@@ -3,7 +3,8 @@ import type { Session } from '../../src/types'
 import type { WorkspaceChat } from '../../src/lib/chat/history/workspaceMemory'
 import { InspectorEngineSurface } from '../../src/components/editor/inspector/engine/InspectorEngineSurface'
 import { EngineControl } from '../../src/components/engine/EngineControl'
-import { CliPauseControl } from '../../src/components/engine/CliRunControls'
+import { CliComposerActivity } from '../../src/components/engine/activity'
+import { ChatTabs } from '../../src/components/chat/navigation/ChatTabs'
 import { ComposerFrame } from '../../src/components/chat/composer/frame/ComposerFrame'
 import { ComposerToolbar } from '../../src/components/chat/composer/toolbar/ComposerToolbar'
 import { WorkspaceSideRail } from '../../src/components/workspace/shell/WorkspaceSideRail'
@@ -33,6 +34,7 @@ export function CliFixture() {
       onOpenFile={() => undefined} onError={() => undefined} terminalOpen={false} onToggleTerminal={() => undefined}/>
     <main style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, gap: 8 }}>
       <nav className="flex shrink-0 gap-2"><Button onClick={() => setActive('a')}>Chat A</Button><Button onClick={() => setActive('b')}>Chat B</Button></nav>
+      <ChatTabs chats={chats} activeId={active} onSelect={setActive} onArchive={() => undefined}/>
       <div id="terminal-owner" className="flex min-h-0 flex-1 flex-col overflow-hidden">
         <InspectorEngineSurface visible globallySuspended={false} activeChat={chat} chats={chats} session={session} busy={false} manualPrompt=""
           onChatGPTURL={() => true} onPlanFile={async () => ''} onBundleFile={async () => ''}
@@ -43,7 +45,9 @@ export function CliFixture() {
         <ComposerToolbar attachments={<button type="button" aria-label="Anexar"><Icon name="plus" size={16}/></button>}
           configuration={<EngineControl engine={chat.engine === 'claude' ? 'claude' : 'codex'} onEngine={(engine) => setChats((current) => current.map((item) => item.id === active ? { ...item, engine } : item))}
             cliPermission={permission} onCliPermission={setPermission} cliModel={model} onCliModel={setModel} cliEffort={effort} onCliEffort={setEffort} onCliAccount={() => undefined} onCliUpdate={() => undefined}/>}
-          status={<CliPauseControl hold={{ kind: 'paused', since: 1 }} onResume={() => undefined}/>}
+          status={<CliComposerActivity chatId={chat.id} sessionId={session.id} engine={chat.engine === 'claude' ? 'claude' : 'codex'} hold={chat.cliHold}
+            onPause={() => setChats((current) => current.map((item) => item.id === active ? { ...item, cliHold: { kind: 'paused', since: Date.now() } } : item))}
+            onResume={() => setChats((current) => current.map((item) => item.id === active ? { ...item, cliHold: undefined } : item))}/> }
           send={<button type="submit" aria-label="Enviar"><Icon name="send" size={17}/></button>} hint="Enter envia · Shift+Enter cria uma linha"/>
       </ComposerFrame>
       <output id="terminal-input" hidden/>

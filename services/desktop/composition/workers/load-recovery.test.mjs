@@ -37,11 +37,7 @@ test('a hidden Worker whose conversation failed to load is parked off it after t
   assert.match(ephemeral.slice(0, 2500), /parkChatGPTWorkerAfterLoadFailure\(kept\.entry\)/)
 })
 
-test('a Worker pinned to a task is published as occupied by it between rounds', async () => {
-  const source = await readFile(new URL('../../agent/supervision/runtime-snapshot.mjs', import.meta.url), 'utf8')
-  assert.match(source, /const pinnedTaskId = orchestrationTaskPins\.taskId\(entry\.slotId\)/)
-  assert.match(source, /occupied: Boolean\(runtime\.task \|\| chatAgentKeepFlowingActive\(worker\) \|\| pinnedTaskId\),\n\s+pinned_task_id: pinnedTaskId,/)
-})
+
 
 test('ephemeral utility Workers are published and can be followed while their task runs', async () => {
   const source = await readTaskExecutionSource()

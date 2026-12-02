@@ -4,7 +4,7 @@ test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
 })
 
-test('empty restored Problems stays compact; explicit expansion and its manual height survive reload', async ({ page }) => {
+test('empty restored Problems stays compact; explicit expansion and its manual height survive reload', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.addInitScript(() => {
     if (localStorage.getItem('polish-seeded')) return
@@ -18,7 +18,7 @@ test('empty restored Problems stays compact; explicit expansion and its manual h
   expect((await panel.boundingBox())!.height).toBe(40)
   await expect(page.getByRole('tab', { name: 'Problemas', exact: true })).toContainText('0')
   await expect(page.locator('.monaco-editor .view-line').filter({ hasText: 'greet' }).first()).toBeVisible()
-  await page.screenshot({ path: 'test-results/polish-problems-empty.png' })
+  await page.screenshot({ path: testInfo.outputPath('polish-problems-empty.png') })
   await page.getByRole('tab', { name: 'Problemas', exact: true }).click()
   await expect(panel).toHaveAttribute('data-expanded', 'true')
   expect((await panel.boundingBox())!.height).toBe(330)
@@ -34,14 +34,14 @@ test('empty restored Problems stays compact; explicit expansion and its manual h
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('whx.workbench.layout.v1:/workspace/atlas')!).bottom.size)).toBe(346)
 })
 
-test('Problems with a real diagnostic record remains readable and preserves error details', async ({ page }) => {
+test('Problems with a real diagnostic record remains readable and preserves error details', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/e2e/workbench/fixture.html?issues=1')
   await page.getByRole('tab', { name: 'Problemas', exact: true }).click()
   await expect(page.getByRole('tab', { name: 'Problemas', exact: true })).toContainText('1')
   expect((await page.locator('.execution-errors-layout').boundingBox())!.height).toBeGreaterThan(170)
   await expect(page.getByText('src/app.ts: argumento incompatível', { exact: true })).toBeVisible()
-  await page.screenshot({ path: 'test-results/polish-problems-error.png' })
+  await page.screenshot({ path: testInfo.outputPath('polish-problems-error.png') })
   await page.getByRole('button', { name: 'Tipos de falha; 1 tipo', exact: true }).click()
   const distribution = page.getByRole('dialog', { name: 'Distribuição por tipo de falha', exact: true })
   await expect(distribution.getByText('typecheck', { exact: true })).toBeVisible()
@@ -57,20 +57,20 @@ test('Problems with a real diagnostic record remains readable and preserves erro
   await expect(page.locator('.workbench-operational-panel')).toHaveAttribute('data-expanded', 'false')
 })
 
-test('Settings loads context in place and keeps simple categories proportionate', async ({ page }) => {
+test('Settings loads context in place and keeps simple categories proportionate', async ({ page }, testInfo) => {
   await page.emulateMedia({ colorScheme: 'dark' })
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/e2e/workbench/fixture.html?context-loading=1&palette=original')
   await page.getByRole('button', { name: 'Configuração do projeto', exact: true }).click()
   await page.getByRole('button', { name: 'Contexto Recorte enviado à IA', exact: true }).click()
   await expect(page.getByText('A carregar configuração…', { exact: true })).toBeVisible()
-  await page.screenshot({ path: 'test-results/polish-settings-loading.png' })
+  await page.screenshot({ path: testInfo.outputPath('polish-settings-loading.png') })
   await expect(page.getByText('A carregar configuração…', { exact: true })).toBeHidden()
   await page.getByRole('button', { name: 'Composer Pastes e anexos', exact: true }).click()
   const bounds = await page.getByRole('dialog', { name: 'Configurações', exact: true }).boundingBox()
   expect(bounds!.width).toBe(960)
   expect(bounds!.height).toBe(660)
-  await page.screenshot({ path: 'test-results/polish-settings-compact-original.png' })
+  await page.screenshot({ path: testInfo.outputPath('polish-settings-compact-original.png') })
   const grip = await page.getByRole('separator', { name: 'Redimensionar Configurações', exact: true }).boundingBox()
   await page.mouse.move(grip!.x + 9, grip!.y + 9)
   await page.mouse.down()
@@ -88,7 +88,7 @@ test('Settings loads context in place and keeps simple categories proportionate'
   expect((await settings.boundingBox())!.width).toBe(1000)
 })
 
-test('supporting tools protect the primary workspace and restore preferred sizes after a compact window', async ({ page }) => {
+test('supporting tools protect the primary workspace and restore preferred sizes after a compact window', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1600, height: 1000 })
   await page.addInitScript(() => localStorage.setItem('whx.workbench.layout.v1:/workspace/atlas', JSON.stringify({ version: 1, left: { open: true, size: 480, tool: 'docker' }, right: { open: true, size: 600, tool: 'database' }, bottom: { open: false, size: 300 } })))
   await page.goto('/e2e/workbench/fixture.html')
@@ -111,7 +111,7 @@ test('supporting tools protect the primary workspace and restore preferred sizes
   await expect(right).toHaveAttribute('data-panel-overlay', 'true')
   expect((await primary.boundingBox())!.width).toBeGreaterThanOrEqual(460)
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('whx.workbench.layout.v1:/workspace/atlas')!).right.size)).toBe(600)
-  await page.screenshot({ path: 'test-results/polish-supporting-overlay.png' })
+  await page.screenshot({ path: testInfo.outputPath('polish-supporting-overlay.png') })
   for (const width of [1280, 1281, 1282, 1290, 1280, 900, 800, 700]) {
     await page.setViewportSize({ width, height: 800 })
     await expect.poll(async () => (await primary.boundingBox())!.width).toBeGreaterThanOrEqual(Math.min(560, Math.max(360, Math.round(width * 0.42))))
@@ -121,34 +121,32 @@ test('supporting tools protect the primary workspace and restore preferred sizes
   expect((await right.boundingBox())!.width).toBe(600)
 })
 
-test('visual matrix keeps one workbench at compact, normal and maximized desktop dimensions', async ({ page }) => {
+test('visual matrix keeps one workbench at compact, normal and maximized desktop dimensions', async ({ page }, testInfo) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/e2e/workbench/fixture.html?changes=1')
   await expect(page.getByRole('tab', { name: 'app.ts' })).toBeVisible()
-  await page.screenshot({ path: 'test-results/polish-explorer-editor.png' })
+  await page.screenshot({ path: testInfo.outputPath('polish-explorer-editor.png') })
   await page.getByRole('button', { name: 'Alternar painel esquerdo', exact: true }).click()
-  await page.screenshot({ path: 'test-results/polish-editor-alone.png' })
+  await page.screenshot({ path: testInfo.outputPath('polish-editor-alone.png') })
   await page.getByRole('button', { name: 'Git do projeto', exact: true }).click()
   await expect(page.getByRole('textbox', { name: /Mensagem.*commit/i })).toBeVisible()
   expect((await page.getByRole('textbox', { name: /Mensagem.*commit/i }).boundingBox())!.height).toBeLessThanOrEqual(36)
-  await page.screenshot({ path: 'test-results/polish-git-editor.png' })
+  await page.screenshot({ path: testInfo.outputPath('polish-git-editor.png') })
   await page.getByRole('button', { name: 'Docker', exact: true }).click()
   await page.getByRole('button', { name: /Compose/ }).first().click()
   await page.getByRole('button', { name: 'Expandir Compose atlas' }).click()
   await expect(page.getByRole('button', { name: 'Ver detalhes do container atlas-api' })).toBeVisible()
-  await page.screenshot({ path: 'test-results/polish-docker-editor.png' })
+  await page.screenshot({ path: testInfo.outputPath('polish-docker-editor.png') })
+  await expect(page.getByRole('button', { name: 'Orchestrator', exact: true })).toHaveCount(0)
   await page.getByRole('button', { name: 'Agent', exact: true }).click()
   await page.locator('.ql-editor[contenteditable=true]').fill('Rever a implementação e preservar o contexto atual.')
-  await page.screenshot({ path: 'test-results/polish-agent.png' })
-  await page.getByRole('button', { name: 'Orchestrator', exact: true }).click()
-  await expect(page.locator('.orchestrator-workspace')).toBeVisible()
-  await page.screenshot({ path: 'test-results/polish-orchestrator.png' })
+  await page.screenshot({ path: testInfo.outputPath('polish-agent.png') })
   await page.getByRole('button', { name: 'Editor', exact: true }).click()
   await page.getByRole('tab', { name: 'Terminal', exact: true }).click()
   await expect(page.getByTestId('fixture-terminal')).toBeVisible()
-  await page.screenshot({ path: 'test-results/polish-terminal.png' })
+  await page.screenshot({ path: testInfo.outputPath('polish-terminal.png') })
   await page.getByRole('button', { name: 'Configuração do projeto', exact: true }).click()
-  await page.screenshot({ path: 'test-results/polish-settings.png' })
+  await page.screenshot({ path: testInfo.outputPath('polish-settings.png') })
   await page.getByRole('button', { name: 'Fechar configurações', exact: true }).click()
   for (const [name, width, height] of [['compact', 900, 700], ['maximized', 1920, 1080]] as const) {
     await page.setViewportSize({ width, height })
@@ -161,6 +159,6 @@ test('visual matrix keeps one workbench at compact, normal and maximized desktop
       expect(box.y + box.height).toBeLessThanOrEqual(bounds.y + bounds.height)
     }
     expect((await page.locator('.workspace-main-row').boundingBox())!.y).toBeGreaterThanOrEqual(bounds.y + bounds.height)
-    await page.screenshot({ path: `test-results/polish-${name}.png` })
+    await page.screenshot({ path: testInfo.outputPath(`polish-${name}.png`) })
   }
 })

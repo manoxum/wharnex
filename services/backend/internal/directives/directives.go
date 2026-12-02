@@ -61,8 +61,6 @@ const (
 	KindLib Kind = "lib"
 	// KindTodo points at one project TODO by its stable ID.
 	KindTodo Kind = "todo"
-	// KindTask points at one completed Orchestrator task in the current project.
-	KindTask Kind = "task"
 )
 
 const (
@@ -200,8 +198,6 @@ func build(kind Kind, raw string) (Directive, bool) {
 			return Directive{}, false
 		}
 		return Directive{Kind: KindTodo, Value: value, Path: value}, true
-	case KindTask:
-		return parseTaskValue(value)
 	case KindRef:
 		segments := strings.Split(raw, "|")
 		target := strings.TrimRight(strings.TrimSpace(segments[0]), "/.")

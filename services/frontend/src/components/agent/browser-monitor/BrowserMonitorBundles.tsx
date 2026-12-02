@@ -4,27 +4,15 @@ import { parseBundleName, parseBundleNameWithDuplicateSuffix } from '../../../li
 import { api } from '../../../lib/transport/http/api'
 import type { ManagedArtifact } from '../../../types'
 import type { BrowserMonitorChat } from '../../../lib/transport/http/browser-monitor/catalog'
-import { activeTask } from './browserMonitorModel'
 
 const BundleExplorerModal = lazy(() => import('../../artifacts/explorer/BundleExplorer').then(({ BundleExplorerModal: component }) => ({ default: component })))
 
-function executionTaskID(agent: DesktopAgentRuntimeAgent, link?: BrowserMonitorChat) {
-  if (link?.kind === 'task') return link.chat_id
-  const task = activeTask(agent)
-  const chatId = task?.chat_id || agent.chat_id || ''
-  return task?.type === 'ORCHESTRATOR_EXECUTE' || /^otk_[A-Za-z0-9_-]+$/.test(chatId) ? chatId : ''
-}
-
-type BundleScope = { planningRequest: string; executionTask: string; chatId: string; projectPath: string }
-
-function exchangedBundles(items: ManagedArtifact[], { planningRequest, executionTask, chatId, projectPath }: BundleScope) {
+function exchangedBundles(items: ManagedArtifact[], { chatId }: { chatId: string }) {
   return items.filter((item) => {
     const artifact = item.artifact
     if (artifact.kind !== 'bundle' || !artifact.bundle) return false
     const parsed = parseBundleName(artifact.name) || parseBundleNameWithDuplicateSuffix(artifact.name)
     if (!parsed || artifact.direction !== (parsed.kind === 'req' ? 'input' : 'output') || artifact.request_id !== (parsed.subrequestId || parsed.requestId)) return false
-    if (planningRequest) return Boolean(projectPath) && item.project_path === projectPath && artifact.request_id === planningRequest && parsed.chatId === 'orchestrator'
-    if (executionTask) return true // The task-detail endpoint already scopes each file to this task's run lineage.
     return item.chat_id === chatId && parsed.chatId === chatId
   })
     .sort((left, right) => right.artifact.created_at.localeCompare(left.artifact.created_at))
@@ -40,13 +28,8 @@ export function BrowserMonitorBundles({ agent, link, onExplorerOpenChange }: { a
   const [selected, setSelected] = useState<ManagedArtifact>()
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
-  const task = activeTask(agent)
-  const planningRequest = link?.kind === 'planning' ? link.chat_id : task?.type === 'ORCHESTRATOR_PLAN' ? task.request_id : ''
-  const executionTask = executionTaskID(agent, link)
-  const ownerSession = executionTask ? link?.session_id || task?.session_id || '' : ''
   const chatId = link?.chat_id || agent.chat_id
-  const projectPath = link?.project_path || agent.project_id
-  const query = planningRequest || executionTask || chatId
+  const query = chatId
 
   useEffect(() => () => onExplorerOpenChange(false), [onExplorerOpenChange])
 
@@ -55,13 +38,8 @@ export function BrowserMonitorBundles({ agent, link, onExplorerOpenChange }: { a
     let alive = true
     const refresh = async () => {
       try {
-        if (executionTask && !ownerSession) throw new Error('Sessão da tarefa indisponível para consultar os bundles.')
-        const items = executionTask
-          ? (await api.orchestratorTaskDetailFiles(ownerSession, executionTask)).files.map((file) => ({
-            session_id: file.session_id, project_path: projectPath || '', artifact: file.artifact,
-          }))
-          : (await api.managedArtifacts(query, true, 'bundle')).artifacts || []
-        if (alive) { setBundles(exchangedBundles(items, { planningRequest, executionTask, chatId, projectPath: projectPath || '' })); setError('') }
+        const items = (await api.managedArtifacts(query, true, 'bundle')).artifacts || []
+        if (alive) { setBundles(exchangedBundles(items, { chatId: chatId || '' })); setError('') }
       } catch (cause) {
         if (alive) setError(cause instanceof Error ? cause.message : 'Não foi possível carregar os bundles.')
       } finally { if (alive) setLoading(false) }
@@ -70,7 +48,7 @@ export function BrowserMonitorBundles({ agent, link, onExplorerOpenChange }: { a
     void refresh()
     const timer = window.setInterval(() => { void refresh() }, 15_000)
     return () => { alive = false; window.clearInterval(timer) }
-  }, [chatId, projectPath, executionTask, ownerSession, planningRequest, query, link?.key])
+  }, [chatId, query, link?.key])
 
   const openExplorer = async (item: ManagedArtifact) => {
     onExplorerOpenChange(true)

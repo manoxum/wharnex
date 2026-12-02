@@ -10,8 +10,8 @@ func TestChatAgentQueueSummaryCountsRunnableWorkerDemandByType(t *testing.T) {
 	store := NewStore()
 	for _, task := range []ChatAgentTask{
 		testChatAgentTask("ORGANIZE_CHAT", "chat-a", "conv-a", "organize:a"),
-		testChatAgentTask("ORCHESTRATOR_PLAN", "chat-b", "conv-b", "orchestrate:b"),
-		testChatAgentTask("ORCHESTRATOR_PLAN", "chat-c", "conv-c", "orchestrate:c"),
+		testChatAgentTask("RELEASE_NOTES", "chat-b", "conv-b", "release:b"),
+		testChatAgentTask("RELEASE_NOTES", "chat-c", "conv-c", "release:c"),
 	} {
 		if _, err := store.EnqueueChatAgentTask(task); err != nil {
 			t.Fatal(err)
@@ -27,7 +27,7 @@ func TestChatAgentQueueSummaryCountsRunnableWorkerDemandByType(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	// Planning runs on its own ephemeral browsers, so it is no Worker demand.
+	// Release generation runs on its own ephemeral browsers, so it is no Worker demand.
 	want := map[string]int{"ORGANIZE_CHAT": 1}
 	if summary.DueWorker != 1 || !reflect.DeepEqual(summary.DueWorkerByType, want) || summary.DueTranslator != 2 {
 		t.Fatalf("due_worker=%d by_type=%v due_translator=%d want 1/%v/2", summary.DueWorker, summary.DueWorkerByType, summary.DueTranslator, want)

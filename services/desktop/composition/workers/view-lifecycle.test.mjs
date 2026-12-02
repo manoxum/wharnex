@@ -59,7 +59,7 @@ test('the Supervisor bound to a chat owns its expected-bundle observation whethe
   assert.match(claimOptions, /const supervisorLanes = chatSupervisorBoundLanes\(\)/)
   assert.match(claimOptions, /releaseResidentLane\(entry\.slotId, residentLane\)/)
   assert.match(claimOptions, /fallback_mode: 'any', excluded_lanes: \[\]/)
-  assert.match(claimOptions, /excluded_lanes: \[\.\.\.new Set\(\[\.\.\.pinnedElsewhere, \.\.\.\(fifo\.excluded_lanes \|\| \[\]\), \.\.\.supervisorLanes\]\)\]\.slice\(0, 32\)/)
+  assert.match(claimOptions, /excluded_lanes: \[\.\.\.new Set\(\[\.\.\.\(fifo\.excluded_lanes \|\| \[\]\), \.\.\.supervisorLanes\]\)\]\.slice\(0, 32\)/)
 
   const pollStart = source.indexOf('async function pollExpectedChatGPTDownloadKey(key)')
   const pollEnd = source.indexOf('\nasync function pollExpectedChatGPTDownloads()', pollStart)
@@ -102,7 +102,6 @@ test('the two pools partition the durable queue: Supervisors take chat-bound wor
   assert.doesNotMatch(execute, /paceChatGPTWorker(?:Navigation|Submission)/)
   assert.match(execute, /executeChatAgentWrite\(task, entry, key, payload, conversationURL, \{ pacedWorker: false \}\)/)
   assert.doesNotMatch(execute, /executeChatAgentOrchestratorPlan/)
-  assert.match(source, /case 'ORCHESTRATOR_PLAN': return executeChatAgentOrchestratorPlan\(task, entry, key, payload, owner\)/)
   // Every slot still finishing a request is a free wait, never a charged attempt.
   assert.match(execute, /status: 'waiting', delayMs: CHAT_SUPERVISOR_SLOT_WAIT_MS, observation: true/)
 })
@@ -137,7 +136,6 @@ test('background ChatGPT views disable renderer throttling and escalate structur
 
 test('idle backgrounded ChatGPT views may re-enable normal throttling, but never the active view or one Wharnex still needs to supervise', async () => {
   const source = await readActivityRecoverySource()
-  const planWorker = await readFile(new URL('../../agent/orchestration/plan/worker.mjs', import.meta.url), 'utf8')
   const visibilityIPC = await readFile(new URL('../../chatgpt/session/ipc/visibility.mjs', import.meta.url), 'utf8')
 
   const needsStart = source.indexOf('function chatGPTEntryNeedsSupervision(key, entry)')
@@ -166,7 +164,7 @@ test('idle backgrounded ChatGPT views may re-enable normal throttling, but never
   const armedEnd = source.indexOf('\nfunction reconcileChatGPTThrottleForKey', armedStart)
   const armed = source.slice(armedStart, armedEnd)
   assert.match(armed, /expectedChatGPTBundles\.has\(key\)/)
-  for (const map of ['expectedChatGPTTranslations', 'expectedChatGPTTodoClassifications', 'expectedChatGPTOrchestratorPlans']) {
+  for (const map of ['expectedChatGPTTranslations', 'expectedChatGPTReleaseNotes', 'expectedChatGPTTodoClassifications']) {
     assert.match(armed, new RegExp(map))
   }
   // Those three maps are keyed by result filename, so the cache key is matched
@@ -181,9 +179,6 @@ test('idle backgrounded ChatGPT views may re-enable normal throttling, but never
     assert.match(source, new RegExp(`${map}\\.delete\\(filename\\); reconcileChatGPTThrottleForKey\\(key, entry\\)`))
   }
 
-  assert.match(source, /createOrchestratorPlanWorker\(\{/)
-  assert.match(planWorker, /expectedChatGPTOrchestratorPlans\.set\(filename, expected\)\n\s*reconcileChatGPTThrottleForKey\(key, entry\)/)
-  assert.match(planWorker, /expectedChatGPTOrchestratorPlans\.delete\(filename\)\n\s*reconcileChatGPTThrottleForKey\(key, entry\)/)
 
   const reconcileStart = source.indexOf('function reconcileChatGPTThrottle(key, entry)')
   const reconcileEnd = source.indexOf('\nfunction sendToWindowState', reconcileStart)

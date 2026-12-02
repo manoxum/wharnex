@@ -1,3 +1,4 @@
+import { claudeActivityFlags } from './cliActivityFlags'
 import { describe, expect, it, vi } from 'vitest'
 import { CLI_SUBMIT_DELAY_MS, cliEffortsForModel, cliModelFlags, cliLaunchCommand, cliLoginCommand, cliPromptBody, sendCliPrompt } from './cliEngines'
 import { addCliAccount, adoptCliAccounts, loadCliAccounts } from '../cliAccounts'
@@ -9,14 +10,14 @@ const ID = 'account-123e4567-e89b-12d3-a456-426614174000'
 
 describe('CLI launch', () => {
   it('maps each Codex permission level to CLI options', () => {
-    expect(cliLaunchCommand('codex', 'full')).toBe('mkdir -p "$HOME/.wharnex/codex" && { codex -c check_for_update_on_startup=false --no-alt-screen --dangerously-bypass-approvals-and-sandbox; }')
+    expect(cliLaunchCommand('codex', 'full')).toBe(`mkdir -p "$HOME/.wharnex/codex" && { codex -c check_for_update_on_startup=false -c 'tui.terminal_title=["status"]' --no-alt-screen --dangerously-bypass-approvals-and-sandbox; printf '\\033]2;WHARNEX:idle\\007'; }`)
     expect(cliLaunchCommand('codex', 'ask')).toContain('--ask-for-approval on-request')
     expect(cliLaunchCommand('codex', 'auto')).toContain('approvals_reviewer=auto_review')
   })
   it('maps each Claude Code permission level to CLI options', () => {
-    expect(cliLaunchCommand('claude', 'full')).toContain('{ DISABLE_AUTOUPDATER=1 claude --dangerously-skip-permissions; }')
-    expect(cliLaunchCommand('claude', 'ask')).toContain('DISABLE_AUTOUPDATER=1 claude --permission-mode default;')
-    expect(cliLaunchCommand('claude', 'auto')).toContain('DISABLE_AUTOUPDATER=1 claude --permission-mode acceptEdits;')
+    expect(cliLaunchCommand('claude', 'full')).toContain(`{ DISABLE_AUTOUPDATER=1 claude ${claudeActivityFlags()} --dangerously-skip-permissions;`)
+    expect(cliLaunchCommand('claude', 'ask')).toContain(`DISABLE_AUTOUPDATER=1 claude ${claudeActivityFlags()} --permission-mode default;`)
+    expect(cliLaunchCommand('claude', 'auto')).toContain(`DISABLE_AUTOUPDATER=1 claude ${claudeActivityFlags()} --permission-mode acceptEdits;`)
   })
   it('isolates a named account with the CLI-specific home variable', () => {
     expect(cliLaunchCommand('codex', 'ask', ID)).toContain(`CODEX_HOME="$HOME/.wharnex/codex/${ID}" codex`)
@@ -28,7 +29,7 @@ describe('CLI launch', () => {
   })
   it('resumes the previous Codex session and falls back to a new one', () => {
     const command = cliLaunchCommand('codex', 'full', 'default', { resume: true })
-    expect(command).toContain('codex resume --last -c check_for_update_on_startup=false --no-alt-screen --dangerously-bypass-approvals-and-sandbox || codex -c check_for_update_on_startup=false --no-alt-screen')
+    expect(command).toContain(`codex resume --last -c check_for_update_on_startup=false -c 'tui.terminal_title=["status"]' --no-alt-screen --dangerously-bypass-approvals-and-sandbox || codex -c check_for_update_on_startup=false -c 'tui.terminal_title=["status"]' --no-alt-screen`)
   })
   it('only updates when asked: not at all by default, daily when automatic, immediately on request', () => {
     expect(cliLaunchCommand('codex', 'ask')).not.toContain('npm install')

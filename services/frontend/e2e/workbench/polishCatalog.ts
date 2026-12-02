@@ -1,5 +1,4 @@
 import { api } from '../../src/lib/transport/http/api'
-import { emptyOrchestratorTaskCounts } from '../../src/lib/orchestrator/coordination/orchestratorApi'
 import type { DockerOverview, ExecutionErrorRecord } from '../../src/types'
 import { projectPath, session } from './catalog'
 
@@ -26,7 +25,6 @@ export function installPolishData(params: URLSearchParams) {
   }
   Object.assign(api, {
     executionErrors: async () => ({ errors }), dockerOverview: async () => docker,
-    orchestratorOverview: async () => ({ plans: [], tasks: [], task_counts: emptyOrchestratorTaskCounts(), planning_requests: [], mutation_slots: 1, mutation_slots_used: 0 }),
     chatAgentTasks: async () => ({ tasks: [] }),
   })
   if (params.get('changes') === '1') {

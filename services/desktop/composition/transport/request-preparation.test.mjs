@@ -25,7 +25,7 @@ test('a prepared upload is submitted atomically without retargeting or reloading
   const prepare = source.slice(prepareStart, prepareEnd)
   assert.match(submit, /preparedTarget/)
   assert.match(submit, /preparedTarget \|\| await targetChatGPTComposer/)
-  assert.match(prepare, /submitChatGPTDraft\(key, target\.entry, target\.conversationUrl, target, \{ rateLimitExempt: !pacedWorker, requireReasoningEffort: !orchestratorTask \}\)/)
+  assert.match(prepare, /submitChatGPTDraft\(key, target\.entry, target\.conversationUrl, target, \{ rateLimitExempt: !pacedWorker, requireReasoningEffort: true \}\)/)
 })
 
 test('manual retry through a Supervisor is never deferred by the Worker rate-limit cooldown', async () => {

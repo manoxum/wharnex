@@ -7,8 +7,8 @@ const sections = [
     stage: 'response', body: '  // Durably records one decision',
   },
   {
-    file: '../orchestration/runtime.mjs', index: '../orchestration/index.mjs', exportName: 'createOrchestrationRuntime',
-    stage: 'orchestration', body: '  function releaseNotesWorkerRuntime()',
+    file: '../utilities/release-notes/runtime.mjs', index: '../utilities/release-notes/index.mjs', exportName: 'createReleaseNotesRuntime',
+    stage: 'release-notes', body: '  function releaseNotesWorkerRuntime()',
   },
   {
     file: '../utilities/artifacts/runtime.mjs', index: '../utilities/artifacts/index.mjs', exportName: 'createArtifactWorkerRuntime',

@@ -18,7 +18,6 @@ export const messages: Record<string, string> = {
   "Atalhos": "Shortcuts",
   "Notificações": "Notifications",
   "Terminal": "Terminal",
-  "Orquestrador": "Orchestrator",
   "Conhecimento": "Knowledge",
   "Histórico": "History",
   "Estado": "Status",

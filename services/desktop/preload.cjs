@@ -49,6 +49,7 @@ const subscribeMirror = (channel, request, onFrame) => {
 contextBridge.exposeInMainWorld('wharnessDesktop', Object.freeze({
   platform: process.platform,
   cliUsage: Object.freeze({
+    transferCodexSession: (request) => invoke('wharnex:cli-usage:transfer-codex-session', request),
     read: (engine, accountId) => invoke('wharness:cli-usage:read', { engine, accountId }),
     accounts: (engine) => invoke('wharness:cli-usage:accounts', { engine }),
     logout: (engine, accountId) => invoke('wharness:cli-usage:logout', { engine, accountId }),

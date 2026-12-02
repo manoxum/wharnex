@@ -30,7 +30,6 @@ import (
 	"kernl.local/harness/backend/internal/gitsettings"
 	"kernl.local/harness/backend/internal/hostrepo"
 	"kernl.local/harness/backend/internal/ids"
-	"kernl.local/harness/backend/internal/orchestrator"
 	"kernl.local/harness/backend/internal/pendingcommit"
 	"kernl.local/harness/backend/internal/planner"
 	"kernl.local/harness/backend/internal/policy"
@@ -125,9 +124,6 @@ type Service struct {
 	applyMu                 sync.Mutex
 	projectApplyLocks       map[string]*sync.Mutex
 	executionQueue          *projectExecutionQueue
-	orchestrator            *orchestrator.Store
-	orchestratorMu          sync.Mutex
-	orchestratorLocks       map[string]*sync.Mutex
 	artifactStore           ArtifactObjectStore
 	environment             *sandboxenv.Prober
 	artifactRetentionDays   atomic.Int64
@@ -160,12 +156,6 @@ func (s *Service) TranslateMarkdown(ctx context.Context, sessionID string, targe
 	return translationflow.Translate(ctx, s.store, sessionID, currentSession, target, markdown)
 }
 
-func (s *Service) SetOrchestratorStore(store *orchestrator.Store) {
-	if store != nil {
-		s.orchestrator = store
-	}
-}
-
 func (s *Service) SetRemoteInputStore(store RemoteInputStore) {
 	s.remoteInputs = store
 }
@@ -187,7 +177,7 @@ func (s *Service) TunnelProviders() []TunnelProviderDescriptor {
 
 func NewService(store *session.Store, bus *audit.Bus, builder *contextbundle.Builder, planner planner.Planner, policies *policy.Engine, runner sandbox.Runner) *Service {
 	manager := selfevolution.New(selfevolution.DiscoverRoot())
-	service := &Service{store: store, bus: bus, context: builder, planner: planner, policy: policies, runner: runner, hostRunner: sandbox.NewHostRunner(), selfEvolution: manager, devspaces: make(map[string]sandbox.Workspace), terminals: make(map[string]*terminalSessionState), projectApplyLocks: make(map[string]*sync.Mutex), executionQueue: newProjectExecutionQueue(), orchestrator: orchestrator.NewMemoryStore(), orchestratorLocks: make(map[string]*sync.Mutex), remoteLeases: make(map[string]map[string]remoteInputLease), remoteChannels: make(map[string]*remoteInputChannelState), interactiveDB: make(map[string]PostgresConnection), interactiveCancels: make(map[string]context.CancelFunc)}
+	service := &Service{store: store, bus: bus, context: builder, planner: planner, policy: policies, runner: runner, hostRunner: sandbox.NewHostRunner(), selfEvolution: manager, devspaces: make(map[string]sandbox.Workspace), terminals: make(map[string]*terminalSessionState), projectApplyLocks: make(map[string]*sync.Mutex), executionQueue: newProjectExecutionQueue(), remoteLeases: make(map[string]map[string]remoteInputLease), remoteChannels: make(map[string]*remoteInputChannelState), interactiveDB: make(map[string]PostgresConnection), interactiveCancels: make(map[string]context.CancelFunc)}
 	// Each recovery pass walks every session; timing them separately shows which one makes a slow start slow.
 	for _, pass := range []struct {
 		name string
@@ -684,10 +674,7 @@ func (s *Service) submitPlannerRequest(ctx context.Context, sessionID, message, 
 		return planner.Result{}, domain.Session{}, err
 	}
 	requestID := ids.New("req")
-	taskRefs, err := s.resolveOrchestratorTaskReferences(ctx, item.ProjectPath, orchestratorTaskIDsFromMessage(operatorMessage))
-	if err != nil {
-		return planner.Result{}, item, err
-	}
+
 	linkedTodos, err := s.resolveProjectTodos(item.ProjectPath, projectTodoIDsFromMessage(message))
 	if err != nil {
 		return planner.Result{}, item, err
@@ -722,7 +709,6 @@ func (s *Service) submitPlannerRequest(ctx context.Context, sessionID, message, 
 	message = messageWithRelatedProjects(message, item.ProjectPath, item.Context.RelatedProjects, crossproject.GrantedPaths(crossGrant))
 	message = messageWithCrossProjectGrant(message, crossGrant, unresolvedRefs, s.openGrantedProjects(crossGrant))
 	message = messageWithAttachments(message, item.Context.Attachments, refusedAttachments)
-	message = messageWithOrchestratorTaskReferences(message, taskRefs)
 	message = messageWithPendingHostChanges(message, item.PendingHostChanges, item.LastRepairError)
 	requestBaselineSHA := strings.TrimSpace(item.Context.Manifest.SHA256)
 	if parentRequestID == "" {

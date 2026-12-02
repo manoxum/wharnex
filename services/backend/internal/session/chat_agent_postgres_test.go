@@ -189,7 +189,7 @@ func TestPostgresEphemeralPoolPartitionMatchesMemory(t *testing.T) {
 	}
 	defer postgres.Close()
 	for name, store := range map[string]*Store{"memory": NewStore(), "postgres": postgres} {
-		for _, taskType := range []string{"ORCHESTRATOR_EXECUTE", "ORCHESTRATOR_PLAN", "RELEASE_NOTES", "TRANSLATE_MARKDOWN"} {
+		for _, taskType := range []string{"UI_TEST_DISCOVER", "RELEASE_NOTES", "TRANSLATE_MARKDOWN"} {
 			if _, err := store.EnqueueChatAgentTask(testChatAgentTask(taskType, "chat-"+taskType, "", "ephemeral:"+taskType)); err != nil {
 				t.Fatal(err)
 			}
@@ -198,11 +198,11 @@ func TestPostgresEphemeralPoolPartitionMatchesMemory(t *testing.T) {
 		if err != nil {
 			t.Fatal(err)
 		}
-		if summary.DueWorker != 1 || summary.DueTranslator != 3 {
-			t.Fatalf("%s due_worker=%d due_translator=%d want 1/3", name, summary.DueWorker, summary.DueTranslator)
+		if summary.DueWorker != 1 || summary.DueTranslator != 2 {
+			t.Fatalf("%s due_worker=%d due_translator=%d want 1/2", name, summary.DueWorker, summary.DueTranslator)
 		}
 		worker := ChatAgentClaimOptions{Role: ChatAgentRoleWorker, WorkerID: "worker-1"}
-		if claimed, err := store.ClaimChatAgentTaskWithOptions("worker-owner", time.Minute, worker); err != nil || claimed == nil || claimed.Type != "ORCHESTRATOR_EXECUTE" {
+		if claimed, err := store.ClaimChatAgentTaskWithOptions("worker-owner", time.Minute, worker); err != nil || claimed == nil || claimed.Type != "UI_TEST_DISCOVER" {
 			t.Fatalf("%s Worker claim=%#v err=%v", name, claimed, err)
 		}
 		if claimed, err := store.ClaimChatAgentTaskWithOptions("worker-owner", time.Minute, worker); err != nil || claimed != nil {

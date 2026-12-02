@@ -28,7 +28,7 @@ export function useEmbeddedProjectBridge({ embeddedProject, shellActive, boundPr
         setShellActive(Boolean(event.data.active))
         if (Array.isArray(event.data.projects)) setBoundProjects(event.data.projects.map(String).filter(Boolean))
       }
-      if (event.data?.type === 'wharness:set-workspace-mode' && (event.data.mode === 'editor' || event.data.mode === 'agent' || event.data.mode === 'orchestrator')) setMode(event.data.mode)
+      if (event.data?.type === 'wharness:set-workspace-mode' && (event.data.mode === 'editor' || event.data.mode === 'agent')) setMode(event.data.mode)
       if (event.data?.type === 'wharness:open-project-settings') setProjectSettingsOpen(true)
       if (event.data?.type === 'wharness:open-attention') setAttentionPreviewOpen((open) => !open)
       if (event.data?.type === 'wharness:close-header-overlays') setAttentionPreviewOpen(false)

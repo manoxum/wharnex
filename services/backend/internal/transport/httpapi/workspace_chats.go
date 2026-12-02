@@ -7,7 +7,6 @@ import (
 
 	"kernl.local/harness/backend/internal/app"
 	"kernl.local/harness/backend/internal/domain"
-	"kernl.local/harness/backend/internal/orchestrator"
 )
 
 // HTTP surface for the workspace chat index and transcripts.
@@ -162,12 +161,11 @@ func writeWorkspaceChatError(w http.ResponseWriter, err error) {
 }
 
 type workspaceAttentionResponse struct {
-	Records                 []app.AttentionRecord         `json:"records"`
-	OrchestratorConclusions []orchestrator.TaskConclusion `json:"orchestrator_conclusions"`
+	Records []app.AttentionRecord `json:"records"`
 }
 
 func (a *API) workspaceAttention(w http.ResponseWriter, r *http.Request) {
-	records, conclusions, err := a.service.WorkspaceAttention(r.Context(), r.URL.Query().Get("project_path"))
+	records, err := a.service.WorkspaceAttention(r.URL.Query().Get("project_path"))
 	if err != nil {
 		writeWorkspaceChatError(w, err)
 		return
@@ -175,8 +173,5 @@ func (a *API) workspaceAttention(w http.ResponseWriter, r *http.Request) {
 	if records == nil {
 		records = []app.AttentionRecord{}
 	}
-	if conclusions == nil {
-		conclusions = []orchestrator.TaskConclusion{}
-	}
-	writeJSON(w, http.StatusOK, workspaceAttentionResponse{Records: records, OrchestratorConclusions: conclusions})
+	writeJSON(w, http.StatusOK, workspaceAttentionResponse{Records: records})
 }

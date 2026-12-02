@@ -95,7 +95,7 @@ export function Bootstrap({ config, busy, error, recent, restoring, onStart, onC
     if (!destination && isDesktop()) destination = await chooseParent('Selecionar workspace para o novo projeto')
     if (!destination) return
     setParent(destination)
-    const prompt = launchOptions.entryMode === 'orchestrator' ? briefing.trim() : buildBootstrapPrompt(briefing)
+    const prompt = buildBootstrapPrompt(briefing)
     await onBootstrap(destination, suggestedName, prompt, launchOptions)
   }
 
@@ -182,14 +182,7 @@ export function Bootstrap({ config, busy, error, recent, restoring, onStart, onC
                       <span className="bootstrap-project-name-icon" aria-hidden="true"><Icon name="workspace" size={13}/></span>
                       <input aria-label="Nome do novo projeto" value={name} onChange={(event) => setName(event.target.value)} placeholder={projectSlug(briefing)} spellCheck={false}/>
                     </label>
-                    <div className="bootstrap-entry-modes" role="group" aria-label="Modo inicial do projeto">
-                      <button type="button" className={launchOptions.entryMode === 'agent' ? 'active' : ''} aria-label="Chat" aria-pressed={launchOptions.entryMode === 'agent'} title="Iniciar em Chat" onClick={() => setLaunchOptions((current) => ({ ...current, entryMode: 'agent' }))}>
-                        <span className="bootstrap-entry-mode-icon" aria-hidden="true"><Icon name="agent" size={13}/></span><span className="bootstrap-entry-mode-label">Chat</span>
-                      </button>
-                      <button type="button" className={launchOptions.entryMode === 'orchestrator' ? 'active' : ''} aria-label="Orchestrator" aria-pressed={launchOptions.entryMode === 'orchestrator'} title="Iniciar no Orchestrator" onClick={() => setLaunchOptions((current) => ({ ...current, entryMode: 'orchestrator' }))}>
-                        <span className="bootstrap-entry-mode-icon" aria-hidden="true"><Icon name="plan" size={13}/></span><span className="bootstrap-entry-mode-label">Orchestrator</span>
-                      </button>
-                    </div>
+
                   </div>
                   <div className="composer-editor-shell bootstrap-composer-editor">
                     <ComposerRichEditor
@@ -229,8 +222,8 @@ export function Bootstrap({ config, busy, error, recent, restoring, onStart, onC
                       onChatTransportMode={updateTransport}
                     />
                     {launchOptions.entryMode === 'agent' ? <><span className="composer-action-divider" /><ComposerPlanFirstControl requestMode={launchOptions.requestMode} onRequestMode={(requestMode) => setLaunchOptions((current) => ({ ...current, requestMode }))} /></> : null}
-                  </div><button className="send-button" disabled={busy || !briefing.trim() || !onBootstrap} type="submit" aria-label={launchOptions.entryMode === 'orchestrator' ? 'Criar projeto com Orchestrator' : 'Criar projeto com Chat'} title={launchOptions.entryMode === 'orchestrator' ? 'Criar projeto e enviar o objetivo ao Orchestrator' : 'Criar projeto e enviar a primeira request'}><Icon name="send" size={15}/></button></div>
-                  <div className="composer-hint">{launchOptions.entryMode === 'orchestrator' ? 'Enter cria o projeto e inicia o planeamento no Orchestrator · Shift+Enter cria linha' : 'Enter cria o projeto e inicia o chat · Shift+Enter cria linha'}</div>
+                  </div><button className="send-button" disabled={busy || !briefing.trim() || !onBootstrap} type="submit" aria-label="Criar projeto com Chat" title="Criar projeto e enviar a primeira request"><Icon name="send" size={15}/></button></div>
+                  <div className="composer-hint">Enter cria o projeto e inicia o chat · Shift+Enter cria linha</div>
                 </div>
               </form>
             </section>

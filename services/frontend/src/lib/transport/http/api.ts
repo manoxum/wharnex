@@ -1,11 +1,8 @@
-import type { AgentTurn, AppConfig, AttachmentInspection, KnownProjectRef, ArtifactEntry, ArtifactPresentation, ArtifactRecord, ArtifactSettings, ManagedArtifact, ChatFileRecord, PostgresCatalog, PostgresConnectionInput, PostgresQueryResult, LanguageCode, LanguageSettings, MarkdownTranslation, AutomationMode, EffortLevel, ChatTransportMode, ChatRequestMode, ChatItem, ChatAgentQueueSummary, ChatAgentTask, ChatAgentTaskEvent, HarnessEvent, BackendStorageUsage, BundleQuota, BundleSubmission, CommandResult, CommandSpec, ContextInspection, EvolutionEvidence, EvolutionKnowledgeRef, ExecutionConcurrency, ExecutionMode, ExecutionPlan, ExecutionResult, ExecutionErrorRecord, DockerOverview, DockerLogs, DockerContainerAction, DockerResourceKind, FileEntry, ProjectConfig, ProjectKnowledge, ProjectKnowledgeCatalog, ProjectProvision, ProjectTodo, RemoteStorageConfigResponse, RemoteStorageConnection, RemoteStorageDocument, RemoteStorageProvider, RemoteStorageProviderID, OrchestratorOverview, OrchestratorPlanningDetail, OrchestratorPlanningRequest, OrchestratorPriority, OrchestratorProposal, OrchestratorProposalResult, OrchestratorRunResult, OrchestratorTask, OrchestratorTaskRun, Session, TerminalTarget, TerminalSessionDescriptor, TunnelProvider, TunnelProviderConfigResponse, TunnelProviderDocument, TunnelProviderEnrollment, TunnelProviderID, TunnelTestResult, WorkspaceFile, WorkspaceSearchOptions, WorkspaceSearchResult, GitHeadState, GitOverview, GitFileDiff, GitOperationPreview, GitCommitMode, GitPendingCommit, GitCommitResult, GitPushResult, GitMergeResult, GitRemoteMergeResult, GitBranchActionResult, GitBranchMutationResult, GitReleaseNotesResult, GitReleaseResult, GitCommit, GitUnpushedOverview, GitCommitDetail, GitHistoryPage, GitContributorsOverview, GitBranch, GitConflictStrategy, GitAuthorSettings, GitWorktreeCommitResult, ConflictWorkbench, ConflictManualResolution, ConflictManualResult, WorkspaceChatBindingRecovery } from '../../../types'
+import type { AgentTurn, AppConfig, AttachmentInspection, KnownProjectRef, ArtifactEntry, ArtifactPresentation, ArtifactRecord, ArtifactSettings, ManagedArtifact, ChatFileRecord, PostgresCatalog, PostgresConnectionInput, PostgresQueryResult, LanguageCode, LanguageSettings, MarkdownTranslation, AutomationMode, EffortLevel, ChatTransportMode, ChatRequestMode, ChatItem, ChatAgentQueueSummary, ChatAgentTask, ChatAgentTaskEvent, HarnessEvent, BackendStorageUsage, BundleQuota, BundleSubmission, CommandResult, CommandSpec, ContextInspection, EvolutionEvidence, EvolutionKnowledgeRef, ExecutionConcurrency, ExecutionMode, ExecutionPlan, ExecutionResult, ExecutionErrorRecord, DockerOverview, DockerLogs, DockerContainerAction, DockerResourceKind, FileEntry, ProjectConfig, ProjectKnowledge, ProjectKnowledgeCatalog, ProjectProvision, ProjectTodo, RemoteStorageConfigResponse, RemoteStorageConnection, RemoteStorageDocument, RemoteStorageProvider, RemoteStorageProviderID, Session, TerminalTarget, TerminalSessionDescriptor, TunnelProvider, TunnelProviderConfigResponse, TunnelProviderDocument, TunnelProviderEnrollment, TunnelProviderID, TunnelTestResult, WorkspaceFile, WorkspaceSearchOptions, WorkspaceSearchResult, GitHeadState, GitOverview, GitFileDiff, GitOperationPreview, GitCommitMode, GitPendingCommit, GitCommitResult, GitPushResult, GitMergeResult, GitRemoteMergeResult, GitBranchActionResult, GitBranchMutationResult, GitReleaseNotesResult, GitReleaseResult, GitCommit, GitUnpushedOverview, GitCommitDetail, GitHistoryPage, GitContributorsOverview, GitBranch, GitConflictStrategy, GitAuthorSettings, GitWorktreeCommitResult, ConflictWorkbench, ConflictManualResolution, ConflictManualResult, WorkspaceChatBindingRecovery } from '../../../types'
 import type { DurableWorkspaceChatRecord } from '../../chat/history/workspaceMemory'
-import type { OrchestratorTaskRetryContext, ReasoningEffort, ContextMode } from '../../../types'
-import { createOrchestratorApi, normalizeOrchestratorOverview } from '../../orchestrator/coordination/orchestratorApi'
+import type { ReasoningEffort, ContextMode } from '../../../types'
 import { createBrowserMonitorCatalogApi } from './browser-monitor/catalog'
-import type { WorkspaceAttentionPayload } from '../../orchestrator/coordination/orchestratorAttention'
 import { API_URL, APIError, request } from './apiRequest'
-export { normalizeOrchestratorOverview } from '../../orchestrator/coordination/orchestratorApi'
 export { APIError, request } from './apiRequest'
 
 export type ChatExportRequest = {
@@ -51,20 +48,6 @@ async function requestDownload(path: string, body: unknown): Promise<{ blob: Blo
   return { blob: await response.blob(), filename }
 }
 
-// Same defence as normalizeOrchestratorOverview: a Go backend marshals an
-// unallocated slice as null, and this panel maps over every one of these.
-export function normalizeOrchestratorPlanningDetail(detail: OrchestratorPlanningDetail): OrchestratorPlanningDetail {
-  return {
-    ...detail,
-    project_files: Array.isArray(detail?.project_files) ? detail.project_files : [],
-    attachments: Array.isArray(detail?.attachments) ? detail.attachments : [],
-    attempts: Array.isArray(detail?.attempts) ? detail.attempts : [],
-    tasks: Array.isArray(detail?.tasks)
-      ? detail.tasks.map((item) => ({ ...item, runs: Array.isArray(item?.runs) ? item.runs : [] }))
-      : [],
-  }
-}
-
 export function normalizeGitOverview(overview: GitOverview): GitOverview {
   return {
     ...overview,
@@ -100,6 +83,7 @@ function gitQuery(path: string, repository = '') {
 }
 
 export const api = {
+  workspaceAttention: (projectPath: string) => request<{ records: import('../../../types').AttentionRecord[] }>(`/api/workspace-attention?project_path=${encodeURIComponent(projectPath)}`),
   url: API_URL,
   config: () => request<AppConfig>('/api/config'),
   executionConcurrency: () => request<ExecutionConcurrency>('/api/execution-concurrency'),
@@ -193,7 +177,6 @@ export const api = {
   workspaceChatBindingRecovery: (chatId: string) => request<WorkspaceChatBindingRecovery>(`/api/workspace-chats/${encodeURIComponent(chatId)}/binding-recovery`),
   updateWorkspaceChatRemote: (chatId: string, remote: { chatgpt_url?: string; remote_project_ref?: string; remote_title?: string; remote_state?: string }) =>
     request<{ ok: boolean }>(`/api/workspace-chats/${encodeURIComponent(chatId)}/remote`, { method: 'PATCH', body: JSON.stringify(remote) }),
-  workspaceAttention: (projectPath: string) => request<WorkspaceAttentionPayload>(`/api/workspace-attention?project_path=${encodeURIComponent(projectPath)}`),
   projectKnowledge: (id: string) => request<{ knowledge: ProjectKnowledge | null }>(`/api/sessions/${id}/knowledge`),
   projectKnowledgeCatalog: (id: string) => request<{ catalog: ProjectKnowledgeCatalog }>(`/api/sessions/${id}/knowledge/catalog`),
   consolidateProjectKnowledge: (id: string) => request<{ session: Session }>(`/api/sessions/${id}/knowledge/consolidate`, { method: 'POST', body: '{}' }),
@@ -361,21 +344,7 @@ export const api = {
   gitSwitch: (id: string, branch: string, repository = '') => request<GitBranchActionResult>(`/api/sessions/${id}/git/switch`, { method: 'POST', body: JSON.stringify({ branch, repository }) }),
   gitMerge: (id: string, ref: string, repository = '') => request<GitMergeResult>(`/api/sessions/${id}/git/merge`, { method: 'POST', body: JSON.stringify({ ref, repository }) }),
   gitRemoteMerge: (id: string, targetRef: string, sourceRefs: string[], repository = '') => request<GitRemoteMergeResult>(`/api/sessions/${id}/git/remote-merge`, { method: 'POST', body: JSON.stringify({ target_ref: targetRef, source_refs: sourceRefs, repository, confirmation: 'merge_remote' }) }),
-  ...createOrchestratorApi(request),
   ...createBrowserMonitorCatalogApi(request),
-  proposeOrchestratorPlan: (id: string, objective: string, composer?: { include_context?: boolean; project_files?: string[]; attachment_cache_key?: string; attachments?: Array<{ name: string; size: number; mime: string; storage_ref: string }>; todo_ids?: string[] }) => request<OrchestratorProposalResult>(`/api/sessions/${id}/orchestrator/plans/propose`, { method: 'POST', body: JSON.stringify({ objective, ...composer }) }),
-  orchestratorPlanningDetail: (id: string, requestId: string) => request<OrchestratorPlanningDetail>(`/api/sessions/${id}/orchestrator/planning/${encodeURIComponent(requestId)}`).then(normalizeOrchestratorPlanningDetail),
-  retryOrchestratorPlanning: (id: string, requestId: string) => request<OrchestratorPlanningRequest>(`/api/sessions/${id}/orchestrator/planning/${encodeURIComponent(requestId)}/retry`, { method: 'POST', body: '{}' }),
-  importOrchestratorPlan: (id: string, requestId: string, proposal: OrchestratorProposal) => request<OrchestratorProposalResult>(`/api/sessions/${id}/orchestrator/plans/import`, { method: 'POST', body: JSON.stringify({ request_id: requestId, proposal }) }),
-  approveOrchestratorPlan: (id: string, planId: string) => request<OrchestratorOverview>(`/api/sessions/${id}/orchestrator/plans/${encodeURIComponent(planId)}/approve`, { method: 'POST', body: '{}' }).then(normalizeOrchestratorOverview),
-  rejectOrchestratorPlan: (id: string, planId: string) => request<OrchestratorOverview>(`/api/sessions/${id}/orchestrator/plans/${encodeURIComponent(planId)}/reject`, { method: 'POST', body: '{}' }).then(normalizeOrchestratorOverview),
-  reviseOrchestratorPlan: (id: string, planId: string, guidance: string) => request<OrchestratorProposalResult>(`/api/sessions/${id}/orchestrator/plans/${encodeURIComponent(planId)}/revise`, { method: 'POST', body: JSON.stringify({ guidance }) }),
-  createOrchestratorTask: (id: string, input: { plan_id?: string; title: string; description?: string; acceptance_criteria?: string[]; priority?: OrchestratorPriority; depends_on?: string[]; capability?: string }) => request<OrchestratorTask>(`/api/sessions/${id}/orchestrator/tasks`, { method: 'POST', body: JSON.stringify(input) }),
-  setOrchestratorTaskEffort: (id: string, taskId: string, reasoning_effort: ReasoningEffort) => request<OrchestratorTask>(`/api/sessions/${id}/orchestrator/tasks/${encodeURIComponent(taskId)}/effort`, { method: 'POST', body: JSON.stringify({ reasoning_effort }) }),
-  setOrchestratorTaskEffortLevel: (id: string, taskId: string, effort_level: EffortLevel) => request<OrchestratorTask>(`/api/sessions/${id}/orchestrator/tasks/${encodeURIComponent(taskId)}/effort-level`, { method: 'POST', body: JSON.stringify({ effort_level }) }),
-  retryOrchestratorTask: (id: string, taskId: string, input: OrchestratorTaskRetryContext) => request<OrchestratorTask>(`/api/sessions/${id}/orchestrator/tasks/${encodeURIComponent(taskId)}/retry`, { method: 'POST', body: JSON.stringify(input) }),
-  startOrchestratorTask: (id: string, taskId: string) => request<OrchestratorRunResult>(`/api/sessions/${id}/orchestrator/tasks/${encodeURIComponent(taskId)}/start`, { method: 'POST', body: '{}' }),
-  orchestratorTaskRuns: (id: string, taskId: string) => request<{ runs: OrchestratorTaskRun[] }>(`/api/sessions/${id}/orchestrator/tasks/${encodeURIComponent(taskId)}/runs`),
   contextInspection: (id: string) => request<ContextInspection>(`/api/sessions/${id}/context/inspection`),
   // Previews one @attach marker exactly as a request would resolve it, so the
   // panel that configures a selection and the request that sends it cannot

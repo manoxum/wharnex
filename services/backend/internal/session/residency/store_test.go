@@ -90,7 +90,9 @@ func TestOversizedStoreSessionRemainsWholeOnReadAndWriteWithoutRetention(t *test
 		t.Fatal("update lost durable support artifact bytes")
 	}
 	reopened, err := session.NewPostgresStore(context.Background(), connection.String(), "")
-	if err != nil { t.Fatal(err) }
+	if err != nil {
+		t.Fatal(err)
+	}
 	defer reopened.Close()
 	if reopened.List()[0].RequestSupportArtifacts != nil {
 		t.Fatal("startup SQL projection decoded historical support artifacts")

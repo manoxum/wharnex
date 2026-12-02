@@ -1,6 +1,6 @@
 export function createChatAgentCapacityAvailability({
   state, chatGPTWorkerEntries, workerEntryForIndex,
-  chatAgentKeepFlowingActive, orchestrationTaskPins,
+  chatAgentKeepFlowingActive,
   chatAgentWorkerStates, normalizeSupervisorSlotCount,
   normalizeWorkerSlotCount, publishChatAgentRuntimeState,
   chatgptViews, chatSupervisorLeaseKeys, supervisorBindingHeld,
@@ -9,8 +9,7 @@ export function createChatAgentCapacityAvailability({
   function chatAgentKeepFlowingFloor() {
     let floor = 0
     for (let worker = 1; worker <= chatGPTWorkerEntries.length; worker += 1) {
-      const entry = workerEntryForIndex(worker)
-      if (chatAgentKeepFlowingActive(worker) || (entry && orchestrationTaskPins.lane(entry.slotId))) floor = worker
+      if (chatAgentKeepFlowingActive(worker)) floor = worker
     }
     return floor
   }
@@ -22,8 +21,6 @@ export function createChatAgentCapacityAvailability({
       const runtime = chatAgentWorkerStates.get(worker)
       if (!entry || runtime?.active === false || runtime?.task || chatAgentKeepFlowingActive(worker)) continue
       if (entry.interactionWindowId || entry.accountOperationActive || entry.transportPreparationCount > 0 || entry.loading) continue
-      // A Worker pinned to an Orchestrator task serves only that task.
-      if (orchestrationTaskPins.lane(entry.slotId)) continue
       available += 1
     }
     return available

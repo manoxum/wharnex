@@ -16,6 +16,8 @@ export type CliUsage = {
   scannedFiles: number; truncated: boolean
 }
 export interface CliUsageBridge {
+  /** Human account switch, including the native paginated Codex history/index. */
+  transferCodexSession?(request: { from: string; to: string; sessionId?: string; projectPath: string }): Promise<{ session_id: string }>
   read(engine: CliEngine, accountId: string): Promise<CliUsage>
   /** Account ids that already have a credentials directory on this machine. */
   accounts(engine: CliEngine): Promise<string[]>

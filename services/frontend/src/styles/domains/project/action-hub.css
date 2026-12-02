@@ -44,7 +44,6 @@
   .bootstrap-composer-topline { grid-template-columns:1fr; justify-items:center; gap:7px; padding-top:9px; }
   .bootstrap-composer-balance { display:none; }
   .bootstrap-project-name { width:min(100%,340px); }
-  .bootstrap-entry-modes { justify-self:center; }
   .bootstrap-quick-actions,.bootstrap-project-grid { grid-template-columns:1fr; }
   .bootstrap-start-heading { align-items:start; flex-direction:column; gap:2px; }
   .project-actions-popover.project-actions-hub { right:-58px; }

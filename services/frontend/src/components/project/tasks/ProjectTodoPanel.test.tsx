@@ -9,7 +9,6 @@ const mocks = vi.hoisted(() => ({
   classifyProjectTodo: vi.fn(),
   archiveProjectTodo: vi.fn(),
   deleteProjectTodo: vi.fn(),
-  proposeOrchestratorPlan: vi.fn(),
   desktopBridge: undefined as unknown,
   confirmDialog: vi.fn(),
 }))
@@ -42,7 +41,6 @@ describe('ProjectTodoPanel', () => {
     mocks.classifyProjectTodo.mockReset()
     mocks.archiveProjectTodo.mockReset()
     mocks.deleteProjectTodo.mockReset().mockResolvedValue(undefined)
-    mocks.proposeOrchestratorPlan.mockReset()
     mocks.confirmDialog.mockReset().mockResolvedValue(true)
     mocks.desktopBridge = undefined
   })
@@ -124,25 +122,7 @@ describe('ProjectTodoPanel', () => {
       expect.stringContaining('Ideia ainda por classificar'),
     ])
   })
-  it('forwards the complete worker pre-analysis to the Orchestrator as a disposable attachment', async () => {
-    const persist = vi.fn().mockResolvedValue({ ok: true, attachments: [{ name: 'wharnex-todo-todo-1-pre-analysis.md', size: 128, mime: 'text/markdown', storageRef: 'orch_todo_test/msg/file', previewKind: 'icon' }] })
-    const removeChat = vi.fn().mockResolvedValue({ ok: true })
-    mocks.desktopBridge = { attachments: { persist, read: vi.fn(), removeChat } }
-    mocks.proposeOrchestratorPlan.mockResolvedValue({ request_id: 'orp_12345678', worker_task_id: 'task-1', delivery_status: 'PENDING' })
 
-    render(<ProjectTodoPanel session={session} chatProps={{} as never} onClose={() => undefined} onError={() => undefined}/>)
-    await screen.findByText('Melhorar a pesquisa')
-    fireEvent.click(screen.getByRole('button', { name: 'Orchestrator' }))
-
-    await waitFor(() => expect(persist).toHaveBeenCalled())
-    const persistInput = persist.mock.calls[0][0]
-    expect(persistInput.attachments).toHaveLength(1)
-    expect(persistInput.attachments[0].name).toBe('wharnex-todo-todo-1-pre-analysis.md')
-    await waitFor(() => expect(mocks.proposeOrchestratorPlan).toHaveBeenCalledWith('session-1', 'Melhorar a pesquisa', expect.objectContaining({
-      attachments: [expect.objectContaining({ name: 'wharnex-todo-todo-1-pre-analysis.md', storage_ref: 'orch_todo_test/msg/file' })],
-    })))
-    expect(removeChat).not.toHaveBeenCalled()
-  })
 
   it('lists an archived TODO under Concluídos instead of Abertos', async () => {
     // The panel has no archive action any more: archiving comes with the TODO's lifecycle and the tab is "Concluídos".

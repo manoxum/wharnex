@@ -2,7 +2,7 @@ import { translate as uiText } from '../../../lib/workspace/localization'
 import { useState, type ReactNode } from 'react'
 import { Icon } from '../../presentation/chrome/Icon'
 
-type TaskSource = 'chat' | 'worker' | 'translation' | 'release' | 'todo' | 'orchestrator' | 'system'
+type TaskSource = 'chat' | 'worker' | 'translation' | 'release' | 'todo' | 'system'
 type TaskDisposition = 'queue' | 'completed' | 'archived'
 type TaskTone = TaskDisposition | 'failed'
 
@@ -23,7 +23,6 @@ const STATE_TONE: Record<TaskTone, string> = {
 const SOURCE_TONE: Record<TaskSource, string> = {
   chat: 'text-whx-accent',
   worker: 'text-whx-accent',
-  orchestrator: 'text-whx-accent',
   translation: 'text-whx-success',
   release: 'text-whx-success',
   todo: 'text-whx-success',

@@ -115,22 +115,16 @@ describe('WorkspaceTopbar self-evolution', () => {
     expect(await screen.findByRole('button', { name: 'Git: main, projeto v1.2.46.13' })).toBeTruthy()
   })
 
-  it('exposes Orchestrator as a first-class workspace mode', () => {
+  it('offers only Editor and Agent workspace modes', () => {
     const onMode = vi.fn()
-    render(<WorkspaceTopbar
-      session={session()}
-      mode="orchestrator"
-      executionMode="protected"
-      automationMode="auto"
-      busy={false}
-      onMode={onMode}
-      onSettings={vi.fn()}
-      onClose={vi.fn()}
-    />)
-    const orchestrator = screen.getByRole('button', { name: 'Orchestrator' })
-    expect(orchestrator.className).toContain('active')
-    orchestrator.click()
-    expect(onMode).toHaveBeenCalledWith('orchestrator')
+    render(<WorkspaceTopbar session={session()} mode="agent" executionMode="protected" automationMode="auto" busy={false} onMode={onMode} onSettings={vi.fn()} onClose={vi.fn()}/>)
+    const modes = screen.getByRole('group', { name: 'Modo do workspace' })
+    expect(modes.querySelectorAll('button')).toHaveLength(2)
+    expect(screen.queryByRole('button', { name: 'Orchestrator' })).toBeNull()
+    screen.getByRole('button', { name: 'Editor' }).click()
+    expect(onMode).toHaveBeenCalledWith('editor')
+    screen.getByRole('button', { name: 'Agent' }).click()
+    expect(onMode).toHaveBeenCalledWith('agent')
   })
 
   it('renders workspace modes as icon-only controls with accessible names', () => {
@@ -144,7 +138,7 @@ describe('WorkspaceTopbar self-evolution', () => {
       onSettings={vi.fn()}
       onClose={vi.fn()}
     />)
-    for (const name of ['Editor', 'Agent', 'Orchestrator']) {
+    for (const name of ['Editor', 'Agent']) {
       const button = screen.getByRole('button', { name })
       expect(button.textContent).toBe('')
       expect(button.getAttribute('title')).toBe(name)

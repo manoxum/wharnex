@@ -42,7 +42,6 @@ export type WorkspaceSideRailProps = {
   onToggleTerminal: () => void
   onRunInTerminal?: (input: TerminalRunInput) => void
   onGoToChat?: (chatId?: string, sessionId?: string) => void
-  onGoToOrchestrator?: () => void
   onPromoteTodoToChat?: (todo: ProjectTodo) => Promise<void>
   onPromoteTodoToCurrentChat?: (todo: ProjectTodo) => Promise<void>
   onLocateTodoChat?: (chatId: string) => void

@@ -6,7 +6,7 @@ export function createWorkspaceChatRemote({
     // Legacy releases created `_cf_` auxiliary surfaces. Never project one into
     // durable chat affinity while old queued work drains after an upgrade.
     if (key.includes('_cf_')) return ''
-    // An Orchestrator task is a Main Request without a workspace chat.
+    // Retired task identities must never become workspace chats.
     if (key.startsWith('otk_')) return ''
     const requested = String(requestedChatID || '').trim()
     if (!requested) return key

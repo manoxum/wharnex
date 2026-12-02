@@ -3,20 +3,18 @@ import { uiTestRunSlots } from '../../automation/ui-testing/capacity.mjs'
 export function createWorkerScheduler({
   ChatAgentSchedulerClient, BACKEND_URL, desiredChatAgentWorkerSlots,
   HARD_MAX_WORKER_SLOTS, withTrace, traceForTask, chatAgentWorkerActivity,
-  executeChatAgentTask, noteOrchestrationTaskPin,
+  executeChatAgentTask,
   parkChatGPTWorkerAfterLoadFailure, workerEntryForIndex,
   releaseChatGPTConversationReadProbe, workerSuspensionState,
   getChatAgentPolicies, workerSuspendsAllTaskTypes, chatAgentRateLimitResumeBlocked,
   chatSupervisorBoundLanes, chatAgentResidency, chatAgentKeepFlowingActive,
   chatAgentSupervisingLiveResponse, projectWindowRegistry,
-  orchestrationTaskPins, chatGPTWorkerEntries, publishChatAgentRuntimeState,
+  publishChatAgentRuntimeState,
   chatAgentWorkerStates, closeWorkerMonitorAfterState,
   reconcileChatGPTWorkerPool, workerHost, refreshChatAgentRuntimeState,
 }) {
   return new ChatAgentSchedulerClient({
     baseURL: BACKEND_URL, workerCount: desiredChatAgentWorkerSlots, maxWorkers: HARD_MAX_WORKER_SLOTS, execute: (task, context) => withTrace(traceForTask(task), () => chatAgentWorkerActivity.run(`worker-${Number(context?.worker) || 0}`, task.task_id, () => executeChatAgentTask(task, context)))
-      .then((result) => { noteOrchestrationTaskPin(context?.worker, task, result); return result },
-        (error) => { noteOrchestrationTaskPin(context?.worker, task, { status: 'error' }); throw error })
       .finally(() => {
         parkChatGPTWorkerAfterLoadFailure(workerEntryForIndex(context?.worker))
         releaseChatGPTConversationReadProbe(task.task_id)
@@ -63,18 +61,12 @@ export function createWorkerScheduler({
         excluded_types: [...new Set([...(manualSuspension.paused && !getChatAgentPolicies().task_holds_migrated ? manualSuspension.task_types : []), ...uiTestRunSlots.excludedTypes()])],
       }
       if (options.skip) return { ...options, ...scope }
-      // A Worker pinned to an Orchestrator task claims only that task's lane,
-      // and the lanes other Workers are pinned to are closed to everyone else.
-      orchestrationTaskPins.retain(chatGPTWorkerEntries.map((candidate) => candidate.slotId))
-      const pinnedLane = orchestrationTaskPins.lane(entry.slotId)
-      if (pinnedLane) return { ...scope, preferred_lane: pinnedLane, fallback_mode: 'resident_only', excluded_lanes: [] }
-      const pinnedElsewhere = orchestrationTaskPins.lanesHeldByOthers(entry.slotId)
       // Residency protects only a live response or an explicit operator pin.
       // Ordinary queued work is global FIFO within its priority band; a warm
       // conversation is an optimization, not a reason to skip older work.
       const fifo = chatAgentSupervisingLiveResponse(worker) || keepFlowing
         ? options : { preferred_lane: '', fallback_mode: 'any', excluded_lanes: [] }
-      return { ...fifo, ...scope, excluded_lanes: [...new Set([...pinnedElsewhere, ...(fifo.excluded_lanes || []), ...supervisorLanes])].slice(0, 32) }
+      return { ...fifo, ...scope, excluded_lanes: [...new Set([...(fifo.excluded_lanes || []), ...supervisorLanes])].slice(0, 32) }
     },
     // An empty claim is the only proof a resident lane has run dry. Without it
     // residency never expired, so a slot stayed bound to a chat that had been
@@ -89,13 +81,6 @@ export function createWorkerScheduler({
       // would reload a page the model is still writing into — the very
       // interruption the resident probe exists to avoid.
       if (chatAgentSupervisingLiveResponse(worker) || chatAgentKeepFlowingActive(worker)) return
-      if (orchestrationTaskPins.lane(entry.slotId)) {
-        const pinnedTask = orchestrationTaskPins.taskId(entry.slotId)
-        if (!orchestrationTaskPins.noteIdle(entry.slotId)) return
-        console.log(`[chat-agent] orchestration-pin-released slot=${entry.slotId} task=${pinnedTask} reason=idle`)
-        publishChatAgentRuntimeState()
-        return
-      }
       let released = chatAgentResidency.noteIdleClaim(entry.slotId)
       if (released) console.log(`[chat-agent] residency-released slot=${entry.slotId} reason=idle-lane`)
       // A claim that reaches the backend and finds nothing is proof the
@@ -110,13 +95,8 @@ export function createWorkerScheduler({
     onState: (state) => {
       const worker = Number(state?.worker || 0)
       if (worker) {
-        // A Worker pinned to a task keeps following it across rounds: its
-        // monitor closes when the pin is released (the task ended), not when
-        // one round's claim settles. Closing on every round made an opened
-        // follow window vanish while the Worker was still on the same task.
         const monitored = workerEntryForIndex(worker)
-        const heldByTask = Boolean(monitored && orchestrationTaskPins.lane(monitored.slotId)) && (state.kind === 'settled' || state.kind === 'task-error')
-        if (!heldByTask) closeWorkerMonitorAfterState(monitored, state.kind)
+        closeWorkerMonitorAfterState(monitored, state.kind)
         const prior = chatAgentWorkerStates.get(worker) || { active: true, task: undefined, lastTask: undefined, lastClaimAt: '', error: '' }
         if (state.kind === 'worker-started') chatAgentWorkerStates.set(worker, { ...prior, active: true })
         else if (state.kind === 'worker-stopped') chatAgentWorkerStates.set(worker, { ...prior, active: false, task: undefined })

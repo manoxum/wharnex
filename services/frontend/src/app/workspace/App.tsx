@@ -1,4 +1,4 @@
-import { buildHandoff, type CliTranscriptMessage, type SubagentSummary, preparePlannerPrompt, transportPlannerContinuation as dispatchPlannerContinuation, validatePlannerBundle, resolveEngine, isCliEngine, loadLastEngine, saveLastEngine, sendCliPrompt, submitCliComposerMessage, type PlannerEngine, type ValidatedBundleSubmit } from '../../lib/engine'
+import { transferCliAccount, buildHandoff, type CliTranscriptMessage, type SubagentSummary, preparePlannerPrompt, transportPlannerContinuation as dispatchPlannerContinuation, validatePlannerBundle, resolveEngine, isCliEngine, loadLastEngine, saveLastEngine, sendCliPrompt, type PlannerEngine, type ValidatedBundleSubmit } from '../../lib/engine'
 import { WorkspaceSurfaceSplitter, WorkspaceSurfaceTabs } from '../../components/workspace/surfaces'
 import { createChatSessionActions } from '../settings'
 import { createRestartActions, useEventStreamConnection, canRetryDependencyNetwork, canRepairFailureWithGPT, recoveryHumanAction } from '../execution'
@@ -14,10 +14,8 @@ import { ChatPanel } from '../../components/chat'
 import { TerminalWorkspace } from '../../components/terminal'
 import { executionQueueActiveCount, executionQueueIsActive, finishExecutionQueueItem, upsertExecutionQueueItem, visibleExecutionQueueItems, type ExecutionFIFOItem, appliedChangePresentationItems, mergeAppliedChangePresentationItems, plannerDeclaredNonRetryable, promptGPTRepairDetail, errorArtifact, executionArtifact, isRestartPending, type RestartReport, executionNeedsAttention, sessionNeedsExecutionConsent, clearSelfEvolutionBlockForRetry } from '../../lib/execution'
 import { collectAttentionItems, summarizeAttention, type AttentionItem, type AttentionTarget, mergeAttentionItems, useAttentionNavigation, acknowledgeCompletedAttention, filterActiveAttentionItems, loadCompletedAttentionHistory } from '../../lib/attention'
-import { orchestratorConclusionAttentionItems } from '../../lib/orchestrator'
 import { InterruptedExecutionRecovery, type InterruptedExecutionTarget, RestartConfirmation } from '../../components/execution'
 import { DeferredEditorWorkspace } from '../../components/editor'
-import { OrchestratorWorkspace } from '../../components/orchestrator'
 import { AttentionPopover, ErrorToast } from '../../components/attention'
 import { ProjectSettings } from '../../components/project'
 import { Icon } from '../../components/presentation'
@@ -29,7 +27,7 @@ import { errorMessage as messageOf, moveWorkspaceTool, saveWorkspaceRailLayout, 
 import { effortAttemptLimit } from '../agent'
 import { useEmbeddedProjectBridge } from './useEmbeddedProjectBridge'
 import { createSurfaceTransferActions } from './surfaces'
-import { createCliTerminalSettingsActions } from './cli'
+import { submitWorkspaceCliPrompt, createCliAccountSwitch, createCliTerminalSettingsActions } from './cli'
 import { type ComponentProps, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from 'react'
 import type { AppConfig, AutomationMode, EffortLevel, ChatArtifactKind, ChatArtifactSelection, ChatGPTActivity, ChatItem, ChatRequestMode, ChatTransportMode, QueuedChatRequest, ProjectTodo, ExecutionMode, EvolutionKnowledgeRef, HarnessEvent, Session, TerminalRunInput, TerminalRunRequest, WorkspaceMode } from '../../types'
 
@@ -85,10 +83,6 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   const [inspectorAttention, setInspectorAttention] = useState<{ tab: AttentionTarget; nonce: number }>({ tab: 'terminal', nonce: 0 })
   const [attentionPreviewOpen, setAttentionPreviewOpen] = useState(false)
   const [attentionHistoryState, setAttentionHistoryState] = useState<{ projectPath: string; items: AttentionItem[] }>({ projectPath: '', items: [] })
-  // Bumped whenever a runtime task's "Ver orquestração" action lands the
-  // operator in Orchestrator, so it always opens on the planning queue that
-  // sent them there instead of whichever section was last left open.
-  const [orchestratorFocusNonce, setOrchestratorFocusNonce] = useState(0)
   const workbench = useWorkbenchLayout(session?.project_path || '', embeddedProject, surfaceRequest?.kind === 'terminal', Boolean(surfaceRequest))
   const { initialWorkbench, sideDrawer, setSideDrawer, rightDrawer, setRightDrawer, leftDrawerWidth, setLeftDrawerWidth, rightDrawerWidth, setRightDrawerWidth, railLayout, setRailLayout, terminalOpen, setTerminalOpen, terminalHeight, setTerminalHeight, setFocusMode } = workbench
   const [terminalRunRequest, setTerminalRunRequest] = useState<TerminalRunRequest>()
@@ -102,11 +96,6 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   const [projectSettingsOpen, setProjectSettingsOpen] = useState(false)
   const [restartModalOpen, setRestartModalOpen] = useState(false)
   const [restartReports, setRestartReports] = useState<RestartReport[]>([])
-  // Orchestrator task sessions awaiting self-evolution activation, projected as chats.
-  const [orchestratorRestart, setOrchestratorRestart] = useState<{ chats: WorkspaceChat[]; sessions: Record<string, Session> }>({ chats: [], sessions: {} })
-  // A task that changed Wharnex itself reaches REVIEW with its restart pending
-  // and has no chat on screen to offer it: its modal opens once per session.
-  const announcedOrchestratorRestartsRef = useRef(new Set<string>())
   const [interruptedExecutions, setInterruptedExecutions] = useState<Array<{ chat: WorkspaceChat; session: Session }>>([])
   const [executionFIFO, setExecutionFIFO] = useState<FrontendExecutionQueueItem[]>([])
   const [editorOpenPath, setEditorOpenPath] = useState<string | undefined>(surfaceRequest?.kind === 'editor' ? surfaceRequest.path : undefined)
@@ -179,7 +168,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   const activeChatRecord = chats.find((chat) => chat.id === activeChatId)
   const activeChatOwnsSession = Boolean(activeChatRecord && session && activeChatRecord.sessionId === session.id)
   // Bundle delivery belongs to the workspace, not to whichever surface is
-  // visible. Orchestrator/Editor can own the current session while Agent
+  // visible. Editor can own the current session while Agent
   // workers finish in the background; disabling this listener in that state
   // leaves valid downloads stranded in Desktop's durable inbox until Agent is
   // opened again.
@@ -196,16 +185,6 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   const pendingTransferRef = useRef<{ chatId: string; engine: PlannerEngine; text: string } | undefined>(undefined)
   const transferSendRef = useRef<(text: string) => void>(() => undefined)
   const activeBusy = activeChatBusy({ activeChatId, busyChats, globalBusy: busy, globalBusyOwnerChatId: busyOwnerChatId })
-  const pendingBootstrapLaunch = session ? loadPendingProjectLaunch(session.project_path) : undefined
-  const pendingBootstrapPrompt = session ? loadPendingProjectPrompt(session.project_path) : ''
-  const orchestratorBootstrapObjective = pendingBootstrapLaunch?.entryMode === 'orchestrator' ? pendingBootstrapPrompt.trim() : ''
-  const acceptOrchestratorBootstrap = useCallback(() => {
-    const projectPath = session?.project_path || ''
-    if (!projectPath) return
-    clearPendingProjectPrompt(projectPath)
-    clearPendingProjectLaunch(projectPath)
-    setBootstrapPromptRevision((value) => value + 1)
-  }, [session?.project_path])
 
   function setBusy(value: boolean) {
     setBusyState(value)
@@ -243,18 +222,13 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   // each of those call sites having to remember to populate it.
   useEffect(() => { if (activeChatOwnsSession && session && activeChatId) sessionCacheRef.current[activeChatId] = session }, [activeChatOwnsSession, session, activeChatId])
 
-  const { attentionSessions, orchestratorConclusionState } = useWorkspaceAttention({ session, chats, activeChatId, activeChatOwnsSession, setOrchestratorRestart })
+  const { attentionSessions } = useWorkspaceAttention({ session, chats, activeChatId, activeChatOwnsSession })
 
   useEffect(() => {
     if (!restartModalOpen || !session) return
     void refreshRestartReports().catch((reason) => setError(messageOf(reason)))
   }, [restartModalOpen, attentionSessions, activeChatId, chats, session?.id])
 
-  useEffect(() => {
-    const fresh = orchestratorRestart.chats.filter((chat) => !announcedOrchestratorRestartsRef.current.has(chat.sessionId))
-    fresh.forEach((chat) => announcedOrchestratorRestartsRef.current.add(chat.sessionId))
-    if (fresh.length && !restartModalOpen) void openRestartConfirmation(fresh[0].id)
-  }, [orchestratorRestart])
 
   function setChatBusy(chatId: string, value: boolean) {
     setBusyChats((current) => {
@@ -529,7 +503,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
       persistChats(created.project_path, nextChats)
       setSavedChats(hydrated.saved); setArchivedChats(hydrated.archived); setSession(selectedSession); activeChatIdRef.current = selected.id; setActiveChatId(selected.id)
       setItems(chatItems.length ? chatItems : [welcomeItem(selectedSession)])
-      setManualPrompt(selectedSession.last_manual_prompt || ''); setEvents([]); setMode(surfaceRequest?.kind === 'editor' ? 'editor' : (pendingLaunch?.entryMode === 'orchestrator' ? 'orchestrator' : 'agent')); setTerminalOpen(surfaceRequest?.kind === 'terminal' ? true : initialWorkbench.bottom.open); setExecutionMode(projectExecutionMode); setAutomationMode(projectAutomationMode); setEffortLevel(projectEffortLevel); setChatTransportMode(selectedSession.chat_transport_mode || 'scraper')
+      setManualPrompt(selectedSession.last_manual_prompt || ''); setEvents([]); setMode(surfaceRequest?.kind === 'editor' ? 'editor' : 'agent'); setTerminalOpen(surfaceRequest?.kind === 'terminal' ? true : initialWorkbench.bottom.open); setExecutionMode(projectExecutionMode); setAutomationMode(projectAutomationMode); setEffortLevel(projectEffortLevel); setChatTransportMode(selectedSession.chat_transport_mode || 'scraper')
       connectEvents(selectedSession.id, selectedSession.project_path, selected.id)
     } catch (e) { setError(messageOf(e)) } finally { setBusy(false); setRestoring(false) }
   }
@@ -1244,13 +1218,9 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     if (!session) return
     const cliChat = chats.find((chat) => chat.id === activeChatId)
     if (cliChat && isCliEngine(cliChat.engine)) {
-      await submitCliComposerMessage({
+      await submitWorkspaceCliPrompt({
         chat: cliChat, session, message, attachments, projectFiles,
         currentTerminalId: (chatId) => latestChatsRef.current.find((chat) => chat.id === chatId)?.cliTerminalId,
-        saveAttachment: async (chatId, file) => (await api.cliAttachment(session.id, chatId, file)).path,
-        writeTerminal: (terminalId, data) => api.terminalInput(session.id, terminalId, data),
-        knownProjects: async () => (await api.knownProjects(session.id)).projects || [],
-        projectTasks: async () => (await api.projectTodos(session.id)).todos || [],
         updateChat: updateWorkspaceChat, appendChatItem, setError, onAccepted,
       })
       return
@@ -1421,10 +1391,6 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     const prompt = loadPendingProjectPrompt(projectPath)
     if (!prompt) return
     const launch = loadPendingProjectLaunch(projectPath)
-    if (launch?.entryMode === 'orchestrator') {
-      if (mode !== 'orchestrator') setMode('orchestrator')
-      return
-    }
     bootstrapPromptInFlightRef.current.add(projectPath)
     void send(
       prompt,
@@ -2468,7 +2434,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
 
   const { changeReasoningEffort, changeContextMode, changeChatTransportMode, changeKnowledgeSharing, changeDebugMode, approveDebug } = createChatSessionActions({ session, busy, chats, activeChatId, activeChatIdRef, chatTransportMode, setBusy, setError, setChatTransportMode, acceptSessionForChat, appendChatItem, transportPlannerContinuation })
 
-  const { refreshRestartReports, openRestartConfirmation, dismissRestartConfirmation, confirmSelfRestart } = createRestartActions({ session, chats, orchestratorRestart, activeChatId, attentionSessions, sessionCacheRef, restartReports, busy, setRestartReports, setRestartModalOpen, setError, setBusy, acceptSessionForChat, appendChatItem })
+  const { refreshRestartReports, openRestartConfirmation, dismissRestartConfirmation, confirmSelfRestart } = createRestartActions({ session, chats, activeChatId, attentionSessions, sessionCacheRef, restartReports, busy, setRestartReports, setRestartModalOpen, setError, setBusy, acceptSessionForChat, appendChatItem })
 
   async function commentOnActiveTask(message: string, attachments: File[] = []) {
     if (!session) return
@@ -2698,19 +2664,14 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
 
   submitBundleFileRef.current = submitBundleFile
 
-  const orchestratorConclusions = orchestratorConclusionState.projectPath === session?.project_path ? orchestratorConclusionState.items : []
-  // Scraper, native Codex, self-evolution restart decisions and successful
-  // Orchestrator runs share one project-level list. Merge by semantic id so a
-  // conclusion stays singular across polls and REVIEW → COMPLETE → ARCHIVED.
+  // One project-level attention list feeds every notification surface.
   const allAttentionItems = mergeAttentionItems(
     collectAttentionItems(chats, attentionSessions, chatgptHumanActions),
-    collectAttentionItems(orchestratorRestart.chats, orchestratorRestart.sessions).filter((item) => item.kind === 'restart-pending'),
-    orchestratorConclusionAttentionItems(orchestratorConclusions),
   )
   const attentionHistory = attentionHistoryState.projectPath === session?.project_path ? attentionHistoryState.items : []
   const attentionItems = filterActiveAttentionItems(allAttentionItems, attentionHistory)
   const attentionSummary = summarizeAttention(attentionItems)
-  const { orchestratorTaskFocus, openAttentionItem, openDesktopNotification } = useAttentionNavigation({
+  const { openAttentionItem, openDesktopNotification } = useAttentionNavigation({
     session, activeChatId, chats, allAttentionItems,
     chatgptHumanActionActive: Boolean(chatgptHumanAction?.active),
     acknowledge: acknowledgeAttentionItem,
@@ -2728,7 +2689,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
       if (notice.projectPath !== session.project_path) return
       void openDesktopNotification(notice)
     })
-  }, [session?.project_path, activeChatId, chats, attentionSessions, orchestratorConclusionState])
+  }, [session?.project_path, activeChatId, chats, attentionSessions])
   useEffect(() => {
     if (!embeddedProject) return
     window.parent.postMessage({ type: 'wharness:project-attention', projectPath: embeddedProject, total: attentionSummary.total, urgent: attentionSummary.urgent, actionable: attentionSummary.actionable }, window.location.origin)
@@ -2819,7 +2780,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   const recoveryBlocksActiveChat = interruptedExecutions.some((target) => target.chat.id === activeChatId)
   const taskInFlight = requestChainActive(session) || restartModalOpen || recoveryBlocksActiveChat
   // Also a task that changed Wharnex itself: it has no chat to show the restart.
-  const restartPending = isRestartPending(session) || orchestratorRestart.chats.length > 0
+  const restartPending = isRestartPending(session)
   // Attention routing and the side rail are shell-level. The shell owns the
   // notification entry point, while inspector routing stays on the existing
   // inspectorAttention channel consumed by the Agent workspace.
@@ -2835,10 +2796,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   }
 
 
-  // Shared by the Tarefas drawer and the Orchestrator planning queue: a
-  // durable task's chat_id is the real Harness chat id for ordinary work, but
-  // is the synthetic orchestrator request id for ORCHESTRATOR_PLAN tasks —
-  // session_id is the fallback that resolves either shape to a real chat.
+  // Resolve runtime work to its existing chat without creating a new one.
   function chatIdForRuntimeTask(chatId?: string, sessionId?: string) {
     if (chatId && chats.some((chat) => chat.id === chatId)) return chatId
     if (sessionId) return chats.find((chat) => chat.sessionId === sessionId)?.id
@@ -2852,10 +2810,6 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     if (target !== activeChatId) await selectChat(target)
   }
 
-  function goToOrchestratorFromTask() {
-    setMode('orchestrator')
-    setOrchestratorFocusNonce((current) => current + 1)
-  }
 
   // Mirrors the Agents drawer's own "Seguir (flow)" action: land on the
   // Engine tab of the task's owning chat, then dispatch the same global event
@@ -2967,7 +2921,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
         handoff = `O contexto da conversa anterior (engine ${activeEngine}) está em ${stored.path}. Leia esse ficheiro por completo, retome o trabalho a partir dele e não execute nada nem altere ficheiros até receber a próxima instrução.`
       } catch { handoff = handoff.slice(-3_000) }
     }
-    if (isCliEngine(next)) { updateWorkspaceChat(activeChatId, session!.project_path, { engine: next, cliAccount: 'default', cliModel: '', cliEffort: '', cliTerminalId: '', cliSessionStarted: false, cliSessionId: crypto.randomUUID(), cliHandoff: handoff }); return }
+    if (isCliEngine(next)) { updateWorkspaceChat(activeChatId, session!.project_path, { engine: next, cliAccount: 'default', cliModel: '', cliEffort: '', cliTerminalId: '', cliSessionStarted: false, cliResumeRequired: false, cliSessionId: crypto.randomUUID(), cliHandoff: handoff }); return }
     updateWorkspaceChat(activeChatId, session!.project_path, { engine: 'whx', cliTerminalId: '', cliHandoff: '' })
     if (handoff) pendingTransferRef.current = { chatId: activeChatId, engine: next, text: handoff }
     void changeChatTransportMode(next === 'manual' ? 'manual' : 'scraper')
@@ -2995,7 +2949,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     onCliPermission: (cliPermission) => cliSettingsActions?.permission(cliPermission),
     onCliModel: (cliModel, cliEffort) => cliSettingsActions?.model(cliModel, cliEffort),
     onCliEffort: (cliEffort) => cliSettingsActions?.effort(cliEffort),
-    onCliAccount: (cliAccount) => { const previous = activeChat?.cliTerminalId; if (previous) void api.closeTerminal(session.id, previous).catch(() => undefined); updateWorkspaceChat(activeChatId, session.project_path, { cliAccount, cliTerminalId: '', cliSessionStarted: false, cliSessionId: crypto.randomUUID() }) },
+    onCliAccount: (cliAccount) => { if (activeChat) void createCliAccountSwitch({ chat: activeChat, projectPath: session.project_path, sessionId: session.id, closeTerminal: api.closeTerminal, transfer: transferCliAccount, getChat: () => loadWorkspaceChats(session.project_path).find((chat) => chat.id === activeChat.id), updateChat: updateWorkspaceChat })(cliAccount).catch((error: unknown) => setError(`Não foi possível continuar a conversa noutra conta: ${String(error)}`)) },
     attachmentsEnabled: isCliEngine(activeChat?.engine) || (isDesktop() && config?.planner === 'manual'), preparedAttachmentCount: preparedDrafts[activeChatId], failedPromptDelivery: failedPromptDeliveries[activeChatId],
     artifactSelection: composerArtifacts, artifactRequired: { context: contextArtifactRequired, error: errorArtifactRequired },
     artifactContent: { context: contextArtifact(session), prompt: manualPrompt || session.last_manual_prompt || '', result: executionArtifact(session), error: errorArtifact(session) },
@@ -3056,7 +3010,6 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     onPromoteTodoToCurrentChat: promoteTodoToCurrentChat,
     onLocateTodoChat: locateTodoChat,
     onGoToChat: (chatId, sessionId) => void goToRuntimeTaskChat(chatId, sessionId),
-    onGoToOrchestrator: goToOrchestratorFromTask,
     onFollowInstance: (agentId, chatId, sessionId) => void followRuntimeTaskInstance(agentId, chatId, sessionId),
     onFocusProject: focusProject,
     savedChats: savedChats,
@@ -3114,7 +3067,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     />}
     <ErrorToast open={Boolean(error)} message={error} onDismiss={() => setError(undefined)} onShowInChat={errorChatRef?.message === error ? () => void showErrorInChat() : undefined} />
     {/* One side rail for every mode. The drawer and its width belong to the
-        shell, so switching between Agent, Editor and Orchestrator never changes
+        shell, so switching between Agent and Editor never changes
         which panel is open — and the polling drawers are mounted once, not once
         per workspace. */}
     <div className={`workspace-body ${sideDrawer || rightDrawer ? 'drawer-open' : ''}`} style={{ ['--terminal-height' as string]: terminalOpen ? `${terminalHeight}px` : '0px' } as React.CSSProperties}>
@@ -3138,22 +3091,6 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
         <div className="workspace-mode-stack">
         <div className={`workspace-mode-surface ${mode === 'editor' ? 'active' : ''}`} aria-hidden={mode !== 'editor'}>
         <DeferredEditorWorkspace session={session} active={mode === 'editor'} onError={setError} onRunInTerminal={runInTerminal} openPath={editorOpenPath} openNonce={editorOpenNonce} openLocation={editorOpenLocation} hiddenPaths={hiddenEditorPaths} onLocateFile={locateFileInExplorer} onDetachFile={(path, point) => point ? moveSurfaceByDrag(surfaceTarget('editor', { path }), point) : detachSurface(surfaceTarget('editor', { path }))} onSplitFile={(path, direction) => splitWorkspaceSurface(surfaceTarget('editor', { path }), direction)} />
-      </div>
-      <div className={`workspace-mode-surface ${mode === 'orchestrator' ? 'active' : ''}`} aria-hidden={mode !== 'orchestrator'}>
-        <OrchestratorWorkspace
-          session={session}
-          chats={chats}
-          chatProps={sharedChatProps}
-          onGoToChat={(chatId, sessionId) => void goToRuntimeTaskChat(chatId, sessionId)}
-          focusNonce={orchestratorFocusNonce}
-          focusTaskId={orchestratorTaskFocus.projectPath === session.project_path ? orchestratorTaskFocus.taskId : undefined}
-          focusTaskNonce={orchestratorTaskFocus.projectPath === session.project_path ? orchestratorTaskFocus.nonce : 0}
-          active={mode === 'orchestrator'}
-          bootstrapObjective={orchestratorBootstrapObjective}
-          bootstrapIncludeContext={Boolean(pendingBootstrapLaunch?.artifacts.context)}
-          onBootstrapAccepted={acceptOrchestratorBootstrap}
-          onError={setError}
-        />
       </div>
       <div className={`workspace-mode-surface ${mode === 'agent' ? 'active' : ''}`} aria-hidden={mode !== 'agent'}>
         {mainVisibleChats.length === 0 ? <div className="agent-empty-workspace">

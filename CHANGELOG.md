@@ -6,6 +6,12 @@ _(reserved — no entries yet)_
 
 ### Chat 4299f9be-3515-41a4-ab75-2fd0bc90256d (2026-12-02)
 
+- Removido integralmente o modo Orchestrator: interface, painéis, modelos, APIs, tarefas, runtime e esquemas; o workspace passa a disponibilizar apenas Editor e Agentic. Preferências antigas regressam ao Agent e tarefas antigas são canceladas sem apagar o histórico.
+- Alternar entre contas do mesmo engine preserva a conversa nativa do Codex ou Claude, incluindo o histórico paginado e metadados SQLite do Codex, sem transferir credenciais. A continuação usa a sessão exata e falha explicitamente se não a puder recuperar.
+- O composer recupera prompts e anexos com duas pressões consecutivas em ↑ na primeira linha; ↓ avança até restaurar o rascunho atual. Leituras atrasadas não sobrepõem edições nem outro chat. Anexos enviados às CLIs passam a integrar o histórico durável.
+
+- Os controlos de pausa, os indicadores de consumo e a bolinha verde das conversas CLI acompanham o início/fim real de cada turno, incluindo chats em segundo plano; sessões inativas deixam de apresentar a pausa disponível.
+
 - O painel de contas integra Opções no cabeçalho, abre a criação de perfis numa pequena janela e permite editar os nomes das contas, incluindo a predefinida, preservando a identidade e as credenciais.
 - Os menus de modelos e esforço usam ícones visíveis. O Whx conserva a configuração acessível em painéis estreitos e a divisória acompanha a linha correta da grelha. Referências `@see` a imagens nativas do Codex incluem o nome original e o marcador `[Image #N]` correspondente.
 - O painel de contas consulta os limites atuais pelo próprio Codex, reconhecendo reposições antecipadas e mantendo os registos locais como alternativa quando a consulta não está disponível.

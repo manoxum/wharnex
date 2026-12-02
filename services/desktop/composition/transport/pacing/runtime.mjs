@@ -17,12 +17,6 @@ export function createDesktopChatGPTPacing(d) {
     chatAgentResidency: d.chatAgentResidency,
     createChatGPTAffinityTracker: d.createChatGPTAffinityTracker,
   })
-  function noteOrchestrationTaskPin(worker, task, result) {
-    const entry = d.workerEntryForIndex(worker)
-    if (!entry) return
-    const outcome = d.orchestrationTaskPins.note(entry.slotId, task, result)
-    if (outcome) console.log(`[chat-agent] orchestration-pin slot=${entry.slotId} task=${String(task?.chat_id || '')} ${outcome} status=${String(result?.status || '')}`)
-  }
   const resume = createChatGPTRateLimitResume({
     state: d.rateLimitState,
     chatGPTWorkerEntries: d.chatGPTWorkerEntries,
@@ -81,5 +75,5 @@ export function createDesktopChatGPTPacing(d) {
     chatGPTHumanActionMessage: d.chatGPTHumanActionMessage,
     uploadLimitGate, ChatGPTUploadLimitDeferral, chatGPTUploadAffordanceScript, uploadAffordanceDisabled,
   })
-  return { ...readHealth, noteOrchestrationTaskPin, ...resume, ...pacing, ...upload, uploadLimitGate }
+  return { ...readHealth, ...resume, ...pacing, ...upload, uploadLimitGate }
 }

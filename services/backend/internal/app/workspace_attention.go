@@ -1,12 +1,10 @@
 package app
 
 import (
-	"context"
 	"sort"
 	"time"
 
 	"kernl.local/harness/backend/internal/domain"
-	"kernl.local/harness/backend/internal/orchestrator"
 )
 
 // Compact attention projection.
@@ -63,15 +61,11 @@ type AttentionInterrupted struct {
 	Status string `json:"status"`
 }
 
-const workspaceOrchestratorConclusionLimit = 32
-
 // WorkspaceAttention returns the compact attention inputs for one project.
-// Orchestrator conclusions come from the durable task/run store directly so
-// global polling never needs to build the much heavier Orchestrator overview.
-func (s *Service) WorkspaceAttention(ctx context.Context, projectPath string) ([]AttentionRecord, []orchestrator.TaskConclusion, error) {
+func (s *Service) WorkspaceAttention(projectPath string) ([]AttentionRecord, error) {
 	project, err := normalizeProjectPath(projectPath)
 	if err != nil {
-		return nil, nil, err
+		return nil, err
 	}
 	sessions := s.store.List()
 
@@ -83,11 +77,7 @@ func (s *Service) WorkspaceAttention(ctx context.Context, projectPath string) ([
 		records = append(records, attentionRecordFor(item))
 	}
 	sort.Slice(records, func(i, j int) bool { return records[i].SessionID > records[j].SessionID })
-	conclusions, err := s.orchestrator.ListTaskConclusions(ctx, project, workspaceOrchestratorConclusionLimit)
-	if err != nil {
-		return nil, nil, err
-	}
-	return records, conclusions, nil
+	return records, nil
 }
 
 func attentionRecordFor(item domain.Session) AttentionRecord {

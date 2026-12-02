@@ -98,10 +98,8 @@ test('a detected gate suspends Workers while a Translator reports its own refuse
   // Long-running supervision paths hand the slot back as passive observations,
   // which returns the attempt. Translation is intentionally single-attempt and
   // must instead fail immediately so the UI does not wait through suspension.
-  const planObservation = await readFile(new URL('../../agent/orchestration/plan/observation.mjs', import.meta.url), 'utf8')
-  assert.match(source, /createOrchestratorPlanWorker\(\{/)
-  const observations = planObservation.match(/if \(noteChatGPTRateLimitGate\(key, health\) && pacedWorker\) \{\s+return \{ status: 'waiting', delayMs: chatAgentRateLimitDelayMs\(\), observation: true/g) || []
-  assert.ok(observations.length >= 1, `expected a passive Worker supervision path to observe, saw ${observations.length}`)
+  const probe = await readFile(new URL('../../agent/supervision/response/probe.mjs', import.meta.url), 'utf8')
+  assert.match(probe, /noteChatGPTRateLimitGate\(key, health\)[\s\S]{0,180}observation: true/)
   const translationStart = source.indexOf('async function executeChatAgentMarkdownTranslation(')
   const translationEnd = source.indexOf('\nasync function executeChatAgentTodoClassification(', translationStart)
   const translation = source.slice(translationStart, translationEnd)

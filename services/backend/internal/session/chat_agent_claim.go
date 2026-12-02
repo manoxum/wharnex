@@ -23,8 +23,8 @@ const (
 	ChatAgentRoleSupervisor = "supervisor"
 	ChatAgentRoleWorker     = "worker"
 	// Translator is the ephemeral utility pool. It uses the same hardened
-	// browser transport as a Worker, but claims only translation, Orchestrator
-	// planning and release notes (chatAgentEphemeralTypes); each claimed task
+	// browser transport as a Worker, but claims only translation
+	// and release notes (chatAgentEphemeralTypes); each claimed task
 	// gets its own browser, destroyed as soon as that task settles. Workers
 	// never claim these types.
 	ChatAgentRoleTranslator = "translator"
@@ -55,9 +55,6 @@ type ChatAgentClaimOptions struct {
 }
 
 func chatAgentTaskLane(task ChatAgentTask) string {
-	if chatAgentTaskOrchestratorChat(task) {
-		return "h:" + strings.TrimSpace(task.ChatID)
-	}
 	if value := strings.TrimSpace(task.ConversationID); value != "" {
 		return "c:" + value
 	}
@@ -195,6 +192,9 @@ func chatAgentClaimRoleAllows(task ChatAgentTask, options ChatAgentClaimOptions)
 }
 
 func chatAgentClaimAllows(task ChatAgentTask, options ChatAgentClaimOptions) bool {
+	if _, supported := chatAgentPriorities[task.Type]; !supported || strings.HasPrefix(task.ChatID, "otk_") || strings.HasPrefix(task.ChatID, "otk-") {
+		return false
+	}
 	if task.AssignedWorker != "" && task.AssignedWorker != options.WorkerID {
 		return false
 	}

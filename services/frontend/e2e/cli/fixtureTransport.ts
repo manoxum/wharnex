@@ -12,8 +12,15 @@ export function installFixtureTransport() {
     onmessage: ((event: { data: string }) => void) | null = null
     onclose: (() => void) | null = null
     closed = false
+    signal = (event: Event) => {
+      const frame = (event as CustomEvent<{ name: string; data: string }>).detail
+      if (frame.name === this.name && !this.closed) this.emit({ type: 'output', data: frame.data })
+    }
+    name: string
     constructor(url: string) {
       const name = url.includes('ses-a') ? 'A' : 'B'
+      this.name = name
+      window.addEventListener('fixture-cli-frame', this.signal)
       window.setTimeout(() => {
         if (this.closed) return
         this.onopen?.()
@@ -22,7 +29,7 @@ export function installFixtureTransport() {
       }, 80)
     }
     emit(frame: unknown) { this.onmessage?.({ data: JSON.stringify(frame) }) }
-    close() { this.closed = true }
+    close() { this.closed = true; window.removeEventListener('fixture-cli-frame', this.signal) }
   }
   window.WebSocket = Socket as never
   window.wharnessDesktop = { cliUsage: {

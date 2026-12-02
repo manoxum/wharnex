@@ -256,6 +256,12 @@ CREATE UNIQUE INDEX IF NOT EXISTS harness_tasks_dedupe_active_idx
     ON harness_tasks (dedupe_key)
     WHERE source<>'orchestrator' AND dedupe_key <> ''
       AND status IN ('PENDING','LEASED','RUNNING','WAITING');
+UPDATE harness_tasks SET status=CASE WHEN source='orchestrator' THEN 'ARCHIVED' ELSE 'CANCELLED' END,
+    last_error=CASE WHEN last_error='' THEN 'Orchestrator was removed' ELSE last_error END,
+    lease_owner='', lease_expires_at=NULL, updated_at=now()
+WHERE (source='orchestrator' AND status<>'ARCHIVED')
+   OR (status IN ('PENDING','LEASED','RUNNING','WAITING')
+      AND (type IN ('ORCHESTRATOR_PLAN','ORCHESTRATOR_EXECUTE') OR chat_id LIKE 'otk\_%' OR chat_id LIKE 'otk-%'));
 CREATE OR REPLACE VIEW harness_chat_agent_tasks AS
 SELECT task_id,type,source,project_id,chat_id,session_id,request_id,root_request_id,
        conversation_id,parent_task_id,plan_id,title,description,condition,priority,

@@ -8,7 +8,7 @@ import { createSupervisorTransport } from '../../../chatgpt/transport/requests/s
 export function createDesktopOwnershipRuntime(deps) {
   const {
     desktopWindows, chatgptViews, chatGPTWorkerEntries, expectedChatGPTBundles, expectedChatGPTTranslations,
-    expectedChatGPTReleaseNotes, expectedChatGPTTodoClassifications, expectedChatGPTUITestDiscoveries, expectedChatGPTOrchestratorPlans, pendingChatGPTComments, chatgptTransportModes,
+    expectedChatGPTReleaseNotes, expectedChatGPTTodoClassifications, expectedChatGPTUITestDiscoveries, pendingChatGPTComments, chatgptTransportModes,
     canonicalChatGPTConversationURL, sameConversationURL, pendingChatGPTBundleDeliveries, chatGPTTransportTails, chatSupervisorStates,
     preparedChatGPTDrafts, retryableChatGPTPrompts, RETRYABLE_PROMPT_TTL_MS, sanitizeOptionalChatCacheKey, chatAgentConversationID,
     chatAgentResidency, withTrace, traceId, sanitizeChatCacheKey,
@@ -43,7 +43,7 @@ export function createDesktopOwnershipRuntime(deps) {
   } = createChatGPTThrottle({
     expectedChatGPTBundles, expectedChatGPTTranslations,
     expectedChatGPTReleaseNotes, expectedChatGPTTodoClassifications, expectedChatGPTUITestDiscoveries,
-    expectedChatGPTOrchestratorPlans, chatgptViews, pendingChatGPTComments,
+    chatgptViews, pendingChatGPTComments,
     windowStateForEntry,
   })
 

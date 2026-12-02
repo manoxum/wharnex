@@ -1,3 +1,4 @@
+import { usePromptHistory } from '../composer/history'
 import { ComposerToolbar } from '../composer/toolbar'
 import { Button, IconButton } from '../../presentation/workbench'
 import { ChatNavigation } from './chatNavigation'
@@ -19,8 +20,8 @@ import { ComposerDirectiveConfigPopover, type DirectivePopoverAnchor } from '../
 import { ComposerRichEditor, type CaretRequest, type ComposerRichEditorHandle } from '../composer/ComposerRichEditor'
 import { COMPOSER_EDITOR_LAYOUT_CLASS } from '../composer/composerLayout'
 import { ComposerFrame } from '../composer/frame'
-import { CliLimitBanner, CliPauseControl } from '../../engine/CliRunControls'
-import { CliUsageMeters } from '../../engine/CliUsageMeters'
+import { CliLimitBanner } from '../../engine/CliRunControls'
+import { CliComposerActivity } from '../../engine/activity'
 import { ComposerAttachmentPanel } from '../attachments/ComposerAttachmentPanel'
 import { ComposerDirectiveMenuLayer, ComposerDirectiveOptionRows } from '../composer/ComposerDirectiveMenuLayer'
 import { ComposerReferenceThumbnail } from '../attachments/ComposerReferenceThumbnail'
@@ -33,7 +34,6 @@ import { ARTIFACT_INDEX_EVENT, artifactIndexMarker, type ArtifactIndexRequest } 
 import { projectTodoPrePlanAttachment, storedAttachmentFile } from '../../../lib/project/context/projectTodoForwarding'
 import { loadUIPreferences } from '../../../lib/workspace/preferences/uiPreferences'
 import { composerDirectiveState } from '../../../lib/chat/composer/composerDirectiveIndex'
-import { useComposerTaskDirectiveSuggestions } from '../../../lib/chat/composer/composerTaskDirectives'
 import type { ChatPanelHandle } from './panelTypes'
 import type { ChatPanelProps } from './panelTypes'
 import { indexWhxNoticeRuns } from './noticePresentation'
@@ -295,8 +295,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
   }), [chatFiles, promptIndexByRequest])
   const libraryFileCandidates = useMemo(() => libraryArtifacts.map((item) => ({ value: `session|${item.session_id}|${item.artifact.id}`, label: item.artifact.name, detail: `${item.project_path} · ${item.artifact.kind}` })), [libraryArtifacts])
   const todoCandidates = useMemo(() => projectTodos.filter((todo) => todo.status === 'open').map((todo) => ({ value: todo.id, label: todo.body.slice(0, 90), detail: todo.execution_status === 'processing' ? 'Em execução' : todo.id })), [projectTodos])
-  const taskSearch = useComposerTaskDirectiveSuggestions(session.id, fileQuery?.kind === 'task' ? fileQuery.query : undefined)
-  const fileSuggestions = useMemo(() => fileQuery ? directiveSuggestions(fileQuery, projectFileCandidates, referenceableProjects, attachmentNames, attachedPathFiles, chatFileCandidates, libraryFileCandidates, todoCandidates, taskSearch.suggestions, canonicalReferenceDirectives) : [], [projectFileCandidates, fileQuery, referenceableProjects, attachmentNames, attachedPathFiles, chatFileCandidates, libraryFileCandidates, todoCandidates, taskSearch.suggestions, canonicalReferenceDirectives])
+  const fileSuggestions = useMemo(() => fileQuery ? directiveSuggestions(fileQuery, projectFileCandidates, referenceableProjects, attachmentNames, attachedPathFiles, chatFileCandidates, libraryFileCandidates, todoCandidates, canonicalReferenceDirectives) : [], [projectFileCandidates, fileQuery, referenceableProjects, attachmentNames, attachedPathFiles, chatFileCandidates, libraryFileCandidates, todoCandidates, canonicalReferenceDirectives])
   const kindSuggestions = useMemo(() => kindQuery ? directiveKindSuggestions(kindQuery.query) : [], [kindQuery])
   const activeSuggestionCount = kindQuery
     ? kindSuggestions.length
@@ -452,12 +451,35 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
   }
 
   function persistAttachments(nextAttachments: File[]) {
+    promptHistory.edited()
     saveComposerFileDraft(session.project_path, activeChatId, { attachments: nextAttachments, projectFiles })
     setAttachments(nextAttachments)
     queueDurableComposerDraft(nextAttachments)
   }
 
+  const promptHistory = usePromptHistory({
+    scope: JSON.stringify([session.project_path, activeChatId]), items,
+    editor: () => richEditorRef.current,
+    snapshot: () => ({ text: composerMessageRef.current, files: attachments, projectFiles, caret: composerCaretRef.current, adjustment: planAdjustment }),
+    restore: (draft) => {
+      draftRestoreRevisionRef.current++
+      composerMessageRef.current = draft.text
+      composerCaretRef.current = draft.caret
+      setMessage(draft.text)
+      setAttachments(draft.files)
+      setProjectFiles(draft.projectFiles)
+      setPlanAdjustment(draft.adjustment)
+      setFileQuery(undefined)
+      setKindQuery(undefined)
+      setOpenDirective(undefined)
+      queueDurableComposerDraft(draft.files)
+      setPendingCaret((previous) => ({ index: draft.caret, token: (previous?.token || 0) + 1 }))
+    },
+    onError: setAttachmentError,
+  })
+
   function clearComposer() {
+    promptHistory.cancel()
     composerMessageRef.current = ''
     composerCaretRef.current = 0
     setMessage('')
@@ -482,11 +504,13 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
       if (!onAdjustExecutionPlan) return
       try {
         await onAdjustExecutionPlan(text, selected, selectedProjectFiles, selectedArtifacts)
+        promptHistory.remember({ text, files: selected, projectFiles: selectedProjectFiles, caret: text.length })
         clearComposer()
         setPlanAdjustment(undefined)
       } catch { /* parent reports the actionable error; keep the adjustment draft */ }
       return
     }
+    promptHistory.remember({ text, files: selected, projectFiles: selectedProjectFiles, caret: text.length })
     clearComposer()
     try { await onSend(text, selected, selectedProjectFiles, selectedArtifacts, requestMode) } catch { /* parent reports the actionable error */ }
   }
@@ -519,6 +543,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
     if (!text || !taskInFlight || !onComment || preparedAttachmentCount || commentBusy) return
     let selected: File[]
     try { selected = await resolveIndexedArtifactFiles(text, attachments) } catch (error) { setAttachmentError(error instanceof Error ? error.message : 'Não foi possível indexar o ficheiro referido.'); return }
+    promptHistory.remember({ text, files: selected, projectFiles, caret: text.length })
     clearComposer()
     setCommentBusy(true)
     try { await onComment(text, selected) } catch { /* parent surfaces the transport error */ } finally { setCommentBusy(false) }
@@ -638,6 +663,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
     setMessage(value)
     syncDirectiveQueries(value, caret)
     if (textChanged) {
+      promptHistory.edited()
       setComposerTypingAttention(true)
       if (composerTypingTimerRef.current !== null) window.clearTimeout(composerTypingTimerRef.current)
       composerTypingTimerRef.current = window.setTimeout(() => {
@@ -823,7 +849,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
       {planAdjustment && <div className="plan-adjustment-context"><span className="plan-adjustment-icon"><Icon name="plan" size={13}/></span><div><strong>Ajustar plano de execução</strong><small>{planAdjustment.summary}</small><code>{planAdjustment.fileName}</code></div><button type="button" aria-label="Cancelar ajuste do plano" title="Cancelar ajuste" onClick={() => { persistAttachments(attachments.filter((file) => file.name !== planAdjustment.fileName)); setPlanAdjustment(undefined) }}><Icon name="close" size={12}/></button></div>}
       {(attachments.length || canonicalReferenceDirectives.length) ? <div className="composer-attachments composer-reference-tray" aria-label="Conteúdo e referências da próxima iteração">
         {attachments.map((file) => <ComposerAttachmentChip key={`${file.name}-${file.size}-${file.lastModified}`} file={file} onRemove={() => persistAttachments(attachments.filter((item) => item !== file))}/>)}
-        {canonicalReferenceDirectives.map((directive) => <ComposerReferenceThumbnail key={`${directive.kind}-${directive.start}-${directive.end}-${directive.value}`} session={session} directive={directive} attachments={attachments} chatFiles={chatFiles} libraryArtifacts={libraryArtifacts} projectTodos={projectTodos} orchestratorTasks={taskSearch.knownTasks} onRemove={() => removeDirectiveChip(directive)}/>)}
+        {canonicalReferenceDirectives.map((directive) => <ComposerReferenceThumbnail key={`${directive.kind}-${directive.start}-${directive.end}-${directive.value}`} session={session} directive={directive} attachments={attachments} chatFiles={chatFiles} libraryArtifacts={libraryArtifacts} projectTodos={projectTodos} onRemove={() => removeDirectiveChip(directive)}/>)}
       </div> : null}
       {cliEngine && cliHold?.kind === 'limit' && <CliLimitBanner hold={cliHold} auto={Boolean(cliAutoResume)} onResume={onCliResume} onAuto={onCliAutoResume}/>}
       {attachmentError && <div className="composer-error" role="alert">{attachmentError}</div>}
@@ -838,6 +864,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
           onKeyDownCapture={(event) => {
             if ((fileSuggestions.length || kindSuggestions.length || fileQuery?.kind === 'attach') && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setFileQuery(undefined); setKindQuery(undefined); return }
             if (activeSuggestionCount && (event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === 'Home' || event.key === 'End')) {
+              promptHistory.cancel()
               event.preventDefault(); event.stopPropagation()
               setActiveSuggestionIndex((current) => event.key === 'Home' ? 0 : event.key === 'End' ? activeSuggestionCount - 1 : (current + (event.key === 'ArrowDown' ? 1 : -1) + activeSuggestionCount) % activeSuggestionCount)
               return
@@ -850,6 +877,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
               return
             }
             if (fileSuggestions.length && (event.key === 'Enter' || event.key === 'Tab')) { event.preventDefault(); event.stopPropagation(); selectDirective(fileSuggestions[selectedSuggestionIndex]); return }
+            if (promptHistory.keyDown(event)) return
             if (!handleComposerSubmitShortcut(event)) return
             if (planAdjustment) void submitMain()
             else if ((event.ctrlKey || event.metaKey) && taskInFlight) void submitComment()
@@ -866,7 +894,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
           </button>) : <p className="composer-attachment-empty">Nenhuma diretiva corresponde.</p>}
         </ComposerDirectiveMenuLayer>}
         {fileQuery && fileQuery.kind === 'attach' && <ComposerDirectiveMenuLayer anchorRef={editorShellRef} className="attach" ariaLabel="Anexar caminho externo"><header><span>@attach</span><small>Escolha um ficheiro ou pasta fora do projeto</small></header><button type="button" role="option" aria-selected={selectedSuggestionIndex === 0} onMouseDown={(event) => event.preventDefault()} onClick={() => void pickAttachment()}><Icon name="folder" size={12}/><span>Escolher pasta…</span><kbd>Enter</kbd></button>{fileQuery.query.startsWith('/') && <button type="button" role="option" aria-selected={selectedSuggestionIndex === 1} onMouseDown={(event) => event.preventDefault()} onClick={() => selectDirective({ value: fileQuery.query, label: fileQuery.query })}><Icon name="file" size={12}/><span>Usar {fileQuery.query}</span></button>}</ComposerDirectiveMenuLayer>}
-        {fileQuery && fileQuery.kind !== 'attach' && <ComposerDirectiveMenuLayer anchorRef={editorShellRef} className={fileQuery.kind} ariaLabel={fileQuery.kind === 'ref' ? 'Referenciar outro projeto' : fileQuery.kind === 'see' ? 'Escolher fonte para destacar ficheiro ou diretório' : fileQuery.kind === 'todo' ? 'Referenciar TODO do projeto' : fileQuery.kind === 'task' ? 'Referenciar task concluída do Orchestrator' : 'Localizar ficheiro do projeto'}><header><span>@{fileQuery.kind}</span><small>{directiveMenuHint(fileQuery, fileSuggestions.length, referenceableProjects.length)}</small></header><ComposerDirectiveOptionRows suggestions={fileSuggestions} selectedIndex={selectedSuggestionIndex} onSelect={selectDirective} loading={fileQuery.kind === 'task' && taskSearch.loading} hasMore={fileQuery.kind === 'task' && taskSearch.hasMore} onLoadMore={() => void taskSearch.loadMore()}/></ComposerDirectiveMenuLayer>}
+        {fileQuery && fileQuery.kind !== 'attach' && <ComposerDirectiveMenuLayer anchorRef={editorShellRef} className={fileQuery.kind} ariaLabel={fileQuery.kind === 'ref' ? 'Referenciar outro projeto' : fileQuery.kind === 'see' ? 'Escolher fonte para destacar ficheiro ou diretório' : fileQuery.kind === 'todo' ? 'Referenciar TODO do projeto' : 'Localizar ficheiro do projeto'}><header><span>@{fileQuery.kind}</span><small>{directiveMenuHint(fileQuery, fileSuggestions.length, referenceableProjects.length)}</small></header><ComposerDirectiveOptionRows suggestions={fileSuggestions} selectedIndex={selectedSuggestionIndex} onSelect={selectDirective}/></ComposerDirectiveMenuLayer>}
       </div>
       {openDirective && <ComposerDirectiveConfigPopover
         directive={openDirective.directive} anchor={openDirective.anchor}
@@ -895,8 +923,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
         safety={!compactComposer && !cliEngine ? <ExecutionModeControls compact mode={currentExecutionMode} busy={busy} selfEvolution={Boolean(session.self_evolution)} onChange={onExecutionMode}/> : undefined}
         workflow={(!compactComposer || cliEngine) && !cliEngine ? <ComposerPlanFirstControl requestMode={requestMode} disabled={Boolean(planAdjustment)} onRequestMode={onRequestMode}/> : undefined}
         status={(!compactComposer || cliEngine) ? <>
-          {cliEngine && <CliUsageMeters sessionId={session.id} engine={cliEngine} account={cliAccount} cliSessionId={storedCliSessionId} working={taskInFlight}/>}
-          {cliEngine && <CliPauseControl hold={cliHold} onPause={onCliPause} onResume={onCliResume}/>}
+          {cliEngine && <CliComposerActivity chatId={activeChatId} sessionId={session.id} engine={cliEngine} account={cliAccount} cliSessionId={storedCliSessionId} hold={cliHold} onPause={onCliPause} onResume={onCliResume}/>}
           <IconButton label="Fila de espera" icon="clipboard" badge={queuedRequests.length || undefined} aria-pressed={queueOpen} onClick={() => setQueueOpen((open) => !open)}/>
         </> : undefined}
         activity={planAdjustment ? <span className="text-whx-caption text-whx-faint">Ajuste do plano · use @see para referenciar a miniatura</span> : taskInFlight ? <span className="inline-flex items-center gap-2 text-whx-caption text-whx-faint"><Icon name={cliEngine ? 'code' : 'chatgpt'} size={14}/>{activeComposerLabel(engine)}</span> : undefined}

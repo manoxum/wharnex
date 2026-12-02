@@ -15,10 +15,9 @@ it('maps runtime conditions to the same states shown in the legend', () => {
     [{ status: 'error', error: 'Falha' }, 'error'],
     [{ loop_active: false }, 'stopped'],
     [{ browser: { ...base.browser, loading: true } }, 'loading'],
-    [{ occupied: true, pinned_task_id: 'task-1' }, 'waiting'],
-    [{ activity: { phase: 'validating', since: '', task_id: 'task-1' }, task: { type: 'ORCHESTRATOR_PLAN', task_id: 'task-1' } as DesktopAgentRuntimeTask }, 'working'],
-    [{ task: { type: 'ORCHESTRATOR_PLAN', task_id: 'task-1', status: 'RUNNING' } as DesktopAgentRuntimeTask }, 'writing'],
-    [{ task: { type: 'ORCHESTRATOR_PLAN', task_id: 'task-1', status: 'WAITING' } as DesktopAgentRuntimeTask }, 'waiting'],
+    [{ activity: { phase: 'validating', since: '', task_id: 'task-1' }, task: { type: 'BOT_WRITE', task_id: 'task-1' } as DesktopAgentRuntimeTask }, 'working'],
+    [{ task: { type: 'BOT_WRITE', task_id: 'task-1', status: 'RUNNING' } as DesktopAgentRuntimeTask }, 'writing'],
+    [{ task: { type: 'BOT_WRITE', task_id: 'task-1', status: 'WAITING' } as DesktopAgentRuntimeTask }, 'waiting'],
     [{ task: { type: 'AWAIT_RESPONSE', task_id: 'task-1' } as DesktopAgentRuntimeTask }, 'listening'],
   ]
   for (const [change, expected] of cases) {

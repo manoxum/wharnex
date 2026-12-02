@@ -1,10 +1,15 @@
+import { transferCodexSession } from './session-transfer/index.mjs'
 import { listCliAccounts } from './accounts.mjs'
 import { logoutCli } from './logout.mjs'
 import { readCliUsage } from './read.mjs'
 import { readCodexModels } from './codex-models.mjs'
 
-/** One read-only channel. The renderer names an engine and an account id; the main process picks the directory. */
+/** Named human account operations; the main process resolves profile directories. */
 export function registerCliUsageIPC({ ipcMain, trustedSender }) {
+  ipcMain.handle('wharnex:cli-usage:transfer-codex-session', async (event, request) => {
+    trustedSender(event)
+    return transferCodexSession(request || {})
+  })
   ipcMain.handle('wharness:cli-usage:read', async (event, request) => {
     trustedSender(event)
     return readCliUsage({ engine: request?.engine, accountId: request?.accountId })

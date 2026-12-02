@@ -27,22 +27,11 @@ describe('Bootstrap project home', () => {
     expect(onBootstrap.mock.calls[0][3]).toMatchObject({ entryMode: 'agent', automationMode: 'auto', effortLevel: 'high', reasoningEffort: 'high', chatTransportMode: 'scraper', requestMode: 'direct' })
   })
 
-  it('can start the prompt directly in Orchestrator planning mode', async () => {
-    const onBootstrap = vi.fn().mockResolvedValue(undefined)
-    const view = render(<Bootstrap busy={false} recent={['/workspace/existing']} restoring={false} onStart={vi.fn()} onCreate={vi.fn()} onClone={vi.fn()} onBootstrap={onBootstrap} />)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Orchestrator' }))
-    expect(screen.getByRole('button', { name: 'Orchestrator' }).getAttribute('aria-pressed')).toBe('true')
-    expect(screen.queryByRole('button', { name: 'Planificar antes de alterar' })).toBeNull()
-
-    const editor = findComposerEditor(view.container)
-    if (!editor) throw new Error('bootstrap composer editor not mounted')
-    act(() => { editor.setText('Criar uma plataforma de reservas com API e painel', 'user') })
-    fireEvent.click(screen.getByRole('button', { name: 'Criar projeto com Orchestrator' }))
-
-    await waitFor(() => expect(onBootstrap).toHaveBeenCalledTimes(1))
-    expect(onBootstrap.mock.calls[0][2]).toBe('Criar uma plataforma de reservas com API e painel')
-    expect(onBootstrap.mock.calls[0][3]).toMatchObject({ entryMode: 'orchestrator' })
+  it('offers no retired Orchestrator launch mode', () => {
+    render(<Bootstrap busy={false} recent={[]} restoring={false} onStart={vi.fn()} onCreate={vi.fn()} onClone={vi.fn()} onBootstrap={vi.fn()}/>)
+    expect(screen.queryByRole('button', { name: 'Orchestrator' })).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Modo inicial do projeto' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Planificar antes de alterar' })).toBeTruthy()
   })
 
   it('keeps the new-project identity centered and the entry modes compact', () => {
@@ -52,10 +41,9 @@ describe('Bootstrap project home', () => {
 
     expect(within(composer).queryByText('Workspace')).toBeNull()
     expect(within(composer).getByRole('textbox', { name: 'Nome do novo projeto' })).toBeTruthy()
-    expect(within(composer).getByRole('button', { name: 'Chat' })).toBeTruthy()
-    expect(within(composer).getByRole('button', { name: 'Orchestrator' })).toBeTruthy()
+    expect(within(composer).queryByRole('button', { name: 'Orchestrator' })).toBeNull()
     expect(composer.querySelector('.bootstrap-composer-topline')).toBeTruthy()
-    expect(composer.querySelector('.bootstrap-entry-modes')).toBeTruthy()
+    expect(composer.querySelector('.bootstrap-entry-modes')).toBeNull()
   })
 
   it('reuses project composer controls and removes the old informational cards', () => {

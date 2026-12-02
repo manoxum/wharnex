@@ -241,8 +241,30 @@ A reconnect reuses the chat's durable PTY and never relaunches the CLI. When the
 terminal daemon lost the PTY, or the CLI exited, the chat offers (and for a lost
 PTY performs) a resume in a new PTY: Codex `resume --last`, Claude Code
 `--resume <id>` with a per-chat `--session-id`, each falling back to a new
-session when none exists. A chat's CLI session is reset when its engine or
-account changes.
+session when none exists. Changing engines resets the CLI session. Changing
+accounts within the same CLI preserves the native conversation: after closing
+the old PTY, a narrow human-only endpoint copies only that session's native
+history (and Claude subagent transcripts) into the destination profile and
+returns its exact session UUID. Credentials and profile configuration are never
+read or copied. Transfers reject symlinks, invalid identifiers and oversized
+history. Failure leaves the account unchanged and reports an actionable error;
+a transferred session resumes by exact UUID without a fresh-session fallback.
+Legacy Codex chats resolve their existing project-local last session once on
+transfer; subsequent account changes use the resolved UUID. No schema or
+credential migration is required; the new continuation flag is optional.
+
+Modern paginated Codex transfers run in a bounded Desktop worker thread through
+`wharnex:cli-usage:transfer-codex-session`, with trusted-sender validation. The
+adapter copies the selected native thread's SQLite metadata and its immutable
+rollout ancestry, including compressed rollouts, rewriting only managed history
+paths. Other conversations, operational logs, authentication and configuration
+are excluded. SQLite schema/migration mismatches fail closed; the existing
+profile is preserved. The CLI lazily rebuilds its history projection from those
+rollouts. Native CLI-owned SQLite schemas remain external compatibility data.
+The backend-only legacy fallback refuses paginated history instead of reporting
+an incomplete transfer as successful. Transfers retain the current project and
+native UUID; this feature is conversation continuity, not account delegation.
+
 
 ### Context transfer between engines
 
@@ -274,3 +296,24 @@ window; other windows close directly (`SoT/UI_UX.md`).
 - Composer directives (`@file`, `@ref`, `@attach`, `@see`) are Wharnex notation. Before a prompt reaches a CLI stdin each marker is rewritten in place (`services/frontend/src/lib/engine/cliDirectives.ts`) into the CLIs' native `@path` file mention or plain prose; position is preserved and nothing is resolved by the backend. `@chat`/`@lib`/`@todo`/`@task` have no CLI equivalent and are reduced to their bare value.
 - A new chat starts on the engine last chosen on this machine (`wharnex.engine.last.v1`), defaulting to `whx`.
 - Composer choice chips are as wide as the selected option only; the configuration row wraps instead of scrolling.
+
+### Ephemeral CLI turn activity (2026-12-02)
+
+Pause availability, usage polling and the green conversation indicator follow
+per-chat terminal lifecycle metadata, independently of Wharnex planner requests.
+Codex emits OSC 7501 state; launches also request a status-only terminal title
+for compatibility with earlier releases. Claude launches merge static
+UserPromptSubmit, Stop and StopFailure hooks through its per-process settings;
+the hooks emit only fixed OSC title markers using `terminalSequence`, consume
+no hook input and change no credentials or persistent account configuration.
+A shell-return marker clears activity after process exit. No Codex hook-trust
+bypass is enabled. Existing Claude processes acquire these hooks only on their
+next launch; Wharnex never interrupts a running turn to install them.
+
+The bounded stream decoder reads lifecycle control sequences, never assistant
+prose or inactivity timers. State stays in renderer memory, including for
+resident background chats, with generation ownership to reject late callbacks.
+Unknown and idle sessions disable pause; explicit paused/limit holds preserve
+their existing resume actions. PTY replay publishes its last lifecycle state
+per frame, and real terminal exit clears the indicator. Activity is advisory UI
+metadata, granting no execution or planner authority.
