@@ -116,8 +116,9 @@ plan (Claude `plan`; Codex has no planning mode, so read-only), auto and full. A
 leaves the CLI's own default. A model id may be typed ("Outro modelo…") but only a conservative
 identifier shape reaches the shell, and efforts come from a closed list per CLI. Changing any of the
 three closes the chat's terminal and resumes the CLI's own session with the new flags, so the toolbar
-never shows a value the running CLI is not using. Codex presets are limited to the default until its
-model ids are confirmed; any id can be typed.
+never shows a value the running CLI is not using. Codex model choices come from the selected account's
+visible `model/list` catalog through its local CLI app-server; when that catalog is unavailable the
+composer keeps the default choice and accepts a manually entered model id.
 
 ### Pasted files and large text
 

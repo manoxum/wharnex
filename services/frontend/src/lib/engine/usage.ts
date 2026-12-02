@@ -2,6 +2,7 @@ import { desktopBridge } from '../desktop/bridge/desktop'
 import type { CliEngine } from './contracts'
 
 export type CliUsageLimit = { usedPercent: number; windowMinutes: number | null; resetsAt: number | null }
+export type CliModelOption = { id: string; label: string }
 /** Numbers only: the Desktop never returns message text, paths or credentials (adr/ADR-0100). */
 export type CliUsage = {
   engine: CliEngine; accountId: string; loggedIn: boolean
@@ -18,6 +19,8 @@ export interface CliUsageBridge {
   accounts(engine: CliEngine): Promise<string[]>
   /** Signs the account out through the CLI's own logout command. */
   logout(engine: CliEngine, accountId: string): Promise<{ ok: boolean; reason?: string }>
+  /** Visible models reported by the selected Codex profile's own CLI. */
+  codexModels?(accountId: string): Promise<CliModelOption[]>
 }
 
 export const cliUsageAvailable = () => Boolean(desktopBridge()?.cliUsage)
@@ -43,6 +46,10 @@ export function formatReset(resetsAtSeconds: number | null, nowMs = Date.now()):
 
 export async function listCliAccountsOnDisk(engine: CliEngine): Promise<string[]> {
   try { return (await desktopBridge()?.cliUsage?.accounts(engine)) ?? [] } catch { return [] }
+}
+
+export async function listCodexModels(accountId: string): Promise<CliModelOption[]> {
+  try { return (await desktopBridge()?.cliUsage?.codexModels?.(accountId)) ?? [] } catch { return [] }
 }
 
 export function planLabel(plan?: { id: string; tier?: string }): string {

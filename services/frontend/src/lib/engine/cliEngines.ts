@@ -29,7 +29,7 @@ const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12
 export type CliUpdateStep = 'none' | 'throttled' | 'now'
 export type CliLaunchOptions = { sessionId?: string; resume?: boolean; update?: CliUpdateStep; initialPrompt?: string; model?: string; effort?: string }
 
-/** Models offered per CLI in the composer; an empty value leaves the choice to the CLI. Any other id can be typed in ("Outro…"). */
+/** Static model choices; Codex's visible account catalog is merged into the composer when available. */
 export const CLI_MODELS: Record<CliEngine, ReadonlyArray<{ value: string; label: string }>> = {
   claude: [
     { value: '', label: 'Predefinido' }, { value: 'opus', label: 'Opus' }, { value: 'sonnet', label: 'Sonnet' }, { value: 'haiku', label: 'Haiku' },
@@ -43,7 +43,7 @@ const EFFORT_LEVELS: Record<CliEngine, ReadonlyArray<keyof typeof EFFORT_LABELS>
   codex: ['', 'minimal', 'low', 'medium', 'high', 'xhigh'],
 }
 export const CLI_EFFORTS = (engine: CliEngine) => EFFORT_LEVELS[engine].map((value) => ({ value: value as string, label: EFFORT_LABELS[value] as string }))
-const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/\-]{0,79}$/
+const MODEL_ID = /^[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}$/
 
 /** Launch flags for the composer's model and effort choices; anything outside the known shapes is dropped, never passed to the shell. */
 export function cliModelFlags(engine: CliEngine, model?: string, effort?: string): string {

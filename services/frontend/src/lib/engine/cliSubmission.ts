@@ -1,0 +1,74 @@
+import type { ChatItem, Session } from '../../types'
+import { encodeChatAttachments } from '../chat/attachments'
+import type { WorkspaceChat } from '../chat'
+import { cliDirectiveText } from './cliDirectives'
+import { sendCliPrompt } from './cliEngines'
+
+type ProjectReference = { name: string; project_path: string }
+type ProjectTask = { id: string; body: string }
+
+type Submission = {
+  chat: WorkspaceChat
+  session: Pick<Session, 'id' | 'project_path'> & { context: { related_projects?: ProjectReference[] } }
+  message: string
+  attachments: File[]
+  projectFiles: string[]
+  currentTerminalId: (chatId: string) => string | undefined
+  saveAttachment: (chatId: string, file: { name: string; mime?: string; contentBase64: string }) => Promise<string>
+  writeTerminal: (terminalId: string, data: string) => Promise<unknown>
+  knownProjects: () => Promise<ProjectReference[]>
+  projectTasks: () => Promise<ProjectTask[]>
+  updateChat: (chatId: string, projectPath: string, patch: Partial<WorkspaceChat>) => void
+  appendChatItem: (chat: WorkspaceChat, projectPath: string, item: ChatItem) => void
+  setError: (message: string) => void
+  onAccepted?: () => void
+}
+
+/** Stores direct files and sends their exact local paths with the CLI prompt. */
+export async function submitCliComposerMessage(input: Submission) {
+  let terminalId = input.chat.cliTerminalId || ''
+  for (let attempt = 0; !terminalId && attempt < 80; attempt += 1) {
+    await new Promise((resolve) => setTimeout(resolve, 150))
+    terminalId = input.currentTerminalId(input.chat.id) || ''
+  }
+  if (!terminalId) {
+    input.setError('O terminal da CLI não ficou pronto. Tente novamente.')
+    throw new Error('Terminal da CLI indisponível.')
+  }
+
+  let attachmentPaths: string[] = []
+  try {
+    const encoded = await encodeChatAttachments(input.attachments)
+    attachmentPaths = await Promise.all(encoded.map((file) => input.saveAttachment(input.chat.id, file)))
+  } catch (failure) {
+    input.setError(`Não foi possível guardar os anexos para a CLI: ${failure instanceof Error ? failure.message : 'erro desconhecido'}`)
+    throw failure
+  }
+
+  if (input.chat.cliHold) input.updateChat(input.chat.id, input.session.project_path, { cliHold: undefined })
+  let sent = false
+  try {
+    const known = await input.knownProjects().catch(() => [])
+    const tasks = /@\{\[todo\]|@todo:/i.test(input.message) ? await input.projectTasks().catch(() => []) : []
+    const uploads = input.attachments.map((file, index) => ({ name: file.name, path: attachmentPaths[index] }))
+    const text = cliDirectiveText(input.message, {
+      projectPath: input.session.project_path,
+      todos: tasks,
+      projects: [...(input.session.context.related_projects || []).map((project) => ({ name: project.name, projectPath: project.project_path })), ...known.map((project) => ({ name: project.name, projectPath: project.project_path }))],
+      uploads,
+    })
+    const projectPaths = input.projectFiles.map((file) => `${input.session.project_path.replace(/\/$/, '')}/${file}`)
+    sent = await sendCliPrompt((data) => input.writeTerminal(terminalId, data), text, [...projectPaths, ...attachmentPaths])
+  } catch (failure) {
+    input.updateChat(input.chat.id, input.session.project_path, { cliRecoverRequest: Date.now() })
+    input.setError('A sessão da CLI tinha terminado e está a ser retomada. Envie a mensagem novamente.')
+    throw failure
+  }
+
+  if (sent) input.appendChatItem(input.chat, input.session.project_path, {
+    id: crypto.randomUUID(), role: 'user', source: 'user',
+    text: input.attachments.length ? `${input.message}\n\n${input.attachments.map((file) => `📎 ${file.name}`).join('\n')}`.trim() : input.message,
+    createdAt: new Date().toISOString(),
+  })
+  input.onAccepted?.()
+}

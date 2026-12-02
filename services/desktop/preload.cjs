@@ -52,6 +52,7 @@ contextBridge.exposeInMainWorld('wharnessDesktop', Object.freeze({
     read: (engine, accountId) => invoke('wharness:cli-usage:read', { engine, accountId }),
     accounts: (engine) => invoke('wharness:cli-usage:accounts', { engine }),
     logout: (engine, accountId) => invoke('wharness:cli-usage:logout', { engine, accountId }),
+    codexModels: (accountId) => invoke('wharnex:cli-usage:codex-models', { accountId }),
   }),
   projects: Object.freeze({
     pickDirectory: (request = {}) => invoke('wharness:projects:pick-directory', request),

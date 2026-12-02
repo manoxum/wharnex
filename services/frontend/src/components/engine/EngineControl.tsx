@@ -1,10 +1,10 @@
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { translate as uiText } from '../../lib/workspace/localization'
 import { Icon } from '../presentation/chrome/Icon'
 import { ComposerSelectChoice } from '../chat/composer/choices/ComposerSelectChoice'
 import { EnginePicker } from './EnginePicker'
 import { ControlPopover } from '../presentation/workbench'
-import { CLI_EFFORTS, CLI_MODELS, addCliAccount, isCliEngine, loadCliAccounts, loadCliSettings, saveCliSettings, type CliPermissionLevel, type CliUpdateMode, type PlannerEngine } from '../../lib/engine'
+import { CLI_EFFORTS, CLI_MODELS, addCliAccount, isCliEngine, listCodexModels, loadCliAccounts, loadCliSettings, saveCliSettings, type CliModelOption, type CliPermissionLevel, type CliUpdateMode, type PlannerEngine } from '../../lib/engine'
 
 export type EngineControlProps = {
   engine?: PlannerEngine; onEngine?: (engine: PlannerEngine, options?: { transfer?: boolean }) => void
@@ -30,10 +30,37 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full'
   const [error, setError] = useState('')
   const [confirmUpdate, setConfirmUpdate] = useState(false)
   const [customModel, setCustomModel] = useState<string>()
+  const [codexCatalog, setCodexCatalog] = useState<{ accountId: string; models: CliModelOption[] }>({ accountId: '', models: [] })
+  const staleModelReset = useRef('')
   const cli = isCliEngine(engine) ? engine : undefined
   const accounts = cli ? loadCliAccounts(cli) : []
   void version
   const updateMode = cli ? loadCliSettings(cli).updateMode : 'manual'
+  useEffect(() => {
+    let active = true
+    if (cli !== 'codex') return () => { active = false }
+    void listCodexModels(cliAccount).then((models) => { if (active) setCodexCatalog({ accountId: cliAccount, models }) })
+    return () => { active = false }
+  }, [cli, cliAccount])
+  const codexModels = cli === 'codex' && codexCatalog.accountId === cliAccount ? codexCatalog.models : []
+  const modelChoices = cli ? [
+    ...CLI_MODELS[cli].map((item) => ({ value: item.value, label: uiText(item.label) })),
+    ...(cli === 'codex' ? codexModels.map((item) => ({ value: item.id, label: item.label })) : []),
+  ] : []
+  const staleModel = Boolean(cli && cliModel && Object.entries(CLI_MODELS).some(([otherEngine, models]) => otherEngine !== cli && models.some((item) => item.value === cliModel)))
+  const modelValue = staleModel ? '' : cliModel
+  const staleModelKey = staleModel && cli ? `${cli}:${cliModel}` : ''
+  useEffect(() => {
+    if (!staleModelKey) { staleModelReset.current = ''; return }
+    if (!onCliModel || staleModelReset.current === staleModelKey) return
+    staleModelReset.current = staleModelKey
+    onCliModel('')
+  }, [staleModelKey, onCliModel])
+  const modelOptions = [
+    ...modelChoices,
+    ...(modelValue && !modelChoices.some((item) => item.value === modelValue) ? [{ value: modelValue, label: modelValue }] : []),
+    { value: OTHER_MODEL, label: uiText('Outro modelo…') },
+  ]
   const chooseUpdateMode = (mode: CliUpdateMode) => { if (!cli) return; saveCliSettings(cli, { updateMode: mode }); setConfirmUpdate(false); setVersion((current) => current + 1) }
   const requestUpdate = () => { if (!confirmUpdate) { setConfirmUpdate(true); return } setConfirmUpdate(false); onCliUpdate?.() }
   const chooseAccount = (value: string) => {
@@ -61,8 +88,8 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full'
       icon={<span className={cliPermission === 'full' ? 'text-whx-warning' : ''}><Icon name="shield" size={13}/></span>} value={cliPermission} disabled={disabled} onChange={onCliPermission}
       options={[{ value: 'ask', label: uiText('Pedir aprovação') }, { value: 'plan', label: uiText(cli === 'claude' ? 'Planear' : 'Só leitura') }, { value: 'auto', label: uiText('Aprovar por mim') }, { value: 'full', label: uiText('Acesso total') }]}/>}
     {cli && customModel === undefined && <ComposerSelectChoice label={uiText('Modelo da CLI')} title={uiText('Modelo usado pela CLI. Ao mudar, a CLI reinicia e retoma a mesma sessão.')}
-      icon={<Icon name="sparkles" size={12}/>} value={cliModel} disabled={disabled} onChange={chooseModel}
-      options={[...CLI_MODELS[cli].map((item) => ({ value: item.value, label: uiText(item.label) })), ...(cliModel && !CLI_MODELS[cli].some((item) => item.value === cliModel) ? [{ value: cliModel, label: cliModel }] : []), { value: OTHER_MODEL, label: uiText('Outro modelo…') }]}/>}
+      icon={<Icon name="sparkles" size={12}/>} value={modelValue} disabled={disabled} onChange={chooseModel}
+      options={modelOptions}/>}
     {cli && customModel !== undefined && <form className="inline-flex items-center gap-1" onSubmit={(event) => { event.preventDefault(); saveCustomModel() }}>
       <input autoFocus aria-label={uiText('Identificador do modelo')} placeholder={uiText('ID do modelo')} value={customModel} maxLength={80}
         onChange={(event) => setCustomModel(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') setCustomModel(undefined) }}

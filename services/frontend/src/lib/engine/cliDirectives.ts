@@ -9,6 +9,8 @@ export type CliDirectiveContext = {
   projectPath: string
   /** Other projects Wharnex knows, by directory name, for `@ref`. */
   projects?: Array<{ name: string; projectPath: string }>
+  /** Direct attachments staged for the current CLI prompt, by the names shown in `upload|…`. */
+  uploads?: Array<{ name: string; path: string }>
   /** Project TODOs by id, for `@todo`: the CLI cannot look one up, so its text travels in the prompt. */
   todos?: Array<{ id: string; body: string }>
 }
@@ -37,7 +39,13 @@ function rewrite(directive: ComposerDirective, context: CliDirectiveContext): st
       if (!project?.projectPath) return `o projeto "${directive.project}"${directive.path ? `, ficheiro ${directive.path}` : ''}`
       return `${mention(join(project.projectPath, directive.path))}${ruleNote(directive.rules)}`
     }
-    case 'see': return `(dar atenção especial a ${directive.value})`
+    case 'see': {
+      if (directive.project !== 'upload') return `(dar atenção especial a ${directive.value})`
+      const matches = context.uploads?.filter((upload) => upload.name.toLowerCase() === directive.path.toLowerCase()) || []
+      if (matches.length === 1) return `(dar atenção especial ao anexo ${JSON.stringify(directive.path)} no caminho ${mention(matches[0].path)})`
+      if (matches.length > 1) return `(dar atenção especial aos anexos ${matches.map((upload) => mention(upload.path)).join(', ')})`
+      return `(dar atenção especial a ${directive.value})`
+    }
     case 'todo': {
       const todo = context.todos?.find((item) => item.id === directive.value)
       return todo ? `[TODO ${todo.id}: ${todo.body.trim()}]` : `[TODO ${directive.value}]`

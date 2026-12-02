@@ -1,4 +1,4 @@
-import { buildHandoff, type CliTranscriptMessage, type SubagentSummary, preparePlannerPrompt, transportPlannerContinuation as dispatchPlannerContinuation, validatePlannerBundle, resolveEngine, isCliEngine, cliDirectiveText, loadLastEngine, saveLastEngine, sendCliPrompt, type PlannerEngine, type ValidatedBundleSubmit } from '../../lib/engine'
+import { buildHandoff, type CliTranscriptMessage, type SubagentSummary, preparePlannerPrompt, transportPlannerContinuation as dispatchPlannerContinuation, validatePlannerBundle, resolveEngine, isCliEngine, loadLastEngine, saveLastEngine, sendCliPrompt, submitCliComposerMessage, type PlannerEngine, type ValidatedBundleSubmit } from '../../lib/engine'
 import { WorkspaceSurfaceSplitter, WorkspaceSurfaceTabs } from '../../components/workspace/surfaces'
 import { createChatSessionActions } from '../settings'
 import { createRestartActions, useEventStreamConnection, canRetryDependencyNetwork, canRepairFailureWithGPT, recoveryHumanAction } from '../execution'
@@ -1243,39 +1243,15 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     if (!session) return
     const cliChat = chats.find((chat) => chat.id === activeChatId)
     if (cliChat && isCliEngine(cliChat.engine)) {
-      // CLI engines (adr/ADR-0100): the prompt goes to the chat's terminal stdin as if typed.
-      // After an engine or account change the terminal restarts; wait for its id instead of failing the send.
-      let terminalId = cliChat.cliTerminalId || ''
-      for (let attempt = 0; !terminalId && attempt < 80; attempt += 1) {
-        await new Promise((resolve) => setTimeout(resolve, 150))
-        terminalId = latestChatsRef.current.find((chat) => chat.id === cliChat.id)?.cliTerminalId || ''
-      }
-      if (!terminalId) { setError('O terminal da CLI não ficou pronto. Tente novamente.'); throw new Error('Terminal da CLI indisponível.') }
-      // Pasted or attached files (large pasted text included) are stored under the project's runtime directory so the CLI reads them by path.
-      // A storage failure is not a lost PTY, so it never triggers the session recovery below.
-      let attachmentPaths: string[] = []
-      try {
-        if (attachments.length) attachmentPaths = await Promise.all((await encodeChatAttachments(attachments)).map(async (file) => (await api.cliAttachment(session.id, cliChat.id, file)).path))
-      } catch (failure) {
-        setError(`Não foi possível guardar os anexos para a CLI: ${failure instanceof Error ? failure.message : 'erro desconhecido'}`)
-        throw failure
-      }
-      if (cliChat.cliHold) updateWorkspaceChat(cliChat.id, session.project_path, { cliHold: undefined })
-      let sent = false
-      try {
-        const known = await api.knownProjects(session.id).then((result) => (result.projects || []).map((project) => ({ name: project.name, projectPath: project.project_path }))).catch(() => [])
-        const todos = /@\{\[todo\]|@todo:/i.test(message) ? await api.projectTodos(session.id).then((result) => (result.todos || []).map((todo) => ({ id: todo.id, body: todo.body }))).catch(() => []) : []
-        sent = await sendCliPrompt((data) => api.terminalInput(session.id, terminalId, data), cliDirectiveText(message, { projectPath: session.project_path, todos, projects: [...(session.context.related_projects || []).map((project) => ({ name: project.name, projectPath: project.project_path })), ...known] }), [...projectFiles.map((file) => `${session.project_path.replace(/\/$/, '')}/${file}`), ...attachmentPaths])
-      } catch (failure) {
-        // The PTY is gone (daemon restarted or the CLI exited): resume the CLI session and ask for a resend instead of typing into nothing.
-        updateWorkspaceChat(cliChat.id, session.project_path, { cliRecoverRequest: Date.now() })
-        setError('A sessão da CLI tinha terminado e está a ser retomada. Envie a mensagem novamente.')
-        throw failure
-      }
-      if (sent) {
-        appendChatItem(cliChat, session.project_path, { id: crypto.randomUUID(), role: 'user', source: 'user', text: attachments.length ? `${message}\n\n${attachments.map((file) => `📎 ${file.name}`).join('\n')}`.trim() : message, createdAt: new Date().toISOString() })
-      }
-      onAccepted?.()
+      await submitCliComposerMessage({
+        chat: cliChat, session, message, attachments, projectFiles,
+        currentTerminalId: (chatId) => latestChatsRef.current.find((chat) => chat.id === chatId)?.cliTerminalId,
+        saveAttachment: async (chatId, file) => (await api.cliAttachment(session.id, chatId, file)).path,
+        writeTerminal: (terminalId, data) => api.terminalInput(session.id, terminalId, data),
+        knownProjects: async () => (await api.knownProjects(session.id)).projects || [],
+        projectTasks: async () => (await api.projectTodos(session.id)).todos || [],
+        updateChat: updateWorkspaceChat, appendChatItem, setError, onAccepted,
+      })
       return
     }
     if (attachments.length && (!isDesktop() || config?.planner !== 'manual')) {
@@ -2990,7 +2966,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
         handoff = `O contexto da conversa anterior (engine ${activeEngine}) está em ${stored.path}. Leia esse ficheiro por completo, retome o trabalho a partir dele e não execute nada nem altere ficheiros até receber a próxima instrução.`
       } catch { handoff = handoff.slice(-3_000) }
     }
-    if (isCliEngine(next)) { updateWorkspaceChat(activeChatId, session!.project_path, { engine: next, cliTerminalId: '', cliSessionStarted: false, cliSessionId: crypto.randomUUID(), cliHandoff: handoff }); return }
+    if (isCliEngine(next)) { updateWorkspaceChat(activeChatId, session!.project_path, { engine: next, cliAccount: 'default', cliModel: '', cliEffort: '', cliTerminalId: '', cliSessionStarted: false, cliSessionId: crypto.randomUUID(), cliHandoff: handoff }); return }
     updateWorkspaceChat(activeChatId, session!.project_path, { engine: 'whx', cliTerminalId: '', cliHandoff: '' })
     if (handoff) pendingTransferRef.current = { chatId: activeChatId, engine: next, text: handoff }
     void changeChatTransportMode(next === 'manual' ? 'manual' : 'scraper')
