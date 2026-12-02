@@ -1,10 +1,17 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
-### Chat 2c9fec07-1256-4b88-98e9-b9870c3e9010 (2026-12-02)
+### Chat d2ec35c0-da78-4121-a204-bff0a9b44be4 (2026-12-02)
 
 _(reserved — no entries yet)_
 
 
+### Chat 2c9fec07-1256-4b88-98e9-b9870c3e9010 (2026-12-02)
+
+- Corrige a abertura das perguntas pendentes do Codex com Shift+← e mantém apenas o indicador persistente no composer; os controlos de resposta abrem abaixo do terminal, preservando o rascunho.
+
+
 ### Chat f486d1cc-72a5-44ee-9536-6082c55429e7 (2026-12-02)
+
+- A recuperação Codex passa a exigir o UUID exato da conversa, sem `--last` nem criação silenciosa de outra conversa após falha. A falta de identidade preserva a shell humana; bloqueios nativos continuam sujeitos à posse do Codex.
 
 - Corrige o TODO de Codex/Claude quando o registo Wharnex ainda está vazio: preserva as tarefas capturadas pelas ferramentas nativas.
 - Corrige a leitura de nomes Codex guardados no meio de índices grandes; partilha a leitura limitada de metadados com Claude, preservando a identidade exata da sessão.
