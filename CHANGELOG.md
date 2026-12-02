@@ -4,11 +4,6 @@
 _(reserved — no entries yet)_
 
 
-### Chat 9590702c-1941-4484-90d7-24c8bd85440c (2026-12-02)
-
-_(reserved — no entries yet)_
-
-
 ### Chat f486d1cc-72a5-44ee-9536-6082c55429e7 (2026-12-02)
 
 - Corrige o TODO de Codex/Claude quando o registo Wharnex ainda está vazio: preserva as tarefas capturadas pelas ferramentas nativas.
