@@ -64,7 +64,7 @@ test('Electron keeps the host PID namespace and process group', () => {
   assert.match(UP_LINK_OUTER_SCRIPT, /"\$h" --user --map-root-user --net --mount --propagation slave -- sh -c "\$inner"/)
   assert.doesNotMatch(UP_LINK_OUTER_SCRIPT, /--pid|--fork|setsid/)
   // pasta is attached only once the namespace really exists, never to the host's.
-  const attach = UP_LINK_OUTER_SCRIPT.indexOf('"$b" --config-net')
+  const attach = UP_LINK_OUTER_SCRIPT.indexOf('"$b" "$@" "$ns"')
   assert.ok(UP_LINK_OUTER_SCRIPT.indexOf('readlink /proc/$ns/ns/net') < attach)
   assert.match(UP_LINK_OUTER_SCRIPT, /exit 96/)
   assert.match(UP_LINK_OUTER_SCRIPT, /wait "\$ns"; status=\$\?; kill -TERM "\$link"/)

@@ -16,7 +16,10 @@ export const UP_LINK_OUTER_SCRIPT = [
   'ns=$!; host=$(readlink /proc/self/ns/net); i=0',
   'while [ "$(readlink /proc/$ns/ns/net 2>/dev/null)" = "$host" ] && [ "$i" -lt 100 ]; do sleep 0.02; i=$((i+1)); done',
   'if [ "$(readlink /proc/$ns/ns/net 2>/dev/null)" = "$host" ]; then kill -KILL "$ns" 2>/dev/null; exit 96; fi',
-  'if [ -n "$p" ]; then "$b" --config-net --foreground --quiet -T "$p" --dns-forward "$d" "$ns" & else "$b" --config-net --foreground --quiet --dns-forward "$d" "$ns" & fi',
+  'set -- --config-net --foreground --quiet -t none -u none -U none --dns-forward "$d"',
+  'if [ -z "$gw" ]; then set -- "$@" --ipv4-only --address 192.0.2.2 --netmask 24 --gateway 192.0.2.1; fi',
+  'if [ -n "$p" ]; then set -- "$@" -T "$p"; else set -- "$@" -T none; fi',
+  '"$b" "$@" "$ns" &',
   // Watch only the bounded route/DAD startup window, never poll a live Desktop.
   'link=$!; i=0; while [ "$i" -lt 40 ] && kill -0 "$ns" 2>/dev/null && kill -0 "$link" 2>/dev/null; do sleep 0.25; i=$((i+1)); done',
   'if ! kill -0 "$link" 2>/dev/null && kill -0 "$ns" 2>/dev/null; then wait "$link"; status=$?; printf "up-whx-link: pasta exited before namespace startup completed: exit %s; check AppArmor and run make up-link-host-install\\n" "$status" >&2; kill -TERM "$ns" 2>/dev/null; wait "$ns" 2>/dev/null; exit 94; fi',
@@ -38,6 +41,7 @@ export const UP_LINK_OUTER_SCRIPT = [
 // host was using, until pasta's own route appears or the repair succeeds.
 export const UP_LINK_ENTER_SCRIPT = [
   'r=$1; u=$2; g=$3; h=$4; gw=$5; p=$6; shift 6; i=0',
+  'if [ -z "$gw" ]; then gw=192.0.2.1; fi',
   'while [ -z "$(ip route show default 2>/dev/null)" ] && [ "$i" -lt 100 ]; do',
   '  if [ -n "$gw" ]; then iface=$(ip -4 -o addr show scope global | awk \'{print $2; exit}\'); [ -n "$iface" ] && ip route add default via "$gw" dev "$iface" onlink 2>/dev/null; fi',
   '  sleep 0.05; i=$((i+1))',

@@ -144,3 +144,14 @@ namespace child and report the helper's exit status immediately. Build checks
 must exercise the selected executable, rather than accepting its presence on
 PATH as proof it works. Existing environment inputs, namespace sandboxing,
 forwarded ports and the installed unshare compatibility path remain unchanged.
+
+### Offline local startup (2026-12-02)
+
+Namespace isolation remains mandatory when the host has no default route.
+In that case pasta receives an explicit namespace-only IPv4 address and gateway
+from TEST-NET-1 (192.0.2.2/24, 192.0.2.1). Local forwarded TCP endpoints remain
+available without provider connectivity. Host routes are never modified.
+Automatic inbound TCP/UDP and reverse UDP port discovery are disabled; only the
+named local TCP ports are forwarded. Ordinary outbound sockets remain routed
+by the host when connectivity returns. A real namespace/helper failure still
+blocks startup rather than falling back to the host network.
