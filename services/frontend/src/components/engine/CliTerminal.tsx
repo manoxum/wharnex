@@ -5,7 +5,7 @@ import { CLI_ENGINES, cliLaunchCommand, detectUsageLimit, loadCliSettings, type 
 import type { Session, TerminalRunRequest } from '../../types'
 
 type Props = {
-  session: Session; engine: CliEngine; permission?: CliPermissionLevel; accountId?: string; model?: string; effort?: string
+  session: Session; engine: CliEngine; visible?: boolean; permission?: CliPermissionLevel; accountId?: string; model?: string; effort?: string
   sessionId?: string; sessionStarted?: boolean; updateRequest?: number; recoverRequest?: number
   handoff?: string; onHandoffConsumed?: () => void
   /** The CLI stopped because the account's usage allowance ran out. */
@@ -18,7 +18,7 @@ type Props = {
  * A reconnect never relaunches it; an expired or exited terminal is recovered by resuming the
  * CLI's own session in a new PTY, automatically when the daemon lost it and on demand otherwise.
  */
-export function CliTerminal({ session, engine, permission = 'full', accountId = 'default', model, effort, sessionId, sessionStarted = false, updateRequest, recoverRequest, handoff, onHandoffConsumed, terminalId = '', onTerminalId, onUsageLimit, onError }: Props) {
+export function CliTerminal({ session, engine, visible = true, permission = 'full', accountId = 'default', model, effort, sessionId, sessionStarted = false, updateRequest, recoverRequest, handoff, onHandoffConsumed, terminalId = '', onTerminalId, onUsageLimit, onError }: Props) {
   const [generation, setGeneration] = useState(0)
   const [launch, setLaunch] = useState<TerminalRunRequest | undefined>()
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
@@ -48,7 +48,7 @@ export function CliTerminal({ session, engine, permission = 'full', accountId = 
   useEffect(() => {
     const element = frame.current
     if (!element || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => setHeight(Math.max(160, element.clientHeight)))
+    const observer = new ResizeObserver(() => { if (element.clientHeight > 0) setHeight(Math.max(160, element.clientHeight)) })
     observer.observe(element)
     return () => observer.disconnect()
   }, [])
@@ -73,8 +73,8 @@ export function CliTerminal({ session, engine, permission = 'full', accountId = 
 
   // The composer is docked below the terminal (cli-surface.css), so the shell needs no reserved space.
   return <section className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden" style={{ background: activeTerminalTheme().background }} aria-label={`${CLI_ENGINES[engine].label} CLI`} data-engine={engine}>
-    <div ref={frame} className="min-h-0 flex-1 overflow-hidden">
-      <InteractiveTerminal key={generation} session={session} height={height} visible onError={onError} runRequest={launch}
+    <div ref={frame} className="min-h-0 flex-1 overflow-hidden [&_.ide-terminal]:!h-full [&_.ide-terminal]:!max-h-none [&_.ide-terminal]:!min-h-0">
+      <InteractiveTerminal key={generation} session={session} height={height} visible={visible} onError={onError} runRequest={launch}
         onOutput={watchOutput} onStatusChange={(next) => { if (next === 'connected') connectedAt.current = Date.now(); setStatus(next) }} terminalID={generation === 0 ? terminalId : ''} onTerminalIDChange={reported}/>
     </div>
     {status === 'closed' && <div role="status" className="flex flex-none items-center gap-3 border-t border-whx-border-soft bg-whx-surface px-3 py-2 text-whx-label text-whx-soft">

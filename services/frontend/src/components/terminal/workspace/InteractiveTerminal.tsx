@@ -13,12 +13,15 @@ import { expireTerminalWorkspaces, observeTerminalGeneration } from './terminalW
 import { createTerminalHistory } from '../runtime/terminalHistory'
 import { handleExpiredTerminal, isTerminalTransportExit } from '../runtime/terminalExpiration'
 import { terminalClipboardShortcut } from '../runtime/terminalClipboard'
+import { refreshVisibleTerminal } from '../runtime/terminalVisibility'
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'closed' | 'error'
 
 export function InteractiveTerminal({ session, height, onError, visible = true, runRequest, reconnectNonce = 0, onStatusChange, cwd = '.', initialHistory = '', initialViewportY = 0, onSnapshot, terminalID: persistedTerminalID = '', onTerminalIDChange, onOutput }: { onOutput?: (data: string) => void; session: Session; height: number; onError: (message: string) => void; visible?: boolean; runRequest?: TerminalRunRequest; reconnectNonce?: number; onStatusChange?: (status: ConnectionStatus) => void; cwd?: string; initialHistory?: string; initialViewportY?: number; onSnapshot?: (snapshot: { cwd: string; history: string; viewportY: number }) => void; terminalID?: string; onTerminalIDChange?: (terminalID: string) => void }) {
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const statusRef = useRef<ConnectionStatus>('connecting')
+  const visibleRef = useRef(visible)
+  visibleRef.current = visible
   const terminalRootRef = useRef<HTMLDivElement>(null)
   const fitRef = useRef<FitAddon | null>(null)
   const terminalIDRef = useRef('')
@@ -80,7 +83,7 @@ export function InteractiveTerminal({ session, height, onError, visible = true, 
         if (terminalID) void api.resizeTerminal(session.id, terminalID, cols, rows).catch(reportError)
       }, 80)
     })
-    const fitTerminal = () => { try { fit.fit() } catch { /* hidden while the IDE layout changes */ } }
+    const fitTerminal = () => refreshVisibleTerminal(root, terminal, fit)
     const frame = window.requestAnimationFrame(fitTerminal)
     const observer = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(fitTerminal)
     observer?.observe(root)
@@ -118,7 +121,7 @@ export function InteractiveTerminal({ session, height, onError, visible = true, 
           if (!active) return
           try {
             const terminalFrame = JSON.parse(event.data) as TerminalFrame
-            if (terminalFrame.type === 'ready') { setConnectionStatus('connected'); terminal.focus() }
+            if (terminalFrame.type === 'ready') { setConnectionStatus('connected'); if (visibleRef.current) terminal.focus() }
             else if (terminalFrame.type === 'output' && terminalFrame.data) { history.append(terminalFrame.data); terminal.write(terminalFrame.data); onOutputRef.current?.(terminalFrame.data) }
             else if (terminalFrame.type === 'exit') {
               if (isTerminalTransportExit(terminalFrame)) { source?.close(); scheduleReconnect(250); return }
@@ -169,10 +172,10 @@ export function InteractiveTerminal({ session, height, onError, visible = true, 
     terminalRef.current.options.theme = theme
     if (terminalRootRef.current) terminalRootRef.current.style.background = theme.background
     terminalRef.current.options.fontSize = workspaceTerminalFontSize(preferences)
-    try { fitRef.current?.fit() } catch { /* panel may still be resizing */ }
+    refreshVisibleTerminal(terminalRootRef.current, terminalRef.current, fitRef.current)
   }), [])
 
-  useEffect(() => { if (!visible) return; try { fitRef.current?.fit() } catch { /* panel may still be resizing */ } }, [height, visible])
+  useEffect(() => { if (visible) refreshVisibleTerminal(terminalRootRef.current, terminalRef.current, fitRef.current) }, [height, visible])
 
   useEffect(() => {
     if (!runRequest || status !== 'connected' || !terminalIDRef.current || deliveredRunRef.current === runRequest.id) return
@@ -181,7 +184,8 @@ export function InteractiveTerminal({ session, height, onError, visible = true, 
   }, [runRequest, session.id, status])
 
   return <section className="ide-terminal" style={{ height }}>
-    <div ref={terminalRootRef} className="terminal-xterm" style={{ background: activeTerminalTheme().background }} aria-label="Terminal interactivo" title="Tab completa; Ctrl+R pesquisa; ↑/↓ navega; Ctrl+C interrompe; Ctrl+Shift+C/V copia e cola (⌘C/⌘V no macOS)." />
+    <div ref={terminalRootRef} className="terminal-xterm" style={{ background: activeTerminalTheme().background }} aria-label="Terminal interactivo"
+      onPointerDown={() => { if (visible) terminalRef.current?.focus() }} />
   </section>
 }
 

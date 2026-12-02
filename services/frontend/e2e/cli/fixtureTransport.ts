@@ -1,0 +1,37 @@
+import { api } from '../../src/lib/transport/http/api'
+
+export function installFixtureTransport() {
+  api.openTerminal = async (_session, input) => ({ terminal_id: input.terminal_id || 'pty', target: 'host' })
+  api.resizeTerminal = async () => undefined
+  api.terminalInput = async (_session, _terminal, data) => {
+    const output = document.getElementById('terminal-input')
+    if (output) output.textContent += data
+  }
+  class Socket {
+    onopen: (() => void) | null = null
+    onmessage: ((event: { data: string }) => void) | null = null
+    onclose: (() => void) | null = null
+    closed = false
+    constructor(url: string) {
+      const name = url.includes('ses-a') ? 'A' : 'B'
+      window.setTimeout(() => {
+        if (this.closed) return
+        this.onopen?.()
+        this.emit({ type: 'ready' })
+        this.emit({ type: 'output', data: Array.from({ length: 180 }, (_, index) => `${name} history line ${String(index).padStart(3, '0')}\r\n`).join('') })
+      }, 80)
+    }
+    emit(frame: unknown) { this.onmessage?.({ data: JSON.stringify(frame) }) }
+    close() { this.closed = true }
+  }
+  window.WebSocket = Socket as never
+  window.wharnessDesktop = { cliUsage: {
+    accounts: async () => [],
+    read: async ({ engine, accountId }: { engine: string; accountId: string }) => ({ engine, accountId, loggedIn: true, days: [], today: 0, last7d: 0, last30d: 0, scannedFiles: 0, truncated: false,
+      limits: { primary: { usedPercent: 3, windowMinutes: 300 }, secondary: { usedPercent: 0, windowMinutes: 10080 } } }),
+    codexModels: async () => [
+      { id: 'gpt-6.1-sol', label: 'GPT-6.1-Sol', isDefault: true, supportedReasoningEfforts: ['low', 'medium', 'high', 'max'] },
+      { id: 'gpt-6.2-astra', label: 'GPT-6.2-Astra', supportedReasoningEfforts: ['high', 'max'] },
+    ],
+  } } as never
+}

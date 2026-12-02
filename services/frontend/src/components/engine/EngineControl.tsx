@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
 import { translate as uiText } from '../../lib/workspace/localization'
 import { Icon } from '../presentation/chrome/Icon'
-import { ComposerSelectChoice } from '../chat/composer/choices/ComposerSelectChoice'
+import { CliChoiceMenu, cliPermissionChoices, cliEffortChoices } from './controls'
 import { EnginePicker } from './EnginePicker'
 import { ControlPopover } from '../presentation/workbench'
 import { cliEffortsForModel, CLI_MODELS, addCliAccount, isCliEngine, listCodexModels, loadCliAccounts, loadCliSettings, saveCliSettings, type CliModelOption, type CliPermissionLevel, type CliUpdateMode, type PlannerEngine } from '../../lib/engine'
@@ -74,7 +74,7 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full'
   const modelOptions = [
     ...modelChoices,
     ...(modelValue && !modelChoices.some((item) => item.value === modelValue) ? [{ value: modelValue, label: modelValue }] : []),
-    { value: OTHER_MODEL, label: uiText('Outro modelo…') },
+    { value: OTHER_MODEL, label: uiText('Outro modelo…'), icon: <Icon name="code" size={16}/> },
   ]
   const chooseUpdateMode = (mode: CliUpdateMode) => { if (!cli) return; saveCliSettings(cli, { updateMode: mode }); setConfirmUpdate(false); setVersion((current) => current + 1) }
   const requestUpdate = () => { if (!confirmUpdate) { setConfirmUpdate(true); return } setConfirmUpdate(false); onCliUpdate?.() }
@@ -105,10 +105,10 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full'
   return <>
     <div className={SEGMENTS} role="group" aria-label={uiText('Engine e modelo')}>
     <EnginePicker value={engine} onChange={onEngine} hasContext={hasContext} disabled={disabled}/>
-    {cli && <ComposerSelectChoice label={uiText('Permissões da CLI')} title={uiText('Pedir aprovação · Aprovar por mim (aceitar edições) · Acesso total (sem pedidos, acesso direto ao computador). Aplica-se ao próximo arranque da CLI.')}
+    {cli && <CliChoiceMenu label={uiText('Permissões da CLI')} title={uiText('Pedir aprovação · Aprovar por mim (aceitar edições) · Acesso total (sem pedidos, acesso direto ao computador). Aplica-se ao próximo arranque da CLI.')}
       icon={<span className={cliPermission === 'full' ? 'text-whx-warning' : ''}><Icon name="shield" size={13}/></span>} value={cliPermission} disabled={disabled} onChange={onCliPermission}
-      options={[{ value: 'ask', label: uiText('Pedir aprovação') }, { value: 'plan', label: uiText(cli === 'claude' ? 'Planear' : 'Só leitura') }, { value: 'auto', label: uiText('Aprovar por mim') }, { value: 'full', label: uiText('Acesso total') }]}/>}
-    {cli && customModel === undefined && <ComposerSelectChoice label={uiText('Modelo da CLI')} title={uiText('Modelo usado pela CLI. Ao mudar, a CLI reinicia e retoma a mesma sessão.')}
+      options={cliPermissionChoices(cli)}/>}
+    {cli && customModel === undefined && <CliChoiceMenu label={uiText('Modelo da CLI')} title={uiText('Modelo usado pela CLI. Ao mudar, a CLI reinicia e retoma a mesma sessão.')}
       icon={<Icon name="sparkles" size={12}/>} value={modelValue} disabled={disabled} onChange={chooseModel}
       options={modelOptions}/>}
     {cli && customModel !== undefined && <form className="inline-flex items-center gap-1" onSubmit={(event) => { event.preventDefault(); saveCustomModel() }}>
@@ -117,16 +117,16 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full'
         className="h-7 w-40 rounded-md border border-whx-border-soft bg-whx-surface px-2 text-whx-label text-whx-soft"/>
       <button type="submit" className="h-7 rounded-md border border-whx-border-soft px-2 text-whx-label text-whx-soft">{uiText('Usar')}</button>
     </form>}
-    {cli && <ComposerSelectChoice label={uiText('Esforço da CLI')} title={uiText('Esforço de raciocínio usado pela CLI. Ao mudar, a CLI reinicia e retoma a mesma sessão.')}
+    {cli && <CliChoiceMenu label={uiText('Esforço da CLI')} title={uiText('Esforço de raciocínio usado pela CLI. Ao mudar, a CLI reinicia e retoma a mesma sessão.')}
       icon={<Icon name="activity" size={12}/>} value={effortValue} disabled={disabled} onChange={onCliEffort}
-      options={effortChoices.map((item) => ({ value: item.value, label: uiText(item.label) }))}/>}
+      options={cliEffortChoices(effortChoices)}/>}
     </div>
-    {cli && <ControlPopover label={uiText('Conta e atualização da CLI')} icon="settings" alignment="start">
-      <div className="grid min-w-0 gap-3 [&_label]:w-full [&_label]:max-w-none">
+    {cli && <ControlPopover label={uiText('Conta e atualização da CLI')} description={uiText('Escolha o perfil e mantenha a CLI atualizada.')} icon="settings" alignment="start">
+      <div className="grid min-w-0 gap-3 [&_button[aria-haspopup]]:!w-full [&_button[aria-haspopup]>span:nth-child(2)]:!flex-1 [&_button[aria-haspopup]>span:nth-child(2)]:!text-left">
       <div className="grid gap-1"><span className="text-whx-caption text-whx-faint">{uiText('Conta')}</span>
-    {cli && !adding && <ComposerSelectChoice label={uiText('Conta da CLI')} title={uiText('Cada conta tem a sua própria pasta de credenciais isolada. Aplica-se ao próximo arranque da CLI.')}
+    {cli && !adding && <CliChoiceMenu label={uiText('Conta da CLI')} title={uiText('Cada conta tem a sua própria pasta de credenciais isolada. Aplica-se ao próximo arranque da CLI.')}
       icon={<Icon name="agent" size={12}/>} value={cliAccount} disabled={disabled} onChange={chooseAccount}
-      options={[...accounts.map((item) => ({ value: item.id, label: item.label })), { value: ADD_ACCOUNT, label: uiText('+ Adicionar conta…') }]}/>}
+      options={[...accounts.map((item) => ({ value: item.id, label: item.label })), { value: ADD_ACCOUNT, label: uiText('Adicionar conta…'), description: uiText('Criar um perfil com credenciais isoladas.'), icon: <Icon name="plus" size={16}/> }]}/>}
     {cli && adding && <form className="inline-flex items-center gap-1" onSubmit={(event) => { event.preventDefault(); saveAccount() }}>
       <input autoFocus aria-label={uiText('Nome da nova conta')} placeholder={uiText('Nome da conta')} value={label} maxLength={80}
         onChange={(event) => { setLabel(event.target.value); setError('') }} onKeyDown={(event) => { if (event.key === 'Escape') { setAdding(false); setLabel(''); setError('') } }}
@@ -136,9 +136,9 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full'
     </form>}
       </div>
       <div className="grid gap-1"><span className="text-whx-caption text-whx-faint">{uiText('Atualização')}</span>
-    {cli && <ComposerSelectChoice label={uiText('Atualização da CLI')} title={uiText('Manual: atualiza só quando o pedir. Automática: atualiza ao iniciar o terminal, no máximo uma vez por dia. O aviso de atualização da própria CLI nunca bloqueia o terminal.')}
+    {cli && <CliChoiceMenu label={uiText('Atualização da CLI')} title={uiText('Manual: atualiza só quando o pedir. Automática: atualiza ao iniciar o terminal, no máximo uma vez por dia. O aviso de atualização da própria CLI nunca bloqueia o terminal.')}
       icon={<Icon name="refresh" size={12}/>} value={updateMode} disabled={disabled} onChange={chooseUpdateMode}
-      options={[{ value: 'manual', label: uiText('Manual') }, { value: 'auto', label: uiText('Automática') }]}/>}
+      options={[{ value: 'manual', label: uiText('Manual'), description: uiText('Atualizar apenas quando o pedir.'), icon: <Icon name="cursor" size={16}/> }, { value: 'auto', label: uiText('Automática'), description: uiText('Verificar ao iniciar, no máximo uma vez por dia.'), icon: <Icon name="refresh" size={16}/> }]}/>}
       </div>
     {cli && updateMode === 'manual' && onCliUpdate && <button type="button" disabled={disabled} onClick={requestUpdate} onBlur={() => setConfirmUpdate(false)}
       title={uiText('Atualiza a CLI e retoma a sessão. A CLI em execução é reiniciada.')}

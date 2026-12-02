@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildHandoff } from './handoff'
-import { cliLaunchCommand } from './cliEngines'
+import { cliLaunchCommand } from './runtime'
 import type { ChatItem } from '../../types'
 
 const item = (role: ChatItem['role'], text: string, extra: Partial<ChatItem> = {}): ChatItem => ({ id: text, role, text, ...extra })

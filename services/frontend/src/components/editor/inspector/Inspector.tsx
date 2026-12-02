@@ -7,7 +7,7 @@ import { StatusPill } from '../../presentation/chrome/StatusPill'
 import { riskLabel } from '../../../lib/execution/recovery/risk'
 import { api } from '../../../lib/transport/http/api'
 import { isDesktop } from '../../../lib/desktop/bridge/desktop'
-import { InspectorEngineSurface } from './engine'
+import { InspectorChatEngines } from './engine'
 import { DirectChatGPTPane } from '../../chatgpt/surface/DirectChatGPTPane'
 import { MarkdownContent } from '../../presentation/content/MarkdownContent'
 import { TranslatableMarkdown } from '../../presentation/content/TranslatableMarkdown'
@@ -88,8 +88,6 @@ export function Inspector({ config, session, events, manualPrompt, busy, chat, c
     selectTab('plan')
     return message
   }
-  const activeChat = (chats?.length ? chats : chat ? [chat] : []).find((item) => item.id === chat?.id)
-  const engineSuspended = !activeChat || activeChat.sessionId !== session.id
   return (
     <section className={`inspector-panel ${embedded ? 'embedded' : ''}`}>
       {!embedded && <header className="panel-header inspector-header">
@@ -110,11 +108,11 @@ export function Inspector({ config, session, events, manualPrompt, busy, chat, c
         {selectedTab === 'plan' && <PlanHistorySurface session={session} chat={chat} events={auditEvents} loading={historyLoading} error={historyError} renderHistoricalPlan={(historySession) => <PlanView session={historySession} readOnly/>} currentPlan={<PlanView session={session} busy={busy} canExecute={canExecute} needsApproval={needsApproval} canRejectPending={canReject} onExecute={onExecute} onApproveDebug={onApproveDebug} onAdjustExecutionPlan={onAdjustExecutionPlan} onRejectExecutionPlan={onRejectExecutionPlan} onRejectPendingChanges={onRejectPendingChanges} onControlExecutionPlan={onControlExecutionPlan} onPrepareExecutionPlanReversal={onPrepareExecutionPlanReversal} conflictGuidance={conflictGuidance} onConflictGuidance={setConflictGuidance} onResolveManually={() => setConflictResolverOpen(true)} onResolveWithGPT={() => void (async () => { const updated = await api.delegateConflictToGPT(session.id, [], conflictGuidance); onSession(updated); await onResolveConflictWithGPT?.(updated) })()} />}/>}
         {selectedTab === 'terminal' && <ExecutionHistorySurface session={session} events={auditEvents} loading={historyLoading} error={historyError}/>}
         {selectedTab === 'chatgpt' && !desktop && <ChatGPTWebFallback config={config} session={session} manualPrompt={manualPrompt} manualJSON={manualJSON} setManualJSON={setManualJSON} busy={busy} copy={copy} onManualPlan={onManualPlan} />}
-        {desktop && activeChat && !engineSuspended && <InspectorEngineSurface
+        {desktop && <InspectorChatEngines
           visible={selectedTab === 'chatgpt'}
           globallySuspended={chatgptSuspended}
-          activeChat={activeChat}
-          chatgptUrl={activeChat.chatgptUrl}
+          chat={chat}
+          chats={chats}
           busy={busy}
           session={session}
           manualPrompt={manualPrompt}

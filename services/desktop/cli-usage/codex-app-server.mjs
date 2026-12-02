@@ -2,7 +2,7 @@ import { spawn } from 'node:child_process'
 import readline from 'node:readline'
 import { resolveCliBinary } from './binaries.mjs'
 
-const METHODS = new Set(['account/read', 'model/list'])
+const METHODS = new Set(['account/read', 'account/rateLimits/read', 'model/list'])
 
 /** Runs one bounded, read-only request through the account's own Codex CLI process. */
 export function requestCodexAppServer(home, method, params = {}, options = {}) {

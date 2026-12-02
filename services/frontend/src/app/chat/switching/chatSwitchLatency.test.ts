@@ -3,7 +3,8 @@ import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 const source = [readFileSync(resolve(process.cwd(), 'src/app/workspace/App.tsx'), 'utf8'), readFileSync(resolve(process.cwd(), 'src/app/chat/activeChatLifecycleActions.ts'), 'utf8')].join('\n')
-const inspectorSource = readFileSync(resolve(process.cwd(), 'src/components/editor/inspector/Inspector.tsx'), 'utf8')
+// Include the extracted binding while retaining every ownership assertion below.
+const inspectorSource = ['src/components/editor/inspector/Inspector.tsx', 'src/components/editor/inspector/engine/InspectorChatEngines.tsx'].map((file) => readFileSync(resolve(process.cwd(), file), 'utf8')).join('\n')
 const selectChat = source.slice(source.indexOf('async function selectChat('), source.indexOf('const updateWorkspaceChat ='))
 const newChat = source.slice(source.indexOf('async function newChat('), source.indexOf('async function exportActiveChat('))
 

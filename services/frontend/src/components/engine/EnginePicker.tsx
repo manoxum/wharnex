@@ -5,6 +5,7 @@ import { Icon } from '../presentation/chrome/Icon'
 import { choiceChrome } from '../chat/composer/choices/ComposerSelectChoice'
 import { CLI_ENGINES, type PlannerEngine } from '../../lib/engine'
 import { EngineIcon } from './EngineIcon'
+import { positionPopover, samePopoverPosition, type PopoverPositionState } from '../presentation/workbench/popoverPosition'
 
 const ENGINES: Array<{ id: PlannerEngine; label: string; hint: string }> = [
   { id: 'whx', label: 'whx', hint: 'Planner Wharnex sobre o ChatGPT' },
@@ -27,7 +28,7 @@ export type EnginePickerProps = {
 export function EnginePicker({ value, disabled, hasContext = false, onChange }: EnginePickerProps) {
   const [open, setOpen] = useState(false)
   const [pending, setPending] = useState<PlannerEngine | undefined>()
-  const [anchor, setAnchor] = useState({ left: 0, bottom: 0 })
+  const [anchor, setAnchor] = useState<PopoverPositionState>({ left: 0, top: 0, maxHeight: 400, side: 'top', fontScale: '1' })
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const listId = useId()
@@ -35,10 +36,12 @@ export function EnginePicker({ value, disabled, hasContext = false, onChange }: 
   const close = () => { setOpen(false); setPending(undefined) }
 
   useLayoutEffect(() => {
-    if (!open || !trigger.current) return
-    const rect = trigger.current.getBoundingClientRect()
-    setAnchor({ left: Math.max(8, Math.min(rect.left, window.innerWidth - 300)), bottom: window.innerHeight - rect.top + 4 })
-  }, [open])
+    if (!open || !trigger.current || !panel.current) return
+    const next = { ...positionPopover(trigger.current.getBoundingClientRect(), {
+      width: panel.current.getBoundingClientRect().width, height: panel.current.scrollHeight,
+    }, { width: window.innerWidth, height: window.innerHeight }), fontScale: getComputedStyle(trigger.current).getPropertyValue('--ui-font-scale') || '1' }
+    setAnchor((current) => samePopoverPosition(current, next) ? current : next)
+  }, [open, pending])
   useEffect(() => {
     if (!open) return
     panel.current?.querySelector<HTMLButtonElement>('[role="option"][aria-selected="true"], [data-primary-choice]')?.focus()
@@ -77,17 +80,18 @@ export function EnginePicker({ value, disabled, hasContext = false, onChange }: 
       <span className="text-whx-label font-medium">{current.label}</span>
       <Icon name="chevron" size={11}/>
     </button>
-    {open && createPortal(<div ref={panel} id={listId} onKeyDown={keyboard} style={{ position: 'fixed', left: anchor.left, bottom: anchor.bottom }}
+    {open && createPortal(<div ref={panel} id={listId} onKeyDown={keyboard} style={{ position: 'fixed', left: anchor.left, top: anchor.top, maxHeight: anchor.maxHeight, '--ui-font-scale': anchor.fontScale } as React.CSSProperties}
       role={target ? 'dialog' : 'listbox'} aria-label={uiText(target ? 'Transferir contexto' : 'Engine do chat')}
-      className="z-[1000] grid w-72 gap-0.5 rounded-xl border border-solid border-whx-border-soft bg-whx-surface p-1.5 shadow-[0_12px_32px_rgba(0,0,0,.45)]">
+      className="z-[11000] box-border grid w-[min(320px,calc(100vw-16px))] gap-0.5 overflow-y-auto rounded-xl border border-solid border-whx-border-soft bg-whx-popover p-1.5 shadow-[0_16px_48px_var(--theme-shadow)]">
+      {!target && <div className="mb-1 flex items-center gap-2.5 border-b border-whx-border-soft px-2.5 py-2.5"><span className="text-whx-accent"><Icon name="sparkles" size={16}/></span><span><strong className="block text-whx-label font-semibold text-whx-text">{uiText('Engine do chat')}</strong><small className="block text-whx-caption text-whx-faint">{uiText('Escolha quem acompanha esta conversa.')}</small></span></div>}
       {target ? <div className="grid gap-0.5 text-whx-label text-whx-soft">
         <p className="m-0 px-2.5 pb-1.5 pt-1 text-whx-caption text-whx-faint">{uiText('Levar o contexto desta conversa para')} <strong>{target.label}</strong>?</p>
-        <button type="button" data-primary-choice className={`${optionClass} !bg-whx-accent/15`} onClick={() => finish(target.id, { transfer: true })}><strong className="font-medium text-whx-text">{uiText('Transferir contexto')}</strong></button>
-        <button type="button" className={optionClass} onClick={() => finish(target.id)}>{uiText('Só mudar')}</button>
-        <button type="button" className={optionClass} onClick={() => setPending(undefined)}>{uiText('Voltar')}</button>
+        <button type="button" data-primary-choice className={`${optionClass} !bg-whx-accent/15`} onClick={() => finish(target.id, { transfer: true })}><Icon name="clipboard" size={16}/><strong className="font-medium text-whx-text">{uiText('Transferir contexto')}</strong></button>
+        <button type="button" className={optionClass} onClick={() => finish(target.id)}><Icon name="arrow-right" size={16}/>{uiText('Só mudar')}</button>
+        <button type="button" className={optionClass} onClick={() => setPending(undefined)}><Icon name="arrow-left" size={16}/>{uiText('Voltar')}</button>
       </div> : ENGINES.map((item) => <button key={item.id} type="button" role="option" aria-selected={item.id === value} data-engine-option={item.id}
         className={`${optionClass} ${item.id === value ? '!bg-whx-accent/15' : ''}`} onClick={() => choose(item.id)}>
-        <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${item.id === value ? 'bg-whx-accent/25 text-whx-text' : 'bg-whx-muted text-whx-soft'}`}><EngineIcon engine={item.id} size={16}/></span>
+        <span className={`grid size-9 shrink-0 place-items-center rounded-xl ${item.id === value ? 'bg-whx-accent/15 text-whx-accent' : 'bg-whx-muted text-whx-soft'}`}><EngineIcon engine={item.id} size={20}/></span>
         <span className="min-w-0 flex-1"><strong className="block text-whx-label font-medium leading-tight text-whx-text">{item.label}</strong><small className="mt-0.5 block truncate text-whx-caption font-normal leading-tight text-whx-faint">{uiText(item.hint)}</small></span>
         {item.id === value && <span className="shrink-0 text-whx-accent"><Icon name="check" size={14}/></span>}
       </button>)}

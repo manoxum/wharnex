@@ -1,8 +1,9 @@
-import type { ChatItem, Session } from '../../types'
-import { encodeChatAttachments } from '../chat/attachments'
-import type { WorkspaceChat } from '../chat'
+import type { ChatItem, Session } from '../../../types'
+import { encodeChatAttachments } from '../../chat/attachments'
+import type { WorkspaceChat } from '../../chat'
 import { cliDirectiveText } from './cliDirectives'
-import { sendCliPrompt } from './cliEngines'
+import { sendCliAttachmentPrompt, stageCliAttachments } from './cliAttachmentPaste'
+import { isCliEngine } from '../resolve'
 
 type ProjectReference = { name: string; project_path: string }
 type ProjectTask = { id: string; body: string }
@@ -24,8 +25,9 @@ type Submission = {
   onAccepted?: () => void
 }
 
-/** Stores direct files and sends their exact local paths with the CLI prompt. */
+/** Sends attachments through the selected CLI's native paste contract. */
 export async function submitCliComposerMessage(input: Submission) {
+  if (!isCliEngine(input.chat.engine)) throw new Error('Engine CLI inválido.')
   let terminalId = input.chat.cliTerminalId || ''
   for (let attempt = 0; !terminalId && attempt < 80; attempt += 1) {
     await new Promise((resolve) => setTimeout(resolve, 150))
@@ -36,10 +38,10 @@ export async function submitCliComposerMessage(input: Submission) {
     throw new Error('Terminal da CLI indisponível.')
   }
 
-  let attachmentPaths: string[] = []
+  let attachments: Awaited<ReturnType<typeof stageCliAttachments>>
   try {
     const encoded = await encodeChatAttachments(input.attachments)
-    attachmentPaths = await Promise.all(encoded.map((file) => input.saveAttachment(input.chat.id, file)))
+    attachments = await stageCliAttachments(input.chat.engine, encoded, (file) => input.saveAttachment(input.chat.id, file))
   } catch (failure) {
     input.setError(`Não foi possível guardar os anexos para a CLI: ${failure instanceof Error ? failure.message : 'erro desconhecido'}`)
     throw failure
@@ -50,7 +52,7 @@ export async function submitCliComposerMessage(input: Submission) {
   try {
     const known = await input.knownProjects().catch(() => [])
     const tasks = /@\{\[todo\]|@todo:/i.test(input.message) ? await input.projectTasks().catch(() => []) : []
-    const uploads = input.attachments.map((file, index) => ({ name: file.name, path: attachmentPaths[index] }))
+    const uploads = attachments.map(({ name, path, native }) => ({ name, path, native }))
     const text = cliDirectiveText(input.message, {
       projectPath: input.session.project_path,
       todos: tasks,
@@ -58,7 +60,7 @@ export async function submitCliComposerMessage(input: Submission) {
       uploads,
     })
     const projectPaths = input.projectFiles.map((file) => `${input.session.project_path.replace(/\/$/, '')}/${file}`)
-    sent = await sendCliPrompt((data) => input.writeTerminal(terminalId, data), text, [...projectPaths, ...attachmentPaths])
+    sent = await sendCliAttachmentPrompt((data) => input.writeTerminal(terminalId, data), text, projectPaths, attachments, input.chat.engine)
   } catch (failure) {
     input.updateChat(input.chat.id, input.session.project_path, { cliRecoverRequest: Date.now() })
     input.setError('A sessão da CLI tinha terminado e está a ser retomada. Envie a mensagem novamente.')

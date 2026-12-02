@@ -13,8 +13,7 @@ const remaining = (ms: number) => {
 /** Pause the CLI's current turn, or resume it. Hidden while a usage limit holds the chat (the banner owns that case). */
 export function CliPauseControl({ hold, onPause, onResume }: { hold?: CliHold; onPause?: () => void; onResume?: () => void }) {
   if (hold?.kind === 'limit') return null
-  if (hold?.kind === 'paused') return <button type="button" onClick={onResume} title={uiText('Retomar a CLI de onde parou')}
-    className="inline-flex min-h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-md border border-whx-accent bg-whx-accent px-2.5 text-whx-label font-medium text-[color:var(--theme-bg)] focus-visible:outline focus-visible:outline-2 focus-visible:outline-whx-accent"><Icon name="play" size={12}/>{uiText('Retomar')}</button>
+  if (hold?.kind === 'paused') return <IconButton label={uiText('Retomar a CLI')} icon="play" tone="primary" disabled={!onResume} onClick={onResume} title={uiText('Retomar a CLI de onde parou')}/>
   return <IconButton label={uiText('Pausar a CLI')} icon="pause" disabled={!onPause} onClick={onPause} title={uiText('Interrompe o turno atual da CLI. Pode retomar depois.')}/>
 }
 

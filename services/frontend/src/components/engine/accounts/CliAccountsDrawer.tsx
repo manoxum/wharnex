@@ -63,7 +63,7 @@ export function CliAccountsDrawer({ session, activeEngine, activeAccountId = 'de
   const chatUsesEngine = activeEngine === engine
 
   return <section className="flex h-full min-h-0 flex-col gap-3 overflow-auto p-3" aria-label="Contas CLI">
-    <header className="flex items-center gap-3">
+    <header className="whx-panel-heading flex items-center gap-3">
       <span className="grid size-9 place-items-center rounded-xl bg-whx-accent/15 text-whx-accent"><Icon name="cli-agent" size={18}/></span>
       <div className="min-w-0 flex-1 leading-tight"><h2 className="m-0 text-[calc(14px*var(--ui-font-scale,1))] font-semibold text-whx-text">Contas e consumo</h2>
         <small className="text-whx-caption text-whx-faint">Agentes CLI ligados a este computador</small></div>

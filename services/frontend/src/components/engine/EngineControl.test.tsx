@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { EngineControl } from './EngineControl'
 
@@ -16,6 +16,8 @@ describe('EngineControl', () => {
     const options = screen.getAllByRole('option')
     expect(options.map((option) => option.getAttribute('data-engine-option'))).toEqual(['whx', 'manual', 'codex', 'claude'])
     expect(options.every((option) => option.querySelector('svg'))).toBe(true)
+    expect(screen.getByRole('option', { name: /Codex/ }).querySelector('[data-brand="codex"]')).toBeTruthy()
+    expect(screen.getByRole('option', { name: /Claude Code/ }).querySelector('[data-brand="claude"]')).toBeTruthy()
     fireEvent.click(screen.getByRole('option', { name: /Claude Code/ }))
     expect(onEngine).toHaveBeenCalledWith('claude', undefined)
     expect(screen.queryByRole('listbox')).toBeNull()
@@ -25,7 +27,8 @@ describe('EngineControl', () => {
   it('shows permission and account choices only for CLI engines', () => {
     const onCliPermission = vi.fn()
     render(<EngineControl engine="claude" onEngine={vi.fn()} onCliPermission={onCliPermission} onCliAccount={vi.fn()}/>)
-    fireEvent.change(screen.getByLabelText('Permissões da CLI'), { target: { value: 'ask' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Permissões da CLI' }))
+    fireEvent.click(screen.getByRole('option', { name: /Pedir aprovação/ }))
     expect(onCliPermission).toHaveBeenCalledWith('ask')
     expect(screen.queryByLabelText('Conta da CLI')).toBeNull()
     fireEvent.click(screen.getByRole('button', { name: 'Conta e atualização da CLI' }))
@@ -37,7 +40,8 @@ describe('EngineControl', () => {
     const prompt = vi.spyOn(window, 'prompt')
     render(<EngineControl engine="codex" onEngine={vi.fn()} onCliAccount={onCliAccount}/>)
     fireEvent.click(screen.getByRole('button', { name: 'Conta e atualização da CLI' }))
-    fireEvent.change(screen.getByLabelText('Conta da CLI'), { target: { value: '__add__' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Conta da CLI' }))
+    fireEvent.click(screen.getByRole('option', { name: /Adicionar conta/ }))
     fireEvent.change(screen.getByLabelText('Nome da nova conta'), { target: { value: 'Trabalho' } })
     fireEvent.click(screen.getByText('Adicionar'))
     expect(prompt).not.toHaveBeenCalled()
@@ -48,9 +52,8 @@ describe('EngineControl', () => {
     exposeCodexModels([{ id: 'gpt-5.6-luna', label: 'GPT-5.6-Luna', isDefault: true, supportedReasoningEfforts: ['low', 'medium', 'high', 'max'] }])
     const onCliEffort = vi.fn()
     render(<EngineControl engine="codex" cliModel="gpt-5.6-luna" onEngine={vi.fn()} onCliEffort={onCliEffort}/>)
-    await screen.findByRole('option', { name: 'Máximo' })
-    const effort = screen.getByLabelText('Esforço da CLI')
-    fireEvent.change(effort, { target: { value: 'max' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Esforço da CLI' }))
+    fireEvent.click(await screen.findByRole('option', { name: /^Máximo/ }))
     expect(onCliEffort).toHaveBeenCalledWith('max')
   })
 
@@ -61,8 +64,8 @@ describe('EngineControl', () => {
     ])
     const onCliModel = vi.fn()
     render(<EngineControl engine="codex" cliModel="gpt-5.6-luna" cliEffort="max" onEngine={vi.fn()} onCliModel={onCliModel}/>)
-    await screen.findByRole('option', { name: 'GPT-5 Codex' })
-    fireEvent.change(screen.getByLabelText('Modelo da CLI'), { target: { value: 'gpt-5-codex' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Modelo da CLI' }))
+    fireEvent.click(await screen.findByRole('option', { name: 'GPT-5 Codex' }))
     expect(onCliModel).toHaveBeenCalledWith('gpt-5-codex', '')
   })
 
@@ -70,8 +73,7 @@ describe('EngineControl', () => {
     exposeCodexModels([{ id: 'gpt-5-codex', label: 'GPT-5 Codex', supportedReasoningEfforts: ['low', 'xhigh'] }])
     const onCliEffort = vi.fn()
     render(<EngineControl engine="codex" cliModel="gpt-5-codex" cliEffort="max" onEngine={vi.fn()} onCliEffort={onCliEffort}/>)
-    await screen.findByRole('option', { name: 'GPT-5 Codex' })
-    expect(onCliEffort).toHaveBeenCalledWith('')
+    await waitFor(() => expect(onCliEffort).toHaveBeenCalledWith(''))
   })
 
   it('renders the menu outside the scrolling toolbar so it cannot be clipped', () => {

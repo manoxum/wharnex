@@ -14,6 +14,7 @@ import { desktopWindowScope } from '../../../lib/project/context/projectBindings
 import { type AttentionItem, type AttentionTarget, type AttentionTone } from '../../../lib/attention/center/attentionCenter'
 import { boundedAgentChatWidth } from '../../../lib/agent/runtime/agentLayout'
 import { AgentWorkspaceSplitter } from './AgentWorkspaceSplitter'
+import { ComposerTerminal } from './cli/ComposerTerminal'
 
 const AGENT_CHAT_WIDTH_KEY = 'whx.agent.chat-width'
 const AGENT_CHAT_WIDTH_PREFIX = `${AGENT_CHAT_WIDTH_KEY}:`
@@ -305,7 +306,7 @@ export function AgentWorkspace({ session, busy, attentionItems = [], chatgptAtte
       className={`agent-chat-stage${singlePane && singlePaneSurface !== 'chat' ? ' surface-hidden' : ''}`}
       onPointerDownCapture={() => setFocusedPane('chat')}
       onFocusCapture={() => setFocusedPane('chat')}
-    ><AgentChatSurface chatProps={activeCliEngine ? { ...chatProps, composerOnly: true } : chatProps} inspectorProps={inspectorProps} panelRef={chatPanelRef} viewportStore={chatViewportStoreRef.current} onExportChat={onExportChat}/></div>
+    >{activeCliEngine ? <ComposerTerminal session={session}><AgentChatSurface chatProps={{ ...chatProps, composerOnly: true }} inspectorProps={inspectorProps} panelRef={chatPanelRef} viewportStore={chatViewportStoreRef.current} onExportChat={onExportChat}/></ComposerTerminal> : <AgentChatSurface chatProps={chatProps} inspectorProps={inspectorProps} panelRef={chatPanelRef} viewportStore={chatViewportStoreRef.current} onExportChat={onExportChat}/>}</div>
     {!singlePane && !activeCliEngine && (
       <AgentWorkspaceSplitter onPointerDown={beginResize}/>
     )}

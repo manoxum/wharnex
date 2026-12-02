@@ -3,9 +3,9 @@ import { Button, IconButton } from '../../presentation/workbench'
 import { ChatNavigation } from './chatNavigation'
 import { handleComposerSubmitShortcut, activeComposerLabel, activeComposerHint } from '../../../lib/chat/composer'
 import { ChatTranscript } from './chatTranscript'
-import { Fragment, forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ForwardedRef, type FormEvent, type KeyboardEvent as ReactKeyboardEvent, type PointerEvent as ReactPointerEvent } from 'react'
+import { Fragment, forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ForwardedRef, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import type { ArtifactRecord, ChatArtifactKind, ChatArtifactSelection, ChatChangeFile, ChatItem, ExecutionPlan, Interview, InterviewQuestion, ManagedArtifact, ChatFileRecord, ProjectTodo, Session } from '../../../types'
-import { COMPOSER_MAX_HEIGHT, COMPOSER_MIN_HEIGHT, clearComposerDraft, flushComposerDraftSave, loadComposerDraft, loadComposerFileDraft, loadComposerStoredFileDraft, saveComposerFileDraft, saveComposerStoredFileDraft, scheduleComposerDraftSave, type ComposerStoredAttachmentDraft } from '../../../lib/chat/history/workspaceMemory'
+import { clearComposerDraft, flushComposerDraftSave, loadComposerDraft, loadComposerFileDraft, loadComposerStoredFileDraft, saveComposerFileDraft, saveComposerStoredFileDraft, scheduleComposerDraftSave, type ComposerStoredAttachmentDraft } from '../../../lib/chat/history/workspaceMemory'
 import { Icon } from '../../presentation/chrome/Icon'
 import { ExecutionModeControls } from '../../execution/controls/ExecutionModeControls'
 import { ComposerPlanFirstControl } from '../composer/ComposerRequestControls'
@@ -17,7 +17,8 @@ import { ComposerAttachmentChip } from '../attachments/ChatAttachmentCard'
 import { applyDirectiveKindSuggestion, applyDirectiveSuggestion, canonicalDirective, directiveKindQuery, directiveKindSuggestions, directiveQuery, directiveSuggestions, parseDirectives, removeDirective, seeDirectiveAvailable, type ComposerDirective, type DirectiveKindSuggestion, type DirectiveQuery, type ReferenceableProject } from '../../../lib/chat/composer/composerDirectives'
 import { ComposerDirectiveConfigPopover, type DirectivePopoverAnchor } from '../composer/ComposerDirectiveConfigPopover'
 import { ComposerRichEditor, type CaretRequest, type ComposerRichEditorHandle } from '../composer/ComposerRichEditor'
-import { COMPOSER_EDITOR_LAYOUT_CLASS, COMPOSER_SURFACE_LAYOUT_CLASS } from '../composer/composerLayout'
+import { COMPOSER_EDITOR_LAYOUT_CLASS } from '../composer/composerLayout'
+import { ComposerFrame } from '../composer/frame'
 import { CliLimitBanner, CliPauseControl } from '../../engine/CliRunControls'
 import { CliUsageMeters } from '../../engine/CliUsageMeters'
 import { ComposerAttachmentPanel } from '../attachments/ComposerAttachmentPanel'
@@ -51,10 +52,6 @@ import { directiveKindIcon } from './directiveMenu'
 
 export type { ChatPanelHandle, ChatPanelProps } from './panelTypes'
 const COMPOSER_TYPING_ATTENTION_MS = 1600
-function clampComposerHeight(height: number) {
-  return Math.min(COMPOSER_MAX_HEIGHT, Math.max(COMPOSER_MIN_HEIGHT, Math.round(height)))
-}
-
 // A identidade que o operador copia tem de nomear o contexto realmente
 // transportado. Um workspace com projetos relacionados gera um hash proprio,
 // por isso o hash do manifesto primario deixaria de identificar o que o planner leu.
@@ -127,8 +124,6 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
   const currentExecutionMode = executionMode || session.execution_mode || 'protected'
   const knowledgeSharingEnabled = session.knowledge_sharing_enabled !== false
   const composerProjectName = session.project_path.replace(/\\/g, '/').split('/').filter(Boolean).at(-1) || session.project_path
-  const composerRef = useRef<HTMLFormElement>(null)
-  const composerResizeRef = useRef<{ pointerId: number; startY: number; startHeight: number } | null>(null)
   const copiedResetTimerRef = useRef<number | null>(null)
   const composerTypingTimerRef = useRef<number | null>(null)
   const richEditorRef = useRef<ComposerRichEditorHandle>(null)
@@ -435,27 +430,6 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
     if (copiedResetTimerRef.current !== null) window.clearTimeout(copiedResetTimerRef.current)
     if (composerTypingTimerRef.current !== null) window.clearTimeout(composerTypingTimerRef.current)
   }, [])
-  useEffect(() => {
-    const composer = composerRef.current
-    if (!composer) return
-    // The rich editor grows with its own content like any block element — no
-    // height to set by hand the way a textarea needed.
-    const scrollArea = composer.querySelector<HTMLElement>('.composer-scroll-area')
-    const footer = composer.querySelector<HTMLElement>('.composer-footer')
-    if (!scrollArea || !footer) return
-    const borderBox = Math.max(0, composer.offsetHeight - composer.clientHeight)
-    const contentHeight = scrollArea.scrollHeight + footer.offsetHeight + borderBox
-    const boundedHeight = clampComposerHeight(Math.ceil(contentHeight))
-    setComposerHeight((current) => Math.max(current, boundedHeight))
-  }, [message, attachments.length, projectFiles.length, attachmentError])
-  useEffect(() => {
-    const composer = composerRef.current
-    if (!composer || typeof ResizeObserver === 'undefined') return
-    const observer = new ResizeObserver(() => setComposerHeight(Math.round(composer.getBoundingClientRect().height)))
-    observer.observe(composer)
-    return () => observer.disconnect()
-  }, [])
-
   function queueDurableComposerDraft(nextAttachments: File[], surfaceError = true) {
     const bridge = desktopBridge()
     if (!bridge) return
@@ -674,39 +648,6 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
     }
   }
 
-  function startComposerResize(event: ReactPointerEvent<HTMLDivElement>) {
-    if (event.button !== 0) return
-    const composer = composerRef.current
-    if (!composer) return
-    composerResizeRef.current = {
-      pointerId: event.pointerId,
-      startY: event.clientY,
-      startHeight: composer.getBoundingClientRect().height || composerHeight,
-    }
-    event.currentTarget.setPointerCapture?.(event.pointerId)
-    event.preventDefault()
-  }
-
-  function moveComposerResize(event: ReactPointerEvent<HTMLDivElement>) {
-    const resize = composerResizeRef.current
-    if (!resize || resize.pointerId !== event.pointerId) return
-    setComposerHeight(clampComposerHeight(resize.startHeight + resize.startY - event.clientY))
-    event.preventDefault()
-  }
-
-  function stopComposerResize(event: ReactPointerEvent<HTMLDivElement>) {
-    const resize = composerResizeRef.current
-    if (!resize || resize.pointerId !== event.pointerId) return
-    if (event.currentTarget.hasPointerCapture?.(event.pointerId)) event.currentTarget.releasePointerCapture(event.pointerId)
-    composerResizeRef.current = null
-  }
-
-  function resizeComposerFromKeyboard(event: ReactKeyboardEvent<HTMLDivElement>) {
-    if (event.key !== 'ArrowUp' && event.key !== 'ArrowDown') return
-    event.preventDefault()
-    setComposerHeight((current) => clampComposerHeight(current + (event.key === 'ArrowUp' ? 24 : -24)))
-  }
-
   function focusComposerFromSurface(event: ReactPointerEvent<HTMLDivElement>) {
     if (event.button > 0 || preparedAttachmentCount) return
     const target = event.target
@@ -876,23 +817,8 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
 
     {transportProgress && <div className="context-publication-progress" role="status"><span className="publication-orbit"><i/><i/><i/></span><div className="context-publication-copy"><strong>A preparar rotas remotas</strong><small>{transportProgress}</small></div>{transportRequestId && onCancelPendingRequest ? <button type="button" className="text-button danger context-publication-cancel" aria-label="Cancelar preparação do bundle" onClick={() => void onCancelPendingRequest(transportRequestId)}><Icon name="close" size={12}/> Cancelar</button> : null}</div>}
 
-    <form ref={composerRef} className={`${COMPOSER_SURFACE_LAYOUT_CLASS} ${composerTypingAttention ? 'composer-typing-attention' : ''} ${taskInFlight ? 'comment-mode' : ''} ${planAdjustment ? 'plan-adjustment-mode' : ''}`} style={{ height: composerHeight }} onSubmit={submitMain}>
+    <ComposerFrame className={`${composerTypingAttention ? 'composer-typing-attention' : ''} ${taskInFlight ? 'comment-mode' : ''} ${planAdjustment ? 'plan-adjustment-mode' : ''}`} height={composerHeight} onHeight={setComposerHeight} contentKey={`${message}\0${attachments.length}:${projectFiles.length}:${attachmentError}`} onSubmit={submitMain}>
       {composerTypingAttention && <span className="composer-project-attention" role="status" aria-live="polite" aria-label={`Projeto ativo: ${composerProjectName}`}><Icon name="workspace" size={11}/><span>A escrever em</span><strong title={session.project_path}>{composerProjectName}</strong></span>}
-      <div
-        className="composer-resize-handle"
-        role="separator"
-        aria-orientation="horizontal"
-        aria-label="Redimensionar altura do chat composer"
-        aria-valuemin={COMPOSER_MIN_HEIGHT}
-        aria-valuemax={COMPOSER_MAX_HEIGHT}
-        aria-valuenow={composerHeight}
-        tabIndex={0}
-        onPointerDown={startComposerResize}
-        onPointerMove={moveComposerResize}
-        onPointerUp={stopComposerResize}
-        onPointerCancel={stopComposerResize}
-        onKeyDown={resizeComposerFromKeyboard}
-      />
       <div className="composer-scroll-area">
       {planAdjustment && <div className="plan-adjustment-context"><span className="plan-adjustment-icon"><Icon name="plan" size={13}/></span><div><strong>Ajustar plano de execução</strong><small>{planAdjustment.summary}</small><code>{planAdjustment.fileName}</code></div><button type="button" aria-label="Cancelar ajuste do plano" title="Cancelar ajuste" onClick={() => { persistAttachments(attachments.filter((file) => file.name !== planAdjustment.fileName)); setPlanAdjustment(undefined) }}><Icon name="close" size={12}/></button></div>}
       {(attachments.length || canonicalReferenceDirectives.length) ? <div className="composer-attachments composer-reference-tray" aria-label="Conteúdo e referências da próxima iteração">
@@ -977,7 +903,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
         send={<button type="submit" disabled={commentBusy || (planAdjustment ? !message.trim() : (!message.trim() && !attachments.length)) || Boolean(preparedAttachmentCount)} aria-label={planAdjustment ? 'Enviar ajuste do plano' : composerSendLabel || (taskInFlight ? 'Adicionar request à fila' : 'Enviar ao agente')} title={planAdjustment ? 'Enviar ajuste do plano' : composerSendLabel || (taskInFlight ? 'Adicionar à fila' : 'Enviar')}><Icon name="send" size={17}/></button>}
         hint={planAdjustment ? 'Descreva o ajuste · @see pode referenciar o plano atual · Shift+Enter cria linha' : composerHint || (taskInFlight ? cliEngine ? activeComposerHint(engine) : 'Enter adiciona à fila · Ctrl+Enter envia comentário · Shift+Enter cria linha' : !cliEngine && requestMode === 'plan_first' ? 'Enter inicia a próxima request · Plan first aguarda aprovação' : 'Enter inicia a próxima request · Shift+Enter cria linha')}
       />
-    </form>
+    </ComposerFrame>
 
     {!cliEngine && bundlePreview && <ComposerBundlePreviewExplorer sessionId={session.id} bundle={bundlePreview} onClose={closeBundlePreview} />}
     {!cliEngine && inspectedArtifact && <ArtifactInspector kind={inspectedArtifact} content={artifactContent?.[inspectedArtifact] || 'Conteúdo ainda não disponível para esta iteração.'} onClose={() => setInspectedArtifact('')} />}

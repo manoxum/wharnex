@@ -43,8 +43,8 @@ is manual) and chats that stored `engine=codex` stay `codex`. Choosing `whx` or
   Apply. Results are never reported as Wharnex-verified or Applied.
 - Sending from the composer writes the user's text to the PTY stdin and presses
   Enter, as if typed (bracketed paste for multi-line text). Project file
-  references become quoted absolute paths in the prompt. Direct attachments are
-  not available for CLI engines. Input is bounded and session-scoped; raw PTY
+  references become quoted absolute paths in the prompt; attachments follow the
+  native paste contract below. Input is bounded and session-scoped; raw PTY
   output stays ephemeral and is not persisted.
 - Permission level is the CLI's own and maps to launch options: Codex
   `--sandbox/--ask-for-approval`, `--dangerously-bypass-approvals-and-sandbox`
@@ -68,8 +68,42 @@ For a CLI engine the terminal owns the full-width Agent area above the chat
 composer, which is docked beneath it and never covers CLI output; every interaction goes through the composer. If a
 send finds the PTY gone, the terminal is resumed and the operator is asked to
 resend. Wharnex's own agents (`whx`, Manual) and the CLI agents use different icon
-families: CLI agents sit inside a terminal-window frame, Wharnex agents are free
-glyphs, and the accounts drawer uses its own terminal-agent icon.
+families: Codex and Claude Code use their recognisable product logomarks,
+Wharnex agents are free glyphs, and the accounts drawer uses its own
+terminal-agent icon. Composer choices use themed, keyboard-accessible menus with
+icons, concise descriptions and a selected indicator. The paused CLI's resume
+action is an icon button with an accessible name and tooltip.
+
+Visited CLI chats keep their emulator and output subscription mounted while
+another chat or Inspector tab is visible. A bounded raw PTY replay cannot
+reconstruct a TUI's already-painted screen after enough incremental updates.
+Hidden terminals retain their last nonzero geometry and never claim focus;
+returning to them fits and repaints the existing screen. Closing the chat,
+changing its engine/account or leaving the owning project releases its local
+renderer; the durable Host PTY lifecycle remains unchanged. This screen state is
+ephemeral and never enters audit history or persisted chat metadata.
+Codex launches and resumes with `--no-alt-screen` to preserve terminal scrollback.
+The CLI canvas fills its allocated height, supports pointer focus and selection,
+and retains xterm's scrollback and scrollbar; an older generic terminal height
+cap must not clip this surface. The composer can be explicitly folded to its
+action footer and expanded again without discarding draft text, attachments or
+the expanded height. Folding never unmounts the editor or changes CLI authority.
+The lower CLI area offers Chat, Terminal and simultaneous Chat/Terminal views
+through shared workbench tabs. Opening the auxiliary Host terminal is an explicit
+human gesture; switching views preserves the composer and terminal. A horizontal
+separator adjusts the auxiliary terminal height by pointer or arrow keys, within
+viewport bounds. Composer actions stay on one line, with horizontal scrolling for
+configuration controls when space is limited.
+
+The implementation extracts composer sizing/disclosure into `composer/frame`
+and chat/session binding into `inspector/engine`, while CLI launch and submission
+live in their named engine subdomains. The remaining transcript orchestration
+in legacy `ChatPanel.tsx` and plan rendering in legacy `Inspector.tsx` remain
+follow-up extraction debt; this change does not rewrite those unrelated concerns.
+New menu and disclosure styling uses Tailwind and the existing theme tokens.
+The shared composer scroll/resize cascade and third-party xterm DOM retain their
+existing selectors as scoped styling exceptions; migrating those shared surfaces
+would widen this change. No legacy CSS rules are added.
 
 ### Context transfer and transcript compatibility
 
@@ -124,12 +158,23 @@ model id.
 
 ### Pasted files and large text
 
-A CLI reads files by path, so the composer of a CLI chat accepts pasted files, attached files and
-pasted text (text past the large-paste threshold becomes an attachment, as in the other engines). On
-send the frontend stores each file through `POST /api/sessions/{id}/cli-attachments`, which writes it
+A CLI composer accepts pasted files, attached files and pasted text (text past
+the large-paste threshold becomes an attachment, as in the other engines).
+Codex receives each image as a separate bracketed paste containing only its
+quoted path, followed by the user's prompt and one delayed Enter. Its own TUI
+recognises that event and attaches the image natively; concatenating the path
+with the prompt prevents that recognition. UTF-8 text attachments reach Codex as
+their actual content in separate bracketed pastes, allowing the CLI's own large
+paste placeholders, without creating a project file for that text. Terminal
+control characters are removed from attachment text, and every write stays
+within the PTY byte limit. Attention references to native attachments retain the
+attachment name rather than instructing Codex to open the staging path.
+Other document types and Claude Code retain their existing file-reference
+contract; Wharnex does not invent native attachment tokens the CLI cannot read.
+Files requiring a path are staged through `POST /api/sessions/{id}/cli-attachments`, which writes them
 under the project's runtime-owned `.harness/cli-attachments/<chat>/` (the host PTY runs in the
 backend's own mounts, so a path outside the project would not be visible to it) and returns the
-absolute path that is appended to the prompt. The endpoint keeps only a sanitised base name, requires
+absolute path used by the native image paste or document reference. The endpoint keeps only a sanitised base name, requires
 a plain chat id, rejects symlinked directories and bounds each file to 25 MiB. A storage failure
 surfaces as an error and never triggers terminal recovery.
 
@@ -140,7 +185,7 @@ A side drawer, "Contas CLI", lists the account profiles of Codex and Claude Code
 the active chat's account, and shows consumption read from each account's own
 CLI home: tokens today / 7 days / 30 days and a 14-day bar chart for both CLIs,
 the 5-hour and weekly rate-limit windows for Codex (drawn as what is left, counting down from 100%, or as what has been used, a personal choice kept on the machine; the warning colours follow usage in both views) (its session records carry
-them), and the last 5 hours for Claude Code (it publishes no plan limit
+them as a fallback), and the last 5 hours for Claude Code (it publishes no plan limit
 locally). The Desktop exposes one narrow, read-only channel
 (`wharness:cli-usage:read`) that takes only an engine and an account id, resolves
 the directory itself and returns numbers plus the subscription plan name (Codex: asked of the Codex CLI itself over its local app-server `account/read`, which keeps
@@ -149,6 +194,17 @@ the credentials with the CLI and answers even for an account with no sessions ye
 `oauthAccount` in `.claude.json`, never its account identifiers), never message text, paths, e-mail addresses or
 credentials; credential files are only checked for existence to show whether a
 login exists.
+
+Codex limit windows are refreshed through the CLI's bounded, read-only
+`account/rateLimits/read` operation in that profile's own home. The `codex`
+bucket, when present, takes precedence over the legacy single-bucket response.
+Only numeric percentages, window durations and reset instants cross the bridge;
+account identifiers, credits and other response fields are discarded. Each panel
+refresh asks again, so a provider reset before the previously advertised date is
+visible without another model turn or a new session log. If the CLI is unavailable
+or cannot read limits, the latest local session snapshot remains the fallback.
+This read does not authorize execution, resume a held chat, or infer that a
+previously limited request can run.
 
 ### CLI updates
 

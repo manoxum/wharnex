@@ -1,11 +1,11 @@
-import type { CliEngine, CliPermissionLevel } from './contracts'
+import type { CliEngine, CliPermissionLevel } from '../contracts'
 
 type Definition = { label: string; binary: string; homeVariable: string; homeDirectory: string; flags: Record<CliPermissionLevel, string>; quiet: string; env: string; update: string }
 export const CLI_ENGINES: Record<CliEngine, Definition> = {
   codex: {
     label: 'Codex', binary: 'codex', homeVariable: 'CODEX_HOME', homeDirectory: 'codex',
     // The update prompt would otherwise block the terminal on a menu before the first prompt.
-    quiet: '-c check_for_update_on_startup=false', env: '', update: 'npm install -g @openai/codex@latest',
+    quiet: '-c check_for_update_on_startup=false --no-alt-screen', env: '', update: 'npm install -g @openai/codex@latest',
     flags: {
       ask: '--sandbox workspace-write --ask-for-approval on-request',
       // Codex has no planning mode; the closest launch posture is read-only.

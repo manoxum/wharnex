@@ -103,6 +103,7 @@ test('the plan answered by the CLI wins over session records and covers accounts
       const message = JSON.parse(text)
       if (message.method === 'initialize') child.stdout.write(`${JSON.stringify({ id: message.id, result: {} })}\n`)
       if (message.method === 'account/read') child.stdout.write(`${JSON.stringify({ id: message.id, result: { account: { planType: 'pro', email: 'x@y.z' } } })}\n`)
+      if (message.method === 'account/rateLimits/read') child.stdout.write(`${JSON.stringify({ id: message.id, error: { code: -32601, message: 'Unavailable' } })}\n`)
     } }
     return child
   }

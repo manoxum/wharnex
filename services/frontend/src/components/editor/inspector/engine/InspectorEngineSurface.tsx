@@ -1,6 +1,5 @@
-import { Suspense, lazy } from 'react'
 import { isCliEngine } from '../../../../lib/engine'
-const CliTerminal = lazy(() => import('../../../engine/CliTerminal').then((module) => ({ default: module.CliTerminal })))
+import { CliTerminalPool } from '../../../engine/CliTerminalPool'
 import type { Session, ChatGPTActivity } from '../../../../types'
 import type { WorkspaceChat } from '../../../../lib/chat/history/workspaceMemory'
 import { activePendingRequestId } from '../../../../lib/agent/runtime/pendingRequest'
@@ -11,11 +10,13 @@ import { ChatGPTDesktopPane } from '../../../chatgpt/surface/ChatGPTDesktopPane'
 // the durable backend queue, so React must not keep a pane mounted per chat.
 // Re-rendering the same component with another chat id preserves one Supervisor
 // surface while Desktop coalesces navigation around submit/write critical phases.
-export function InspectorEngineSurface({ visible, globallySuspended, activeChat, chatgptUrl, busy, session, manualPrompt, onChatGPTURL, onChatGPTActivity, onTransportFailure, onCancelPendingRequest, onResendPendingRequest, onPlanFile, onBundleFile, onChatPatch }: {
+export function InspectorEngineSurface({ visible, globallySuspended, activeChat, chats, sessionBound = true, chatgptUrl, busy, session, manualPrompt, onChatGPTURL, onChatGPTActivity, onTransportFailure, onCancelPendingRequest, onResendPendingRequest, onPlanFile, onBundleFile, onChatPatch }: {
   onChatPatch?: (patch: Partial<WorkspaceChat>) => void
   visible: boolean
   globallySuspended: boolean
-  activeChat: WorkspaceChat
+  activeChat?: WorkspaceChat
+  chats?: WorkspaceChat[]
+  sessionBound?: boolean
   chatgptUrl?: string
   busy: boolean
   session: Session
@@ -28,16 +29,9 @@ export function InspectorEngineSurface({ visible, globallySuspended, activeChat,
   onPlanFile: (json: string, requestId: string) => Promise<string>
   onBundleFile: (contentBase64: string, requestId: string, filename: string) => Promise<string>
 }) {
-  if (isCliEngine(activeChat.engine)) {
-    // The CLI runs in this chat's terminal and fills the whole engine surface (adr/ADR-0100).
-    if (!visible) return null
-    return <div className="flex h-full min-h-0 w-full flex-1 flex-col"><Suspense fallback={null}>
-      <CliTerminal key={`${activeChat.id}:${activeChat.engine}:${activeChat.cliAccount || 'default'}`} session={session} engine={activeChat.engine} permission={activeChat.cliPermission} accountId={activeChat.cliAccount} model={activeChat.cliModel} effort={activeChat.cliEffort}
-        sessionId={activeChat.cliSessionId} sessionStarted={activeChat.cliSessionStarted} updateRequest={activeChat.cliUpdateRequest} recoverRequest={activeChat.cliRecoverRequest} handoff={activeChat.cliHandoff} onHandoffConsumed={() => onChatPatch?.({ cliHandoff: '' })} terminalId={activeChat.cliTerminalId}
-        onTerminalId={(cliTerminalId) => onChatPatch?.({ cliTerminalId, ...(cliTerminalId ? { cliSessionStarted: true } : {}) })} onUsageLimit={(limit) => { if (activeChat.cliHold?.kind === 'limit' && activeChat.cliHold.message === limit.message) return; onChatPatch?.({ cliHold: { kind: 'limit', since: Date.now(), message: limit.message, resetAt: limit.resetAt } }) }} onError={(message) => console.error(message)}/>
-    </Suspense></div>
-  }
-  return <div className="desktop-chatgpt-pool" hidden={!visible}>
+  return <>
+    <CliTerminalPool activeChat={activeChat} chats={chats} session={session} visible={visible && !globallySuspended} sessionBound={sessionBound} onChatPatch={onChatPatch}/>
+    {activeChat && sessionBound && !isCliEngine(activeChat.engine) && <div className="desktop-chatgpt-pool" hidden={!visible}>
     <div className="desktop-chatgpt-pool-item active">
       <ChatGPTDesktopPane
         suspended={globallySuspended || !visible}
@@ -61,6 +55,7 @@ export function InspectorEngineSurface({ visible, globallySuspended, activeChat,
         onBundleFile={onBundleFile}
       />
     </div>
-  </div>
+  </div>}
+  </>
 }
 

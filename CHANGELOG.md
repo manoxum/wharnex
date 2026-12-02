@@ -6,7 +6,12 @@ _(reserved — no entries yet)_
 
 ### Chat 4299f9be-3515-41a4-ab75-2fd0bc90256d (2026-12-02)
 
-_(reserved — no entries yet)_
+- O painel de contas consulta os limites atuais pelo próprio Codex, reconhecendo reposições antecipadas e mantendo os registos locais como alternativa quando a consulta não está disponível.
+- Os terminais CLI preservam o ecrã e a subscrição ao trocar de chat, mantêm dimensões válidas quando ocultos e recebem foco por clique. O Codex inicia e retoma com histórico de rolagem, sem ecrã alternativo.
+- Os seletores de permissões, modelos e esforço passam a menus temáticos com ícones, navegação por teclado e seleção visível. Codex e Claude usam as suas logomarcas; Retomar usa apenas um ícone acessível.
+- O Codex recebe imagens em colagens independentes para anexação nativa e ficheiros UTF-8 como conteúdo colado, com escritas limitadas ao tamanho aceite pelo PTY. Outros documentos conservam a referência ao ficheiro.
+- O composer pode ser recolhido até ao rodapé e expandido preservando texto, anexos, editor e altura. O cabeçalho de contas reserva espaço para Opções e Fechar.
+- Nos chats Codex e Claude, a área inferior alterna entre Chat, Terminal e ambos. O terminal auxiliar mantém-se montado e a sua divisória permite ajustar a altura por arrasto ou teclado. O rodapé mantém os ícones numa linha, com rolagem horizontal da configuração quando necessário.
 
 
 ### Chat e19c9e62-379e-4ee0-9640-23633da1c43b (2026-10-15)

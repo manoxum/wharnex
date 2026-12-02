@@ -1,0 +1,52 @@
+import { useState } from 'react'
+import type { Session } from '../../src/types'
+import type { WorkspaceChat } from '../../src/lib/chat/history/workspaceMemory'
+import { InspectorEngineSurface } from '../../src/components/editor/inspector/engine/InspectorEngineSurface'
+import { EngineControl } from '../../src/components/engine/EngineControl'
+import { CliPauseControl } from '../../src/components/engine/CliRunControls'
+import { ComposerFrame } from '../../src/components/chat/composer/frame/ComposerFrame'
+import { ComposerToolbar } from '../../src/components/chat/composer/toolbar/ComposerToolbar'
+import { WorkspaceSideRail } from '../../src/components/workspace/shell/WorkspaceSideRail'
+import { Icon } from '../../src/components/presentation/chrome/Icon'
+import { Button } from '../../src/components/presentation/workbench/controls'
+
+const base: Session = { id: 'ses-a', project_path: '/fixture/wharnex', state: 'ready', execution_mode: 'protected', automation_mode: 'manual', created_at: '2026-12-02T08:00:00Z',
+  context: { id: 'ctx', manifest: { id: 'ctx', project_root: '/fixture/wharnex', sha256: '', files: [], excluded: [], text_truncated: false } } }
+const initialChats = ['a', 'b'].map((id) => ({ id, sessionId: `ses-${id}`, title: `Chat ${id.toUpperCase()}`, engine: id === 'a' ? 'codex' : 'claude',
+  cliTerminalId: `pty-${id}`, cliSessionStarted: true, cliAccount: 'default', cliSessionId: id, items: [] } as WorkspaceChat))
+const noop = async () => undefined
+
+export function CliFixture() {
+  const [chats, setChats] = useState(initialChats)
+  const [active, setActive] = useState('a')
+  const [drawer, setDrawer] = useState<'cli-accounts' | ''>('cli-accounts')
+  const [height, setHeight] = useState(180)
+  const [permission, setPermission] = useState<'ask' | 'plan' | 'auto' | 'full'>('full')
+  const [model, setModel] = useState('')
+  const [effort, setEffort] = useState('medium')
+  const chat = chats.find((item) => item.id === active)!
+  const session = { ...base, id: chat.sessionId! }
+  return <div style={{ display: 'flex', height: '100vh', gap: 8, padding: 8, boxSizing: 'border-box', background: 'var(--theme-bg)', color: 'var(--theme-text)' }}>
+    <WorkspaceSideRail session={session} drawer={drawer} onDrawer={(next) => setDrawer(next === 'cli-accounts' ? next : '')} drawerWidth={360}
+      tools={['cli-accounts']} pinnedTools={[]} busy={false} chats={chats} archivedChats={[]} activeChatId={active} activeEvents={[]} attentionItems={[]}
+      executionFIFO={[]} activeExecutionCount={0} onOpenAttention={noop} onAttentionAction={noop} onRestoreChat={noop} onDeleteArchivedChat={noop}
+      onOpenFile={() => undefined} onError={() => undefined} terminalOpen={false} onToggleTerminal={() => undefined}/>
+    <main style={{ display: 'flex', flexDirection: 'column', flex: 1, minWidth: 0, gap: 8 }}>
+      <nav className="flex shrink-0 gap-2"><Button onClick={() => setActive('a')}>Chat A</Button><Button onClick={() => setActive('b')}>Chat B</Button></nav>
+      <div id="terminal-owner" className="flex min-h-0 flex-1 flex-col overflow-hidden">
+        <InspectorEngineSurface visible globallySuspended={false} activeChat={chat} chats={chats} session={session} busy={false} manualPrompt=""
+          onChatGPTURL={() => true} onPlanFile={async () => ''} onBundleFile={async () => ''}
+          onChatPatch={(patch) => setChats((current) => current.map((item) => item.id === active ? { ...item, ...patch } : item))}/>
+      </div>
+      <ComposerFrame height={height} onHeight={setHeight} contentKey="fixture" onSubmit={(event) => event.preventDefault()}>
+        <div className="composer-scroll-area"><textarea aria-label="Rascunho" defaultValue="Mensagem preservada ao recolher" className="!m-0 !min-h-24 !w-full !resize-none !border-0 !bg-transparent !p-4 !text-whx-text"/></div>
+        <ComposerToolbar attachments={<button type="button" aria-label="Anexar"><Icon name="plus" size={16}/></button>}
+          configuration={<EngineControl engine={chat.engine === 'claude' ? 'claude' : 'codex'} onEngine={(engine) => setChats((current) => current.map((item) => item.id === active ? { ...item, engine } : item))}
+            cliPermission={permission} onCliPermission={setPermission} cliModel={model} onCliModel={setModel} cliEffort={effort} onCliEffort={setEffort} onCliAccount={() => undefined} onCliUpdate={() => undefined}/>}
+          status={<CliPauseControl hold={{ kind: 'paused', since: 1 }} onResume={() => undefined}/>}
+          send={<button type="submit" aria-label="Enviar"><Icon name="send" size={17}/></button>} hint="Enter envia · Shift+Enter cria uma linha"/>
+      </ComposerFrame>
+      <output id="terminal-input" hidden/>
+    </main>
+  </div>
+}

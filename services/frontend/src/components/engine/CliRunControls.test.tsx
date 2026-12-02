@@ -9,7 +9,10 @@ describe('CLI run controls', () => {
     fireEvent.click(screen.getByRole('button', { name: /Pausar a CLI/ }))
     expect(onPause).toHaveBeenCalledOnce()
     rerender(<CliPauseControl hold={{ kind: 'paused', since: 1 }} onPause={onPause} onResume={onResume}/>)
-    fireEvent.click(screen.getByRole('button', { name: /Retomar/ }))
+    const resume = screen.getByRole('button', { name: /Retomar/ })
+    expect(resume.textContent).toBe('')
+    expect(resume.querySelector('svg')).toBeTruthy()
+    fireEvent.click(resume)
     expect(onResume).toHaveBeenCalledOnce()
   })
   it('hides the pause control while a usage limit holds the chat', () => {
