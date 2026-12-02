@@ -616,7 +616,9 @@ the local conversation tab only after the owning session identity is resolved.
 The auxiliary Chat/Terminal/Both tabs are replaced by independent pane disclosure.
 Users can fold either or both panes, open both side by side, resize their widths
 and resize the shared height by pointer or keyboard. The draft and existing PTY
-remain mounted while folded. Layout is remembered per project/window, with a
+remain mounted while folded. New Codex/Claude chats start with both panes open;
+restored chats retain their own disclosure. Layout is remembered per
+project/window/session, migrating existing project preferences, with a
 small gap above the pane headers. The composer footer uses the same disclosure
 state as its containing panel. All new controls use existing workbench buttons
 and Tailwind; these are pane headers, not a replacement tab implementation.
@@ -634,6 +636,8 @@ drag handle. A folded pane occupies only a 28px square launcher, aligned to the
 top without a full-height background rail. When both panes are folded, separate
 icon-and-label buttons identify Chat and Terminal with spacing between them.
 Existing draft and PTY children remain mounted in every disclosure state.
+A new human chat inherits the last used engine, including a restored/selected
+chat; transient mismatched chat/session ownership cannot overwrite that choice.
 The terminal's pane fold action lives in its existing resource-tab
 action strip. The terminal does not acquire a second title bar. Styling is scoped
 to the CLI container using Tailwind; the reusable TerminalWorkspace retains its

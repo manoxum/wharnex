@@ -3,6 +3,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import type { Session } from '../../../../types'
 import { ComposerTerminal } from './ComposerTerminal'
+import { initializeCliComposerPanels } from './layout'
 import { ComposerFrame, ComposerFoldButton } from '../../../chat/composer/frame'
 
 vi.mock('../../../terminal', () => ({ TerminalWorkspace: ({ visible, panelAction }: { visible: boolean; panelAction?: ReactNode }) => <div data-testid="host-terminal" data-visible={String(visible)}>{panelAction}Terminal Host</div> }))
@@ -55,4 +56,18 @@ it('the composer footer fold shares the containing pane disclosure and geometry'
   expect(screen.getByRole('button', { name: 'Expandir painel do chat' })).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Expandir painel do chat' }))
   expect(screen.getByRole('textbox', { name: 'draft' })).toBeTruthy()
+})
+
+
+it('opens both surfaces for a new CLI session and keeps an older session folded when switching back', () => {
+  const view = render(<ComposerTerminal session={session}><textarea aria-label="draft"/></ComposerTerminal>)
+  fireEvent.click(screen.getByRole('button', { name: 'Recolher painel do chat' }))
+  const next = { ...session, id: 'new-cli-chat' }
+  initializeCliComposerPanels(next.project_path, next.id)
+  view.rerender(<ComposerTerminal session={next}><textarea aria-label="draft"/></ComposerTerminal>)
+  expect(screen.getByRole('textbox', { name: 'draft' })).toBeTruthy()
+  expect(screen.getByTestId('host-terminal').dataset.visible).toBe('true')
+  view.rerender(<ComposerTerminal session={session}><textarea aria-label="draft"/></ComposerTerminal>)
+  expect(screen.getByRole('button', { name: 'Expandir painel do chat' })).toBeTruthy()
+  expect(screen.queryByRole('textbox', { name: 'draft' })).toBeNull()
 })

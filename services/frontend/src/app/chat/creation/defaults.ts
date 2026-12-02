@@ -1,0 +1,23 @@
+import { useEffect } from 'react'
+import type { Session } from '../../../types'
+import { isCliEngine, loadLastEngine, resolveEngine, saveLastEngine, type PlannerEngine } from '../../../lib/engine'
+import { newWorkspaceChat, type WorkspaceChat } from '../../../lib/chat/history/workspaceMemory'
+import { api } from '../../../lib/transport'
+import { initializeCliComposerPanels } from '../../../components/agent/workspace/cli/layout'
+
+/** Restored and selected chats count as engine use, even without reopening the engine menu. */
+export function useRememberedChatEngine(chat: WorkspaceChat | undefined, session: Session | undefined) {
+  const ownsSession = Boolean(chat && session && chat.sessionId === session.id)
+  const engine = ownsSession ? resolveEngine(chat, session?.chat_transport_mode) : loadLastEngine()
+  useEffect(() => { if (ownsSession) saveLastEngine(engine) }, [ownsSession, engine])
+  return engine
+}
+
+export async function prepareNewChat(session: Session, engine: PlannerEngine, chatId: string,
+  transport: Pick<typeof api, 'setChatTransportMode'> = api) {
+  const created = engine === 'manual' ? await transport.setChatTransportMode(session.id, 'manual') : session
+  const base = newWorkspaceChat(created.id, 'Novo chat', chatId)
+  if (!isCliEngine(engine)) return { session: created, chat: base }
+  initializeCliComposerPanels(created.project_path, created.id)
+  return { session: created, chat: { ...base, engine, cliSessionId: crypto.randomUUID() } }
+}

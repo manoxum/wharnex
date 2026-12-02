@@ -6,11 +6,11 @@ import { HeightSplitter, PanelFrame, WidthSplitter, loadComposerPanels, saveComp
 
 /** Independent disclosure retains drafts and PTYs; both open panes share resizable geometry. */
 export function ComposerTerminal({ session, children }: { session: Session; children: ReactNode }) {
-  const [layout, setLayout] = useState(() => loadComposerPanels(session.project_path))
+  const [layout, setLayout] = useState(() => loadComposerPanels(session.project_path, session.id))
   const [error, setError] = useState('')
   const body = useRef<HTMLDivElement>(null)
   // Reconcile before committing children, so another project cannot acquire a PTY from the outgoing disclosure.
-  if (layout.project !== session.project_path) setLayout(loadComposerPanels(session.project_path))
+  if (layout.project !== session.project_path || layout.sessionId !== session.id) setLayout(loadComposerPanels(session.project_path, session.id))
   const update = (patch: Partial<ComposerPanels>) => {
     const next = { ...layout, ...patch }
     setLayout(next); saveComposerPanels(next)
