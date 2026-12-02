@@ -59,3 +59,9 @@ it('keeps the text visible on a failed reply', async () => {
   await waitFor(() => expect(screen.getByRole('alert').textContent).toContain('sem ligação'))
   expect(screen.getByLabelText('Resposta à pergunta da CLI')).toHaveProperty('value', 'guardar resposta')
 })
+
+it('keeps the terminal free of question controls until opened from the composer', () => {
+  const terminal = { current: { focus: vi.fn(), key: vi.fn(), reply: vi.fn() } }
+  const { container } = render(<QuestionToolbar engine="codex" open={false} connected terminal={terminal} onOpen={vi.fn()} onClose={vi.fn()} fullscreen={false}/>)
+  expect(container.childElementCount).toBe(0)
+})

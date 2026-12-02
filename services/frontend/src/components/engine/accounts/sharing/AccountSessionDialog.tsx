@@ -5,7 +5,7 @@ import { ConfirmationDialog } from '../../../presentation/dialogs/ConfirmationDi
 
 const inputClass = '!h-10 !w-full !rounded-md !border !border-whx-border !bg-whx-bg !px-3 !text-whx-label !text-whx-text'
 export function AccountSessionDialog({ engine, account, onImported, onClose }: {
-  engine: CliEngine; account?: CliAccountProfile; onImported: (id: string, label: string) => void; onClose: () => void
+  engine: CliEngine; account?: CliAccountProfile; onImported: (id: string, label: string) => void | Promise<void>; onClose: () => void
 }) {
   const [password, setPassword] = useState('')
   const [confirmation, setConfirmation] = useState('')
@@ -30,7 +30,7 @@ export function AccountSessionDialog({ engine, account, onImported, onClose }: {
         if (!saved.cancelled) { setPassword(''); setConfirmation(''); setResult(`Sessão exportada para ${saved.filename || 'ficheiro cifrado'}. Partilhe a palavra-passe por outro meio.`) }
       } else {
         const imported = await importCliAccountSession(engine, password)
-        if (!imported.cancelled && imported.accountId) { setPassword(''); onImported(imported.accountId, label); onClose() }
+        if (!imported.cancelled && imported.accountId) { setPassword(''); await onImported(imported.accountId, label); onClose() }
       }
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível transferir a sessão da conta.') }
     finally { running.current = false; setBusy(false) }

@@ -1,10 +1,11 @@
+import { useCliAccountProfiles, saveCliAccountName } from '../../lib/engine/profiles'
 import { useEffect, useRef, useState } from 'react'
 import { translate as uiText } from '../../lib/workspace/localization'
 import { Icon } from '../presentation/chrome/Icon'
 import { CliChoiceMenu, cliPermissionChoices, cliEffortChoices } from './controls'
 import { EnginePicker } from './EnginePicker'
 import { ControlPopover } from '../presentation/workbench'
-import { cliEffortsForModel, CLI_MODELS, addCliAccount, isCliEngine, listCodexModels, loadCliAccounts, loadCliSettings, saveCliSettings, type CliModelOption, type CliPermissionLevel, type CliUpdateMode, type PlannerEngine } from '../../lib/engine'
+import { cliEffortsForModel, CLI_MODELS, isCliEngine, listCodexModels, loadCliSettings, saveCliSettings, type CliModelOption, type CliPermissionLevel, type CliUpdateMode, type PlannerEngine } from '../../lib/engine'
 
 export type EngineControlProps = {
   engine?: PlannerEngine; onEngine?: (engine: PlannerEngine, options?: { transfer?: boolean }) => void
@@ -26,6 +27,7 @@ const OTHER_MODEL = '__other__'
 export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full', onCliPermission, cliAccount = 'default', onCliAccount, cliModel = '', onCliModel, cliEffort = '', onCliEffort, onCliUpdate, hasContext = false, disabled }: EngineControlProps) {
   const [version, setVersion] = useState(0)
   const [adding, setAdding] = useState(false)
+  const savingAccount = useRef(false)
   const [label, setLabel] = useState('')
   const [error, setError] = useState('')
   const [confirmUpdate, setConfirmUpdate] = useState(false)
@@ -34,7 +36,7 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full'
   const staleModelReset = useRef('')
   const staleEffortReset = useRef('')
   const cli = isCliEngine(engine) ? engine : undefined
-  const accounts = cli ? loadCliAccounts(cli) : []
+  const accounts = useCliAccountProfiles(cli)
   void version
   const updateMode = cli ? loadCliSettings(cli).updateMode : 'manual'
   useEffect(() => {
@@ -94,13 +96,15 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full'
     setCustomModel(undefined)
     if (/^[A-Za-z0-9][A-Za-z0-9._:/-]{0,79}$/.test(value)) onCliModel?.(value)
   }
-  const saveAccount = () => {
-    if (!cli) return
+  const saveAccount = async () => {
+    if (!cli || savingAccount.current) return
+    savingAccount.current = true
     try {
-      const next = addCliAccount(cli, label)
+      const saved = await saveCliAccountName(cli, label)
       setVersion((current) => current + 1); setAdding(false); setLabel(''); setError('')
-      onCliAccount?.(next[next.length - 1].id)
+      onCliAccount?.(saved.id)
     } catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)) }
+    finally { savingAccount.current = false }
   }
   return <>
     <div className={SEGMENTS} role="group" aria-label={uiText('Engine e modelo')}>
@@ -127,7 +131,7 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission = 'full'
     {cli && !adding && <CliChoiceMenu label={uiText('Conta da CLI')} title={uiText('Cada conta tem a sua própria pasta de credenciais isolada. Aplica-se ao próximo arranque da CLI.')}
       icon={<Icon name="agent" size={12}/>} value={cliAccount} disabled={disabled} onChange={chooseAccount}
       options={[...accounts.map((item) => ({ value: item.id, label: item.label })), { value: ADD_ACCOUNT, label: uiText('Adicionar conta…'), description: uiText('Criar um perfil com credenciais isoladas.'), icon: <Icon name="plus" size={16}/> }]}/>}
-    {cli && adding && <form className="inline-flex items-center gap-1" onSubmit={(event) => { event.preventDefault(); saveAccount() }}>
+    {cli && adding && <form className="inline-flex items-center gap-1" onSubmit={(event) => { event.preventDefault(); void saveAccount() }}>
       <input autoFocus aria-label={uiText('Nome da nova conta')} placeholder={uiText('Nome da conta')} value={label} maxLength={80}
         onChange={(event) => { setLabel(event.target.value); setError('') }} onKeyDown={(event) => { if (event.key === 'Escape') { setAdding(false); setLabel(''); setError('') } }}
         className="h-7 w-32 rounded-md border border-whx-border-soft bg-whx-surface px-2 text-whx-label text-whx-soft"/>

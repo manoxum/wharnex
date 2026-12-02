@@ -20,7 +20,7 @@ it('creates and edits a profile through the popup while preserving its identity'
   fireEvent.click(screen.getByRole('button', { name: 'Editar conta' }))
   fireEvent.change(screen.getByPlaceholderText('Nome da conta'), { target: { value: 'Pessoal' } })
   fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
-  expect(loadCliAccounts('codex')[1]).toEqual({ id, label: 'Pessoal' })
+  await waitFor(() => expect(loadCliAccounts('codex')[1]).toEqual({ id, label: 'Pessoal' }))
   expect(screen.getByRole('button', { name: 'Pessoal: detalhes' })).toBeTruthy()
 })
 

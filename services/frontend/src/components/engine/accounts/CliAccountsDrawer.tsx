@@ -1,3 +1,4 @@
+import { useCliAccountProfiles, refreshCliAccountProfiles, saveCliAccountName, forgetCliAccountName } from '../../../lib/engine/profiles'
 import { AccountSessionDialog } from './sharing'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { Icon } from '../../presentation/chrome/Icon'
@@ -8,7 +9,7 @@ import { AccountNameDialog } from './AccountNameDialog'
 import type { ReactNode } from 'react'
 import { Button } from '../../presentation/workbench'
 import { CliLoginPanel } from './CliLoginPanel'
-import { CLI_ENGINES, addCliAccount, renameCliAccount, adoptCliAccounts, cliUsageAvailable, isCliEngine, listCliAccountsOnDisk, loadCliAccounts, loadUsageView, logoutCliAccount, saveUsageView, refreshCliAccountUsage, useCliUsageCatalog, removeCliAccount, type CliAccountProfile, type CliEngine, type PlannerEngine, type UsageView } from '../../../lib/engine'
+import { CLI_ENGINES, cliUsageAvailable, isCliEngine, loadUsageView, logoutCliAccount, saveUsageView, refreshCliAccountUsage, useCliUsageCatalog, type CliAccountProfile, type CliEngine, type PlannerEngine, type UsageView } from '../../../lib/engine'
 import type { Session } from '../../../types'
 
 type Props = {
@@ -25,7 +26,7 @@ const iconButton = '!grid !size-8 !cursor-pointer !place-items-center !rounded-f
 
 export function CliAccountsDrawer({ session, activeEngine, activeAccountId = 'default', onUseAccount, onClose, panelOptions }: Props) {
   const [engine, setEngine] = useState<CliEngine>(isCliEngine(activeEngine) ? activeEngine : 'codex')
-  const [accounts, setAccounts] = useState<CliAccountProfile[]>(() => loadCliAccounts(engine))
+  const accounts = useCliAccountProfiles(engine)
   const [actionErrors, setErrors] = useState<Record<string, string>>({})
   const [loading, setLoading] = useState(false)
   const [loginFor, setLoginFor] = useState('')
@@ -47,27 +48,27 @@ export function CliAccountsDrawer({ session, activeEngine, activeAccountId = 'de
     refreshing.current.add(engine)
     setLoading(true)
     try {
-      const list = adoptCliAccounts(engine, await listCliAccountsOnDisk(engine))
+      const list = await refreshCliAccountProfiles(engine)
       if (latestEngine.current !== engine) return
-      setAccounts(list)
       await Promise.allSettled(list.map((account) => refreshCliAccountUsage(engine, account.id)))
-    } finally {
+    } catch (reason) { fail('default', reason) } finally {
       refreshing.current.delete(engine)
       if (latestEngine.current === engine) setLoading(false)
     }
   }, [engine, available])
 
   useEffect(() => { if (isCliEngine(activeEngine)) setEngine(activeEngine) }, [activeEngine])
-  useEffect(() => { setAccounts(loadCliAccounts(engine)); setErrors({}); setLoginFor(''); setEditing(undefined); setSharing(undefined) }, [engine])
+  useEffect(() => { setErrors({}); setLoginFor(''); setEditing(undefined); setSharing(undefined) }, [engine])
   useEffect(() => {
     void refresh()
     const timer = window.setInterval(() => void refresh(), loginFor ? LOGIN_REFRESH_MS : REFRESH_MS)
     return () => window.clearInterval(timer)
   }, [refresh, loginFor])
 
-  const saveName = (name: string) => {
-    const next = editing && editing !== 'new' ? renameCliAccount(engine, editing.id, name) : addCliAccount(engine, name)
-    setAccounts(next)
+  const saveName = async (name: string) => {
+    const saved = await saveCliAccountName(engine, name, editing && editing !== 'new' ? editing.id : undefined)
+    if (latestEngine.current !== engine) return
+    const next = saved.profiles
     if (editing === 'new' && session) setLoginFor(next[next.length - 1].id)
     setEditing(undefined)
   }
@@ -97,7 +98,7 @@ export function CliAccountsDrawer({ session, activeEngine, activeAccountId = 'de
           onLogin={() => setLoginFor(loginFor === account.id ? '' : account.id)} onLogout={available ? () => void logout(account.id) : undefined}
           onRemove={account.id === 'default' ? undefined : () => { void (async () => {
             if (usage[account.id]?.loggedIn) { try { await logoutCliAccount(engine, account.id) } catch (reason) { fail(account.id, reason); return } }
-            setAccounts(removeCliAccount(engine, account.id)); if (loginFor === account.id) setLoginFor(''); void refresh()
+            await forgetCliAccountName(engine, account.id); if (loginFor === account.id) setLoginFor(''); void refresh()
           })() }}/>
         {loginFor === account.id && session && <CliLoginPanel key={`${engine}:${account.id}`} session={session} engine={engine} accountId={account.id} label={account.label}
           loggedIn={usage[account.id]?.loggedIn === true} onDone={() => { setLoginFor(''); void refresh() }}/>}
@@ -108,9 +109,8 @@ export function CliAccountsDrawer({ session, activeEngine, activeAccountId = 'de
       <Button icon="download" disabled={!available || accounts.length >= 8} onClick={() => setSharing('import')}>Importar sessão</Button>
     </div>
     {sharing && <AccountSessionDialog key={`${engine}:${sharing === 'import' ? 'import' : sharing.id}`} engine={engine} account={sharing === 'import' ? undefined : sharing}
-      onClose={() => setSharing(undefined)} onImported={(id, label) => {
-        adoptCliAccounts(engine, [id])
-        setAccounts(renameCliAccount(engine, id, label))
+      onClose={() => setSharing(undefined)} onImported={async (id, label) => {
+        await saveCliAccountName(engine, label, id)
         void refresh()
       }}/>}
     {editing && <AccountNameDialog key={`${engine}:${editing === 'new' ? 'new' : editing.id}`} initial={editing === 'new' ? undefined : editing.label} onSave={saveName} onClose={() => setEditing(undefined)}/>}

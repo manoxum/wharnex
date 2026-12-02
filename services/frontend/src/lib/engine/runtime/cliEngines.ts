@@ -66,14 +66,14 @@ const encodeBase64 = (text: string) => btoa(String.fromCharCode(...new TextEncod
 
 /**
  * Shell command typed into the chat's Host PTY to start the CLI with its own isolated account home.
- * `resume` continues the chat's previous CLI session and falls back to a new one when there is none.
+ * Codex resumes only an exact identity; Claude retains its legacy unpinned fallback.
  */
 export function cliLaunchCommand(engine: CliEngine, permission: CliPermissionLevel = 'full', accountId = 'default', options: CliLaunchOptions = {}): string {
   const cli = CLI_ENGINES[engine]
   const account = ACCOUNT_ID.test(accountId) ? accountId : 'default'
   const sessionId = SESSION_ID.test(options.sessionId ?? '') ? options.sessionId : undefined
-  if (options.resumeRequired && !sessionId) return "printf '%s\n' 'Não foi possível retomar a conversa: sessão CLI inválida.'; exit 1"
   const resume = options.resume || options.resumeRequired
+  if ((options.resumeRequired || (engine === 'codex' && resume)) && !sessionId) return "(printf '%s\n' 'Não foi possível retomar a conversa: sessão CLI inválida.'; exit 1)"
   const directory = `$HOME/.wharnex/${cli.homeDirectory}/${account}`
   const home = account === 'default' ? '' : `${cli.homeVariable}="${directory}" `
   const flags = [cli.quiet, options.trackWork ? cliWorkFlags(engine) : '', engine === 'claude' ? claudeActivityFlags() : '', cli.flags[permission] ?? cli.flags.full, cliModelFlags(engine, options.model, options.effort)].filter(Boolean).join(' ')
@@ -83,8 +83,9 @@ export function cliLaunchCommand(engine: CliEngine, permission: CliPermissionLev
   // A transferred context is the CLI's first prompt, decoded by the shell so no text is ever parsed as code.
   const prompt = options.initialPrompt && !resume ? ` "$(printf %s '${encodeBase64(options.initialPrompt)}' | base64 -d)"` : ''
   const fresh = engine === 'claude' && sessionId ? run(`--session-id ${sessionId} ${flags}${prompt}`) : run(`${flags}${prompt}`)
-  const resumeCommand = engine === 'codex' ? run(`resume ${options.resumeRequired && sessionId ? sessionId : '--last'} ${flags}`) : sessionId ? run(`--resume ${sessionId} ${flags}`) : run(`--continue ${flags}`)
-  const body = resume ? options.resumeRequired ? resumeCommand : `${resumeCommand} || ${fresh}` : fresh
+  const resumeCommand = engine === 'codex' ? run(`resume ${sessionId} ${flags}`) : sessionId ? run(`--resume ${sessionId} ${flags}`) : run(`--continue ${flags}`)
+  const resumeBody = engine === 'codex' || options.resumeRequired ? resumeCommand : `${resumeCommand} || ${fresh}`
+  const body = resume ? resumeBody : fresh
   const root = `$HOME/.wharnex/${cli.homeDirectory}`
   const stamp = `${root}/.update-stamp`
   const update = options.update === 'now' ? `${cli.update}; `

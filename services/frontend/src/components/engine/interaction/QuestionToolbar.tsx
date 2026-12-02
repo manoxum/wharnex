@@ -25,12 +25,13 @@ export function QuestionToolbar({ engine, open, connected, onOpen, onClose, term
     } catch (failure) { setError(failure instanceof Error ? failure.message : 'Não foi possível enviar a resposta.') }
     finally { setSending(false) }
   }
-  return <div className="flex shrink-0 flex-col gap-2 border-b border-whx-border-soft bg-whx-surface px-2 py-1.5 text-whx-label">
+  if (!open && !commandError) return null
+  return <div className="flex shrink-0 flex-col gap-2 border-t border-whx-border-soft bg-whx-surface px-2 py-1.5 text-whx-label">
     <div className="flex flex-wrap items-center gap-2">
       <Button icon="list" disabled={!connected || sending} tone={open ? 'primary' : 'neutral'} onClick={onOpen}>
-        {engine === 'codex' ? 'Abrir perguntas' : 'Responder na CLI'}
+        {engine === 'codex' ? 'Reabrir perguntas' : 'Focar pergunta'}
       </Button>
-      <span className="min-w-0 flex-1 text-whx-faint">{engine === 'codex' ? 'Shift+↑ abre as perguntas pendentes' : 'Escolha uma opção ou escreva diretamente na pergunta'}</span>
+      <span className="min-w-0 flex-1 text-whx-faint">{engine === 'codex' ? 'Shift+← abre as perguntas pendentes' : 'Escolha uma opção ou escreva diretamente na pergunta'}</span>
       {onFullscreen && <IconButton label={fullscreen ? 'Restaurar terminal' : 'Ampliar terminal'} icon="monitor" onClick={onFullscreen}/>}
       {open && <IconButton label="Recolher controlos de resposta" icon="close" onClick={onClose}/>}
     </div>

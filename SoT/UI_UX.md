@@ -609,7 +609,9 @@ is changed by the history hook.
 
 Codex and Claude chats expose an explicit question-response control, native
 selection keys and a direct text reply field, preserving the ordinary composer
-draft. Codex opens queued questions with Shift+Up; Claude focuses its question.
+draft. The composer indicator is the only persistent question control; the reply
+controls appear below the terminal, next to the composer, only when opened.
+Codex opens queued questions with Shift+Left; Claude focuses its question.
 Replies, Enter and Escape remain explicit human PTY actions. Native names update
 the local conversation tab only after the owning session identity is resolved.
 
@@ -683,8 +685,10 @@ explicitly reopened; rebuilding Desktop does not interrupt them to install it.
 
 Codex/Claude composers display task progress and a popover of current task states.
 Composer requests include an exact Wharnex JSON registry path and instructions to
-maintain it, independent of optional native planning tools. Missing/invalid data
-and unfinished tasks after a final response are visible. Incremental requests
+maintain it, independent of optional native planning tools. An empty registry
+preserves tasks captured from the current native cycle; a nonempty valid registry
+takes precedence. Missing/invalid data and unfinished tasks after a final response
+are visible. Incremental requests
 preserve unfinished tasks; the first request after confirmed completion creates a
 new empty cycle before stdin dispatch, with rollback on a failed send.
 
@@ -696,8 +700,28 @@ terminal signals for the green chat indicator, including resident hidden chats;
 assistant prose never determines completion. Extra composer indicators scroll
 within their available width while the send control remains visible.
 
+Codex recovery requires its exact native session UUID, even without the saved
+resume-required flag. It never resumes the latest account conversation or starts a
+new conversation after failed recovery. Missing identity stops visibly; native
+writer conflicts require human resolution without automatic lock removal or fork.
+
 Native title synchronization keeps polling an exact session when its name is not
 yet generated. Existing connected Codex PTYs may resolve a unique native rollout
 identity without an OSC UUID; fresh launches cannot adopt another process through
-that recovery path. Claude title metadata is scanned with bounded file/line
-limits, including the middle of long sessions, excluding assistant/user records.
+that recovery path. Claude title metadata and the Codex native name index are
+scanned with bounded file/line limits, including the middle of long files. Claude assistant/user
+records remain excluded; Codex names must match the exact session identity.
+
+### CLI names and reboot recovery (2026-12-02)
+
+Account display names use the machine's Wharnex label registry, with existing
+browser names migrated when available. The accounts drawer and composer subscribe
+to the same cache and reflect renames together. A failed name write keeps the name
+dialog open with its error. CLI credentials are not a source of display names.
+
+A Codex chat stores the CLI's confirmed native UUID rather than an invented one.
+After reboot, recovery checks that UUID before launching. Legacy unconfirmed chats
+recover by unique native name only; otherwise the UI preserves the chat and offers
+“Escolher sessão guardada”, listing native conversations from that profile/project.
+Only the human's selection associates a different UUID, which is verified before
+resume. A missing session is an actionable local recovery state, never a new chat.

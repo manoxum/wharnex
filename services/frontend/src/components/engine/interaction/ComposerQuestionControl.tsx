@@ -6,5 +6,5 @@ export function ComposerQuestionControl({ chatId }: { chatId: string }) {
   const blocked = useCliActivity(chatId) === 'blocked'
   const ready = useCliQuestionReady(chatId)
   return <IconButton label="Responder perguntas na CLI" icon="list" tone={blocked ? 'primary' : 'quiet'}
-    disabled={!ready} title="Abrir as perguntas e responder diretamente no terminal da CLI" onClick={() => requestCliQuestions(chatId)}/>
+    disabled={!ready} title={blocked ? 'A CLI aguarda uma resposta. Abrir perguntas no terminal' : 'Abrir perguntas no terminal da CLI'} onClick={() => requestCliQuestions(chatId)}/>
 }

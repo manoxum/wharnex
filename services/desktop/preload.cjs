@@ -49,7 +49,10 @@ const subscribeMirror = (channel, request, onFrame) => {
 contextBridge.exposeInMainWorld('wharnessDesktop', Object.freeze({
   platform: process.platform,
   cliUsage: Object.freeze({
+    accountProfiles: (engine, seed) => invoke('wharnex:cli-accounts:profiles', { engine, seed }),
+    saveAccountLabel: (engine, profile, forget) => invoke('wharnex:cli-accounts:save-label', { engine, profile, forget }),
     subagents: (request) => invoke('wharnex:cli-usage:subagents', request),
+    nativeSessions: (request) => invoke('wharnex:cli-usage:native-sessions', request),
     sessionMetadata: (request) => invoke('wharnex:cli-usage:session-metadata', request),
     exportSession: (request) => invoke('wharnex:cli-accounts:export-session', request),
     importSession: (request) => invoke('wharnex:cli-accounts:import-session', request),

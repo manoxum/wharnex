@@ -18,7 +18,7 @@ function setup() {
 it('opens Codex questions through the PTY and moves its viewport to the live cursor', () => {
   const context = setup()
   expect(context.handle.current?.key('questions')).toBe(true)
-  expect(context.terminal.input).toHaveBeenCalledWith('\x1b[1;2A', true)
+  expect(context.terminal.input).toHaveBeenCalledWith('\x1b[1;2D', true)
   expect(context.terminal.focus).toHaveBeenCalledOnce()
   expect(context.terminal.scrollToBottom).toHaveBeenCalledOnce()
 })

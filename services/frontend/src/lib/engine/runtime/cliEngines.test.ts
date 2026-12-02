@@ -27,9 +27,13 @@ describe('CLI launch', () => {
     expect(cliLaunchCommand('codex', 'ask')).toContain('check_for_update_on_startup=false')
     expect(cliLaunchCommand('claude', 'ask')).toContain('DISABLE_AUTOUPDATER=1')
   })
-  it('resumes the previous Codex session and falls back to a new one', () => {
+  it('stops Codex recovery visibly when its native session identity is unavailable', () => {
     const command = cliLaunchCommand('codex', 'full', 'default', { resume: true })
-    expect(command).toContain(`codex resume --last -c check_for_update_on_startup=false -c 'tui.terminal_title=["status","session-id"]' --no-alt-screen --dangerously-bypass-approvals-and-sandbox || codex -c check_for_update_on_startup=false -c 'tui.terminal_title=["status","session-id"]' --no-alt-screen`)
+    expect(command).toContain('sessão CLI inválida')
+    expect(command).toContain('exit 1')
+    expect(command).not.toContain('codex resume')
+    expect(command).not.toContain('--last')
+    expect(command).not.toContain(' || ')
   })
   it('only updates when asked: not at all by default, daily when automatic, immediately on request', () => {
     expect(cliLaunchCommand('codex', 'ask')).not.toContain('npm install')

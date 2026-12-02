@@ -119,8 +119,14 @@ then lists the recent turns of the chat record and of the leaving CLI's session,
 prompts Wharnex already recorded. The transcript is read before the old terminal closes. A CLI
 receives a long context as a file (`context-handoff.md` through the attachment endpoint) because its
 first prompt travels on the launch command line; `whx` and Manual receive a bounded inline text. Codex
-sessions are matched to the project (newest for it, as `resume --last` does), since Codex offers no
-way to pin the session id at launch.
+fresh sessions obtain their native UUID through the bounded metadata boundary, since Codex
+offers no way to pin the session id at launch. Codex recovery MUST use that exact UUID,
+including when the persisted resume-required flag is missing. It MUST NOT use `--last`
+or fall back to a new session after a failed resume: another chat or retained daemon
+writer may own the latest conversation. Missing identity stops recovery visibly without exiting the human shell, so it cannot
+trigger another automatic PTY recovery.
+Wharnex MUST NOT remove native writer locks, kill another owner, force takeover or
+create a fork automatically; existing live PTYs remain attached without relaunch.
 
 ### Run state in the composer: pause, usage limit, cache and context
 
@@ -319,9 +325,11 @@ metadata, granting no execution or planner authority.
 
 ### Human questions, independent panes and native session names (2026-12-02)
 
-The composer offers **Responder perguntas na CLI**. Codex's **Abrir perguntas**
-forwards its native Shift+Up sequence directly through the existing human PTY
-input queue, bypassing xterm's local scrollback shortcut. Claude focuses the live
+The composer offers **Responder perguntas na CLI** as its persistent indicator.
+No question toolbar is shown above the terminal. Opening the indicator reveals
+reply controls below the terminal, adjacent to the composer, and forwards
+Codex's native Shift+Left sequence directly through the existing human PTY
+input queue. Claude focuses the live
 question. Both expose arrow/Tab/Space/Enter/Escape buttons and a bounded text
 reply field. No question or answer prose is parsed, no option is selected or
 approved automatically, and the ordinary chat draft is preserved. The terminal
@@ -357,3 +365,28 @@ transitions. Polling stops with the last consumer and cannot overlap itself.
 Live numeric windows take priority; historical fallback is marked approximate
 and shows its original observation time. Native plan, usage and quota reads run
 concurrently. No additional authentication data crosses the bridge.
+
+### Durable display names and reboot recovery (2026-12-02)
+
+CLI display names are machine-owned metadata at
+`~/.wharnex/cli-account-labels.json`, independent of the frontend origin.
+Named `profiles` and `save-label` IPC operations accept only engine, account id
+and bounded display names, behind the trusted local sender boundary. Existing
+browser labels seed missing names; durable custom names win over generic disk
+labels and stale browser seeds. Atomic serialized writes preserve other windows
+and the other CLI. The browser cache remains a web-only fallback. These operations
+never open CLI configuration or credentials; display names cannot be reconstructed
+from credentials if an old browser cache has already lost them.
+
+Codex creates its own native session UUID; Wharnex no longer seeds Codex chats
+or engine switches with a random UUID that the CLI never received. Native terminal
+identity metadata pins the session while it is live. Before relaunch after a lost
+PTY/reboot, the stored UUID is checked against the selected profile's native
+metadata. A legacy unpinned placeholder may be repaired only through an exact,
+unique native name in that same project/profile, never by latest activity or
+prompt prose. Ambiguity preserves the chat and exposes a human-only native session
+picker. Its bounded inventory contains only native IDs/names for that account and
+project. Choosing one confirms that exact UUID again before resume. Existing live
+PTYs reattach without relaunch; missing records never fall back to a fresh chat,
+`--last`, writer takeover or credential copying. Claude retains its supported
+caller-supplied session UUID.

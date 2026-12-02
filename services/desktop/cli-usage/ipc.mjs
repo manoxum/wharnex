@@ -1,3 +1,5 @@
+import { registerNativeSessionsIPC } from './native-sessions/index.mjs'
+import { registerAccountProfilesIPC } from './profiles/index.mjs'
 import { registerSubagentIPC } from './subagents/index.mjs'
 import { registerAccountShareIPC } from './account-share/index.mjs'
 import { transferCodexSession, readSessionMetadata } from './session-transfer/index.mjs'
@@ -9,6 +11,8 @@ import { readCodexModels } from './codex-models.mjs'
 /** Named human account operations; the main process resolves profile directories. */
 export function registerCliUsageIPC(deps) {
   const { ipcMain, trustedSender } = deps
+  registerNativeSessionsIPC(deps)
+  registerAccountProfilesIPC(deps)
   registerAccountShareIPC(deps)
   registerSubagentIPC(deps)
   ipcMain.handle('wharnex:cli-usage:session-metadata', async (event, request) => {

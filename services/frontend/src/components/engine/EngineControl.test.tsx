@@ -43,7 +43,7 @@ describe('EngineControl', () => {
     expect(screen.getByLabelText('Conta da CLI')).toBeTruthy()
   })
 
-  it('adds an account through an inline field instead of a native dialog', () => {
+  it('adds an account through an inline field instead of a native dialog', async () => {
     const onCliAccount = vi.fn()
     const prompt = vi.spyOn(window, 'prompt')
     render(<EngineControl engine="codex" onEngine={vi.fn()} onCliAccount={onCliAccount}/>)
@@ -53,7 +53,7 @@ describe('EngineControl', () => {
     fireEvent.change(screen.getByLabelText('Nome da nova conta'), { target: { value: 'Trabalho' } })
     fireEvent.click(screen.getByText('Adicionar'))
     expect(prompt).not.toHaveBeenCalled()
-    expect(onCliAccount).toHaveBeenCalledWith(expect.stringMatching(/^account-/))
+    await waitFor(() => expect(onCliAccount).toHaveBeenCalledWith(expect.stringMatching(/^account-/)))
   })
 
   it('offers Max for a Codex model that advertises it and applies the choice', async () => {

@@ -1,7 +1,7 @@
 import { useImperativeHandle, type Ref, type RefObject } from 'react'
 import type { Terminal } from '@xterm/xterm'
 
-const KEYS = { questions: '\x1b[1;2A', up: '\x1b[A', down: '\x1b[B', left: '\x1b[D', right: '\x1b[C',
+const KEYS = { questions: '\x1b[1;2D', up: '\x1b[A', down: '\x1b[B', left: '\x1b[D', right: '\x1b[C',
   tab: '\t', previous: '\x1b[Z', space: ' ', enter: '\r', escape: '\x1b' } as const
 export type TerminalHumanKey = keyof typeof KEYS
 export type TerminalHumanHandle = {

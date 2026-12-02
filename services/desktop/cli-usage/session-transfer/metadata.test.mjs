@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mkdir, writeFile, rm, symlink } from 'node:fs/promises'
+import { mkdir, writeFile, appendFile, rm, symlink } from 'node:fs/promises'
 import path from 'node:path'
 import { readSessionMetadata } from './index.mjs'
 import { fixture, rollout, database, thread, ID, OTHER } from './fixtures.mjs'
@@ -53,4 +53,19 @@ test('rejects invalid accounts, ids and metadata hints before reading profile da
   for (const change of [{ accountId: '../private' }, { sessionId: '../../auth.json' }, { sessionHint: '%' }, { projectPath: '../private' }]) {
     await assert.rejects(readSessionMetadata({ ...base, ...change }, f))
   }
+})
+
+test('finds the exact Codex generated name in the middle of a large native index', async (t) => {
+  const f = await fixture(); t.after(() => rm(f.home, { recursive: true, force: true }))
+  const main = await rollout(f.source, f.project)
+  const db = database(f.source); thread(db, ID, main, f.project); db.close()
+  const unrelated = JSON.stringify({ id: OTHER, thread_name: 'x'.repeat(1000) }) + '\n'
+  await writeFile(path.join(f.source, 'session_index.jsonl'), unrelated.repeat(300) + JSON.stringify({ id: ID, thread_name: 'Generated conversation name' }) + '\n' + unrelated.repeat(300))
+  const query = { engine: 'codex', accountId: 'default', projectPath: f.project, sessionId: ID }
+  assert.deepEqual(await readSessionMetadata(query, f), { session_id: ID, title: 'Generated conversation name' })
+  const index = path.join(f.source, 'session_index.jsonl')
+  await appendFile(index, JSON.stringify({ id: ID, thread_name: 'Renamed conversation' }) + '\n' + '{incomplete')
+  assert.equal((await readSessionMetadata(query, f)).title, 'Renamed conversation')
+  await rm(index); await symlink(path.join(f.source, 'auth.json'), index)
+  await assert.rejects(readSessionMetadata(query, f), /Symlink/)
 })

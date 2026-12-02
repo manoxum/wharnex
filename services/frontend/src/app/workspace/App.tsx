@@ -1,4 +1,4 @@
-import { transferCliAccount, buildHandoff, type CliTranscriptMessage, type SubagentSummary, preparePlannerPrompt, transportPlannerContinuation as dispatchPlannerContinuation, validatePlannerBundle, resolveEngine, isCliEngine, saveLastEngine, sendCliPrompt, type PlannerEngine, type ValidatedBundleSubmit } from '../../lib/engine'
+import { transferCliAccount, preparePlannerPrompt, transportPlannerContinuation as dispatchPlannerContinuation, validatePlannerBundle, resolveEngine, isCliEngine, saveLastEngine, sendCliPrompt, type PlannerEngine, type ValidatedBundleSubmit } from '../../lib/engine'
 import { WorkspaceSurfaceSplitter, WorkspaceSurfaceTabs } from '../../components/workspace/surfaces'
 import { createChatSessionActions } from '../settings'
 import { createRestartActions, useEventStreamConnection, canRetryDependencyNetwork, canRepairFailureWithGPT, recoveryHumanAction } from '../execution'
@@ -27,7 +27,7 @@ import { errorMessage as messageOf, moveWorkspaceTool, saveWorkspaceRailLayout, 
 import { effortAttemptLimit } from '../agent'
 import { useEmbeddedProjectBridge } from './useEmbeddedProjectBridge'
 import { createSurfaceTransferActions } from './surfaces'
-import { submitWorkspaceCliPrompt, createCliAccountSwitch, createCliTerminalSettingsActions } from './cli'
+import { prepareEngineSwitch, submitWorkspaceCliPrompt, createCliAccountSwitch, createCliTerminalSettingsActions } from './cli'
 import { type ComponentProps, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from 'react'
 import type { AppConfig, AutomationMode, EffortLevel, ChatArtifactKind, ChatArtifactSelection, ChatGPTActivity, ChatItem, ChatRequestMode, ChatTransportMode, QueuedChatRequest, ProjectTodo, ExecutionMode, EvolutionKnowledgeRef, HarnessEvent, Session, TerminalRunInput, TerminalRunRequest, WorkspaceMode } from '../../types'
 
@@ -2900,29 +2900,11 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
 
   const activeEngine: PlannerEngine = resolveEngine(activeChat, session.chat_transport_mode)
   async function selectEngine(next: PlannerEngine, options?: { transfer?: boolean }) {
-    if (!activeChat || activeBusy || (taskInFlight && !isCliEngine(activeEngine)) || next === activeEngine) return
+    if (!session || !activeChat || activeBusy || (taskInFlight && !isCliEngine(activeEngine)) || next === activeEngine) return
     saveLastEngine(next)
-    const chat = activeChat
-    const previousTerminal = chat.cliTerminalId
-    // The leaving CLI's own session carries its replies and tool output; it is read before the terminal is closed.
-    let transcript: CliTranscriptMessage[] = []
-    let subagents: SubagentSummary[] = []
-    if (options?.transfer && isCliEngine(activeEngine)) {
-      try { const recorded = await api.cliTranscript(session!.id, { engine: activeEngine, account: chat.cliAccount, sessionId: chat.cliSessionId }); transcript = recorded.messages; subagents = recorded.subagents ?? [] } catch { /* the transfer still carries the chat record */ }
-    }
-    if (previousTerminal) void api.closeTerminal(session!.id, previousTerminal).catch(() => undefined)
-    const base = { from: activeEngine, to: next, items, project: session!.project_path.split('/').filter(Boolean).pop(), transcript, subagents }
-    let handoff = options?.transfer ? buildHandoff(isCliEngine(next) ? { ...base, limit: 40_000, transcriptLimit: 120_000 } : { ...base, limit: 12_000, transcriptLimit: 16_000 }) : ''
-    // A CLI takes its first prompt on the launch command line, which cannot carry a long context: it reads it from a file instead.
-    if (handoff.length > 3_000 && isCliEngine(next)) {
-      try {
-        const [file] = await encodeChatAttachments([new File([handoff], 'context-handoff.md', { type: 'text/markdown' })])
-        const stored = await api.cliAttachment(session!.id, chat.id, file)
-        handoff = `O contexto da conversa anterior (engine ${activeEngine}) está em ${stored.path}. Leia esse ficheiro por completo, retome o trabalho a partir dele e não execute nada nem altere ficheiros até receber a próxima instrução.`
-      } catch { handoff = handoff.slice(-3_000) }
-    }
-    if (isCliEngine(next)) { updateWorkspaceChat(activeChatId, session!.project_path, { engine: next, cliAccount: 'default', cliModel: '', cliEffort: '', cliTerminalId: '', cliSessionStarted: false, cliResumeRequired: false, cliSessionId: crypto.randomUUID(), cliHandoff: handoff }); return }
-    updateWorkspaceChat(activeChatId, session!.project_path, { engine: 'whx', cliTerminalId: '', cliHandoff: '' })
+    const { patch, handoff } = await prepareEngineSwitch({ chat: activeChat, session, from: activeEngine, to: next, items, transfer: options?.transfer })
+    updateWorkspaceChat(activeChatId, session.project_path, patch)
+    if (isCliEngine(next)) return
     if (handoff) pendingTransferRef.current = { chatId: activeChatId, engine: next, text: handoff }
     void changeChatTransportMode(next === 'manual' ? 'manual' : 'scraper')
   }
