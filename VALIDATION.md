@@ -1,5 +1,7 @@
 ## 2026-12-02 — Folded-pane launchers and new-chat defaults
 
+- Final frontend typecheck and changed-area lint pass. `make build` reaches its completion marker after production compilation and healthy backend/frontend/webapp reconciliation; the surrounding exec session reports 143 during lifecycle handoff.
+
 - Folded CLI panes use 28px controls without full-height background rails; both folded panes expose spaced icon-and-label launchers. Five browser regressions pass, including exact collapsed geometry, keyboard activation, draft retention and floating-pane layout. Browser screenshots were inspected.
 - New chats inherit the active/restored engine. A mismatched outgoing chat/session cannot replace the remembered choice. Codex/Claude creation initializes both auxiliary panes open; disclosure is now session-scoped with legacy project-preference fallback, preserving existing chats.
 - The creation/default concern was extracted from the oversized workspace controller into the named chat/creation domain. Tests cover both CLI engines, manual transport failure, restored engines, ownership races and per-session pane restoration: 29 focused tests pass; six creation tests were repeated after replacing the incomplete test fixture with the canonical chat factory.
