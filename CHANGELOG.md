@@ -1,4 +1,9 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Chat 1065fa86-0cfa-4f23-bb84-9509f461e1ba (2026-12-02)
+
+_(reserved — no entries yet)_
+
+
 ### Chat 4299f9be-3515-41a4-ab75-2fd0bc90256d (2026-12-02)
 
 - O histórico Bash/Zsh passa a excluir comandos internos de arranque e configuração, incluindo scripts com várias linhas; as entradas antigas de arranque reconhecidas deixam de aparecer na navegação. O texto introduzido pelo teclado continua intacto.
