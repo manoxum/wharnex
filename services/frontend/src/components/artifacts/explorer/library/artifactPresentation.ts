@@ -1,3 +1,7 @@
+import type { ManagedArtifact } from '../../../../types'
+
+export function artifactKey(item: ManagedArtifact) { return `${item.session_id}:${item.artifact.id}` }
+
 export function artifactTypeLabel(name: string, contentType = '') {
   const extension = name.split('.').pop()?.trim().toUpperCase()
   if (extension && extension !== name.toUpperCase() && extension.length <= 6) return extension

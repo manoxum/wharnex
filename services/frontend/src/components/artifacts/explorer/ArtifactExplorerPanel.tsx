@@ -1,4 +1,4 @@
-import { ArtifactLibraryGrid, ArtifactLibraryHeader, projectName, formatBytes, formatDate } from './library'
+import { ArtifactLibraryGrid, ArtifactLibraryHeader, artifactKey, projectName, formatBytes, formatDate, useArtifactLibraryContents, type LibraryMode } from './library'
 import { ArtifactLibraryTabs } from './ArtifactLibraryTabs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../../lib/transport/http/api'
@@ -13,17 +13,13 @@ import { ContentSkeleton } from '../../presentation/chrome/Skeleton'
 type SortMode = 'newest' | 'oldest' | 'name-asc' | 'name-desc' | 'size-desc' | 'size-asc'
 type ViewMode = 'cards' | 'table'
 type DirectionFilter = 'all' | 'input' | 'output'
-type LibraryMode = 'library' | 'bundles'
 type TimeWindow = 'all' | '24h' | '7d' | '30d' | '90d' | 'custom'
 type PageSize = 20 | 50 | 100 | 'all'
 
 export function ArtifactExplorerPanel({ sessionId, onError, onClose }: { sessionId: string; onError: (message: string) => void; onClose?: () => void }) {
   const [mode, setMode] = useState<LibraryMode>('library')
   const [query, setQuery] = useState('')
-  const [items, setItems] = useState<ManagedArtifact[]>([])
-  const [storage, setStorage] = useState<BackendStorageUsage>()
   const [selected, setSelected] = useState<ManagedArtifact>()
-  const [selectedKeys, setSelectedKeys] = useState<Set<string>>(new Set())
   const [sortMode, setSortMode] = useState<SortMode>('newest')
   const [direction, setDirection] = useState<DirectionFilter>('all')
   const [viewMode, setViewMode] = useState<ViewMode>('cards')
@@ -32,25 +28,12 @@ export function ArtifactExplorerPanel({ sessionId, onError, onClose }: { session
   const [dateTo, setDateTo] = useState('')
   const [pageSize, setPageSize] = useState<PageSize>(50)
   const [page, setPage] = useState(1)
-  const [loading, setLoading] = useState(false)
   const [uploading, setUploading] = useState(false)
   const [deleting, setDeleting] = useState(false)
   const uploadRef = useRef<HTMLInputElement>(null)
 
-  async function refresh() {
-    setLoading(true)
-    try {
-      const result = mode === 'library' ? await api.managedArtifacts('', false, 'library') : await api.managedArtifacts('', true)
-      const nextItems = result.artifacts || []
-      setItems(nextItems)
-      const liveKeys = new Set(nextItems.map(artifactKey))
-      setSelectedKeys((current) => new Set([...current].filter((key) => liveKeys.has(key))))
-      try { setStorage(await api.storage()) } catch { setStorage(undefined) }
-    } catch (error) { onError(messageOf(error)) }
-    finally { setLoading(false) }
-  }
-
-  useEffect(() => { setSelected(undefined); setSelectedKeys(new Set()); void refresh() }, [mode])
+  const { items, storage, selectedKeys, setSelectedKeys, loading, refresh } = useArtifactLibraryContents(mode, onError)
+  useEffect(() => setSelected(undefined), [mode])
 
   const filteredItems = useMemo(() => {
     const needle = query.trim().toLocaleLowerCase('pt')
@@ -71,7 +54,7 @@ export function ArtifactExplorerPanel({ sessionId, onError, onClose }: { session
   const selectedItems = useMemo(() => items.filter((item) => selectedKeys.has(artifactKey(item))), [items, selectedKeys])
   const selectedBytes = useMemo(() => selectedItems.reduce((total, item) => total + item.artifact.size, 0), [selectedItems])
 
-  useEffect(() => { setPage(1) }, [dateFrom, dateTo, direction, mode, pageSize, query, sortMode, timeWindow])
+  useEffect(() => { setPage(1) }, [dateFrom, dateTo, direction, mode, query, sortMode, timeWindow])
 
   const allVisibleSelected = visibleItems.length > 0 && visibleItems.every((item) => selectedKeys.has(artifactKey(item)))
 
@@ -167,7 +150,7 @@ export function ArtifactExplorerPanel({ sessionId, onError, onClose }: { session
       {timeWindow !== 'all' ? <button type="button" className="artifact-filter-reset" onClick={() => { setTimeWindow('all'); setDateFrom(''); setDateTo('') }}>Limpar período</button> : null}
     </div> : null}
 
-    {mode === 'bundles' ? <BundlePagination filteredCount={filteredItems.length} pageSize={pageSize} page={currentPage} pageCount={pageCount} onPageSize={setPageSize} onPage={setPage}/> : null}
+    {mode === 'bundles' ? <BundlePagination filteredCount={filteredItems.length} pageSize={pageSize} page={currentPage} pageCount={pageCount} onPageSize={(size) => { setPageSize(size); setPage(1) }} onPage={setPage}/> : null}
 
     <div className="artifact-explorer-summary"><div><strong>{loading ? 'A carregar…' : filteredItems.length}</strong><span>{mode === 'library' ? 'ficheiros' : 'bundles'} {mode === 'bundles' ? 'filtrados' : 'visíveis'} · {items.length} no total</span></div><div className="artifact-explorer-selection-actions">{visibleItems.length ? <button type="button" onClick={toggleVisibleSelection}>{allVisibleSelected ? (mode === 'bundles' ? 'Limpar página' : 'Limpar visíveis') : (mode === 'bundles' ? 'Selecionar página' : 'Selecionar visíveis')}</button> : null}{selectedKeys.size ? <><span className="file-library-selection-count">{selectedKeys.size} selecionado{selectedKeys.size === 1 ? '' : 's'} · {formatBytes(selectedBytes)}</span><button type="button" className="danger" disabled={deleting} onClick={() => void removeSelected()}><Icon name="trash" size={12}/>{deleting ? 'A eliminar…' : `Eliminar selecionados (${selectedKeys.size})`}</button></> : <small>{mode === 'library' ? 'Use Indexar para inserir @lib no próximo prompt.' : 'Selecione a página atual ou navegue para escolher bundles antigos.'}</small>}</div></div>
 
@@ -216,7 +199,6 @@ function matchesTimeWindow(createdAt: string, window: TimeWindow, from: string, 
   return created >= Date.now() - durations[window] * 60 * 60 * 1000
 }
 
-function artifactKey(item: ManagedArtifact) { return `${item.session_id}:${item.artifact.id}` }
 function searchableArtifactText(item: ManagedArtifact) { return [item.artifact.name, item.artifact.kind, item.artifact.request_id, item.artifact.sha256, item.project_path, item.chat_id].filter(Boolean).join(' ').toLocaleLowerCase('pt') }
 function compareArtifacts(left: ManagedArtifact, right: ManagedArtifact, mode: SortMode) { const a = left.artifact; const b = right.artifact; if (mode === 'oldest') return Date.parse(a.created_at) - Date.parse(b.created_at); if (mode === 'name-asc') return a.name.localeCompare(b.name, 'pt'); if (mode === 'name-desc') return b.name.localeCompare(a.name, 'pt'); if (mode === 'size-desc') return b.size - a.size; if (mode === 'size-asc') return a.size - b.size; return Date.parse(b.created_at) - Date.parse(a.created_at) }
 function messageOf(error: unknown) { return error instanceof Error ? error.message : String(error) }
