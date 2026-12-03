@@ -55,3 +55,13 @@ it('restores a remembered engine when there is no active chat yet', () => {
   const { result } = renderHook(() => useRememberedChatEngine(undefined, undefined))
   expect(result.current).toBe('codex')
 })
+it('new chats use the preferred profile without replacing existing conversation accounts', async () => {
+  const { saveCliAccountName, setCliDefaultAccount } = await import('../../../lib/engine/profiles')
+  const id = 'account-123e4567-e89b-12d3-a456-426614174000'
+  await saveCliAccountName('codex', 'Trabalho', id)
+  await setCliDefaultAccount('codex', id)
+  const result = await prepareNewChat(session, 'codex', 'preferred-chat')
+  expect(result.chat.cliAccount).toBe(id)
+  const claude = await prepareNewChat(session, 'claude', 'other-engine')
+  expect(claude.chat.cliAccount).toBe('default')
+})

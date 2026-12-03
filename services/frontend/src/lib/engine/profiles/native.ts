@@ -1,7 +1,7 @@
 const unavailable = new WeakSet<object>()
 
 /** A renderer may reload its preload before the already-running main process restarts. */
-export async function withProfileHandler<T>(channel: 'profiles' | 'save-label', operation: object | undefined,
+export async function withProfileHandler<T>(channel: 'profiles' | 'save-label' | 'set-default', operation: object | undefined,
   invoke: () => Promise<T>, local: () => T | Promise<T>): Promise<T> {
   if (!operation || unavailable.has(operation)) return local()
   try { return await invoke() }

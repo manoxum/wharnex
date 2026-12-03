@@ -1,3 +1,4 @@
+import { loadCliDefaultAccount, refreshCliAccountProfiles } from '../../../lib/engine/profiles'
 import { freshCliSessionId } from '../../workspace/cli'
 import { useEffect } from 'react'
 import type { Session } from '../../../types'
@@ -19,6 +20,7 @@ export async function prepareNewChat(session: Session, engine: PlannerEngine, ch
   const created = engine === 'manual' ? await transport.setChatTransportMode(session.id, 'manual') : session
   const base = newWorkspaceChat(created.id, 'Novo chat', chatId)
   if (!isCliEngine(engine)) return { session: created, chat: base }
+  await refreshCliAccountProfiles(engine)
   initializeCliComposerPanels(created.project_path, created.id)
-  return { session: created, chat: { ...base, engine, cliSessionId: freshCliSessionId(engine) } }
+  return { session: created, chat: { ...base, engine, cliAccount: loadCliDefaultAccount(engine), cliSessionId: freshCliSessionId(engine) } }
 }

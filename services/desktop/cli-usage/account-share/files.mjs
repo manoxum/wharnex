@@ -3,7 +3,7 @@ import { open, lstat, mkdir, rename, rm } from 'node:fs/promises'
 import path from 'node:path'
 import { randomUUID } from 'node:crypto'
 import { cliHome, credentialFile } from '../homes.mjs'
-import { listCliAccounts } from '../accounts.mjs'
+import { accountProfiles } from '../profiles/index.mjs'
 
 async function noLinks(file, missing = false) {
   let current = path.parse(path.resolve(file)).root
@@ -38,7 +38,7 @@ export async function privateWrite(file, bytes) {
 export const credentialPath = (engine, accountId, options) => path.join(cliHome(engine, accountId, options), credentialFile(engine))
 
 export async function installProfile(engine, bytes, options = {}) {
-  if ((await listCliAccounts(engine, options)).length >= 7) throw new Error('Limite de oito contas atingido para este engine.')
+  if ((await accountProfiles({ engine }, options)).length >= 8) throw new Error('Limite de oito contas atingido para este engine.')
   const id = `account-${randomUUID()}`
   const directory = cliHome(engine, id, options)
   await noLinks(directory, true)

@@ -52,7 +52,7 @@ describe('CliAccountsDrawer', () => {
     render(<CliAccountsDrawer activeEngine="codex" activeAccountId="default" onUseAccount={onUse}/>)
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar conta' })); fireEvent.change(screen.getByPlaceholderText('Nome da conta'), { target: { value: 'Extra' } })
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
-    const row = await screen.findByText('Extra')
+    const row = await screen.findByRole('button', { name: 'Extra: detalhes' })
     const item = row.closest('li') as HTMLElement
     fireEvent.click(await screen.findByRole('button', { name: 'Extra: detalhes' }))
     fireEvent.click(item.querySelector('button[title^="A CLI deste chat passa a usar esta conta no"]') as HTMLButtonElement)
@@ -66,7 +66,7 @@ describe('CliAccountsDrawer', () => {
     Object.defineProperty(window, 'wharnessDesktop', { configurable: true, value: undefined })
     await act(async () => { render(<CliAccountsDrawer activeEngine="codex"/>) })
     expect(screen.getByRole('status').textContent).toContain('requer o Wharnex Desktop')
-    expect(screen.getByText('Predefinida')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Predefinida: detalhes' })).toBeTruthy()
   })
 })
 
@@ -90,7 +90,7 @@ describe('account login and discovery', () => {
   it('lists accounts that already exist on disk even when they were never labelled here', async () => {
     accounts.mockResolvedValue(['account-123e4567-e89b-12d3-a456-426614174000'])
     render(<CliAccountsDrawer activeEngine="codex"/>)
-    expect(await screen.findByText('Conta 123e4567')).toBeTruthy()
+    expect(await screen.findByRole('button', { name: 'Conta 123e4567: detalhes' })).toBeTruthy()
   })
 })
 
@@ -145,7 +145,7 @@ describe('signing out and removing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }))
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar saída' }))
     expect((await screen.findByRole('alert')).textContent).toContain('recusou terminar a sessão')
-    expect(screen.getByText('Predefinida')).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Predefinida: detalhes' })).toBeTruthy()
   })
 })
 

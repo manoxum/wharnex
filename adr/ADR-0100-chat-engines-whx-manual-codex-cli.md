@@ -407,3 +407,21 @@ an old unscoped hold requires current live allowance evidence before display.
 Fresh live allowance from the exact account supersedes replayed historical limit
 text. Recorded limits copied with a conversation are not proof about the target
 account. Automatic resume rechecks the owning account at timer delivery.
+
+### Removed profiles and preferred account selection (2026-12-02)
+
+Removing a named profile records a durable exclusion in the Wharnex account-label
+registry. Discovery and stale browser seeds must not recreate it while its CLI
+history directory remains. Explicitly saving that exact profile is the only
+restoration action. Removal retains the existing logout confirmation boundary;
+it does not delete history or credentials directories, and failures are shown
+on the affected row. Legacy cache-only operation retains a local exclusion too.
+
+Each engine has a persisted preferred profile, selected explicitly in the accounts
+drawer. It is separate from the native `default` profile identity and never maps
+one profile's credentials into another's home. New chats and explicit engine
+switches capture the selected profile ID; existing chats/PTYs retain their own
+identity. Removing the preferred named profile restores the native default as the
+preference. The additive `forgotten` and `preferred` registry fields retain schema
+v1 compatibility; absence means no exclusions and native default. The named
+`set-default` IPC accepts only engine/profile identity behind the trusted sender.

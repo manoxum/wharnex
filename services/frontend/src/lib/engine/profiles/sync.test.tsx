@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
-import { refreshCliAccountProfiles, saveCliAccountName, useCliAccountProfiles } from './sync'
+import { forgetCliAccountName, loadCliDefaultAccount, setCliDefaultAccount, refreshCliAccountProfiles, saveCliAccountName, useCliAccountProfiles } from './sync'
 const ID = 'account-123e4567-e89b-12d3-a456-426614174000'
 afterEach(() => { delete window.wharnessDesktop; localStorage.clear() })
 it('restores native names in both consumers and updates them together after rename', async () => {
@@ -39,4 +39,25 @@ it('keeps account labels usable when a new preload is running against an older m
   await expect(refreshCliAccountProfiles('codex')).resolves.toHaveLength(2)
   await expect(saveCliAccountName('codex', 'Trabalho', ID)).resolves.toMatchObject({ id: ID })
   expect((await refreshCliAccountProfiles('codex'))[1].label).toBe('Trabalho')
+})
+it('keeps a forgotten disk profile removed in the browser compatibility path', async () => {
+  Object.defineProperty(window, 'wharnessDesktop', { configurable: true, value: { cliUsage: { accounts: vi.fn().mockResolvedValue([ID]) } } })
+  await refreshCliAccountProfiles('codex')
+  await forgetCliAccountName('codex', ID)
+  expect((await refreshCliAccountProfiles('codex')).some(({ id }) => id === ID)).toBe(false)
+})
+it('persists the preferred account and resets it after removal without changing existing account identity', async () => {
+  await saveCliAccountName('codex', 'Trabalho', ID)
+  await setCliDefaultAccount('codex', ID)
+  expect(loadCliDefaultAccount('codex')).toBe(ID)
+  expect(loadCliDefaultAccount('claude')).toBe('default')
+  await forgetCliAccountName('codex', ID)
+  expect(loadCliDefaultAccount('codex')).toBe('default')
+})
+it('keeps a native removal hidden if an older main process is encountered later', async () => {
+  const saveAccountLabel = vi.fn().mockResolvedValue([{ id: 'default', label: 'Predefinida' }])
+  Object.defineProperty(window, 'wharnessDesktop', { configurable: true, value: { cliUsage: { saveAccountLabel } } })
+  await forgetCliAccountName('codex', ID)
+  Object.defineProperty(window, 'wharnessDesktop', { configurable: true, value: { cliUsage: { accounts: vi.fn().mockResolvedValue([ID]) } } })
+  expect((await refreshCliAccountProfiles('codex')).some(({ id }) => id === ID)).toBe(false)
 })

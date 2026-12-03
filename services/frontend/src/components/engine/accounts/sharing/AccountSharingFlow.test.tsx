@@ -28,7 +28,7 @@ it('adds an imported profile to the account list without switching the running c
   fireEvent.change(screen.getByLabelText('Nome da conta'), { target: { value: 'Recebida' } })
   fireEvent.change(screen.getByLabelText('Palavra-passe do ficheiro'), { target: { value: password } })
   fireEvent.click(screen.getByRole('button', { name: 'Escolher ficheiro e importar' }))
-  await waitFor(() => expect(screen.getByText('Recebida')).toBeTruthy())
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Recebida: detalhes' })).toBeTruthy())
   expect(importSession).toHaveBeenCalledWith({ engine: 'claude', password, humanConfirmed: true })
   expect(onUseAccount).not.toHaveBeenCalled()
 })

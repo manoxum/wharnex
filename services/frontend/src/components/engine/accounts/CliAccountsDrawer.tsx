@@ -1,3 +1,4 @@
+import { DefaultAccountSelect } from './DefaultAccountSelect'
 import { useCliAccountProfiles, refreshCliAccountProfiles, saveCliAccountName, forgetCliAccountName } from '../../../lib/engine/profiles'
 import { AccountSessionDialog } from './sharing'
 import { useCallback, useEffect, useRef, useState } from 'react'
@@ -85,6 +86,7 @@ export function CliAccountsDrawer({ session, activeEngine, activeAccountId = 'de
     </header>
     <WorkbenchTabs label="Engine da CLI" value={engine} onChange={setEngine} className="w-full justify-stretch rounded-xl bg-whx-muted/50 p-1 [&>[data-workbench-tab]]:flex-1 [&>[data-workbench-tab]]:justify-center"
       items={(['codex', 'claude'] as const).map((id) => ({ id, label: CLI_ENGINES[id].label, icon: <EngineIcon engine={id} size={15}/> }))}/>
+    <DefaultAccountSelect key={engine} engine={engine}/>
     <div role="group" aria-label="Vista do consumo" className="flex items-center gap-2 text-whx-caption text-whx-faint">
       <span className="flex-1">Mostrar limites como</span>
       {(['remaining', 'used'] as const).map((id) => <button key={id} type="button" aria-pressed={view === id} onClick={() => chooseView(id)}
@@ -97,8 +99,12 @@ export function CliAccountsDrawer({ session, activeEngine, activeAccountId = 'de
           onExport={available ? () => setSharing(account) : undefined} onEdit={() => setEditing(account)} view={view} inUse={chatUsesEngine && activeAccountId === account.id} canUse={chatUsesEngine && Boolean(onUseAccount)} onUse={() => onUseAccount?.(account.id)}
           onLogin={() => setLoginFor(loginFor === account.id ? '' : account.id)} onLogout={available ? () => void logout(account.id) : undefined}
           onRemove={account.id === 'default' ? undefined : () => { void (async () => {
-            if (usage[account.id]?.loggedIn) { try { await logoutCliAccount(engine, account.id) } catch (reason) { fail(account.id, reason); return } }
-            await forgetCliAccountName(engine, account.id); if (loginFor === account.id) setLoginFor(''); void refresh()
+            try {
+              if (usage[account.id]?.loggedIn) await logoutCliAccount(engine, account.id)
+              await forgetCliAccountName(engine, account.id)
+              if (loginFor === account.id) setLoginFor('')
+              void refresh()
+            } catch (reason) { fail(account.id, reason) }
           })() }}/>
         {loginFor === account.id && session && <CliLoginPanel key={`${engine}:${account.id}`} session={session} engine={engine} accountId={account.id} label={account.label}
           loggedIn={usage[account.id]?.loggedIn === true} onDone={() => { setLoginFor(''); void refresh() }}/>}

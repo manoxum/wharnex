@@ -18,9 +18,10 @@ export type CliUsage = {
   scannedFiles: number; truncated: boolean
 }
 export interface CliUsageBridge {
+  setDefaultAccount?(engine: CliEngine, accountId: string): Promise<Array<{ id: string; label: string; isDefault?: boolean }>>
   nativeSessions?(request: { engine: CliEngine; accountId: string; projectPath: string }): Promise<Array<{ session_id: string; title: string }>>
-  accountProfiles?(engine: CliEngine, seed: Array<{ id: string; label: string }>): Promise<Array<{ id: string; label: string }>>
-  saveAccountLabel?(engine: CliEngine, profile?: { id: string; label: string }, forget?: string): Promise<Array<{ id: string; label: string }>>
+  accountProfiles?(engine: CliEngine, seed: Array<{ id: string; label: string }>): Promise<Array<{ id: string; label: string; isDefault?: boolean }>>
+  saveAccountLabel?(engine: CliEngine, profile?: { id: string; label: string }, forget?: string): Promise<Array<{ id: string; label: string; isDefault?: boolean }>>
   subagents?(request: NativeSubagentQuery): Promise<NativeSubagentSnapshot>
   exportSession?(request: { engine: CliEngine; accountId: string; password: string; humanConfirmed: true }): Promise<{ cancelled: boolean; filename?: string }>
   importSession?(request: { engine: CliEngine; password: string; humanConfirmed: true }): Promise<{ cancelled: boolean; accountId?: string }>

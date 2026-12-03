@@ -1,3 +1,4 @@
+import { loadCliDefaultAccount, refreshCliAccountProfiles } from '../../../lib/engine/profiles'
 import { buildHandoff, isCliEngine, type CliTranscriptMessage, type PlannerEngine, type SubagentSummary } from '../../../lib/engine'
 import { encodeChatAttachments, type WorkspaceChat } from '../../../lib/chat'
 import { api } from '../../../lib/transport'
@@ -27,8 +28,9 @@ export async function prepareEngineSwitch({ chat, session, from, to, items, tran
       handoff = `O contexto da conversa anterior (engine ${from}) está em ${stored.path}. Leia esse ficheiro por completo, retome o trabalho a partir dele e não execute nada nem altere ficheiros até receber a próxima instrução.`
     } catch { handoff = handoff.slice(-3_000) }
   }
+  if (isCliEngine(to)) await refreshCliAccountProfiles(to)
   const patch: Partial<WorkspaceChat> = isCliEngine(to)
-    ? { engine: to, cliAccount: 'default', cliModel: '', cliEffort: '', cliTerminalId: '', cliSessionStarted: false, cliResumeRequired: false, cliSessionId: freshCliSessionId(to), cliHandoff: handoff }
+    ? { engine: to, cliAccount: loadCliDefaultAccount(to), cliModel: '', cliEffort: '', cliTerminalId: '', cliSessionStarted: false, cliResumeRequired: false, cliSessionId: freshCliSessionId(to), cliHandoff: handoff }
     : { engine: 'whx', cliTerminalId: '', cliHandoff: '' }
   return { patch, handoff }
 }

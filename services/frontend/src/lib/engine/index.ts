@@ -2,7 +2,7 @@ export type { CliHold, CliEngine, CliPermissionLevel, PlannerEngine, PlannerChat
 export { resolveEngine, isCliEngine } from './resolve'
 export { CLI_ENGINES, CLI_MODELS, CLI_EFFORTS, cliEffortsForModel, cliModelFlags, cliLaunchCommand, cliLoginCommand, cliPromptBody, sendCliPrompt, CLI_SUBMIT_DELAY_MS, type CliUpdateStep } from './runtime'
 export { loadCliSettings, saveCliSettings, loadUsageView, saveUsageView, displayPercent, type CliSettings, type CliUpdateMode, type UsageView } from './cliSettings'
-export { loadCliAccounts, addCliAccount, renameCliAccount, adoptCliAccounts, removeCliAccount, type CliAccountProfile } from './cliAccounts'
+export { loadCliAccounts, addCliAccount, renameCliAccount, adoptCliAccounts, removeCliAccount, type CliAccountProfile } from './profiles'
 export { cliDirectiveText, type CliDirectiveContext } from './submission'
 export { submitCliComposerMessage } from './submission'
 export { loadLastEngine, saveLastEngine } from './lastEngine'

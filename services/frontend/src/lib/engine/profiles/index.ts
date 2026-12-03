@@ -1,1 +1,2 @@
-export { useCliAccountProfiles, refreshCliAccountProfiles, saveCliAccountName, forgetCliAccountName } from './sync'
+export { loadCliDefaultAccount, setCliDefaultAccount, useCliAccountProfiles, refreshCliAccountProfiles, saveCliAccountName, forgetCliAccountName } from './sync'
+export { loadCliAccounts, renameCliAccount, addCliAccount, removeCliAccount, adoptCliAccounts, type CliAccountProfile } from './registry'

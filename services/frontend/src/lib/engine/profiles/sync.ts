@@ -3,7 +3,7 @@ import { useEffect, useSyncExternalStore } from 'react'
 import { desktopBridge } from '../../desktop/bridge/desktop'
 import { listCliAccountsOnDisk } from '../usage'
 import type { CliEngine } from '../contracts'
-import { adoptCliAccounts, loadCliAccounts, renameCliAccount, removeCliAccount, type CliAccountProfile } from '../cliAccounts'
+import { adoptCliAccounts, loadCliAccounts, renameCliAccount, removeCliAccount, type CliAccountProfile } from './registry'
 
 const changed = 'wharnex-cli-account-labels'
 const versions = new Map<CliEngine, number>()
@@ -11,6 +11,7 @@ const nextVersion = (engine: CliEngine) => { const value = (versions.get(engine)
 function cache(engine: CliEngine, profiles: CliAccountProfile[]) {
   localStorage.setItem(`wharnex.${engine}.accounts.v1`, JSON.stringify(profiles.filter(({ id }) => id !== 'default')))
   localStorage.setItem(`wharnex.${engine}.accounts.v1.default-label`, profiles.find(({ id }) => id === 'default')?.label || 'Predefinida')
+  localStorage.setItem(`wharnex.${engine}.accounts.v1.preferred`, profiles.find((item) => item.isDefault)?.id || 'default')
   window.dispatchEvent(new Event(changed))
 }
 
@@ -32,15 +33,20 @@ export async function saveCliAccountName(engine: CliEngine, label: string, id = 
   const operation = desktopBridge()?.cliUsage?.saveAccountLabel
   const profiles = await withProfileHandler('save-label', operation,
     () => operation!(engine, { id, label: clean }),
-    () => { adoptCliAccounts(engine, [id]); return renameCliAccount(engine, id, clean) })
+    () => {
+      const key = `wharnex.${engine}.accounts.v1.removed`
+      const removed: string[] = JSON.parse(localStorage.getItem(key) || '[]')
+      localStorage.setItem(key, JSON.stringify(removed.filter((item) => item !== id)))
+      adoptCliAccounts(engine, [id]); return renameCliAccount(engine, id, clean) })
   if (versions.get(engine) === version) cache(engine, profiles)
   return { id, profiles: loadCliAccounts(engine) }
 }
 export async function forgetCliAccountName(engine: CliEngine, id: string) {
-  nextVersion(engine)
+  const version = nextVersion(engine)
   const operation = desktopBridge()?.cliUsage?.saveAccountLabel
-  await withProfileHandler('save-label', operation, () => operation!(engine, undefined, id), () => [])
-  cache(engine, removeCliAccount(engine, id))
+  const profiles = await withProfileHandler('save-label', operation, () => operation!(engine, undefined, id), () => removeCliAccount(engine, id))
+  removeCliAccount(engine, id)
+  if (versions.get(engine) === version) cache(engine, profiles)
   return loadCliAccounts(engine)
 }
 const subscribe = (notify: () => void) => {
@@ -52,4 +58,17 @@ export function useCliAccountProfiles(engine?: CliEngine) {
   const value = useSyncExternalStore(subscribe, snapshot, snapshot)
   useEffect(() => { if (engine) void refreshCliAccountProfiles(engine).catch(() => {}) }, [engine])
   return JSON.parse(value) as CliAccountProfile[]
+}
+
+export function loadCliDefaultAccount(engine: CliEngine) {
+  const selected = localStorage.getItem(`wharnex.${engine}.accounts.v1.preferred`) || 'default'
+  return loadCliAccounts(engine).some(({ id }) => id === selected) ? selected : 'default'
+}
+export async function setCliDefaultAccount(engine: CliEngine, id: string) {
+  if (!loadCliAccounts(engine).some((item) => item.id === id)) throw new Error('Conta não encontrada.')
+  const version = nextVersion(engine)
+  const operation = desktopBridge()?.cliUsage?.setDefaultAccount
+  const profiles = await withProfileHandler('set-default', operation, () => operation!(engine, id),
+    () => loadCliAccounts(engine).map((item) => ({ ...item, isDefault: item.id === id })))
+  if (versions.get(engine) === version) cache(engine, profiles)
 }
