@@ -6,3 +6,4 @@ export { prepareEngineSwitch, freshCliSessionId } from './engineSwitch'
 export { useCliAutoResume } from './useCliAutoResume'
 
 export { createCliComposerSettings } from './composerSettings'
+export { useCliAccountFailover } from './useCliAccountFailover'

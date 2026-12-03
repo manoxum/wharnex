@@ -27,7 +27,7 @@ import { errorMessage as messageOf, moveWorkspaceTool, saveWorkspaceRailLayout, 
 import { effortAttemptLimit } from '../agent'
 import { useEmbeddedProjectBridge } from './useEmbeddedProjectBridge'
 import { createSurfaceTransferActions } from './surfaces'
-import { useCliAutoResume, prepareEngineSwitch, submitWorkspaceCliPrompt, createCliComposerSettings } from './cli'
+import { useCliAutoResume, useCliAccountFailover, prepareEngineSwitch, submitWorkspaceCliPrompt, createCliComposerSettings } from './cli'
 import { type ComponentProps, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from 'react'
 import type { AppConfig, AutomationMode, EffortLevel, ChatArtifactKind, ChatArtifactSelection, ChatGPTActivity, ChatItem, ChatRequestMode, ChatTransportMode, QueuedChatRequest, ProjectTodo, ExecutionMode, EvolutionKnowledgeRef, HarnessEvent, Session, TerminalRunInput, TerminalRunRequest, WorkspaceMode } from '../../types'
 
@@ -2753,6 +2753,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     }
   }, [session, updateWorkspaceChat])
   useCliAutoResume(chats, resumeCli)
+  useCliAccountFailover(chats, session?.project_path || '', { closeTerminal: api.closeTerminal, transfer: transferCliAccount, updateChat: updateWorkspaceChat }, setError)
 
   if (!session) return <Bootstrap config={config} busy={busy} error={error} recent={recent} restoring={restoring} onStart={start} onCreate={createProject} onClone={cloneProject} />
   const workspaceProjectPath = session.project_path

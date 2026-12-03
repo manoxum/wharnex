@@ -1,4 +1,4 @@
-import { loadCliDefaultAccount, refreshCliAccountProfiles } from '../../../lib/engine/profiles'
+import { selectPriorityAccount, refreshCliAccountProfiles } from '../../../lib/engine/profiles'
 import { freshCliSessionId } from '../../workspace/cli'
 import { useEffect } from 'react'
 import type { Session } from '../../../types'
@@ -28,6 +28,8 @@ export async function prepareNewChat(session: Session | Promise<Session>, engine
   const created = engine === 'manual' ? await transport.setChatTransportMode(initial.id, 'manual') : initial
   const base = newWorkspaceChat(created.id, 'Novo chat', chatId)
   if (!isCliEngine(engine)) return { session: created, chat: base }
+  const account = await selectPriorityAccount(engine)
+  if (!account) throw new Error('Nenhuma conta tem cota recente elegível. Escolha uma conta manualmente num chat existente ou atualize o consumo.')
   initializeCliComposerPanels(created.project_path, created.id)
-  return { session: created, chat: { ...base, engine, cliAccount: loadCliDefaultAccount(engine), cliSessionId: freshCliSessionId(engine) } }
+  return { session: created, chat: { ...base, engine, cliAccount: account, cliSessionId: freshCliSessionId(engine) } }
 }

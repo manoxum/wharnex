@@ -458,3 +458,20 @@ identity. Removing the preferred named profile restores the native default as th
 preference. The additive `forgotten` and `preferred` registry fields retain schema
 v1 compatibility; absence means no exclusions and native default. The named
 `set-default` IPC accepts only engine/profile identity behind the trusted sender.
+
+### Account priorities and Claude allowance metadata
+
+Accounts are tried in the operator's priority order. Automatic selection requires
+recent numeric quota evidence, a non-exhausted short window and at least 5% of
+the weekly allowance remaining. Unknown quotas and lower weekly allowances
+require manual selection. Exhaustion switches a conversation through the same
+exact-native-session transfer boundary as a human account change. Failures keep
+the hold and surface the error. No prompt is resubmitted automatically.
+
+Claude launches install a process-local status-line command. That command reads
+bounded CLI status metadata on stdin and persists only numeric five-hour and
+seven-day allowance windows and the observation time in its own profile.
+Credentials and response prose are excluded. This is an explicit metadata-only
+exception to static hooks consuming no stdin. Quotas expire after five minutes.
+Priority order is stored in the workbench's per-engine local settings. Existing
+preferred-account settings seed the initial order.

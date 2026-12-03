@@ -68,7 +68,7 @@ it('new chats use the preferred profile without replacing existing conversation 
 
 it('starts the CLI profile lookup while the backend creates the session', async () => {
   const accountProfiles = vi.fn().mockResolvedValue([{ id: 'default', label: 'Predefinida', isDefault: true }])
-  Object.defineProperty(window, 'wharnessDesktop', { configurable: true, value: { cliUsage: { accountProfiles } } })
+  Object.defineProperty(window, 'wharnessDesktop', { configurable: true, value: { cliUsage: { accountProfiles, read: vi.fn().mockResolvedValue({ loggedIn: true, limitsObservedAt: Date.now(), limits: { secondary: { usedPercent: 10, windowMinutes: 10080, resetsAt: Date.now() / 1000 + 1000 } } }) } } })
   let finish!: (created: Session) => void
   const pending = new Promise<Session>((resolve) => { finish = resolve })
   try {

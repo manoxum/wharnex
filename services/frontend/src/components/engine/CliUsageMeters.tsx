@@ -35,13 +35,13 @@ const account_ = (account?: string) => account || 'default'
 
 const tone = (limit: CliUsageLimit) => limit.usedPercent >= 90 ? 'text-whx-danger' : limit.usedPercent >= 70 ? 'text-whx-warning' : 'text-whx-text'
 
-/** Codex publishes its 5-hour and weekly windows; Claude Code only exposes what was spent, so tokens are shown instead. */
+/** Display native allowance windows when available. */
 function AccountConsumption({ engine, usage }: { engine: CliEngine; usage: CliUsage }) {
   const view = loadUsageView()
   const word = view === 'remaining' ? uiText('restante') : uiText('usado')
   const windows = [[uiText(quotaWindowLabel(usage.limits?.primary, 'primary').short), usage.limits?.primary], [uiText(quotaWindowLabel(usage.limits?.secondary, 'secondary').short), usage.limits?.secondary]] as const
   const shown = windows.filter((entry): entry is readonly [string, CliUsageLimit] => Boolean(entry[1]))
-  if (engine === 'claude' || !shown.length) {
+  if ((engine === 'claude' && !usage.limits) || !shown.length) {
     return <span className={chip} aria-label={uiText('Consumo da conta')} title={`${uiText('Conta')} ${usage.accountId}${usage.plan ? ` · ${usage.plan.id}` : ''} · ${uiText('Últimas 5 horas')}: ${formatTokens(usage.last5h ?? 0)} · ${uiText('hoje')}: ${formatTokens(usage.today)} ${uiText('tokens')}`}>
       <Icon name="activity" size={12}/>{formatTokens(usage.last5h ?? 0)} <span className="text-whx-faint">5h</span> · {formatTokens(usage.today)} <span className="text-whx-faint">{uiText('hoje')}</span>
     </span>
