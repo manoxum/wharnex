@@ -162,6 +162,8 @@ are intentionally closed. Updating frontend/Desktop alone never retires the daem
   exact session and project, never silently fall back to another conversation.
   A zero-hit response and unavailable data have distinct labels. The cache indicator is present
   before the first response, updates locally, and refreshes the snapshot every 5-15 s.
+  Returning to the visible window refreshes usage immediately; overlapping reads are coalesced,
+  and late responses from a previously selected session or profile cannot replace current usage.
   These are additive display changes to the existing usage contract; no credential access,
   persisted-data migration, CLI flags or session launch changes are required.
 

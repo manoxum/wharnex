@@ -2,8 +2,15 @@ import type { NativeWork } from '../../src/lib/engine/work'
 import type { GitOverview } from '../../src/types'
 import { setCliBaseline } from '../../src/lib/engine/work/store'
 import { api } from '../../src/lib/transport/http/api'
+import type { CliUsageSnapshot } from '../../src/lib/transport/http/api'
 
 export function installFixtureTransport() {
+  const usageByEngine = new Map<string, CliUsageSnapshot | null>()
+  window.addEventListener('fixture-cli-usage', (event) => {
+    const { engine, usage } = (event as CustomEvent<{ engine: string; usage: CliUsageSnapshot | null }>).detail
+    usageByEngine.set(engine, usage)
+    window.dispatchEvent(new Event('focus'))
+  })
   const workByEngine = new Map<string, NativeWork>()
   window.addEventListener('fixture-native-work', (event) => {
     const detail = (event as CustomEvent<{ engine: 'codex' | 'claude'; work: NativeWork; baseline?: boolean }>).detail
@@ -20,7 +27,7 @@ export function installFixtureTransport() {
   api.readFile = async (_session, path) => ({ path, content: 'after\n', sha256: '', size: 6, language: 'typescript' })
 
   api.openTerminal = async (_session, input) => ({ terminal_id: input.terminal_id || 'pty', target: 'host' })
-  api.cliUsage = async (_session, query) => ({ usage: { engine: query.engine === 'claude' ? 'claude' : 'codex', context_tokens: 61000,
+  api.cliUsage = async (_session, query) => ({ usage: usageByEngine.has(query.engine) ? usageByEngine.get(query.engine)! : { engine: query.engine === 'claude' ? 'claude' : 'codex', context_tokens: 61000,
     context_window: 100000, cache_read_tokens: 0, cache_ttl_seconds: 0 } })
   api.resizeTerminal = async () => undefined
   api.terminalInput = async (_session, _terminal, data) => {

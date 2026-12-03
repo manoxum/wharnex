@@ -17,8 +17,16 @@ export function useSessionUsage(sessionId: string, engine: CliEngine, account?: 
       finally { pending = false }
     }
     void load()
+    const refreshVisible = () => { if (document.visibilityState === 'visible') void load() }
+    window.addEventListener('focus', refreshVisible)
+    document.addEventListener('visibilitychange', refreshVisible)
     const timer = window.setInterval(() => void load(), working ? 5000 : 15000)
-    return () => { alive = false; window.clearInterval(timer) }
+    return () => {
+      alive = false
+      window.clearInterval(timer)
+      window.removeEventListener('focus', refreshVisible)
+      document.removeEventListener('visibilitychange', refreshVisible)
+    }
   }, [key, sessionId, engine, account, cliSessionId, working])
   return snapshot.key === key ? snapshot.usage : null
 }
