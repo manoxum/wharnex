@@ -4,7 +4,7 @@ import { createChatSessionActions } from '../settings'
 import { createRestartActions, useEventStreamConnection, canRetryDependencyNetwork, canRepairFailureWithGPT, recoveryHumanAction } from '../execution'
 import { useWorkspaceAttention, useCompletionNotifications } from '../attention'
 import { createBundleInboxDelivery, deferBundleRouting } from '../transport'
-import { useRememberedChatEngine, prepareNewChat, sendTaskComment, createTranscriptMutator, createTranscriptAppender, createActiveChatLifecycleActions, createChatCatalogActions, createQueueActions, createPlanProposalActions, hydrateChatTranscript, hydrateWorkspaceMemory, selectedArtifactKinds, continuationArtifactSelection, contextArtifact, sessionContextSHA, pendingBundleRequestIDs, iterationRef, turnMeta, welcomeItem, truncateRepairCause, chatGPTProjectName } from '../chat'
+import { useRememberedChatEngine, prepareNewChat, persistNewWorkspaceChat, sendTaskComment, createTranscriptMutator, createTranscriptAppender, createActiveChatLifecycleActions, createChatCatalogActions, createQueueActions, createPlanProposalActions, hydrateChatTranscript, hydrateWorkspaceMemory, selectedArtifactKinds, continuationArtifactSelection, contextArtifact, sessionContextSHA, pendingBundleRequestIDs, iterationRef, turnMeta, welcomeItem, truncateRepairCause, chatGPTProjectName } from '../chat'
 import { api, APIError, type LiveEventStream, type EventStreamCoalescer } from '../../lib/transport'
 import { exportTraceChatItem, resolveExportTraceMetadata, BundleRoutingError, bundleFailureKind, isNonTerminalBundleRoutingError, expectedResponseBundleName } from '../../lib/artifacts'
 import { isAutomaticAutomationMode, isAutoApproveAutomationMode, knowledgeConsolidationPending, requestChainActive, activePendingRequestId, pendingRequestRecoveryPrompt, sessionHasPendingRequest, sessionOwnsRequest, hasRecordedRequest, pendingDeliveryResumeOutcome } from '../../lib/agent'
@@ -572,12 +572,11 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     hideChatGPTSurfaces(chats.find((chat) => chat.id === activeChatIdRef.current))
     try {
       const chatId = crypto.randomUUID()
-      const createdSession = await api.createSession(session.project_path, executionMode, automationMode, chatId, effortLevel)
+      const createdSession = api.createSession(session.project_path, executionMode, automationMode, chatId, effortLevel)
       const { session: created, chat } = await prepareNewChat(createdSession, preferredChatEngine, chatId)
-      await api.saveWorkspaceChat(durableWorkspaceChat(created.project_path, chat))
+      const next = await persistNewWorkspaceChat(created.project_path, chat)
       if (initialMessage.trim()) saveComposerDraft(created.project_path, chat.id, { message: initialMessage.trim(), height: 156 })
-      const next = [chat, ...chats]
-      persistChats(created.project_path, next)
+      setChats(next)
       transcriptReadyRef.current.add(chat.id)
       activeChatIdRef.current = chat.id; setActiveChatId(chat.id); setSession(created); setItems([welcomeItem(created)])
       setEvents([]); setManualPrompt(''); setChatTransportMode(created.chat_transport_mode || 'scraper'); if (initialMessage.trim()) setMode('agent'); connectEvents(created.id, created.project_path, chat.id)
@@ -598,15 +597,14 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
       }
       const forwardedFiles = withProjectTodoPrePlan(todo, files)
       const chatId = crypto.randomUUID()
-      const createdSession = await api.createSession(session.project_path, executionMode, automationMode, chatId, effortLevel)
+      const createdSession = api.createSession(session.project_path, executionMode, automationMode, chatId, effortLevel)
       const prepared = await prepareNewChat(createdSession, preferredChatEngine, chatId)
       const created = prepared.session
       const chat = { ...prepared.chat, title: `TODO · ${deriveChatTitle(todo.body)}` }
-      await api.saveWorkspaceChat(durableWorkspaceChat(created.project_path, chat))
+      const next = await persistNewWorkspaceChat(created.project_path, chat)
       saveComposerDraft(created.project_path, chat.id, { message: `@{[todo]${todo.id}} ${todo.body}`, height: 156 })
       saveComposerFileDraft(created.project_path, chat.id, { attachments: forwardedFiles, projectFiles: todo.project_files || [] })
-      const next = [chat, ...chats]
-      persistChats(created.project_path, next)
+      setChats(next)
       transcriptReadyRef.current.add(chat.id)
       activeChatIdRef.current = chat.id; setActiveChatId(chat.id); setSession(created); setItems([welcomeItem(created)])
       setEvents([]); setManualPrompt(''); setChatTransportMode(created.chat_transport_mode || 'scraper'); setMode('agent'); connectEvents(created.id, created.project_path, chat.id)

@@ -15,12 +15,19 @@ export function useRememberedChatEngine(chat: WorkspaceChat | undefined, session
   return engine
 }
 
-export async function prepareNewChat(session: Session, engine: PlannerEngine, chatId: string,
+export async function prepareNewChat(session: Session | Promise<Session>, engine: PlannerEngine, chatId: string,
   transport: Pick<typeof api, 'setChatTransportMode'> = api) {
-  const created = engine === 'manual' ? await transport.setChatTransportMode(session.id, 'manual') : session
+  const [createdSession, profiles] = await Promise.allSettled([
+    session,
+    isCliEngine(engine) ? refreshCliAccountProfiles(engine) : undefined,
+  ])
+  if (createdSession.status === 'rejected') throw createdSession.reason
+  if (profiles.status === 'rejected') throw profiles.reason
+
+  const initial = createdSession.value
+  const created = engine === 'manual' ? await transport.setChatTransportMode(initial.id, 'manual') : initial
   const base = newWorkspaceChat(created.id, 'Novo chat', chatId)
   if (!isCliEngine(engine)) return { session: created, chat: base }
-  await refreshCliAccountProfiles(engine)
   initializeCliComposerPanels(created.project_path, created.id)
   return { session: created, chat: { ...base, engine, cliAccount: loadCliDefaultAccount(engine), cliSessionId: freshCliSessionId(engine) } }
 }

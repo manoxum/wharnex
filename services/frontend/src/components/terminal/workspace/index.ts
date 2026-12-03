@@ -1,1 +1,1 @@
-export { TerminalWorkspace } from './TerminalWorkspace'
+export { DeferredTerminalWorkspace as TerminalWorkspace } from './DeferredTerminalWorkspace'

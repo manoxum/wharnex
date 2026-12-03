@@ -20,10 +20,10 @@ export function TerminalWorkspace({ session, height, visible, runRequest, onHeig
   onDetachTerminal?: () => void
   onSplitTerminal?: (direction: 'vertical' | 'horizontal') => void
 }) {
-  const initialMemory = useRef(loadTerminalWorkspace(session.project_path))
-  const nextID = useRef(Math.max(2, initialMemory.current.nextID))
-  const [tabs, setTabs] = useState<TerminalTab[]>(() => terminalTabsFromMemory(session, initialMemory.current.tabs))
-  const [activeID, setActiveID] = useState(() => initialMemory.current.tabs.some((tab) => tab.id === initialMemory.current.activeID) ? initialMemory.current.activeID : terminalTabsFromMemory(session, initialMemory.current.tabs)[0].id)
+  const [initialMemory] = useState(() => loadTerminalWorkspace(session.project_path))
+  const nextID = useRef(Math.max(2, initialMemory.nextID))
+  const [tabs, setTabs] = useState<TerminalTab[]>(() => terminalTabsFromMemory(session, initialMemory.tabs))
+  const [activeID, setActiveID] = useState(() => initialMemory.tabs.some((tab) => tab.id === initialMemory.activeID) ? initialMemory.activeID : tabs[0].id)
   const [editingID, setEditingID] = useState<number>()
   const [editingLabel, setEditingLabel] = useState('')
   const [overflowOpen, setOverflowOpen] = useState(false)
