@@ -1,4 +1,9 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Chat 08a58f77-0647-4d26-a834-83ccfa1423c6 (2026-12-03)
+
+_(reserved — no entries yet)_
+
+
 ### Chat d2ec35c0-da78-4121-a204-bff0a9b44be4 (2026-12-02)
 
 - A remoção de contas deixa de ser anulada pela descoberta automática de pastas; perfis removidos mantêm o histórico sem voltar à lista.
