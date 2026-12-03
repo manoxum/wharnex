@@ -1,9 +1,4 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
-### Chat c2718730-ce4e-4900-84f3-eab017001346 (2026-12-03)
-
-_(reserved — no entries yet)_
-
-
 ### Chat 19c89140-5947-4bb3-806b-973cbf5ed908 (2026-12-03)
 
 - Aplicar configurações da CLI inicia um terminal novo para chats sem conversa nativa e preserva a conversa exata ao mudar de conta.
