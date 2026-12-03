@@ -130,48 +130,6 @@ func (m Metadata) SemanticSHA256() string {
 	return hex.EncodeToString(sum[:])
 }
 
-func captureGit(root string) GitMetadata {
-	if _, err := exec.LookPath("git"); err != nil {
-		return GitMetadata{Error: "git executable not found"}
-	}
-	meta := GitMetadata{Available: true}
-	inside, err := runGit(root, "rev-parse", "--is-inside-work-tree")
-	if err != nil || strings.TrimSpace(inside) != "true" {
-		return meta
-	}
-	meta.Repository = true
-	meta.RepositoryRoot, _ = runGit(root, "rev-parse", "--show-toplevel")
-	meta.RepositoryRoot = strings.TrimSpace(meta.RepositoryRoot)
-	meta.Branch, _ = runGit(root, "symbolic-ref", "--quiet", "--short", "HEAD")
-	meta.Branch = strings.TrimSpace(meta.Branch)
-	if meta.Branch == "" {
-		meta.Branch = "(detached HEAD)"
-	}
-	meta.Head, _ = runGit(root, "rev-parse", "--verify", "HEAD")
-	meta.Head = strings.TrimSpace(meta.Head)
-	if meta.Head == "" {
-		meta.Head = "(unborn)"
-	}
-	status, statusErr := runGit(root, "status", "--short", "--branch", "--untracked-files=all")
-	meta.Status = strings.TrimSpace(status)
-	worktrees, worktreeErr := runGit(root, "worktree", "list", "--porcelain")
-	meta.Worktrees = strings.TrimSpace(worktrees)
-	var warnings []string
-	if statusErr != nil {
-		warnings = append(warnings, "git status: "+statusErr.Error())
-	}
-	if worktreeErr != nil {
-		warnings = append(warnings, "git worktree list: "+worktreeErr.Error())
-	}
-	meta.Error = strings.Join(warnings, "; ")
-	return meta
-}
-
-func runGit(root string, args ...string) (string, error) {
-	argv := append([]string{"-c", "core.quotepath=false", "-C", root}, args...)
-	return runCommand(root, 5*time.Second, "git", argv...)
-}
-
 func runCommand(root string, timeout time.Duration, name string, args ...string) (string, error) {
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()

@@ -110,3 +110,16 @@ func TestManagedContextSemanticSHAIgnoresWharnessRuntime(t *testing.T) {
 		t.Fatalf("runtime diagnostics must not affect managed-context semantic hash: %s != %s", got, baseline)
 	}
 }
+
+func TestCaptureRepresentsUnbornHeadWithoutGitDiagnostic(t *testing.T) {
+	if _, err := exec.LookPath("git"); err != nil {
+		t.Skip("git not installed")
+	}
+	root := t.TempDir()
+	run(t, root, "git", "init", "-q", "--initial-branch=initial")
+
+	meta := Capture(root, "context", time.Time{}).Git
+	if !meta.Repository || meta.Branch != "initial" || meta.Head != "(unborn)" {
+		t.Fatalf("unexpected unborn repository metadata: %+v", meta)
+	}
+}
