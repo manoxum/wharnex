@@ -18,7 +18,7 @@ const rowButton = '!flex !min-w-0 !flex-1 !cursor-pointer !items-center !gap-2.5
 export function CliAccountCard({ engine, account, usage, error, inUse, canUse, view = 'remaining', onUse, onLogin, onLogout, onRemove, onEdit, onExport }: Props) {
   const [open, setOpen] = useState(false)
   const online = usage?.loggedIn === true
-  const weekly = engine === 'codex' ? weeklyQuota(usage?.limits) : undefined
+  const weekly = weeklyQuota(usage?.limits)
   const weeklyTone = !weekly ? '' : weekly.usedPercent >= 90 ? 'text-whx-danger' : weekly.usedPercent >= 70 ? 'text-whx-warning' : 'text-whx-soft'
   const initials = account.label.trim().slice(0, 2).toUpperCase() || '?'
   return <div data-account={account.id} className={`grid gap-2 rounded-xl border border-solid bg-whx-surface px-2.5 py-2 ${inUse ? 'border-whx-accent/60' : 'border-whx-border-soft'}`}>
@@ -49,10 +49,10 @@ export function CliAccountCard({ engine, account, usage, error, inUse, canUse, v
           <div key={name} className="rounded-lg bg-whx-muted/50 px-2 py-1"><small className="block text-whx-caption text-whx-faint">{name}</small><strong className="text-whx-label font-semibold text-whx-text">{formatTokens(value)}</strong></div>)}
       </div>
       <UsageSpark days={usage.days}/>
-      {engine === 'codex' && usage.limits && usageFreshness(usage) && <small className="text-whx-caption text-whx-faint">{usageFreshness(usage)}</small>}
-      {engine === 'codex' && (usage.limits ? <div className="flex flex-wrap gap-x-4 gap-y-2"><RingMeter label={quotaWindowLabel(usage.limits.primary, 'primary').label} limit={usage.limits.primary} view={view}/><RingMeter label={quotaWindowLabel(usage.limits.secondary, 'secondary').label} limit={usage.limits.secondary} view={view}/></div>
+      {usage.limits && usageFreshness(usage) && <small className="text-whx-caption text-whx-faint">{usageFreshness(usage)}</small>}
+      {(usage.limits ? <div className="flex flex-wrap gap-x-4 gap-y-2"><RingMeter label={quotaWindowLabel(usage.limits.primary, 'primary').label} limit={usage.limits.primary} view={view}/><RingMeter label={quotaWindowLabel(usage.limits.secondary, 'secondary').label} limit={usage.limits.secondary} view={view}/></div>
         : <p className="m-0 text-whx-caption text-whx-faint">Ainda sem limites registados para esta conta.</p>)}
-      {engine === 'claude' && <p className="m-0 text-whx-caption text-whx-faint">Últimas 5 horas: <strong className="text-whx-soft">{formatTokens(usage.last5h ?? 0)}</strong> tokens. O Claude Code não publica localmente o limite do plano.</p>}
+      {engine === 'claude' && <p className="m-0 text-whx-caption text-whx-faint">Últimas 5 horas: <strong className="text-whx-soft">{formatTokens(usage.last5h ?? 0)}</strong> tokens. A cota é atualizada pela CLI enquanto trabalha; sem uma leitura recente, o limite fica desconhecido.</p>}
       {usage.truncated && <p className="m-0 text-whx-caption text-whx-faint">Só foram lidos os registos mais recentes.</p>}
     </div>}
     {open && <AccountCardActions label={account.label} online={online} inUse={inUse} canUse={canUse} onUse={onUse} onLogin={onLogin} onLogout={onLogout} onRemove={onRemove} onEdit={onEdit} onExport={onExport}/>}

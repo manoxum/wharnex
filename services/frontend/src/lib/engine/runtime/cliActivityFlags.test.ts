@@ -6,7 +6,7 @@ import { cliLaunchCommand } from './cliEngines'
 describe('native CLI lifecycle launch', () => {
   it('merges static Claude lifecycle hooks through one correctly quoted settings argument', () => {
     const settings = JSON.parse(execFileSync('/bin/sh', ['-c', `set -- ${claudeActivityFlags()}; test "$#" = 2 && printf %s "$2"`], { encoding: 'utf8' }))
-    expect(Object.keys(settings)).toEqual(['hooks'])
+    expect(Object.keys(settings)).toEqual(['statusLine', 'hooks'])
     for (const [event, state] of [['SessionStart', 'idle'], ['UserPromptSubmit', 'working'], ['Stop', 'idle'], ['StopFailure', 'idle']]) {
       const hook = settings.hooks[event][0].hooks[0]
       expect(hook.type).toBe('command')

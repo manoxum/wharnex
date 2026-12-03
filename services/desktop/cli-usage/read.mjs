@@ -1,3 +1,4 @@
+import { readClaudeLimits } from './claude-limits.mjs'
 import { stat } from 'node:fs/promises'
 import path from 'node:path'
 import os from 'node:os'
@@ -19,7 +20,7 @@ export async function readCliUsage({ engine, accountId }, options = {}) {
   const [usage, livePlan, liveLimits] = await Promise.all([
     engine === 'codex' ? readCodexUsage(home, { now }) : readClaudeUsage(home, { now }),
     engine === 'codex' && loggedIn ? readCodexPlan(home, options.codexPlan) : undefined,
-    engine === 'codex' && loggedIn ? readCodexLimits(home, options.codexLimits ?? options.codexPlan) : undefined,
+    engine === 'codex' && loggedIn ? readCodexLimits(home, options.codexLimits ?? options.codexPlan) : engine === 'claude' && loggedIn ? readClaudeLimits(home, now) : undefined,
   ])
   const limits = liveLimits ?? usage.limits
   const plan = engine === 'claude' ? await readClaudePlan(claudeFile) : livePlan ? { id: livePlan } : usage.plan
