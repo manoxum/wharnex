@@ -574,7 +574,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
       const chatId = crypto.randomUUID()
       const createdSession = api.createSession(session.project_path, executionMode, automationMode, chatId, effortLevel)
       const { session: created, chat } = await prepareNewChat(createdSession, preferredChatEngine, chatId)
-      const next = await persistNewWorkspaceChat(created.project_path, chat)
+      const next = await persistNewWorkspaceChat(created.project_path, chat, { memory: chats })
       if (initialMessage.trim()) saveComposerDraft(created.project_path, chat.id, { message: initialMessage.trim(), height: 156 })
       setChats(next)
       transcriptReadyRef.current.add(chat.id)
@@ -601,7 +601,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
       const prepared = await prepareNewChat(createdSession, preferredChatEngine, chatId)
       const created = prepared.session
       const chat = { ...prepared.chat, title: `TODO · ${deriveChatTitle(todo.body)}` }
-      const next = await persistNewWorkspaceChat(created.project_path, chat)
+      const next = await persistNewWorkspaceChat(created.project_path, chat, { memory: chats })
       saveComposerDraft(created.project_path, chat.id, { message: `@{[todo]${todo.id}} ${todo.body}`, height: 156 })
       saveComposerFileDraft(created.project_path, chat.id, { attachments: forwardedFiles, projectFiles: todo.project_files || [] })
       setChats(next)

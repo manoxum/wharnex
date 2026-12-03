@@ -12,7 +12,7 @@ it('writes one durable record and preserves peer updates made while creation is 
   let finish!: () => void
   const write = vi.fn(() => new Promise<void>((resolve) => { finish = resolve }))
 
-  const pending = persistNewWorkspaceChat(project, fresh, write)
+  const pending = persistNewWorkspaceChat(project, fresh, { write })
   const changedPeer = { ...peers[0], title: 'Atualizado por outra conversa' }
   saveWorkspaceChats(project, [changedPeer, ...peers.slice(1)])
   finish()
@@ -28,6 +28,14 @@ it('keeps local chat state intact when durable creation fails', async () => {
   saveWorkspaceChats(project, [saved])
 
   await expect(persistNewWorkspaceChat(project, newWorkspaceChat('session', 'Novo chat', 'fresh'),
-    vi.fn().mockRejectedValue(new Error('offline')))).rejects.toThrow('offline')
+    { write: vi.fn().mockRejectedValue(new Error('offline')) })).rejects.toThrow('offline')
   expect(loadWorkspaceChats(project)).toEqual([saved])
+})
+
+it('preserves the rendered tabs when the local cache is unavailable', async () => {
+  const fresh = newWorkspaceChat('session', 'Novo chat', 'fresh')
+  const opened = newWorkspaceChat('peer-session', 'Peer', 'peer')
+  const write = vi.fn().mockResolvedValue(undefined)
+  expect(await persistNewWorkspaceChat('/uncached', fresh, { memory: [opened], write })).toEqual([fresh, opened])
+  expect(write).toHaveBeenCalledTimes(1)
 })

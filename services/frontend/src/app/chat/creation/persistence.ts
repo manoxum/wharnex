@@ -2,10 +2,16 @@ import { durableWorkspaceChat, loadWorkspaceChats, saveWorkspaceChats, type Work
 import { api } from '../../../lib/transport'
 
 /** Commit the new record before publishing it and merge with the latest local peers. */
-export async function persistNewWorkspaceChat(projectPath: string, chat: WorkspaceChat,
-  write: (record: ReturnType<typeof durableWorkspaceChat>) => Promise<unknown> = api.saveWorkspaceChat) {
+export async function persistNewWorkspaceChat(projectPath: string, chat: WorkspaceChat, {
+  memory = [], write = api.saveWorkspaceChat,
+}: {
+  memory?: WorkspaceChat[]
+  write?: (record: ReturnType<typeof durableWorkspaceChat>) => Promise<unknown>
+} = {}) {
   await write(durableWorkspaceChat(projectPath, chat))
-  const next = [chat, ...loadWorkspaceChats(projectPath).filter((peer) => peer.id !== chat.id)].slice(0, 30)
+  const stored = loadWorkspaceChats(projectPath)
+  const peers = stored.length ? stored : memory
+  const next = [chat, ...peers.filter((peer) => peer.id !== chat.id)].slice(0, 30)
   saveWorkspaceChats(projectPath, next)
   return next
 }
