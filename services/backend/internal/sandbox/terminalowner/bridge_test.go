@@ -16,6 +16,7 @@ import (
 )
 
 func TestDaemonLocatesOriginalShellAfterClientDetach(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // Keep the real shell independent of the operator’s startup scripts.
 	root, err := os.MkdirTemp("", "whx-owner-")
 	if err != nil {
 		t.Fatal(err)

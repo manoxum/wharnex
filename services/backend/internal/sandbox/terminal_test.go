@@ -11,6 +11,7 @@ import (
 )
 
 func TestHostInteractiveTerminalProvidesARealPersistentPTY(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // Keep the real shell independent of the operator’s startup scripts.
 	t.Setenv("HARNESS_HOST_PTY_SOCKET", "")
 	workspace := Workspace{Path: t.TempDir()}
 	var mu sync.Mutex
@@ -45,6 +46,7 @@ func TestHostInteractiveTerminalProvidesARealPersistentPTY(t *testing.T) {
 }
 
 func TestHostInteractiveTerminalDelegatesToLoggedInUserBridgeWhenConfigured(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // Keep the real shell independent of the operator’s startup scripts.
 	bridgeDir := t.TempDir()
 	socketPath := filepath.Join(bridgeDir, "host-pty.sock")
 	ctx, cancel := context.WithCancel(context.Background())

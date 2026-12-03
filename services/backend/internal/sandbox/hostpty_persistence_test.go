@@ -11,6 +11,7 @@ import (
 )
 
 func TestHostPTYBridgeKeepsShellAliveAcrossClientDetach(t *testing.T) {
+	t.Setenv("HOME", t.TempDir()) // Keep the real shell independent of the operator’s startup scripts.
 	socketPath := filepath.Join(t.TempDir(), "terminal.sock")
 	ctx, cancel := context.WithCancel(context.Background())
 	defer cancel()
