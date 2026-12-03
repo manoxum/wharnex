@@ -10,7 +10,8 @@ function exposeCodexModels(models: Array<{ id: string; label: string; isDefault?
 
 describe('EngineControl', () => {
   it('renders a visible icon for every model and medium-effort option', () => {
-    render(<EngineControl engine="codex" onEngine={vi.fn()} onCliModel={vi.fn()} onCliEffort={vi.fn()}/>)
+    render(<EngineControl engine="codex" onEngine={vi.fn()} onCliSettings={vi.fn()}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Configurações da CLI' }))
     fireEvent.click(screen.getByRole('button', { name: 'Modelo da CLI' }))
     expect(screen.getAllByRole('option').every((option) => option.querySelector(':scope > span:first-child svg'))).toBe(true)
     fireEvent.keyDown(screen.getByRole('listbox'), { key: 'Escape' })
@@ -32,37 +33,46 @@ describe('EngineControl', () => {
     expect(screen.queryByLabelText('Permissões da CLI')).toBeNull()
   })
 
-  it('shows permission and account choices only for CLI engines', () => {
-    const onCliPermission = vi.fn()
-    render(<EngineControl engine="claude" onEngine={vi.fn()} onCliPermission={onCliPermission} onCliAccount={vi.fn()}/>)
+  it('keeps permission, account, model and effort inside the settings popup and applies them together', async () => {
+    const onCliSettings = vi.fn().mockResolvedValue(undefined)
+    render(<EngineControl engine="claude" onEngine={vi.fn()} onCliSettings={onCliSettings}/>)
+    expect(screen.queryByLabelText('Permissões da CLI')).toBeNull()
+    expect(screen.queryByLabelText('Conta da CLI')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Configurações da CLI' }))
+    expect(screen.getByLabelText('Conta da CLI')).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Permissões da CLI' }))
     fireEvent.click(screen.getByRole('option', { name: /Pedir aprovação/ }))
-    expect(onCliPermission).toHaveBeenCalledWith('ask')
-    expect(screen.queryByLabelText('Conta da CLI')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Conta e atualização da CLI' }))
-    expect(screen.getByLabelText('Conta da CLI')).toBeTruthy()
+    expect(onCliSettings).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
+    await waitFor(() => expect(onCliSettings).toHaveBeenCalledWith({ account: 'default', model: '', effort: '', permission: 'ask' }))
   })
 
   it('adds an account through an inline field instead of a native dialog', async () => {
-    const onCliAccount = vi.fn()
+    const onCliSettings = vi.fn().mockResolvedValue(undefined)
     const prompt = vi.spyOn(window, 'prompt')
-    render(<EngineControl engine="codex" onEngine={vi.fn()} onCliAccount={onCliAccount}/>)
-    fireEvent.click(screen.getByRole('button', { name: 'Conta e atualização da CLI' }))
+    render(<EngineControl engine="codex" onEngine={vi.fn()} onCliSettings={onCliSettings}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Configurações da CLI' }))
     fireEvent.click(screen.getByRole('button', { name: 'Conta da CLI' }))
     fireEvent.click(screen.getByRole('option', { name: /Adicionar conta/ }))
     fireEvent.change(screen.getByLabelText('Nome da nova conta'), { target: { value: 'Trabalho' } })
     fireEvent.click(screen.getByText('Adicionar'))
     expect(prompt).not.toHaveBeenCalled()
-    await waitFor(() => expect(onCliAccount).toHaveBeenCalledWith(expect.stringMatching(/^account-/)))
+    await waitFor(() => expect(screen.queryByLabelText('Nome da nova conta')).toBeNull())
+    expect(onCliSettings).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('Aplicar'))
+    await waitFor(() => expect(onCliSettings).toHaveBeenCalledWith({ account: expect.stringMatching(/^account-/), model: '', effort: '', permission: 'full' }))
   })
 
   it('offers Max for a Codex model that advertises it and applies the choice', async () => {
     exposeCodexModels([{ id: 'gpt-5.6-luna', label: 'GPT-5.6-Luna', isDefault: true, supportedReasoningEfforts: ['low', 'medium', 'high', 'max'] }])
-    const onCliEffort = vi.fn()
-    render(<EngineControl engine="codex" cliModel="gpt-5.6-luna" onEngine={vi.fn()} onCliEffort={onCliEffort}/>)
+    const onCliSettings = vi.fn().mockResolvedValue(undefined)
+    render(<EngineControl engine="codex" cliModel="gpt-5.6-luna" onEngine={vi.fn()} onCliSettings={onCliSettings}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Configurações da CLI' }))
     fireEvent.click(screen.getByRole('button', { name: 'Esforço da CLI' }))
     fireEvent.click(await screen.findByRole('option', { name: /^Máximo/ }))
-    expect(onCliEffort).toHaveBeenCalledWith('max')
+    expect(onCliSettings).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('Aplicar'))
+    expect(onCliSettings).toHaveBeenCalledWith({ account: 'default', model: 'gpt-5.6-luna', effort: 'max', permission: 'full' })
   })
 
   it('clears a model effort when choosing a Codex model that does not support it', async () => {
@@ -70,18 +80,25 @@ describe('EngineControl', () => {
       { id: 'gpt-5.6-luna', label: 'GPT-5.6-Luna', supportedReasoningEfforts: ['low', 'max'] },
       { id: 'gpt-5-codex', label: 'GPT-5 Codex', supportedReasoningEfforts: ['low', 'xhigh'] },
     ])
-    const onCliModel = vi.fn()
-    render(<EngineControl engine="codex" cliModel="gpt-5.6-luna" cliEffort="max" onEngine={vi.fn()} onCliModel={onCliModel}/>)
+    const onCliSettings = vi.fn().mockResolvedValue(undefined)
+    render(<EngineControl engine="codex" cliModel="gpt-5.6-luna" cliEffort="max" onEngine={vi.fn()} onCliSettings={onCliSettings}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Configurações da CLI' }))
     fireEvent.click(screen.getByRole('button', { name: 'Modelo da CLI' }))
     fireEvent.click(await screen.findByRole('option', { name: 'GPT-5 Codex' }))
-    expect(onCliModel).toHaveBeenCalledWith('gpt-5-codex', '')
+    expect(onCliSettings).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('Aplicar'))
+    expect(onCliSettings).toHaveBeenCalledWith({ account: 'default', model: 'gpt-5-codex', effort: '', permission: 'full' })
   })
 
   it('clears a previously saved effort when the active Codex model does not advertise it', async () => {
     exposeCodexModels([{ id: 'gpt-5-codex', label: 'GPT-5 Codex', supportedReasoningEfforts: ['low', 'xhigh'] }])
-    const onCliEffort = vi.fn()
-    render(<EngineControl engine="codex" cliModel="gpt-5-codex" cliEffort="max" onEngine={vi.fn()} onCliEffort={onCliEffort}/>)
-    await waitFor(() => expect(onCliEffort).toHaveBeenCalledWith(''))
+    const onCliSettings = vi.fn().mockResolvedValue(undefined)
+    render(<EngineControl engine="codex" cliModel="gpt-5-codex" cliEffort="max" onEngine={vi.fn()} onCliSettings={onCliSettings}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Configurações da CLI' }))
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Esforço da CLI' }).textContent).toContain('Predefinido'))
+    expect(onCliSettings).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByText('Aplicar'))
+    expect(onCliSettings).toHaveBeenCalledWith({ account: 'default', model: 'gpt-5-codex', effort: '', permission: 'full' })
   })
 
   it('renders the menu outside the scrolling toolbar so it cannot be clipped', () => {

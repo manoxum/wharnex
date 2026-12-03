@@ -25,7 +25,7 @@ export interface CliUsageBridge {
   subagents?(request: NativeSubagentQuery): Promise<NativeSubagentSnapshot>
   exportSession?(request: { engine: CliEngine; accountId: string; password: string; humanConfirmed: true }): Promise<{ cancelled: boolean; filename?: string }>
   importSession?(request: { engine: CliEngine; password: string; humanConfirmed: true }): Promise<{ cancelled: boolean; accountId?: string }>
-  sessionMetadata?(request: { engine: CliEngine; accountId: string; sessionId?: string; sessionHint?: string; sessionName?: string; projectPath: string; discoverActive?: true }): Promise<{ session_id: string; title: string } | undefined>
+  sessionMetadata?(request: { chatId?: string; engine: CliEngine; accountId: string; sessionId?: string; sessionHint?: string; sessionName?: string; projectPath: string; discoverActive?: true; recoverOwner?: true }): Promise<{ session_id: string; title: string; terminal_id?: string } | undefined>
   /** Human account switch, including the native paginated Codex history/index. */
   transferCodexSession?(request: { from: string; to: string; sessionId?: string; projectPath: string }): Promise<{ session_id: string }>
   read(engine: CliEngine, accountId: string): Promise<CliUsage>

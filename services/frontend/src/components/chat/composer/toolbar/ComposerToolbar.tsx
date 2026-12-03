@@ -11,21 +11,21 @@ export function ComposerToolbar({ attachments, context, safety, configuration, w
   workflow?: ReactNode; status?: ReactNode; activity?: ReactNode; send: ReactNode; hint: ReactNode
 }) {
   const disclosure = useComposerDisclosure()
-  const row = singleLine ? 'flex min-w-0 flex-nowrap items-center gap-x-3 gap-y-2' : 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2'
-  const actions = singleLine ? 'composer-action-row flex min-w-0 flex-1 flex-nowrap items-center gap-1.5' : 'composer-action-row flex min-w-0 flex-1 flex-wrap items-center gap-1.5'
+  const row = 'flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2'
+  const actions = 'composer-action-row flex min-w-0 flex-1 flex-wrap items-center gap-1.5'
   return <div className="composer-footer grid min-w-0 shrink-0 gap-1.5 border-t border-whx-border-soft/60 px-3 pb-2 pt-2.5">
     <div className={row}>
       <div className={`${actions} [&>*]:shrink-0 ${GHOST}`} role="group" aria-label={uiText("Opções da próxima iteração")}>
         {attachments}
         {context && <ControlPopover label={uiText("Contexto e ferramentas")} icon="more-horizontal">{(close) => <div className="grid min-w-0 gap-2">{typeof context === 'function' ? context(close) : context}</div>}</ControlPopover>}
-        {configuration && <div className={`flex min-w-0 !shrink flex-1 items-center gap-1.5 ${singleLine ? 'flex-nowrap overflow-x-auto' : 'flex-wrap'} [&>*]:shrink-0 ${GHOST}`} role="group" aria-label={uiText("Configuração da conversa")}>{configuration}</div>}
+        {configuration && <div className={`flex min-w-0 !shrink flex-1 items-center gap-1.5 flex-wrap [&>*]:shrink-0 ${GHOST}`} role="group" aria-label={uiText("Configuração da conversa")}>{configuration}</div>}
         {safety && <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label={uiText("Segurança da execução")}>{safety}</div>}
         {workflow && <div className="flex min-w-0 flex-wrap items-center gap-2" role="group" aria-label={uiText("Execução e automação")}>{workflow}</div>}
         {activity}
       </div>
-      <div className={`ml-auto flex items-center gap-1.5 ${singleLine ? 'min-w-0 shrink' : 'shrink-0'} ${GHOST}`}>
+      <div className={`ml-auto flex items-center gap-1.5 ${singleLine ? 'min-w-0 shrink flex-wrap' : 'shrink-0'} ${GHOST}`}>
         <ComposerFoldButton/>
-        {status && <div className={`flex items-center gap-1 ${singleLine ? 'min-w-0 overflow-x-auto [scrollbar-width:thin]' : ''} ${GHOST}`} tabIndex={singleLine ? 0 : undefined} role="group" aria-label={uiText("Consumo e estado")}>{status}</div>}
+        {status && <div className={`flex items-center gap-1 ${singleLine ? 'min-w-0 flex-wrap' : ''} ${GHOST}`} tabIndex={singleLine ? 0 : undefined} role="group" aria-label={uiText("Consumo e estado")}>{status}</div>}
       <div className="shrink-0 [&>button]:!static [&>button]:!m-0 [&>button]:!grid [&>button]:!size-9 [&>button]:!min-w-9 [&>button]:!place-items-center [&>button]:!rounded-full [&>button]:!border-0 [&>button]:!bg-whx-accent [&>button]:!p-0 [&>button]:!text-[color:var(--theme-bg)] [&>button]:!shadow-[0_4px_12px_color-mix(in_srgb,var(--theme-accent,#4f8cff)_40%,transparent)] [&>button]:transition-transform [&>button]:hover:!scale-105 motion-reduce:[&>button]:transition-none [&>button]:focus-visible:!outline-whx-accent [&>button]:disabled:!opacity-40">{send}</div>
       </div>
     </div>

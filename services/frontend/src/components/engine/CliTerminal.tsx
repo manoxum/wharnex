@@ -1,6 +1,6 @@
 import { CliWorkCompletion } from './work'
 import { useCliWorkObserver } from '../../lib/engine/work'
-import { NativeSessionPicker, resolveNativeResume, useNativeSessionMetadata, type NativeSessionMetadata } from './session'
+import { NativeSessionPicker, resolveNativeConnection, useNativeSessionMetadata, type NativeSessionMetadata } from './session'
 import { QuestionToolbar, useQuestionInteraction } from './interaction'
 import { useTerminalActivity } from './activity'
 import { useEffect, useRef, useState } from 'react'
@@ -19,6 +19,12 @@ type Props = {
   terminalId?: string; onTerminalId: (id: string) => void; onError: (message: string) => void
 }
 
+/** Errors rejected across the Desktop bridge are cloned and fail `instanceof Error`, so the message is read structurally. */
+const failureMessage = (error: unknown, fallback: string) => {
+  const message = typeof error === 'string' ? error : error && typeof error === 'object' && 'message' in error ? String((error as { message: unknown }).message) : ''
+  return message.replace(/^Error invoking remote method '[^']*': (?:Error: )?/, '').trim() || fallback
+}
+
 /**
  * The CLI runs in this chat's durable Host PTY (adr/ADR-0100) and fills the space it is given.
  * A reconnect never relaunches it; an expired or exited terminal is recovered by resuming the
@@ -26,6 +32,8 @@ type Props = {
  */
 export function CliTerminal({ chatId, title, session, engine, visible = true, permission = 'full', accountId = 'default', model, effort, sessionId, sessionStarted = false, resumeRequired = false, updateRequest, recoverRequest, handoff, onHandoffConsumed, terminalId = '', onTerminalId, onUsageLimit, onNativeSession, onError }: Props) {
   const [generation, setGeneration] = useState(0)
+  const [preparing, setPreparing] = useState(sessionStarted && !terminalId)
+  const [attachedId, setAttachedId] = useState(terminalId)
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const reconnecting = useRef(Boolean(terminalId && sessionStarted))
   const onSessionHint = useNativeSessionMetadata({ chatId, engine, accountId, projectPath: session.project_path, sessionId, pinned: resumeRequired, discoverActive: reconnecting.current && status === 'connected', onMetadata: onNativeSession })
@@ -54,22 +62,41 @@ export function CliTerminal({ chatId, title, session, engine, visible = true, pe
   const launchOwner = useRef(0)
   useEffect(() => () => { launchOwner.current++ }, [])
   const [recoveryError, setRecoveryError] = useState('')
-  const run = async (resume: boolean, forceUpdate = false, selectedId?: string) => {
+  const run = async (resume: boolean, forceUpdate = false, selectedId?: string, attachOnly = false, recoverOwner = false) => {
     const owner = ++launchOwner.current
     setRecoveryError('')
+    if (!attachOnly) setPreparing(true)
     try {
-      const nativeId = resume ? await resolveNativeResume({ engine, accountId, projectPath: session.project_path, sessionId: selectedId || sessionId, title, pinned: Boolean(selectedId) || resumeRequired }) : sessionId
+      const connection = resume ? await resolveNativeConnection({ chatId, engine, accountId, projectPath: session.project_path, sessionId: selectedId || sessionId, title, pinned: Boolean(selectedId) || resumeRequired, ...(recoverOwner ? { recoverOwner: true as const } : {}) }) : { session_id: sessionId }
+      const nativeId = connection.session_id
       if (owner !== launchOwner.current) return
-      if (resume && nativeId) onNativeSession?.({ session_id: nativeId, title: '' })
+      const resumeConversation = resume && !('fresh' in connection && connection.fresh)
+      if (resumeConversation && nativeId) onNativeSession?.({ session_id: nativeId, title: '' })
+      if ('terminal_id' in connection && connection.terminal_id) {
+        setLaunch(undefined)
+        setAttachedId(connection.terminal_id)
+        onTerminalId(connection.terminal_id)
+        if (connection.terminal_id !== terminalId) setGeneration((current) => current + 1)
+        setPreparing(false)
+        return
+      }
+      if (attachOnly) { setPreparing(false); return }
+      setAttachedId('')
       const update: CliUpdateStep = forceUpdate ? 'now' : loadCliSettings(engine).updateMode === 'auto' ? 'throttled' : 'none'
-      setLaunch({ id: owner, command: cliLaunchCommand(engine, permission, accountId, { sessionId: nativeId, resume, resumeRequired, update, model, effort, trackWork: true, initialPrompt: resume ? undefined : handoff }), cwd: '.' })
+      setLaunch({ id: owner, command: cliLaunchCommand(engine, permission, accountId, { sessionId: nativeId, resume: resumeConversation, resumeRequired: resumeConversation && resumeRequired, update, model, effort, trackWork: true, initialPrompt: resume ? undefined : handoff }), cwd: '.' })
+      setPreparing(false)
     } catch (error) {
-      if (owner === launchOwner.current) { setRecoveryError(error instanceof Error ? error.message : 'Falha ao recuperar a sessão CLI.'); setStatus('error') }
+      if (owner === launchOwner.current && attachOnly) { onError(failureMessage(error, 'Não foi possível verificar o terminal original.')); return }
+      if (owner === launchOwner.current) { setRecoveryError(failureMessage(error, 'Falha ao recuperar a sessão CLI.')); setStatus('error') }
     }
   }
 
   // A PTY that already existed keeps its running CLI; only a brand-new shell is launched.
-  useEffect(() => { if (!terminalId) { void run(sessionStarted); if (handoff && !sessionStarted) onHandoffConsumed?.() } }, [])
+  useEffect(() => {
+    // Re-attaching a still-running native owner is only for a mount that lost its terminal; an explicit restart (settings, update, resume) closed it on purpose.
+    if (sessionStarted) void run(true, false, undefined, Boolean(terminalId), true)
+    else if (!terminalId) { void run(false); if (handoff) onHandoffConsumed?.() }
+  }, [])
   useEffect(() => {
     const element = frame.current
     if (!element || typeof ResizeObserver === 'undefined') return
@@ -79,6 +106,7 @@ export function CliTerminal({ chatId, title, session, engine, visible = true, pe
   }, [])
 
   const recover = (forceUpdate = false) => {
+    setAttachedId('')
     onTerminalId('')
     setStatus('connecting')
     setGeneration((current) => current + 1)
@@ -99,8 +127,8 @@ export function CliTerminal({ chatId, title, session, engine, visible = true, pe
   // The composer is docked below the terminal (cli-surface.css), so the shell needs no reserved space.
   return <section ref={questions.root} className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden" style={{ background: activeTerminalTheme().background }} aria-label={`${CLI_ENGINES[engine].label} CLI`} data-engine={engine}>
     <div ref={frame} className="min-h-0 flex-1 overflow-hidden [&_.ide-terminal]:!h-full [&_.ide-terminal]:!max-h-none [&_.ide-terminal]:!min-h-0">
-      <InteractiveTerminal controlRef={questions.terminal} key={generation} session={session} height={height} visible={visible} onError={onError} runRequest={launch}
-        onOutput={watchOutput} onStatusChange={(next) => { if (next === 'connected') connectedAt.current = Date.now(); if (next === 'closed') activity.closed(); setStatus(next) }} terminalID={generation === 0 ? terminalId : ''} onTerminalIDChange={reported}/>
+      <InteractiveTerminal enabled={!preparing} controlRef={questions.terminal} key={generation} session={session} height={height} visible={visible} onError={onError} runRequest={launch}
+        onOutput={watchOutput} onStatusChange={(next) => { if (next === 'connected') connectedAt.current = Date.now(); if (next === 'closed') activity.closed(); setStatus(next) }} terminalID={attachedId} onTerminalIDChange={reported}/>
     </div>
     <QuestionToolbar engine={engine} connected={status === 'connected'} {...questions}/>
     <CliWorkCompletion scope={{ chatId, engine, accountId }} sessionId={session.id}/>

@@ -5,7 +5,7 @@ import { Button } from '../../presentation/workbench'
 import { api } from '../../../lib/transport/http/api'
 import { loadCliReview, type ReviewRepository } from '../../../lib/engine/work/review'
 import type { CliBaseline } from '../../../lib/engine/work'
-import { GitDiffReview, WorktreeDiffModal, type WorktreeDiffState } from '../../git/review'
+import { GitDiffReview, GitWorktreeChangeRow, WorktreeDiffModal, type WorktreeDiffState } from '../../git/review'
 
 export function CliReviewDialog({ sessionId, summary, truncated, baseline, onClose }: {
   sessionId: string; summary: string; truncated?: boolean; baseline?: CliBaseline; onClose: () => void
@@ -43,12 +43,14 @@ export function CliReviewDialog({ sessionId, summary, truncated, baseline, onClo
         {(!baseline || baseline.error) && <p className="!m-0 text-whx-caption text-whx-warning">{baseline?.error || 'Não existe referência Git inicial para este ciclo; os ficheiros abaixo representam o worktree atual.'}</p>}
         {busy && <p role="status" className="!m-0 text-whx-label text-whx-faint">A consultar o Git…</p>}
         {repositories.map((repository) => <section key={repository.path} className="grid min-w-0 gap-2 rounded-lg border border-whx-border-soft p-3">
-          <strong className="text-whx-label">{repository.label}</strong>
+          <strong className="text-whx-label">{repository.path ? repository.label : 'Superprojeto'}</strong>
           {repository.error && <p className="!m-0 text-whx-caption text-whx-warning">{repository.error}</p>}
           {!!repository.beforeDirty.length && <p className="!m-0 text-whx-caption text-whx-warning">Já existiam {repository.beforeDirty.length} ficheiros alterados antes do ciclo. Não são atribuídos automaticamente à CLI.</p>}
           {repository.committed && <Button icon="git" onClick={() => setCommit(repository)}>Comparar commits · {repository.committed.from.slice(0, 8)} → {repository.committed.to.slice(0, 8)}</Button>}
           {!repository.files.length && <p className="!m-0 text-whx-caption text-whx-faint">Sem alterações pendentes no worktree.</p>}
-          {repository.files.map((item) => <Button key={item.path} icon="file" disabled={['submodule', 'embedded_repository'].includes(item.kind)} onClick={() => void openFile(repository, item.path)} className="!justify-start"><span className="block max-w-64 truncate">{item.path}</span><span className="ml-2 font-mono text-whx-caption">+{item.additions || 0} −{item.deletions || 0}</span></Button>)}
+          {!!repository.files.length && <ul className="m-0 grid min-w-0 list-none divide-y divide-whx-border-soft overflow-hidden rounded-lg border border-whx-border-soft bg-whx-bg p-0">
+            {repository.files.map((item) => <GitWorktreeChangeRow key={`${item.kind}:${item.path}`} repositoryName={repository.path ? repository.label : 'Superprojeto'} root={!repository.path} file={item} disabled={false} showOrigin={false} onOpenDiff={() => void openFile(repository, item.path)}/>)}
+          </ul>}
         </section>)}
       </div>
     </ConfirmationDialog>

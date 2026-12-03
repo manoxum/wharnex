@@ -1,2 +1,2 @@
 export { GitDiffReview } from './GitDiffReview'
-export { WorktreeDiffModal, type WorktreeDiffState } from './changes'
+export { WorktreeDiffModal, GitWorktreeChangeRow, type WorktreeDiffState } from './changes'

@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import type { CliPermissionLevel, PlannerChatConfiguration, PlannerEngine } from '../../../lib/engine'
+import type { CliComposerSettings, CliPermissionLevel, PlannerChatConfiguration, PlannerEngine } from '../../../lib/engine'
 import type { AutomationMode, EffortLevel, ArtifactRecord, ChatArtifactKind, ChatArtifactSelection, ChatItem, ChatRequestMode, ChatTransportMode, ExecutionMode, ExecutionPlan, QueuedChatRequest, Session } from '../../../types'
 import type { ContextMode, ReasoningEffort } from '../../../types'
 import { type WorkspaceChat } from '../../../lib/chat/history/workspaceMemory'
@@ -20,13 +20,12 @@ export type ChatPanelProps = PlannerChatConfiguration & {
   /** Effective engine (whx | manual | codex | claude), resolved from the chat and the session transport. */
   resolvedEngine?: PlannerEngine
   onEngine?: (engine: PlannerEngine, options?: { transfer?: boolean }) => void
-  onCliPermission?: (level: CliPermissionLevel) => void
   onCliAccount?: (accountId: string) => void
+  onCliPermission?: (level: CliPermissionLevel) => void
+  onCliSettings?: (settings: CliComposerSettings) => Promise<void>
   onCliPause?: () => void
   onCliResume?: () => void
   onCliAutoResume?: (enabled: boolean) => void
-  onCliModel?: (model: string, effort?: string) => void
-  onCliEffort?: (effort: string) => void
   onCliUpdate?: () => void
   session: Session
   items: ChatItem[]

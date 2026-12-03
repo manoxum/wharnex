@@ -1,4 +1,5 @@
 import type { WorkspaceChat } from '../../../lib/chat'
+import { hasClaudeConversation } from '../../../lib/engine/account'
 import { isCliEngine } from '../../../lib/engine'
 
 type Input = {
@@ -13,21 +14,22 @@ const switchingChats = new Set<string>()
 
 /** Switch credentials while retaining the native conversation, never a summary or a new chat. */
 export function createCliAccountSwitch(input: Input) {
-  return async (cliAccount: string) => {
+  return async (cliAccount: string, settings: Pick<Partial<WorkspaceChat>, 'cliModel' | 'cliEffort' | 'cliPermission'> = {}) => {
     const { chat, sessionId, projectPath } = input
-    if (switchingChats.has(chat.id) || !isCliEngine(chat.engine) || cliAccount === (chat.cliAccount || 'default')) return
+    if (switchingChats.has(chat.id) || !isCliEngine(chat.engine) || (cliAccount === (chat.cliAccount || 'default') && !Object.keys(settings).length)) return
     switchingChats.add(chat.id)
     try {
       if (chat.cliTerminalId) await input.closeTerminal(sessionId, chat.cliTerminalId)
-      const started = Boolean(chat.cliSessionStarted)
-      const result = started ? await input.transfer(sessionId, {
+      const changedAccount = cliAccount !== (chat.cliAccount || 'default')
+      const started = Boolean(chat.cliSessionStarted) && (chat.engine !== 'claude' || await hasClaudeConversation(chat.cliAccount || 'default', projectPath, chat.cliSessionId, chat.cliResumeRequired))
+      const result = changedAccount && started ? await input.transfer(sessionId, {
         engine: chat.engine, projectPath, from: chat.cliAccount || 'default', to: cliAccount,
         sessionId: chat.engine === 'claude' || chat.cliResumeRequired ? chat.cliSessionId : undefined,
       }) : undefined
       const current = input.getChat?.()
       if (input.getChat && (!current || current.engine !== chat.engine || (current.cliAccount || 'default') !== (chat.cliAccount || 'default') || current.sessionId !== chat.sessionId)) return
       input.updateChat(chat.id, projectPath, {
-        cliAccount, cliTerminalId: '', cliSessionStarted: started,
+        ...settings, cliAccount, cliResumeRequired: started && (chat.engine === 'claude' || chat.cliResumeRequired), cliTerminalId: '', cliSessionStarted: started,
         ...(result ? { cliSessionId: result.session_id, cliResumeRequired: true } : {}),
         cliHold: undefined, cliRecoverRequest: Date.now(),
       })

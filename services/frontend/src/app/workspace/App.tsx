@@ -27,7 +27,7 @@ import { errorMessage as messageOf, moveWorkspaceTool, saveWorkspaceRailLayout, 
 import { effortAttemptLimit } from '../agent'
 import { useEmbeddedProjectBridge } from './useEmbeddedProjectBridge'
 import { createSurfaceTransferActions } from './surfaces'
-import { useCliAutoResume, prepareEngineSwitch, submitWorkspaceCliPrompt, createCliAccountSwitch, createCliTerminalSettingsActions } from './cli'
+import { useCliAutoResume, prepareEngineSwitch, submitWorkspaceCliPrompt, createCliComposerSettings } from './cli'
 import { type ComponentProps, type PointerEvent as ReactPointerEvent, useCallback, useEffect, useRef, useState } from 'react'
 import type { AppConfig, AutomationMode, EffortLevel, ChatArtifactKind, ChatArtifactSelection, ChatGPTActivity, ChatItem, ChatRequestMode, ChatTransportMode, QueuedChatRequest, ProjectTodo, ExecutionMode, EvolutionKnowledgeRef, HarnessEvent, Session, TerminalRunInput, TerminalRunRequest, WorkspaceMode } from '../../types'
 
@@ -2906,9 +2906,10 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     try { await cliWrite(activeChat, '\x1b') } catch { setError('Não foi possível interromper a CLI: o terminal não respondeu.'); return }
     updateWorkspaceChat(activeChat.id, session.project_path, { cliHold: { kind: 'paused', since: Date.now() } })
   }
-  const cliSettingsActions = activeChat && session ? createCliTerminalSettingsActions({
-    chatId: activeChatId, projectPath: session.project_path, sessionId: session.id, terminalId: activeChat.cliTerminalId,
-    closeTerminal: (sessionId, terminalId) => api.closeTerminal(sessionId, terminalId), updateChat: updateWorkspaceChat,
+  const cliSettingsActions = activeChat && session ? createCliComposerSettings({
+    chat: activeChat, projectPath: session.project_path, sessionId: session.id,
+    closeTerminal: api.closeTerminal, transfer: transferCliAccount, updateChat: updateWorkspaceChat, onError: setError,
+    getChat: () => loadWorkspaceChats(session.project_path).find((chat) => chat.id === activeChat.id),
   }) : undefined
   const sharedChatProps: ComponentProps<typeof ChatPanel> = {
     session, items, chats, archivedChats, activeChatId, busy: activeBusy, executionMode, automationMode, effortLevel, reasoningEffort: session.reasoning_effort || 'high', chatTransportMode,
@@ -2918,11 +2919,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     cliModel: activeChat?.cliModel, cliEffort: activeChat?.cliEffort, cliHold: activeChat?.cliHold, cliAutoResume: activeChat?.cliAutoResume,
     onCliPause: () => { void pauseCli() }, onCliResume: () => { if (activeChat) void resumeCli(activeChat.id) },
     onCliAutoResume: (cliAutoResume) => { if (activeChat && session) updateWorkspaceChat(activeChat.id, session.project_path, { cliAutoResume }) },
-    // Permission, model and effort are launch flags: the CLI restarts and resumes its own session so the choice takes effect and is what the composer shows.
-    onCliPermission: (cliPermission) => cliSettingsActions?.permission(cliPermission),
-    onCliModel: (cliModel, cliEffort) => cliSettingsActions?.model(cliModel, cliEffort),
-    onCliEffort: (cliEffort) => cliSettingsActions?.effort(cliEffort),
-    onCliAccount: (cliAccount) => { if (activeChat) void createCliAccountSwitch({ chat: activeChat, projectPath: session.project_path, sessionId: session.id, closeTerminal: api.closeTerminal, transfer: transferCliAccount, getChat: () => loadWorkspaceChats(session.project_path).find((chat) => chat.id === activeChat.id), updateChat: updateWorkspaceChat })(cliAccount).catch((error: unknown) => setError(`Não foi possível continuar a conversa noutra conta: ${String(error)}`)) },
+    ...cliSettingsActions,
     attachmentsEnabled: isCliEngine(activeChat?.engine) || (isDesktop() && config?.planner === 'manual'), preparedAttachmentCount: preparedDrafts[activeChatId], failedPromptDelivery: failedPromptDeliveries[activeChatId],
     artifactSelection: composerArtifacts, artifactRequired: { context: contextArtifactRequired, error: errorArtifactRequired },
     artifactContent: { context: contextArtifact(session), prompt: manualPrompt || session.last_manual_prompt || '', result: executionArtifact(session), error: errorArtifact(session) },

@@ -4,6 +4,8 @@ export type CliEngine = 'codex' | 'claude'
 export type PlannerEngine = 'whx' | 'manual' | CliEngine
 /** Persisted per chat. Legacy chats stored `chatgpt`; only the CLI engines are meaningful. */
 export type StoredEngine = 'chatgpt' | 'whx' | CliEngine
+/** Draft committed atomically by the CLI composer settings popup. */
+export type CliComposerSettings = { account: string; model: string; effort: string; permission?: CliPermissionLevel }
 export type CliPermissionLevel = 'ask' | 'plan' | 'auto' | 'full'
 /** Why a CLI chat is not working: the operator paused it, or the account's usage allowance ran out (`resetAt` when the CLI said when it returns). */
 export type { CliHold } from './holds/contracts'
@@ -24,9 +26,9 @@ export type PlannerChatConfiguration = {
   cliEffort?: string
   /** Claude Code session id pinned to this chat (`--session-id`/`--resume`). */
   cliSessionId?: string
-  /** True once the CLI ran in this chat, so the next launch resumes instead of starting fresh. */
+  /** True once the CLI PTY opened. Claude still needs native history before it can resume. */
   cliSessionStarted?: boolean
-  /** A transferred native conversation must resume exactly, never fall back to a fresh session. */
+  /** A confirmed native conversation must resume exactly, never fall back to a fresh session. */
   cliResumeRequired?: boolean
   /** Timestamp of the last explicit "update the CLI" request; a change restarts the terminal with an update step. */
   cliUpdateRequest?: number
