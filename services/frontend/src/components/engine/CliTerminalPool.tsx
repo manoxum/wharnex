@@ -44,6 +44,7 @@ export function CliTerminalPool({ activeChat, chats, session, visible, sessionBo
         sessionId={chat.cliSessionId} sessionStarted={chat.cliSessionStarted} resumeRequired={chat.cliResumeRequired} updateRequest={chat.cliUpdateRequest} recoverRequest={chat.cliRecoverRequest}
         handoff={chat.cliHandoff} onHandoffConsumed={() => entry.patch?.({ cliHandoff: '' })} terminalId={chat.cliTerminalId}
         onTerminalId={(cliTerminalId) => entry.patch?.({ cliTerminalId, ...(cliTerminalId ? { cliSessionStarted: true } : {}) })}
+        onReserveSession={(cliSessionId) => entry.patch?.({ cliSessionId })}
         onNativeSession={(metadata) => {
           const title = metadata.title.trim()
           if (chat.cliSessionId === metadata.session_id && chat.cliResumeRequired && (!title || title === chat.title)) return

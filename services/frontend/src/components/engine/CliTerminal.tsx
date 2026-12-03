@@ -16,6 +16,8 @@ type Props = {
   /** The CLI stopped because the account's usage allowance ran out. */
   onUsageLimit?: (limit: UsageLimit) => void
   onNativeSession?: (metadata: NativeSessionMetadata) => void
+  /** A Claude session id reserved for a chat that had none; not yet a resumable conversation. */
+  onReserveSession?: (sessionId: string) => void
   terminalId?: string; onTerminalId: (id: string) => void; onError: (message: string) => void
 }
 
@@ -30,7 +32,7 @@ const failureMessage = (error: unknown, fallback: string) => {
  * A reconnect never relaunches it; an expired or exited terminal is recovered by resuming the
  * CLI's own session in a new PTY, automatically when the daemon lost it and on demand otherwise.
  */
-export function CliTerminal({ chatId, title, session, engine, visible = true, permission = 'full', accountId = 'default', model, effort, sessionId, sessionStarted = false, resumeRequired = false, updateRequest, recoverRequest, handoff, onHandoffConsumed, terminalId = '', onTerminalId, onUsageLimit, onNativeSession, onError }: Props) {
+export function CliTerminal({ chatId, title, session, engine, visible = true, permission = 'full', accountId = 'default', model, effort, sessionId, sessionStarted = false, resumeRequired = false, updateRequest, recoverRequest, handoff, onHandoffConsumed, terminalId = '', onTerminalId, onUsageLimit, onNativeSession, onReserveSession, onError }: Props) {
   const [generation, setGeneration] = useState(0)
   const [preparing, setPreparing] = useState(sessionStarted && !terminalId)
   const [attachedId, setAttachedId] = useState(terminalId)
@@ -68,7 +70,9 @@ export function CliTerminal({ chatId, title, session, engine, visible = true, pe
     if (!attachOnly) setPreparing(true)
     try {
       const connection = resume ? await resolveNativeConnection({ chatId, engine, accountId, projectPath: session.project_path, sessionId: selectedId || sessionId, title, pinned: Boolean(selectedId) || resumeRequired, ...(recoverOwner ? { recoverOwner: true as const } : {}) }) : { session_id: sessionId }
-      const nativeId = connection.session_id
+      // A Claude chat without a reserved id would never be found by the usage and cache meters, so one is reserved before launching.
+      let nativeId = connection.session_id
+      if (engine === 'claude' && !nativeId && !attachOnly) { nativeId = crypto.randomUUID(); onReserveSession?.(nativeId) }
       if (owner !== launchOwner.current) return
       const resumeConversation = resume && !('fresh' in connection && connection.fresh)
       if (resumeConversation && nativeId) onNativeSession?.({ session_id: nativeId, title: '' })
@@ -95,7 +99,9 @@ export function CliTerminal({ chatId, title, session, engine, visible = true, pe
   useEffect(() => {
     // Re-attaching a still-running native owner is only for a mount that lost its terminal; an explicit restart (settings, update, resume) closed it on purpose.
     if (sessionStarted) void run(true, false, undefined, Boolean(terminalId), true)
-    else if (!terminalId) { void run(false); if (handoff) onHandoffConsumed?.() }
+    else if (!terminalId) {
+      void run(false)
+      if (handoff) onHandoffConsumed?.() }
   }, [])
   useEffect(() => {
     const element = frame.current
