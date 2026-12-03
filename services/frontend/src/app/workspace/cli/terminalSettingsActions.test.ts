@@ -13,7 +13,7 @@ describe('CLI terminal settings actions', () => {
 
     expect(closeTerminal).toHaveBeenCalledWith('session-1', 'terminal-1')
     expect(updateChat).toHaveBeenCalledWith('chat-1', '/project', expect.objectContaining({
-      cliModel: 'gpt-5-codex', cliEffort: '', cliTerminalId: '', cliRecoverRequest: expect.any(Number),
+      cliModel: 'gpt-5-codex', cliEffort: '', cliTerminalId: '', cliRecoverRequest: expect.any(Number), cliRestartRequest: expect.any(Number),
     }))
   })
 
@@ -28,5 +28,6 @@ describe('CLI terminal settings actions', () => {
     const patch = updateChat.mock.calls[0][2]
     expect(patch).toMatchObject({ cliModel: 'gpt-6-luna', cliTerminalId: '' })
     expect(patch).not.toHaveProperty('cliEffort')
+    expect(patch.cliRestartRequest).toBe(patch.cliRecoverRequest)
   })
 })

@@ -10,7 +10,7 @@ import { ComposerFrame } from '../../src/components/chat/composer/frame/Composer
 import { ComposerToolbar } from '../../src/components/chat/composer/toolbar/ComposerToolbar'
 import { WorkspaceSideRail } from '../../src/components/workspace/shell/WorkspaceSideRail'
 import { Icon } from '../../src/components/presentation/chrome/Icon'
-import { Button } from '../../src/components/presentation/workbench/controls'
+import { Button, IconButton } from '../../src/components/presentation/workbench/controls'
 
 const base: Session = { id: 'ses-a', project_path: '/fixture/wharnex', state: 'ready', execution_mode: 'protected', automation_mode: 'manual', created_at: '2026-12-02T08:00:00Z',
   context: { id: 'ctx', manifest: { id: 'ctx', project_root: '/fixture/wharnex', sha256: '', files: [], excluded: [], text_truncated: false } } }
@@ -25,6 +25,7 @@ export function CliFixture() {
   const [height, setHeight] = useState(180)
   const [permission, setPermission] = useState<'ask' | 'plan' | 'auto' | 'full'>('full')
   const [model, setModel] = useState('')
+  const [queueOpen, setQueueOpen] = useState(false)
   const [effort, setEffort] = useState('medium')
   const chat = chats.find((item) => item.id === active)!
   const session = { ...base, id: chat.sessionId! }
@@ -47,6 +48,7 @@ export function CliFixture() {
           configuration={<EngineControl engine={chat.engine === 'claude' ? 'claude' : 'codex'} onEngine={(engine) => setChats((current) => current.map((item) => item.id === active ? { ...item, engine } : item))}
             cliPermission={permission} onCliPermission={setPermission} cliModel={model} cliEffort={effort} onCliSettings={async (settings) => { setModel(settings.model); setEffort(settings.effort) }} onCliUpdate={() => undefined}/>}
           status={<CliComposerActivity chatId={chat.id} sessionId={session.id} cliSessionId={chat.cliSessionId} engine={chat.engine === 'claude' ? 'claude' : 'codex'} hold={chat.cliHold}
+            queue={<IconButton label="Fila de espera" icon="clipboard" aria-pressed={queueOpen} onClick={() => setQueueOpen(!queueOpen)}/>}
             onPause={() => setChats((current) => current.map((item) => item.id === active ? { ...item, cliHold: { kind: 'paused', since: Date.now() } } : item))}
             onResume={() => setChats((current) => current.map((item) => item.id === active ? { ...item, cliHold: undefined } : item))}/> }
           send={<button type="submit" aria-label="Enviar"><Icon name="send" size={17}/></button>} hint="Enter envia · Shift+Enter cria uma linha"/>

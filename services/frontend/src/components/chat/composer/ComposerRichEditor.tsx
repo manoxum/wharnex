@@ -8,6 +8,7 @@ import {
   type ComposerDirective,
 } from '../../../lib/chat/composer/composerDirectives'
 import { deltaToCanonicalText, directiveChipBadge, directivesToDelta, quillIndexToTextOffset, registerComposerEditor, textOffsetToQuillIndex, unregisterComposerEditor, type DirectiveChipValue } from '../../../lib/chat/composer/composerRichText'
+import { pasteComposerClipboard } from './clipboard'
 import { spellcheckWordBounds } from '../../../lib/chat/composer/composerSpellcheck'
 
 /**
@@ -189,24 +190,6 @@ export const ComposerRichEditor = forwardRef<ComposerRichEditorHandle, {
     onKeyDownCapture?.(event)
   }
 
-  function handlePaste(event: React.ClipboardEvent) {
-    const clipboard = event.clipboardData
-    const directFiles = Array.from(clipboard?.files || [])
-    // Some sources (a screenshot tool's clipboard image, notably) expose the
-    // file through `items` rather than `files` directly.
-    const itemFiles = Array.from(clipboard?.items || [])
-      .flatMap((item) => (item.kind === 'file' ? [item.getAsFile()] : []))
-      .filter((file): file is File => file !== null)
-    const files = directFiles.length ? directFiles : itemFiles
-    if (files.length && onPasteFiles) {
-      event.preventDefault()
-      onPasteFiles(files)
-      return
-    }
-    const text = clipboard?.getData('text/plain') || ''
-    if (text && onPasteText?.(text)) event.preventDefault()
-  }
-
   // Delegated once at the container: a click on a chip's own remove button
   // deletes that embed directly (fast, precise — no reason to reload the
   // whole document for the single most common chip interaction); a click
@@ -237,7 +220,7 @@ export const ComposerRichEditor = forwardRef<ComposerRichEditorHandle, {
 
   return <div
     ref={shellRef} className="composer-rich-editor" lang={lang}
-    onClickCapture={handleClickCapture} onKeyDownCapture={handleKeyDownCapture} onPasteCapture={handlePaste}
+    onClickCapture={handleClickCapture} onKeyDownCapture={handleKeyDownCapture} onPasteCapture={(event) => pasteComposerClipboard(event, { editor: quillRef.current?.getEditor(), onPasteFiles, onPasteText })}
   >
     <ReactQuill
       ref={quillRef} theme="bubble" modules={quillModules} formats={['directive-chip']}

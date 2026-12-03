@@ -1,0 +1,1 @@
+export { pasteComposerClipboard } from './paste'

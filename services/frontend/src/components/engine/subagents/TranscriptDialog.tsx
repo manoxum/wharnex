@@ -1,7 +1,7 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { NativeSubagent, NativeSubagentSnapshot } from '../../../lib/engine/subagents'
-import { Button, IconButton } from '../../presentation/workbench'
+import { Button, IconButton, usePopoverOwner } from '../../presentation/workbench'
 import { AgentList } from './AgentList'
 import { stateLabels } from './states'
 
@@ -12,6 +12,7 @@ export function TranscriptDialog({ agents, selected, snapshot, error, onSelect, 
   const root = useRef<HTMLElement>(null), viewport = useRef<HTMLDivElement>(null), follow = useRef(true)
   const [following, setFollowing] = useState(true)
   const title = useId()
+  const owner = usePopoverOwner()
   const agent = agents.find((item) => item.id === selected)
   const transcript = snapshot?.transcript?.agentId === selected ? snapshot.transcript : undefined
   useEffect(() => {
@@ -30,7 +31,7 @@ export function TranscriptDialog({ agents, selected, snapshot, error, onSelect, 
   }, [onClose])
   useEffect(() => { follow.current = true; setFollowing(true) }, [selected])
   useEffect(() => { if (follow.current && viewport.current) viewport.current.scrollTop = viewport.current.scrollHeight }, [transcript])
-  return createPortal(<div className="fixed inset-0 z-[10060] grid place-items-center bg-[var(--theme-overlay)] p-4 backdrop-blur-sm">
+  return createPortal(<div data-popover-owner={owner || undefined} className="fixed inset-0 z-[10060] grid place-items-center bg-[var(--theme-overlay)] p-4 backdrop-blur-sm">
     <section ref={root} role="dialog" aria-modal="true" aria-labelledby={title} tabIndex={-1}
       className="flex h-[min(720px,85vh)] w-[min(980px,calc(100vw-32px))] min-w-0 flex-col overflow-hidden rounded-2xl border border-whx-border-soft bg-whx-surface text-whx-text shadow-[0_20px_70px_var(--theme-shadow)] outline-none">
       <header className="flex shrink-0 items-center gap-3 border-b border-whx-border-soft px-5 py-3">

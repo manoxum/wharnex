@@ -41,7 +41,7 @@ export function CliTerminalPool({ activeChat, chats, session, visible, sessionBo
       className={selected ? 'flex h-full min-h-0 w-full flex-1 flex-col' : 'hidden'}>
       <Suspense fallback={null}><CliTerminal chatId={chat.id} title={chat.title} session={entry.session} engine={chat.engine} visible={selected}
         permission={chat.cliPermission} accountId={chat.cliAccount} model={chat.cliModel} effort={chat.cliEffort}
-        sessionId={chat.cliSessionId} sessionStarted={chat.cliSessionStarted} resumeRequired={chat.cliResumeRequired} updateRequest={chat.cliUpdateRequest} recoverRequest={chat.cliRecoverRequest}
+        sessionId={chat.cliSessionId} sessionStarted={chat.cliSessionStarted} resumeRequired={chat.cliResumeRequired} updateRequest={chat.cliUpdateRequest} recoverRequest={chat.cliRecoverRequest} restartRequest={chat.cliRestartRequest}
         handoff={chat.cliHandoff} onHandoffConsumed={() => entry.patch?.({ cliHandoff: '' })} terminalId={chat.cliTerminalId}
         onTerminalId={(cliTerminalId) => entry.patch?.({ cliTerminalId, ...(cliTerminalId ? { cliSessionStarted: true } : {}) })}
         onReserveSession={(cliSessionId) => entry.patch?.({ cliSessionId })}

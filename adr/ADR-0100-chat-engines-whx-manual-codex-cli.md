@@ -128,7 +128,14 @@ trigger another automatic PTY recovery.
 Wharnex MUST NOT remove native writer locks, kill another owner, force takeover or
 create a fork automatically. Recovery MUST first locate an exact live native writer
 in the selected project/profile and ask the checkout-owned terminal daemon for its
-registered parent shell. A unique match is reattached without relaunch, including
+registered parent shell. This lookup also precedes recovery after a PTY expires,
+the human resume/retry action, and recovery with a selected native session. A
+settings/update restart remains intentional and uses its existing restart path.
+Settings record an additive `cliRestartRequest` matching their `cliRecoverRequest`;
+only that matching request skips owner discovery. Other recovery requests, including
+failed composer delivery and usage-limit resume, always check ownership. Legacy
+records without this marker keep the safe recovery default; no migration is needed.
+A unique match is reattached without relaunch, including
 when the renderer lost or replaced its PTY ID. An external/ambiguous writer or an
 unavailable/older daemon fails visibly without a second resume. Only an absent
 writer permits exact-UUID resume. This metadata-only lookup reads no credentials,

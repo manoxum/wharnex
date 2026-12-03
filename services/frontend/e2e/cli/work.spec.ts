@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test'
 
 test('native work events drive the green chat indicator, task progress and summary/diff review', async ({ page }) => {
+  await page.setViewportSize({ width: 1650, height: 900 })
   await page.goto('/e2e/cli/fixture.html')
   await page.getByRole('textbox', { name: 'Rascunho', exact: true }).waitFor()
   const signal = async (completed: boolean) => page.evaluate((done) => window.dispatchEvent(new CustomEvent('fixture-native-work', { detail: {

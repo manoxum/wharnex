@@ -1,10 +1,11 @@
+import type { ReactNode } from 'react'
 import { act, fireEvent, render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { ownCliActivity } from '../../../lib/engine/activity'
 import { CliComposerActivity } from './CliComposerActivity'
 import { CliActivityDot } from './CliActivityDot'
 
-vi.mock('../CliUsageMeters', () => ({ CliUsageMeters: ({ working }: { working: boolean }) => <output data-testid="usage-active">{String(working)}</output> }))
+vi.mock('../CliUsageMeters', () => ({ CliUsageMeters: ({ working, controls }: { working: boolean; controls: { id: string; content: ReactNode }[] }) => <><output data-testid="usage-active">{String(working)}</output>{controls.map(({ id, content }) => <div key={id}>{content}</div>)}</> }))
 
 describe('composer and conversation share CLI lifecycle', () => {
   it('updates the pause control, usage polling and tab dot on work and completion', () => {

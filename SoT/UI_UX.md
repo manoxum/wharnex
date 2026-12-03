@@ -770,3 +770,10 @@ conversation history exists. Before restarting or transferring an unconfirmed
 Claude conversation, inspect native session metadata: without history, relaunch
 with the reserved session UUID and the selected settings, without resume or
 history transfer. Once confirmed, preserve the native conversation on restart.
+
+
+CLI composer status controls occupy one line. When the measured space shrinks,
+keep the account quota or consumption first, then prompt cache, then context
+usage, followed by the remaining actions. Move controls from the end into the
+three-dot **Mais controlos da CLI** popover, preserving their actions and values.
+The send button remains anchored at the right of the composer.

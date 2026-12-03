@@ -1,4 +1,5 @@
 import { useEffect, useId, useLayoutEffect, useRef, useState, type ReactNode } from 'react'
+import { belongsToPopover, PopoverOwner, usePopoverOwner } from './popoverOwner'
 import { createPortal } from 'react-dom'
 import type { IconName } from '../chrome/Icon'
 import { IconButton } from './controls'
@@ -19,6 +20,7 @@ export function ControlPopover({ label, description, icon = 'settings', children
   const trigger = useRef<HTMLButtonElement>(null)
   const panel = useRef<HTMLDivElement>(null)
   const id = useId()
+  const owner = usePopoverOwner()
   useLayoutEffect(() => {
     if (!open) return
     const place = () => {
@@ -37,7 +39,7 @@ export function ControlPopover({ label, description, icon = 'settings', children
   }, [open, alignment])
   useEffect(() => {
     if (!open) return
-    const ownsPortal = (target: EventTarget | null) => target instanceof Element && target.closest('[data-popover-owner]')?.getAttribute('data-popover-owner') === id
+    const ownsPortal = (target: EventTarget | null) => belongsToPopover(target, id)
     const contains = (target: EventTarget | null) => target instanceof Node && (trigger.current?.contains(target) || panel.current?.contains(target) || ownsPortal(target))
     panel.current?.querySelector<HTMLElement>('[data-popover-selected]')?.scrollIntoView?.({ block: 'nearest' })
     const outside = (event: Event) => { if (!contains(event.target)) setOpen(false) }
@@ -56,14 +58,16 @@ export function ControlPopover({ label, description, icon = 'settings', children
   }, [open])
   return <>
     <IconButton ref={trigger} label={triggerLabel} title={triggerTitle} icon={icon} adornment={triggerAdornment} aria-haspopup="dialog" aria-expanded={open} aria-controls={open ? id : undefined} onClick={() => setOpen((value) => !value)}/>
-    {open && createPortal(<div ref={panel} id={id} role="dialog" aria-label={label} tabIndex={-1}
-      className={`fixed z-[10000] box-border ${layout === 'document-list' ? 'flex flex-col w-[min(360px,calc(100vw-16px))] gap-2 rounded-lg p-2 !overflow-hidden' : 'grid'} ${layout === 'document-list' ? '' : density === 'compact' ? 'w-[min(300px,calc(100vw-16px))] gap-2 rounded-lg p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'w-[min(360px,calc(100vw-16px))] gap-4 rounded-xl p-4'} overflow-y-auto border border-whx-border-soft bg-whx-popover text-whx-label text-whx-text shadow-[0_12px_40px_var(--theme-shadow)] outline-none`}
+    {open && createPortal(<div ref={panel} id={id} data-popover-owner={owner || undefined} role="dialog" aria-label={label} tabIndex={-1}
+      className={`fixed ${owner ? 'z-[10020]' : 'z-[10000]'} box-border ${layout === 'document-list' ? 'flex flex-col w-[min(360px,calc(100vw-16px))] gap-2 rounded-lg p-2 !overflow-hidden' : 'grid'} ${layout === 'document-list' ? '' : density === 'compact' ? 'w-[min(300px,calc(100vw-16px))] gap-2 rounded-lg p-2 [scrollbar-width:none] [&::-webkit-scrollbar]:hidden' : 'w-[min(360px,calc(100vw-16px))] gap-4 rounded-xl p-4'} overflow-y-auto border border-whx-border-soft bg-whx-popover text-whx-label text-whx-text shadow-[0_12px_40px_var(--theme-shadow)] outline-none`}
       style={{ top: position.top, left: position.left, maxHeight: layout === 'document-list' ? `min(${position.maxHeight}px, 520px, 70vh)` : position.maxHeight, scrollbarWidth: density === 'compact' ? 'none' : undefined, '--ui-font-scale': position.fontScale } as React.CSSProperties}>
       {description ? <header className="flex items-start gap-3 border-b border-whx-border-soft pb-3">
         <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-whx-accent/10 text-whx-accent"><Icon name={icon} size={17}/></span>
         <div className="min-w-0"><strong className="block text-whx-label font-semibold">{label}</strong><p className="!m-0 mt-1 text-whx-caption leading-relaxed text-whx-faint">{description}</p></div>
       </header> : <strong className="text-whx-label font-semibold">{label}</strong>}
-      {typeof children === 'function' ? children(() => { setOpen(false); trigger.current?.focus() }) : children}
+      <PopoverOwner.Provider value={owner ? `${owner} ${id}` : id}>
+        {typeof children === 'function' ? children(() => { setOpen(false); trigger.current?.focus() }) : children}
+      </PopoverOwner.Provider>
     </div>, document.body)}
   </>
 }

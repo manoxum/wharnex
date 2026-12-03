@@ -1,4 +1,5 @@
 export const chatControls: Record<string, string> = {
+  "Mais controlos da CLI": "More CLI controls",
   "Acesso": "Access",
   "Atualização": "Updates",
   "Modo": "Mode",

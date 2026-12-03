@@ -63,8 +63,8 @@ describe('composer layout CSS', () => {
     expect(typingAttention).toContain('animation: current-composer-project-pulse .9s ease-in-out infinite')
     expect(typingAttention).toContain('border-color: color-mix(in srgb, var(--theme-accent) 58%, var(--theme-border))')
     expect(darkTypingAttention).toContain('--composer-project-name-warm: #ffd166')
-    expect(projectFrameSource).toContain('var(--theme-accent)_42%')
-    expect(projectFrameSource).toContain('var(--theme-elevated)_90%')
+    expect(projectFrameSource).toContain('--composer-project-hue')
+    expect(projectFrameSource).toContain('var(--theme-elevated)_88%')
     expect(projectFrameSource).toContain('text-[length:calc(9.2px*var(--ui-font-scale))]')
     expect(projectFrameSource).toContain('font-extrabold')
     expect(projectFrameSource).toContain('linear-gradient(90deg')
@@ -76,15 +76,18 @@ describe('composer layout CSS', () => {
   })
 
   it('anchors send to the far-right composer edge independently of toolbar intrinsic width', () => {
-    expect(composerToolbarSource).toContain('composer-footer grid min-w-0 shrink-0')
-    expect(composerToolbarSource).toContain('flex min-w-0 flex-wrap items-center gap-x-3 gap-y-2')
-    expect(composerToolbarSource).toContain('composer-action-row flex min-w-0 flex-1 flex-wrap items-center gap-1.5')
-    expect(composerToolbarSource).toContain('className="shrink-0 [&>button]:!static')
+    expect(composerToolbarSource).toContain('composer-footer @container/composer grid min-w-0 shrink-0')
+    expect(composerToolbarSource).toContain('flex min-w-0 flex-nowrap items-center gap-x-3')
+    expect(composerToolbarSource).toContain('composer-action-row flex min-w-0 shrink-0 flex-nowrap items-center gap-1.5')
+    expect(composerToolbarSource).toContain('data-composer-send-slot=""><div className="[&>button]:!static')
     expect(composerToolbarSource).toContain('[&>button]:!size-9')
     expect(composerToolbarSource).toContain('[&>button]:!min-w-9')
     expect(composerToolbarSource).toContain('[&>button]:!m-0')
     expect(composerToolbarSource).toContain('[&>button]:focus-visible:!outline-whx-accent')
     expect(composerToolbarSource).toContain('text-whx-caption leading-relaxed')
+    // Actions, status and send share one nowrap row; the status overflow menu absorbs what does not fit.
+    expect(composerToolbarSource).toContain('flex-nowrap')
+    expect(composerToolbarSource).not.toContain('order-last')
 
   })
 

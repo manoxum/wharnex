@@ -13,7 +13,8 @@ type Input = {
 export function createCliTerminalSettingsActions(input: Input) {
   const relaunch = (patch: Partial<WorkspaceChat>) => {
     if (input.terminalId) void input.closeTerminal(input.sessionId, input.terminalId).catch(() => undefined)
-    input.updateChat(input.chatId, input.projectPath, { ...patch, cliTerminalId: '', cliRecoverRequest: Date.now() })
+    const request = Date.now()
+    input.updateChat(input.chatId, input.projectPath, { ...patch, cliTerminalId: '', cliRecoverRequest: request, cliRestartRequest: request })
   }
   return {
     permission: (cliPermission: NonNullable<WorkspaceChat['cliPermission']>) => relaunch({ cliPermission }),

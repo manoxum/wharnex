@@ -34,6 +34,8 @@ export type PlannerChatConfiguration = {
   cliUpdateRequest?: number
   /** Timestamp of a request to resume a dead terminal (a send found no live PTY). */
   cliRecoverRequest?: number
+  /** Matches cliRecoverRequest only for an intentional settings restart. */
+  cliRestartRequest?: number
   /** Context transferred from the previous engine; delivered once as the CLI's first prompt, then cleared. */
   cliHandoff?: string
 }

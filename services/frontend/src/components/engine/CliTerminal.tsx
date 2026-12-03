@@ -11,7 +11,7 @@ import type { Session, TerminalRunRequest } from '../../types'
 
 type Props = {
   chatId: string; title?: string; session: Session; engine: CliEngine; visible?: boolean; permission?: CliPermissionLevel; accountId?: string; model?: string; effort?: string
-  sessionId?: string; sessionStarted?: boolean; resumeRequired?: boolean; updateRequest?: number; recoverRequest?: number
+  sessionId?: string; sessionStarted?: boolean; resumeRequired?: boolean; updateRequest?: number; recoverRequest?: number; restartRequest?: number
   handoff?: string; onHandoffConsumed?: () => void
   /** The CLI stopped because the account's usage allowance ran out. */
   onUsageLimit?: (limit: UsageLimit) => void
@@ -32,7 +32,7 @@ const failureMessage = (error: unknown, fallback: string) => {
  * A reconnect never relaunches it; an expired or exited terminal is recovered by resuming the
  * CLI's own session in a new PTY, automatically when the daemon lost it and on demand otherwise.
  */
-export function CliTerminal({ chatId, title, session, engine, visible = true, permission = 'full', accountId = 'default', model, effort, sessionId, sessionStarted = false, resumeRequired = false, updateRequest, recoverRequest, handoff, onHandoffConsumed, terminalId = '', onTerminalId, onUsageLimit, onNativeSession, onReserveSession, onError }: Props) {
+export function CliTerminal({ chatId, title, session, engine, visible = true, permission = 'full', accountId = 'default', model, effort, sessionId, sessionStarted = false, resumeRequired = false, updateRequest, recoverRequest, restartRequest, handoff, onHandoffConsumed, terminalId = '', onTerminalId, onUsageLimit, onNativeSession, onReserveSession, onError }: Props) {
   const [generation, setGeneration] = useState(0)
   const [preparing, setPreparing] = useState(sessionStarted && !terminalId)
   const [attachedId, setAttachedId] = useState(terminalId)
@@ -97,7 +97,7 @@ export function CliTerminal({ chatId, title, session, engine, visible = true, pe
 
   // A PTY that already existed keeps its running CLI; only a brand-new shell is launched.
   useEffect(() => {
-    // Re-attaching a still-running native owner is only for a mount that lost its terminal; an explicit restart (settings, update, resume) closed it on purpose.
+    // A remembered PTY can still be alive. Settings/update requests use their intentional restart path.
     if (sessionStarted) void run(true, false, undefined, Boolean(terminalId), true)
     else if (!terminalId) {
       void run(false)
@@ -111,22 +111,22 @@ export function CliTerminal({ chatId, title, session, engine, visible = true, pe
     return () => observer.disconnect()
   }, [])
 
-  const recover = (forceUpdate = false) => {
+  const recover = (intent: 'resume' | 'settings' | 'update' = 'resume') => {
     setAttachedId('')
     onTerminalId('')
     setStatus('connecting')
     setGeneration((current) => current + 1)
-    void run(true, forceUpdate)
+    void run(true, intent === 'update', undefined, false, intent === 'resume')
   }
   useEffect(() => {
     if (updateRequest === undefined || updateRequest === seenUpdate.current) return
     seenUpdate.current = updateRequest
-    recover(true)
+    recover('update')
   }, [updateRequest])
   useEffect(() => {
     if (recoverRequest === undefined || recoverRequest === seenRecover.current) return
     seenRecover.current = recoverRequest
-    recover()
+    recover(restartRequest === recoverRequest ? 'settings' : 'resume')
   }, [recoverRequest])
   const reported = (id: string) => { if (id) onTerminalId(id); else recover() }
 
@@ -140,7 +140,7 @@ export function CliTerminal({ chatId, title, session, engine, visible = true, pe
     <CliWorkCompletion scope={{ chatId, engine, accountId }} sessionId={session.id}/>
     {(status === 'closed' || recoveryError) && <div role="status" className="flex flex-none flex-wrap items-center gap-3 border-t border-whx-border-soft bg-whx-surface px-3 py-2 text-whx-label text-whx-soft">
       <span className="min-w-0 flex-1">{recoveryError || `A sessão da ${CLI_ENGINES[engine].label} terminou. Pode retomá-la de onde ficou.`}</span>
-      {recoveryError && engine === 'codex' && <NativeSessionPicker engine={engine} accountId={accountId} projectPath={session.project_path} onSelect={(selected) => { void run(true, false, selected.session_id) }}/>}
+      {recoveryError && engine === 'codex' && <NativeSessionPicker engine={engine} accountId={accountId} projectPath={session.project_path} onSelect={(selected) => { void run(true, false, selected.session_id, false, true) }}/>}
       <button type="button" className="h-7 shrink-0 cursor-pointer rounded-md border border-whx-border-soft px-3 font-medium text-whx-text" onClick={() => recover()}>Retomar sessão</button>
     </div>}
   </section>
