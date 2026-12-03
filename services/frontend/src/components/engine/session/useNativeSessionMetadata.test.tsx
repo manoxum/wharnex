@@ -48,3 +48,12 @@ it.each(['codex', 'claude'] as const)('keeps polling the exact %s session until 
   expect(onMetadata).toHaveBeenLastCalledWith({ session_id: ID, title: 'Generated later' })
   expect(sessionMetadata).toHaveBeenLastCalledWith({ engine, accountId: 'default', projectPath: '/p', sessionId: ID })
 })
+
+it('does not pin a different conversation when a saved chat is missing its exact ID', () => {
+  const sessionMetadata = vi.fn().mockResolvedValue({ session_id: ID, title: 'Another chat' })
+  Object.defineProperty(window, 'wharnessDesktop', { configurable: true, value: { cliUsage: { sessionMetadata } } })
+  const onMetadata = vi.fn()
+  renderHook(() => useNativeSessionMetadata({ chatId: 'legacy', engine: 'codex', accountId: 'default', projectPath: '/p', pinned: true, onMetadata }))
+  expect(sessionMetadata).not.toHaveBeenCalled()
+  expect(onMetadata).not.toHaveBeenCalled()
+})

@@ -21,3 +21,18 @@ it('reports a failed application without committing any draft settings', async (
   expect(updateChat).not.toHaveBeenCalled()
   expect(onError).toHaveBeenCalledWith(expect.stringContaining('Terminal indisponível'))
 })
+
+it('applies settings to an unused Codex PTY without transferring another chat from the project', async () => {
+  const closeTerminal = vi.fn(), transfer = vi.fn().mockResolvedValue({ session_id: 'other-chat' }), updateChat = vi.fn()
+  const chat = { ...newWorkspaceChat('backend', 'Novo chat', 'fresh'), engine: 'codex' as const, cliTerminalId: 'pty_fresh', cliSessionStarted: true }
+  const actions = createCliComposerSettings({ chat, sessionId: 'backend', projectPath: '/project', closeTerminal, transfer, updateChat, onError: vi.fn() })
+
+  await actions.onCliSettings({ account: 'other', model: 'model-id', effort: 'high' })
+
+  expect(closeTerminal).toHaveBeenCalledWith('backend', 'pty_fresh')
+  expect(transfer).not.toHaveBeenCalled()
+  const [chatId, projectPath, patch] = updateChat.mock.calls[0]
+  expect([chatId, projectPath]).toEqual(['fresh', '/project'])
+  expect(patch).toMatchObject({ cliAccount: 'other', cliModel: 'model-id', cliSessionStarted: false, cliResumeRequired: false, cliRestartRequest: expect.any(Number) })
+  expect(patch.cliRestartRequest).toBe(patch.cliRecoverRequest)
+})

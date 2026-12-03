@@ -119,3 +119,15 @@ it('checks the original owner when composer delivery reports a missing terminal'
   await waitFor(() => expect(screen.getByTestId('terminal').textContent).toBe('pty_original'))
   expect(captured.requests.every((item) => !item.runRequest)).toBe(true)
 })
+
+it('applies a profile restart on first mount without trying to reattach the old CLI', async () => {
+  const read = vi.fn((query: { recoverOwner?: boolean }) => {
+    if (query.recoverOwner) throw new Error('Não foi possível religar o terminal original.')
+    return Promise.resolve({ session_id: ID, title: '' })
+  })
+  bridge(read)
+  render(<CliTerminal {...props} accountId="other" model="gpt-5-codex" recoverRequest={2} restartRequest={2}/>)
+  await waitFor(() => expect(captured.requests.at(-1)?.runRequest?.command).toContain(`resume ${ID}`))
+  expect(read).toHaveBeenCalledWith({ engine: 'codex', accountId: 'other', projectPath: '/project', sessionId: ID })
+  expect(screen.queryByText(/Não foi possível religar/)).toBeNull()
+})

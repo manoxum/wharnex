@@ -1,6 +1,6 @@
 import { expect, it, vi } from 'vitest'
 import { createCliAccountSwitch } from './accountSwitch'
-import { newWorkspaceChat } from '../../../lib/chat/history/workspaceMemory'
+import { newWorkspaceChat, saveChat } from '../../../lib/chat/history/workspaceMemory'
 
 it.each(['codex', 'claude'] as const)('continues the %s conversation when changing account', async (engine) => {
   const chat = { ...newWorkspaceChat('backend', 'Chat', 'chat'), engine, cliTerminalId: 'pty', cliSessionStarted: true, cliResumeRequired: true, cliSessionId: '123e4567-e89b-12d3-a456-426614174000' }
@@ -41,21 +41,21 @@ it('does not transfer history for an unused chat or close a PTY for the same acc
 })
 
 it('does not overwrite a chat that changed engines while its transfer was pending', async () => {
-  const chat = { ...newWorkspaceChat('backend', 'Chat', 'chat'), engine: 'codex' as const, cliSessionStarted: true, cliResumeRequired: true }
+  const chat = { ...newWorkspaceChat('backend', 'Chat', 'chat'), engine: 'codex' as const, cliSessionStarted: true, cliResumeRequired: true, cliSessionId: '123e4567-e89b-12d3-a456-426614174000' }
   const updateChat = vi.fn()
   await createCliAccountSwitch({ chat, getChat: () => ({ ...chat, engine: 'claude' }), sessionId: 'backend', projectPath: '/project', closeTerminal: vi.fn(), transfer: vi.fn().mockResolvedValue({ session_id: 'native' }), updateChat })('other')
   expect(updateChat).not.toHaveBeenCalled()
 })
 
 it('serializes account switches even when the composer recreates its action factory', async () => {
-  const chat = { ...newWorkspaceChat('backend', 'Chat', 'chat'), engine: 'codex' as const, cliSessionStarted: true, cliResumeRequired: true }
+  const chat = { ...newWorkspaceChat('backend', 'Chat', 'chat'), engine: 'codex' as const, cliSessionStarted: true, cliResumeRequired: true, cliSessionId: '123e4567-e89b-12d3-a456-426614174000' }
   let finish!: (result: { session_id: string }) => void
   const transfer = vi.fn(() => new Promise<{ session_id: string }>((resolve) => { finish = resolve }))
   const input = { chat, sessionId: 'backend', projectPath: '/project', closeTerminal: vi.fn(), transfer, updateChat: vi.fn() }
   const first = createCliAccountSwitch(input)('one')
   await createCliAccountSwitch(input)('two')
   expect(transfer).toHaveBeenCalledTimes(1)
-  finish({ session_id: 'native' })
+  finish({ session_id: chat.cliSessionId })
   await first
   expect(input.updateChat).toHaveBeenCalledWith('chat', '/project', expect.objectContaining({ cliAccount: 'one' }))
 })
@@ -82,4 +82,29 @@ it('changes model and effort on the same account with one close and one patch', 
   expect(transfer).not.toHaveBeenCalled()
   expect(updateChat).toHaveBeenCalledTimes(1)
   expect(updateChat).toHaveBeenCalledWith('chat', '/project', expect.objectContaining({ cliModel: 'model', cliEffort: 'high', cliResumeRequired: true }))
+})
+
+it('leaves a legacy Codex chat with no native ID intact when switching accounts', async () => {
+  const chat = { ...newWorkspaceChat('backend', 'Legacy chat', 'chat'), engine: 'codex' as const, cliSessionStarted: true, cliTerminalId: 'pty' }
+  const closeTerminal = vi.fn(), transfer = vi.fn(), updateChat = vi.fn()
+
+  await expect(createCliAccountSwitch({ chat, sessionId: 'backend', projectPath: '/project', closeTerminal, transfer, updateChat })('other'))
+    .rejects.toThrow('Associe a sessão nativa')
+  expect(closeTerminal).not.toHaveBeenCalled()
+  expect(transfer).not.toHaveBeenCalled()
+  expect(updateChat).not.toHaveBeenCalled()
+})
+
+it('keeps a Codex PTY alive while a submitted chat is still waiting for its native ID', async () => {
+  const projectPath = '/project'
+  const chat = { ...newWorkspaceChat('backend', 'Novo chat', 'pending-identity'), engine: 'codex' as const, cliSessionStarted: true, cliTerminalId: 'pty' }
+  const closeTerminal = vi.fn(), transfer = vi.fn(), updateChat = vi.fn()
+  saveChat(projectPath, chat.id, [{ id: 'prompt', role: 'user', text: 'Continuar trabalho' }])
+  try {
+    await expect(createCliAccountSwitch({ chat, sessionId: 'backend', projectPath, closeTerminal, transfer, updateChat })('default', { cliModel: 'model' }))
+      .rejects.toThrow('Aguarde a identificação')
+    expect(closeTerminal).not.toHaveBeenCalled()
+    expect(transfer).not.toHaveBeenCalled()
+    expect(updateChat).not.toHaveBeenCalled()
+  } finally { localStorage.clear() }
 })

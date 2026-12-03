@@ -14,3 +14,10 @@ it('a new PTY cannot adopt another chat’s process while waiting for its own na
   view.rerender(<CliTerminal {...props} terminalId="new-pty" sessionStarted/>)
   expect(capture.metadata.mock.calls.at(-1)?.[0]).toMatchObject({ pinned: false, discoverActive: false })
 })
+
+it('does not use a project-wide active session lookup when reconnecting an unused PTY', () => {
+  render(<CliTerminal chatId="fresh" title="Novo chat" session={{ id: 'backend', project_path: '/project' } as Session}
+    engine="codex" terminalId="pty_fresh" sessionStarted onTerminalId={vi.fn()} onError={vi.fn()}/>)
+  act(() => { capture.connected?.('connected') })
+  expect(capture.metadata.mock.calls.at(-1)?.[0]).toMatchObject({ pinned: false, discoverActive: false })
+})

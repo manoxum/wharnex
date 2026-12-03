@@ -37,8 +37,7 @@ export function CliTerminal({ chatId, title, session, engine, visible = true, pe
   const [preparing, setPreparing] = useState(sessionStarted && !terminalId)
   const [attachedId, setAttachedId] = useState(terminalId)
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
-  const reconnecting = useRef(Boolean(terminalId && sessionStarted))
-  const onSessionHint = useNativeSessionMetadata({ chatId, engine, accountId, projectPath: session.project_path, sessionId, pinned: resumeRequired, discoverActive: reconnecting.current && status === 'connected', onMetadata: onNativeSession })
+  const onSessionHint = useNativeSessionMetadata({ chatId, engine, accountId, projectPath: session.project_path, sessionId, pinned: resumeRequired, discoverActive: false, onMetadata: onNativeSession })
   const activity = useTerminalActivity(chatId, engine, generation, onSessionHint)
   const work = useCliWorkObserver({ chatId, engine, accountId }, sessionId)
   useEffect(() => { activity.native(work.state, work.source === 'operator' ? new Date(work.boundary).toISOString() : work.native?.at || '', work.source === 'operator' || work.native?.live === true) }, [activity, work])
@@ -98,7 +97,8 @@ export function CliTerminal({ chatId, title, session, engine, visible = true, pe
   // A PTY that already existed keeps its running CLI; only a brand-new shell is launched.
   useEffect(() => {
     // A remembered PTY can still be alive. Settings/update requests use their intentional restart path.
-    if (sessionStarted) void run(true, false, undefined, Boolean(terminalId), true)
+    const restarting = !terminalId && restartRequest !== undefined && restartRequest === recoverRequest
+    if (sessionStarted) void run(true, false, undefined, Boolean(terminalId), !restarting)
     else if (!terminalId) {
       void run(false)
       if (handoff) onHandoffConsumed?.() }
@@ -113,10 +113,11 @@ export function CliTerminal({ chatId, title, session, engine, visible = true, pe
 
   const recover = (intent: 'resume' | 'settings' | 'update' = 'resume') => {
     setAttachedId('')
+    setLaunch(undefined)
     onTerminalId('')
     setStatus('connecting')
     setGeneration((current) => current + 1)
-    void run(true, intent === 'update', undefined, false, intent === 'resume')
+    void run(intent !== 'settings' || sessionStarted || resumeRequired, intent === 'update', undefined, false, intent === 'resume')
   }
   useEffect(() => {
     if (updateRequest === undefined || updateRequest === seenUpdate.current) return

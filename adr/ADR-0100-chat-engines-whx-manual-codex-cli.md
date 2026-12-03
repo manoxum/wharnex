@@ -274,19 +274,21 @@ The update command is `npm install -g @openai/codex@latest` (Codex) and
 
 A reconnect reuses the chat's durable PTY and never relaunches the CLI. When the
 terminal daemon lost the PTY, or the CLI exited, the chat offers (and for a lost
-PTY performs) a resume in a new PTY: Codex `resume --last`, Claude Code
-`--resume <id>` with a per-chat `--session-id`, each falling back to a new
-session when none exists. Changing engines resets the CLI session. Changing
-accounts within the same CLI preserves the native conversation: after closing
-the old PTY, a narrow human-only endpoint copies only that session's native
+PTY performs) a resume in a new PTY using the chat’s exact native UUID. Claude
+reserves a per-chat `--session-id` before its first conversation. Changing
+engines resets the CLI session. Changing accounts within the same CLI preserves
+the native conversation: after closing the old PTY, a narrow human-only endpoint copies only that session's native
 history (and Claude subagent transcripts) into the destination profile and
 returns its exact session UUID. Credentials and profile configuration are never
 read or copied. Transfers reject symlinks, invalid identifiers and oversized
 history. Failure leaves the account unchanged and reports an actionable error;
 a transferred session resumes by exact UUID without a fresh-session fallback.
-Legacy Codex chats resolve their existing project-local last session once on
-transfer; subsequent account changes use the resolved UUID. No schema or
-credential migration is required; the new continuation flag is optional.
+An open PTY alone does not establish that a Codex conversation exists. Applying
+settings to an unused chat starts a fresh CLI with the selected profile and launch
+options. A legacy Codex chat missing its native ID must be associated with its
+conversation before an account transfer. The workbench never transfers or pins a
+conversation based on project-wide active sessions. No schema or credential
+migration is required.
 
 Modern paginated Codex transfers run in a bounded Desktop worker thread through
 `wharnex:cli-usage:transfer-codex-session`, with trusted-sender validation. The
