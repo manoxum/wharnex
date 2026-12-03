@@ -5,6 +5,7 @@ import { boundedFile, credentialPath, installProfile, privateWrite } from './fil
 /** Secret bytes never leave this main-process boundary except as an encrypted file. */
 export function createAccountShareOperations({ app, dialog }, options = {}) {
   const validate = (query) => {
+    if ((query?.kind && query.kind !== 'permanent') || query?.expiresAt !== undefined || query?.maxTokens !== undefined) throw new Error('A partilha temporária requer uma sessão remota controlada; não pode exportar credenciais.')
     if (query?.humanConfirmed !== true || !['codex', 'claude'].includes(query?.engine)) throw new Error('A partilha de sessão requer uma ação humana explícita e um engine válido.')
   }
   return {

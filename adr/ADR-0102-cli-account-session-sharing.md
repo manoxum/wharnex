@@ -1,7 +1,7 @@
 # ADR-0102 — Explicit encrypted CLI account-session sharing
 
 Status: Accepted for permanent export/import by operator request (2026-12-02).
-Temporary enforceable delegation remains pending the owner's availability model.
+Owner-online temporary delegation requirements are confirmed (2026-12-03); its execution boundary and transport implementation remain pending.
 
 ## Decision
 
@@ -43,3 +43,23 @@ chosen by an imported file. The format, engine and permanent kind are AAD-bound.
 Passwords require at least 12 Unicode characters and at most 1024 UTF-8 bytes.
 The implementation uses Node's built-in asynchronous crypto primitives; see
 [the Node crypto API](https://nodejs.org/api/crypto.html).
+
+## Confirmed temporary delegation requirements (2026-12-03)
+
+The owner accepts remaining online. Temporary sharing is a separate, revocable
+remote-session capability; it must not contain a copy of provider credentials.
+The owner selects both a deadline and a maximum token allowance. Access ends at
+whichever limit occurs first. A terminal grant remains visible to the recipient
+as a blocked, highlighted account with the reason (expired time, exhausted token
+budget, or owner revocation) and an explicit remove action, preserving the local
+conversation record. Removing the recipient row never revives the grant.
+
+A temporary capability must not reuse ordinary remote pairing, which authorizes
+broader workspace APIs. It must be scoped to its grant and account, exclude host
+shell/configuration/credential access, and be checked on each remote request and
+in-flight cancellation boundary. Usage must be attributed to that grant rather
+than the owner's aggregate account statistics. A token budget is not enforced
+merely by placing a number in an exported file or by reading historical quota.
+The provider execution scope (conversation-only versus a separately isolated
+coding project) is still awaiting operator selection. Permanent encrypted export
+remains supported, with no advertised expiry or token ceiling.

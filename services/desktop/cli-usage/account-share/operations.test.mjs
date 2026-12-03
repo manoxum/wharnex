@@ -58,3 +58,7 @@ test('native account-session IPC checks the trusted sender before any secret ope
   registerAccountShareIPC({ ipcMain: { handle: (name, operation) => handlers.set(name, operation) }, trustedSender: () => { throw new Error('untrusted') } })
   for (const operation of handlers.values()) await assert.rejects(operation({}, {}), /untrusted/)
 })
+test('permanent credential exports reject temporary delegation limits instead of pretending to enforce them', async (t) => {
+  const f = await fixture(t, 'codex')
+  await assert.rejects(f.operations.exportSession(undefined, { ...f.query, kind: 'temporary', expiresAt: '2030-01-01T00:00:00Z', maxTokens: 1000 }), /temporária/)
+})
