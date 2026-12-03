@@ -60,8 +60,8 @@ describe('composer layout CSS', () => {
 
 
     expect(typingAttention).toContain('--composer-project-name-warm: #c56a16')
-    expect(typingAttention).toContain('animation: current-composer-project-pulse .9s ease-in-out infinite')
-    expect(typingAttention).toContain('border-color: color-mix(in srgb, var(--theme-accent) 58%, var(--theme-border))')
+    expect(firstRule('.composer.composer-typing-attention::after')).toContain('animation: current-composer-project-pulse .9s ease-in-out infinite')
+    expect(typingAttention).toContain('border-color: color-mix(in srgb, var(--theme-accent) 58%, var(--theme-border)) !important')
     expect(darkTypingAttention).toContain('--composer-project-name-warm: #ffd166')
     expect(projectFrameSource).toContain('--composer-project-hue')
     expect(projectFrameSource).toContain('var(--theme-elevated)_88%')

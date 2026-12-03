@@ -4,20 +4,23 @@
 .composer.composer-typing-attention {
   --composer-project-name-warm: #c56a16;
   --composer-project-name-hot: #d9483b;
-  animation: current-composer-project-pulse .9s ease-in-out infinite;
-  border-color: color-mix(in srgb, var(--theme-accent) 58%, var(--theme-border));
+  border-color: color-mix(in srgb, var(--theme-accent) 58%, var(--theme-border)) !important;
 }
 :root[data-theme='dark'] .composer.composer-typing-attention {
   --composer-project-name-warm: #ffd166;
   --composer-project-name-hot: #ff7a45;
 }
+/* The pulse lives on an overlay so it shows for every engine, whatever important border/shadow the surface sets. */
+.composer.composer-typing-attention::after {
+  content: ''; position: absolute; inset: -1px; z-index: 7; border-radius: inherit; pointer-events: none;
+  border: 1px solid color-mix(in srgb, var(--theme-accent) 58%, transparent);
+  animation: current-composer-project-pulse .9s ease-in-out infinite;
+}
 @keyframes current-composer-project-pulse {
-  0%, 100% {
-    box-shadow: 0 10px 28px var(--theme-shadow), 0 1px 0 color-mix(in srgb, var(--theme-border) 70%, var(--theme-text-muted)), 0 0 0 1px color-mix(in srgb, var(--theme-accent) 18%, transparent);
-  }
+  0%, 100% { box-shadow: 0 0 0 1px color-mix(in srgb, var(--theme-accent) 18%, transparent); }
   50% {
-    border-color: color-mix(in srgb, var(--theme-accent) 84%, var(--theme-border));
-    box-shadow: 0 12px 34px var(--theme-shadow), 0 0 0 4px color-mix(in srgb, var(--theme-accent) 18%, transparent), 0 0 24px color-mix(in srgb, var(--theme-accent) 20%, transparent);
+    border-color: color-mix(in srgb, var(--theme-accent) 84%, transparent);
+    box-shadow: 0 0 0 4px color-mix(in srgb, var(--theme-accent) 18%, transparent), 0 0 24px color-mix(in srgb, var(--theme-accent) 20%, transparent);
   }
 }
 @keyframes composer-project-name-sweep {
@@ -25,12 +28,10 @@
   to { background-position: 100% 50%; }
 }
 @media (prefers-reduced-motion: reduce) {
-  .composer.composer-typing-attention {
+  .composer.composer-typing-attention::after {
     animation: none;
-    border-color: color-mix(in srgb, var(--theme-accent) 78%, var(--theme-border));
-    box-shadow: 0 10px 28px var(--theme-shadow), 0 0 0 3px color-mix(in srgb, var(--theme-accent) 15%, transparent);
-    outline: 2px solid color-mix(in srgb, var(--theme-accent) 58%, transparent);
-    outline-offset: 2px;
+    border-color: color-mix(in srgb, var(--theme-accent) 78%, transparent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--theme-accent) 15%, transparent);
   }
 }
 
