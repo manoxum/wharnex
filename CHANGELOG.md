@@ -15,11 +15,6 @@ _(reserved — no entries yet)_
 - Verifica novamente a propriedade após expiração do terminal, ao retomar e ao escolher uma sessão guardada; os reinícios intencionais por configurações mantêm o seu caminho próprio.
 
 
-### Chat a54eff10-7299-4a6b-9fda-1e25046c7bab (2026-12-03)
-
-_(reserved — no entries yet)_
-
-
 ### Chat d2ec35c0-da78-4121-a204-bff0a9b44be4 (2026-12-02)
 
 - A remoção de contas deixa de ser anulada pela descoberta automática de pastas; perfis removidos mantêm o histórico sem voltar à lista.
