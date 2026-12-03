@@ -11,6 +11,8 @@
 
 - Recolhe cotas nativas do Claude e permite ordenar contas por prioridade, com troca por esgotamento e proteção automática abaixo de 5% semanal.
 
+- Reduz leituras de consumo e processos CLI duplicados entre janelas através de amostras limitadas por conta e cache de metadados Codex. Rejeita symlinks e ficheiros especiais antes de ler históricos.
+
 ### Chat 72b1da5d-7289-4fdd-b94a-5e227be9ba3d (2026-12-03)
 
 - Atualiza o estado do cache dos CLIs ao regressar à janela, sem leituras sobrepostas nem respostas de outra sessão. Acrescenta testes de navegador para Claude e Codex, nos temas claro e escuro, incluindo expiração e troca de chats.

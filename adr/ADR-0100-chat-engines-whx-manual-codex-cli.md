@@ -475,3 +475,18 @@ Credentials and response prose are excluded. This is an explicit metadata-only
 exception to static hooks consuming no stdin. Quotas expire after five minutes.
 Priority order is stored in the workbench's per-engine local settings. Existing
 preferred-account settings seed the initial order.
+
+### Bounded consumption sampling
+
+Desktop shares in-flight allowance reads across trusted windows by exact engine
+and profile. A completed result is reusable for five seconds, with at most sixteen
+entries. Failed reads are immediately retryable and logout invalidates the sample.
+Trust checks precede sampling. This cache never changes account selection rules.
+
+Codex consumption projects only bounded numeric usage windows and plan labels
+from a 256 KiB tail. Up to 600 projected file results may be reused for sixty
+seconds while device, inode, size, modification time and change time match.
+Every lookup validates the path, rejects symlinks and opens nonblocking with
+no-follow semantics. Non-regular files are rejected before reading. Concurrent
+file modification prevents caching. Transcript text is discarded after projection,
+and no new disk cache is created.

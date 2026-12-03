@@ -1,3 +1,4 @@
+import { createUsageSampler } from './consumption/sampling.mjs'
 import { registerNativeSessionsIPC } from './native-sessions/index.mjs'
 import { registerAccountProfilesIPC } from './profiles/index.mjs'
 import { registerSubagentIPC } from './subagents/index.mjs'
@@ -11,6 +12,7 @@ import { readCodexModels } from './codex-models.mjs'
 /** Named human account operations; the main process resolves profile directories. */
 export function registerCliUsageIPC(deps) {
   const { ipcMain, trustedSender } = deps
+  const sampleUsage = createUsageSampler(readCliUsage)
   registerNativeSessionsIPC(deps)
   registerAccountProfilesIPC(deps)
   registerAccountShareIPC(deps)
@@ -25,7 +27,7 @@ export function registerCliUsageIPC(deps) {
   })
   ipcMain.handle('wharness:cli-usage:read', async (event, request) => {
     trustedSender(event)
-    return readCliUsage({ engine: request?.engine, accountId: request?.accountId })
+    return sampleUsage({ engine: request?.engine, accountId: request?.accountId })
   })
   ipcMain.handle('wharness:cli-usage:accounts', async (event, request) => {
     trustedSender(event)
@@ -33,7 +35,10 @@ export function registerCliUsageIPC(deps) {
   })
   ipcMain.handle('wharness:cli-usage:logout', async (event, request) => {
     trustedSender(event)
-    return logoutCli({ engine: request?.engine, accountId: request?.accountId })
+    const query = { engine: request?.engine, accountId: request?.accountId }
+    const result = await logoutCli(query)
+    sampleUsage.invalidate(query)
+    return result
   })
   ipcMain.handle('wharnex:cli-usage:codex-models', async (event, request) => {
     trustedSender(event)

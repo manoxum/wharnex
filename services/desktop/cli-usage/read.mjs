@@ -6,7 +6,7 @@ import { readClaudePlan } from './claude-plan.mjs'
 import { readCodexPlan } from './codex-plan.mjs'
 import { readCodexLimits } from './codex-limits.mjs'
 import { readClaudeUsage } from './claude-usage.mjs'
-import { readCodexUsage } from './codex-usage.mjs'
+import { readCodexUsage } from './consumption/codex.mjs'
 import { cliHome, credentialFile, localDay } from './homes.mjs'
 
 const sum = (days, from) => days.filter((entry) => entry.date >= from).reduce((total, entry) => total + entry.tokens, 0)
