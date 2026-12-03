@@ -2,9 +2,9 @@ import type { CliUsageSnapshot } from '../transport/http/api'
 
 export type CacheState = { kind: 'none' } | { kind: 'warm'; remainingMs: number; ttlMs: number } | { kind: 'cold' }
 
-/** The prompt cache is warm until its lifetime, counted from the last write or read, runs out. Engines without an explicit lifetime have none to show. */
+/** Estimate expiry from recorded cache activity. Unknown lifetimes cannot provide a countdown. */
 export function cacheState(usage: CliUsageSnapshot | null | undefined, now: number): CacheState {
-  if (!usage || !usage.cache_ttl_seconds || !usage.last_activity_at) return { kind: 'none' }
+  if (!usage || !Number.isFinite(usage.cache_ttl_seconds) || usage.cache_ttl_seconds <= 0 || !usage.last_activity_at) return { kind: 'none' }
   const at = Date.parse(usage.last_activity_at)
   if (Number.isNaN(at)) return { kind: 'none' }
   const ttlMs = usage.cache_ttl_seconds * 1000

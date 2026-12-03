@@ -20,6 +20,12 @@ describe('usage meters', () => {
     expect(formatCountdown(4 * 60_000 + 5_000)).toBe('4:05')
     expect(formatCountdown(-5)).toBe('0:00')
   })
+  it('rejects invalid TTLs and timestamps instead of displaying a false expiry', () => {
+    for (const cache_ttl_seconds of [-1, Number.NaN, Number.POSITIVE_INFINITY]) {
+      expect(cacheState(usage({ cache_ttl_seconds }), 0)).toEqual({ kind: 'none' })
+    }
+    expect(cacheState(usage({ last_activity_at: 'invalid' }), 0)).toEqual({ kind: 'none' })
+  })
   it('reports context usage with a tone that rises near the limit', () => {
     expect(contextState(usage())).toEqual({ percent: 50, tone: 'ok', used: 100_000, window: 200_000 })
     expect(contextState(usage({ context_tokens: 150_000 }))?.tone).toBe('warn')

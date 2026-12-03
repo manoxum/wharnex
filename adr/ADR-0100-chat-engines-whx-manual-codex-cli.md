@@ -139,12 +139,24 @@ create a fork automatically; existing live PTYs remain attached without relaunch
   per-chat "Retomar automaticamente" option (`cliAutoResume`). Automatic resume fires at the reset
   instant plus one minute, or every 20 minutes when no instant was given, and only while Wharnex is open.
 - **Prompt-cache countdown and context usage.** `GET /api/sessions/{id}/cli-usage` reads the tail of the
-  CLI's session file: Claude Code's last `usage` (context = input + cache read + cache creation; the
-  cache lifetime is the one its last write used, 1 h or 5 min, counted from the last activity; the
-  window is 200k, or 1M once a session has gone past 200k) and Codex's `token_count` (context from the
-  last input, window from `model_context_window`, plus the account allowance). Codex caches
-  automatically without an explicit lifetime, so only Claude Code shows a countdown. The composer ticks
-  the countdown locally and refreshes the snapshot every 5-15 s.
+  CLI's session file: Claude Code's last `usage` (context = input + cache read + cache creation;
+  window 200k, or 1M once a session has gone past 200k) and Codex's `token_count` (last input,
+  `model_context_window`, account allowance). Native CLIs manage caching; Wharnex never sends
+  keepalive prompts, overrides cache settings, or promises a provider-side cache hit.
+  Claude shows an **estimated** countdown only when cache activity and a recorded write bucket
+  establish the TTL (1 h or 5 min). Mixed write buckets use the shorter lifetime; a read-only
+  response may inherit the last write TTL in the bounded tail, but never across a model change or
+  an uncached response. Missing TTL evidence shows reuse without inventing a countdown.
+  Codex shows cached tokens as a percentage of the last request's input, with no expiry claim.
+  Its cache badge waits for a native session ID; usage reads with an explicit ID must match that
+  exact session and project, never silently fall back to another conversation.
+  A zero-hit response and unavailable data have distinct labels. The cache indicator is present
+  before the first response, updates locally, and refreshes the snapshot every 5-15 s.
+  These are additive display changes to the existing usage contract; no credential access,
+  persisted-data migration, CLI flags or session launch changes are required.
+
+Cache behavior follows the native clients: [Claude Code prompt caching](https://code.claude.com/docs/en/prompt-caching)
+and [Codex agent-loop caching](https://openai.com/index/unrolling-the-codex-agent-loop/).
 
 ### Mode, model and effort from the composer
 

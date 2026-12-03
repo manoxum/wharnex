@@ -11,7 +11,7 @@ import (
 )
 
 // Usage is what a CLI session's own files say about its context window and prompt cache right now.
-// CacheTTLSeconds is zero when the engine has no explicit cache lifetime (Codex caches automatically).
+// CacheTTLSeconds is zero without recorded lifetime evidence (including Codex's automatic cache).
 type Usage struct {
 	Engine          string `json:"engine"`
 	Model           string `json:"model,omitempty"`
@@ -58,7 +58,7 @@ func ReadUsage(home, engine, account, sessionID, projectPath string) (*Usage, er
 		if account != "default" {
 			root = filepath.Join(home, ".wharnex", "codex", account)
 		}
-		path, err := newestCodexSession(filepath.Join(root, "sessions"), projectPath)
+		path, err := codexUsageSession(filepath.Join(root, "sessions"), projectPath, sessionID)
 		if err != nil || path == "" {
 			return nil, err
 		}
@@ -101,62 +101,6 @@ func tailLines(path string) ([][]byte, error) {
 		lines = lines[1:] // the first line is cut mid-way
 	}
 	return lines, nil
-}
-
-type claudeUsageLine struct {
-	Type      string `json:"type"`
-	Timestamp string `json:"timestamp"`
-	Message   struct {
-		Model string `json:"model"`
-		Usage *struct {
-			Input         int `json:"input_tokens"`
-			CacheCreation int `json:"cache_creation_input_tokens"`
-			CacheRead     int `json:"cache_read_input_tokens"`
-			Buckets       struct {
-				OneHour  int `json:"ephemeral_1h_input_tokens"`
-				FiveMins int `json:"ephemeral_5m_input_tokens"`
-			} `json:"cache_creation"`
-		} `json:"usage"`
-	} `json:"message"`
-}
-
-func claudeUsage(lines [][]byte) *Usage {
-	var out *Usage
-	ttl := 0
-	for index := len(lines) - 1; index >= 0; index-- {
-		var line claudeUsageLine
-		if len(lines[index]) == 0 || json.Unmarshal(lines[index], &line) != nil || line.Type != "assistant" || line.Message.Usage == nil {
-			continue
-		}
-		usage := line.Message.Usage
-		if out == nil {
-			tokens := usage.Input + usage.CacheCreation + usage.CacheRead
-			window := defaultWindow
-			if tokens > defaultWindow {
-				window = extendedWindow // a session past 200k can only be running with the extended window
-			}
-			out = &Usage{Engine: "claude", Model: line.Message.Model, ContextTokens: tokens, ContextWindow: window, CacheReadTokens: usage.CacheRead, LastActivityAt: line.Timestamp}
-		}
-		// The lifetime is the one the cache was written with, found on the most recent write.
-		if usage.Buckets.OneHour > 0 {
-			ttl = cacheTTLExtended
-		} else if usage.Buckets.FiveMins > 0 {
-			ttl = cacheTTLShort
-		} else if usage.CacheCreation > 0 {
-			ttl = cacheTTLShort
-		}
-		if ttl != 0 {
-			break
-		}
-	}
-	if out == nil {
-		return nil
-	}
-	if ttl == 0 && out.CacheReadTokens > 0 {
-		ttl = cacheTTLShort
-	}
-	out.CacheTTLSeconds = ttl
-	return out
 }
 
 type codexUsageLine struct {

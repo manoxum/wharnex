@@ -1,8 +1,7 @@
-import { ContextIndicator, Ring, CLI_METER_CLASS as chip, useSessionUsage } from './usage'
-import { useEffect, useState } from 'react'
+import { CacheIndicator, ContextIndicator, Ring, CLI_METER_CLASS as chip, useSessionUsage } from './usage'
 import { translate as uiText } from '../../lib/workspace/localization'
 import { Icon } from '../presentation/chrome/Icon'
-import { cacheState, contextState, formatCountdown, formatTokens } from '../../lib/engine/usageMeters'
+import { contextState, formatTokens } from '../../lib/engine/usageMeters'
 import { quotaWindowLabel, usageFreshness, useCliAccountUsage, displayPercent, formatReset, loadUsageView, type CliEngine, type CliUsage, type CliUsageLimit } from '../../lib/engine'
 
 /**
@@ -11,22 +10,11 @@ import { quotaWindowLabel, usageFreshness, useCliAccountUsage, displayPercent, f
  */
 export function CliUsageMeters({ sessionId, engine, account, cliSessionId, working, onCompact, canCompact = false }: { sessionId: string; engine: CliEngine; account?: string; cliSessionId?: string; working?: boolean; onCompact?: () => void; canCompact?: boolean }) {
   const usage = useSessionUsage(sessionId, engine, account, cliSessionId, working)
-  const [now, setNow] = useState(() => Date.now())
-  const cache = cacheState(usage, now)
   const context = contextState(usage)
-  // A second-by-second tick only while the cache is close to expiring; otherwise a slow tick keeps the minutes right.
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), cache.kind === 'warm' && cache.remainingMs < 600_000 ? 1_000 : 15_000)
-    return () => window.clearInterval(timer)
-  }, [cache.kind, cache.kind === 'warm' && cache.remainingMs < 600_000])
   const consumption = useCliAccountUsage(engine, account_(account), working)
-  if (cache.kind === 'none' && !context && !consumption && engine !== 'claude') return null
   return <>
     {consumption?.loggedIn && <AccountConsumption engine={engine} usage={consumption}/>}
-    {cache.kind !== 'none' && <span className={`${chip} ${cache.kind === 'cold' ? 'text-whx-faint' : cache.remainingMs < 120_000 ? 'text-whx-warning' : 'text-whx-soft'}`} role="timer" aria-label={uiText('Cache do prompt')}
-      title={cache.kind === 'cold' ? uiText('Cache do prompt frio: o próximo pedido reprocessa o contexto inteiro (mais lento e mais caro).') : `${uiText('Cache do prompt quente: expira em')} ${formatCountdown(cache.remainingMs)}. ${uiText('Cada resposta da CLI renova-o.')}`}>
-      <Icon name="clock" size={12}/>{cache.kind === 'cold' ? uiText('frio') : formatCountdown(cache.remainingMs)}
-    </span>}
+    <CacheIndicator usage={engine === 'codex' && !cliSessionId ? null : usage} engine={engine}/>
     {!context && engine === 'claude' && <span className={`${chip} text-whx-faint`} role="meter" aria-label={uiText('Uso do contexto')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={0} title={uiText('Contexto usado: disponível depois da primeira resposta da CLI.')}>
       <Ring percent={0}/>0%
     </span>}
