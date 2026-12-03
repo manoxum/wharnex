@@ -3,7 +3,7 @@ export { ShellChrome } from './chrome'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../../lib/transport/http/api'
 import { desktopBridge } from '../../../lib/desktop/bridge/desktop'
-import { subscribeHeaderPopover } from '../../../lib/desktop/bridge/headerPopover'
+import { sendToProject, useProjectHeaderOverlays } from './navigation'
 import { desktopWindowScope, loadBoundActiveProject, loadBoundProjects, rememberOpenedProject, saveBoundActiveProject, saveBoundProjects, syncOpenedProjectHistory } from '../../../lib/project/context/projectBindings'
 import { loadActiveWorkspace, loadRecentWorkspaces, rememberRecent, removeRecent, saveAutomationMode, saveEffortLevel, savePendingProjectLaunch, savePendingProjectPrompt, type BootstrapLaunchOptions } from '../../../lib/chat/history/workspaceMemory'
 import type { AppConfig, WorkspaceMode } from '../../../types'
@@ -156,9 +156,7 @@ export function WorkspaceShell() {
     if (composerTypingTimerRef.current !== undefined) window.clearTimeout(composerTypingTimerRef.current)
   }, [])
 
-  useEffect(() => subscribeHeaderPopover((source) => {
-    if (source !== 'attention') sendToProject(frames.current.get(activeProject), { type: 'wharness:close-header-overlays' })
-  }), [activeProject])
+  useProjectHeaderOverlays(frames, activeProjectRef)
 
   useEffect(() => {
     const windows = desktopBridge()?.windows
@@ -343,10 +341,6 @@ function projectFrameURL(projectPath: string) {
 
 function publishActivation(frame: HTMLIFrameElement, active: boolean, projects: string[]) {
   try { frame.contentWindow?.postMessage({ type: 'wharness:project-active', active, projects }, window.location.origin) } catch { /* same-origin best effort */ }
-}
-
-function sendToProject(frame: HTMLIFrameElement | undefined, message: Record<string, string>) {
-  try { frame?.contentWindow?.postMessage(message, window.location.origin) } catch { /* same-origin best effort */ }
 }
 
 function messageOf(error: unknown) { return error instanceof Error ? error.message : 'Erro inesperado' }

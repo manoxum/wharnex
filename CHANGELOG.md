@@ -6,6 +6,7 @@
 - A recolha de contexto reduz chamadas Git e trata repositórios ainda sem commits. O transcript acompanha saltos longos da barra de rolagem, e a pré-visualização Draw.io remove caracteres de controlo dos rótulos.
 - A biblioteca de artefactos descarta respostas antigas ao trocar de aba e atualiza a paginação numa só renderização.
 - Ajusta o indicador do projeto ativo e o realce de escrita no compositor.
+- Encaminha o fecho de painéis do cabeçalho para o projeto ativo mesmo quando a interação ocorre logo após a troca de projeto.
 
 
 ### Chat 72b1da5d-7289-4fdd-b94a-5e227be9ba3d (2026-12-03)
