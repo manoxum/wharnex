@@ -1,4 +1,9 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Chat e7d9f450-c1be-4fcd-949c-bc7ff09b186c (2026-12-03)
+
+_(reserved — no entries yet)_
+
+
 ### Chat 72b1da5d-7289-4fdd-b94a-5e227be9ba3d (2026-12-03)
 
 _(reserved — no entries yet)_
@@ -6,7 +11,7 @@ _(reserved — no entries yet)_
 
 ### Chat 2c85b16a-436d-4611-a78a-8ae0e71b66d4 (2026-12-03)
 
-_(reserved — no entries yet)_
+- Recupera automaticamente o terminal original de uma conversa Codex quando a conta, o projeto, a sessão nativa e a propriedade pelo daemon são confirmados; preserva processos externos e evita lançar outro escritor. Uma geração antiga na interface não encerra um terminal cuja identidade foi confirmada.
 
 
 ### Chat a54eff10-7299-4a6b-9fda-1e25046c7bab (2026-12-03)
