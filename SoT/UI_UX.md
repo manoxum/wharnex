@@ -736,3 +736,14 @@ winning over limit text replayed from transferred conversation history.
 Restarting Desktop from a human CLI terminal must preserve the existing durable
 terminal service. The Desktop-owned Git bridge explicitly disables its optional
 PTY listener instead of inheriting the daemon socket from the launching shell.
+
+The accounts drawer exposes a “Conta predefinida” select per CLI engine. Its
+selection applies to new chats and engine changes; it does not switch existing
+conversations or copy credentials. Named profile removal must survive automatic
+refresh and application restart, and failures remain visible on that account row.
+A removed preferred profile resets the preference to the native default profile.
+
+Account-card actions use shared workbench buttons in aligned two-column grids.
+Management actions have equal heights and visible surfaces; the active-account
+state is a highlighted status instead of a faint disabled button. Sign-out and
+removal sit in a separate lower row and preserve explicit inline confirmation.

@@ -1,3 +1,4 @@
+import { AccountCardActions } from './AccountCardActions'
 import { useState } from 'react'
 import { Icon } from '../../presentation/chrome/Icon'
 import type { CliAccountProfile, CliEngine, CliUsage } from '../../../lib/engine'
@@ -12,14 +13,10 @@ const pill = '!h-6 !min-h-0 !cursor-pointer !rounded-full !border !border-solid 
 const primary = '!h-6 !min-h-0 !cursor-pointer !rounded-full !border-0 !bg-whx-accent !px-3 !text-whx-caption !font-semibold !text-white ![box-shadow:none] transition-opacity hover:!opacity-90'
 const rowButton = '!flex !min-w-0 !flex-1 !cursor-pointer !items-center !gap-2.5 !border-0 !bg-transparent !p-0 !text-left ![box-shadow:none]'
 
-/** One account as a compact row; the chart, limits and secondary actions open on demand. */
-const danger = '!h-6 !min-h-0 !cursor-pointer !rounded-full !border !border-solid !border-whx-danger/60 !bg-transparent !px-2.5 !text-whx-caption !font-medium !text-whx-danger ![box-shadow:none] hover:!bg-whx-danger/10'
+/** One account as a compact row; details and actions open on demand. */
 
 export function CliAccountCard({ engine, account, usage, error, inUse, canUse, view = 'remaining', onUse, onLogin, onLogout, onRemove, onEdit, onExport }: Props) {
   const [open, setOpen] = useState(false)
-  // Signing out and removing both end a session, so each asks once, inline, before acting.
-  const [confirm, setConfirm] = useState<'logout' | 'remove' | ''>('')
-  const ask = (action: 'logout' | 'remove', run?: () => void) => confirm === action ? (setConfirm(''), run?.()) : setConfirm(action)
   const online = usage?.loggedIn === true
   const weekly = engine === 'codex' ? weeklyQuota(usage?.limits) : undefined
   const weeklyTone = !weekly ? '' : weekly.usedPercent >= 90 ? 'text-whx-danger' : weekly.usedPercent >= 70 ? 'text-whx-warning' : 'text-whx-soft'
@@ -58,13 +55,6 @@ export function CliAccountCard({ engine, account, usage, error, inUse, canUse, v
       {engine === 'claude' && <p className="m-0 text-whx-caption text-whx-faint">Últimas 5 horas: <strong className="text-whx-soft">{formatTokens(usage.last5h ?? 0)}</strong> tokens. O Claude Code não publica localmente o limite do plano.</p>}
       {usage.truncated && <p className="m-0 text-whx-caption text-whx-faint">Só foram lidos os registos mais recentes.</p>}
     </div>}
-    {open && <div className="flex flex-wrap items-center gap-2" onBlur={(event) => { if (!event.currentTarget.contains(event.relatedTarget)) setConfirm('') }}>
-      {onExport && online && <button type="button" className={pill} onClick={onExport}><Icon name="download" size={12}/> Exportar sessão</button>}
-      {onEdit && <button type="button" className={pill} onClick={onEdit}><Icon name="edit" size={12}/> Editar conta</button>}
-      {online && <button type="button" className={pill} onClick={onLogin} title="Voltar a iniciar sessão com outro utilizador">Reentrar</button>}
-      <button type="button" className={pill} disabled={!canUse || inUse} onClick={onUse} title={canUse ? 'A CLI deste chat passa a usar esta conta no próximo arranque' : 'Abra um chat com este engine para escolher a conta'}>{inUse ? 'Em uso' : 'Usar neste chat'}</button>
-      {online && onLogout && <button type="button" className={confirm === 'logout' ? danger : pill} onClick={() => ask('logout', onLogout)} title="Termina a sessão desta conta na CLI; a conta continua na lista">{confirm === 'logout' ? 'Confirmar saída' : 'Sair da conta'}</button>}
-      {onRemove && <button type="button" onClick={() => ask('remove', onRemove)} className={`!ml-auto ${confirm === 'remove' ? danger : '!h-6 !cursor-pointer !border-0 !bg-transparent !px-1 !text-whx-caption !text-whx-faint ![box-shadow:none] hover:!text-whx-danger'}`} title="Termina a sessão e tira a conta da lista; o histórico da CLI não é apagado">{confirm === 'remove' ? 'Confirmar remoção' : 'Remover'}</button>}
-    </div>}
+    {open && <AccountCardActions label={account.label} online={online} inUse={inUse} canUse={canUse} onUse={onUse} onLogin={onLogin} onLogout={onLogout} onRemove={onRemove} onEdit={onEdit} onExport={onExport}/>}
   </div>
 }
