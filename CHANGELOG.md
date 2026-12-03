@@ -1,6 +1,9 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
 ### Chat d2ec35c0-da78-4121-a204-bff0a9b44be4 (2026-12-02)
 
+- A remoção de contas deixa de ser anulada pela descoberta automática de pastas; perfis removidos mantêm o histórico sem voltar à lista.
+- Adiciona um seletor da conta predefinida por engine para novos chats, sem mover credenciais ou alterar conversas abertas.
+- Alinha e destaca os botões dos cartões de conta com grelhas uniformes, ícones e ações destrutivas separadas.
 - Corrige o reinício pela CLI para que a ponte Git não herde nem tente reabrir o socket do serviço de terminais durável.
 - Mantém os perfis CLI utilizáveis quando um preload atualizado encontra o processo Desktop anterior sem os novos handlers IPC.
 - Vincula avisos de limite e retoma automática à conta e engine corretos, rejeitando notificações tardias da conta anterior e avisos históricos quando existe saldo atual.
