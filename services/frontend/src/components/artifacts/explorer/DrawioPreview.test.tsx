@@ -27,7 +27,7 @@ describe('DrawioPreview', () => {
     ['/api/sessions/s1/artifacts/a/entry?path=diagram.drawio', graph],
     ['blob:https://local.invalid/drawio', mxfile],
   ])('renders a local visual preview from %s', async (url, source) => {
-    const fetchMock = vi.fn(async (_input: RequestInfo | URL, _init?: RequestInit) => textResponse(source))
+    const fetchMock = vi.fn<typeof fetch>(async () => textResponse(source))
     vi.stubGlobal('fetch', fetchMock)
     render(<DrawioPreview path="diagram.drawio" url={url} size={source.length} compact={url.startsWith('blob:')}/>)
 
@@ -36,7 +36,7 @@ describe('DrawioPreview', () => {
     expect(svg.querySelectorAll('line').length).toBe(1)
     expect(svg.textContent).toContain('Cliente')
     expect(svg.textContent).toContain('API')
-    expect((fetchMock.mock.calls[0][1] as RequestInit).headers).toEqual({ Range: 'bytes=0-4194303' })
+    expect(fetchMock.mock.calls[0][1]?.headers).toEqual({ Range: 'bytes=0-4194303' })
   })
 
   it('never turns embedded HTML or remote resources into active DOM', async () => {
@@ -47,6 +47,15 @@ describe('DrawioPreview', () => {
     const svg = await screen.findByRole('img', { name: 'Diagrama Draw.io: hostile.drawio' })
     expect(svg.textContent).toContain('Cliente')
     expect(container.querySelector('img, script, iframe, a')).toBe(null)
+  })
+
+  it('removes control characters from displayed labels', async () => {
+    const source = graph.replace('Cliente', 'Cli&#x7F;ente')
+    vi.stubGlobal('fetch', vi.fn(async () => textResponse(source)))
+    render(<DrawioPreview path="controls.drawio" url="blob:https://local.invalid/controls" size={source.length}/>)
+
+    const svg = await screen.findByRole('img', { name: 'Diagrama Draw.io: controls.drawio' })
+    expect(svg.textContent).toContain('Cli ente')
   })
 
   it('fails closed for invalid or oversized content', async () => {

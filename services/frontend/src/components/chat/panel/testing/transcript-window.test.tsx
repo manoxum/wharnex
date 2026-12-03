@@ -49,7 +49,7 @@ it('keeps a bounded transcript DOM while following a long chat scrollbar', async
     expect(screen.getByRole('button', { name: 'Carregar mensagens mais recentes' })).toBeTruthy()
   })
 
-it('keeps the transcript content aligned with a drag to the beginning of a long scroll', async () => {
+it('keeps the transcript content aligned immediately when dragging to the beginning of a long scroll', () => {
     const items = Array.from({ length: 120 }, (_, index) => ({ id: `scroll-alignment-${index + 1}`, role: 'user' as const, text: `scroll alinhado ${index + 1}` }))
     const view = render(
       <ChatPanel session={session} items={items} chats={[]} activeChatId="scroll-alignment" busy={false} onSend={async () => undefined} {...chatActions} />,
@@ -61,7 +61,7 @@ it('keeps the transcript content aligned with a drag to the beginning of a long 
     stream.scrollTop = 0
     fireEvent.scroll(stream)
 
-    await waitFor(() => expect(screen.getByText('scroll alinhado 1')).toBeTruthy())
+    expect(screen.getByText('scroll alinhado 1')).toBeTruthy()
     expect(view.container.querySelectorAll('.chat-stream article.message').length).toBeLessThanOrEqual(60)
   })
 

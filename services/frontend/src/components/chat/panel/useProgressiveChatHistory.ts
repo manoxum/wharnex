@@ -129,12 +129,18 @@ export function useProgressiveChatHistory(items: ChatItem[], activeChatId: strin
     followTailRef.current = stream.scrollHeight - stream.scrollTop - stream.clientHeight <= FOLLOW_TAIL_THRESHOLD_PX
     const windowIndex = Math.floor(Math.max(0, stream.scrollTop) / ESTIMATED_ITEM_HEIGHT_PX)
     const pendingWindow = windowForIndex(items.length, windowIndex)
-    scheduleWindowAt(windowIndex)
+    // A scrollbar jump outside the rendered window would otherwise show only spacers until the next frame.
+    if (windowIndex < currentStartRef.current || windowIndex >= currentEndRef.current) {
+      cancelScheduledWindowUpdate()
+      setWindowAt(windowIndex)
+    } else {
+      scheduleWindowAt(windowIndex)
+    }
     viewportByChatRef.current.set(activeChatId, {
       start: pendingWindow.start, end: pendingWindow.end, itemCount: items.length,
       scrollTop: stream.scrollTop, followTail: followTailRef.current,
     })
-  }, [activeChatId, items.length, scheduleWindowAt])
+  }, [activeChatId, cancelScheduledWindowUpdate, items.length, scheduleWindowAt, setWindowAt])
 
   useLayoutEffect(() => () => cancelScheduledWindowUpdate(), [activeChatId, cancelScheduledWindowUpdate, items.length])
 

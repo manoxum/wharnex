@@ -160,7 +160,7 @@ function finiteNumber(value: string | null, fallback: number) {
 }
 
 function safeLabel(value: string) {
-  return value.replace(/<br\s*\/?\s*>/gi, ' ').replace(/<[^>]*>/g, '').replace(/[\u0000-\u001f]+/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 240)
+  return value.replace(/<br\s*\/?\s*>/gi, ' ').replace(/<[^>]*>/g, '').replace(/\p{Cc}+/gu, ' ').replace(/\s+/g, ' ').trim().slice(0, 240)
 }
 
 function shapeFromStyle(style: string): DrawioNode['shape'] {
