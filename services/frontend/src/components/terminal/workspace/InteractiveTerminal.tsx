@@ -11,15 +11,15 @@ import { subscribeUIPreferences, workspaceTerminalFontSize } from '../../../lib/
 
 import { activeTerminalTheme } from '../runtime/interactiveTerminalSupport'
 import { createTerminalInputQueue } from '../runtime/terminalInputQueue'
-import { expireTerminalWorkspaces, observeTerminalGeneration } from './terminalWorkspaceState'
+import { rejectReplacedTerminal } from '../runtime/terminalAttachment'
 import { createTerminalHistory } from '../runtime/terminalHistory'
-import { handleExpiredTerminal, isTerminalTransportExit } from '../runtime/terminalExpiration'
+import { handleExpiredTerminal, isTerminalDaemonUnavailable, isTerminalTransportExit } from '../runtime/terminalExpiration'
 import { terminalClipboardShortcut } from '../runtime/terminalClipboard'
 import { refreshVisibleTerminal, canFocusConnectedTerminal } from '../runtime/terminalVisibility'
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'closed' | 'error'
 
-export function InteractiveTerminal({ controlRef, session, height, onError, visible = true, runRequest, reconnectNonce = 0, onStatusChange, cwd = '.', initialHistory = '', initialViewportY = 0, onSnapshot, terminalID: persistedTerminalID = '', onTerminalIDChange, onOutput }: { controlRef?: Ref<TerminalHumanHandle>; onOutput?: (data: string) => void; session: Session; height: number; onError: (message: string) => void; visible?: boolean; runRequest?: TerminalRunRequest; reconnectNonce?: number; onStatusChange?: (status: ConnectionStatus) => void; cwd?: string; initialHistory?: string; initialViewportY?: number; onSnapshot?: (snapshot: { cwd: string; history: string; viewportY: number }) => void; terminalID?: string; onTerminalIDChange?: (terminalID: string) => void }) {
+export function InteractiveTerminal({ enabled = true, controlRef, session, height, onError, visible = true, runRequest, reconnectNonce = 0, onStatusChange, cwd = '.', initialHistory = '', initialViewportY = 0, onSnapshot, terminalID: persistedTerminalID = '', onTerminalIDChange, onOutput }: { enabled?: boolean; controlRef?: Ref<TerminalHumanHandle>; onOutput?: (data: string) => void; session: Session; height: number; onError: (message: string) => void; visible?: boolean; runRequest?: TerminalRunRequest; reconnectNonce?: number; onStatusChange?: (status: ConnectionStatus) => void; cwd?: string; initialHistory?: string; initialViewportY?: number; onSnapshot?: (snapshot: { cwd: string; history: string; viewportY: number }) => void; terminalID?: string; onTerminalIDChange?: (terminalID: string) => void }) {
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const statusRef = useRef<ConnectionStatus>('connecting')
   const visibleRef = useRef(visible)
@@ -42,7 +42,7 @@ export function InteractiveTerminal({ controlRef, session, height, onError, visi
 
   useEffect(() => {
     const root = terminalRootRef.current
-    if (!root) return
+    if (!root || !enabled) return
     let active = true
     let source: LiveEventStream | undefined
     let terminalID = persistedTerminalID || terminalIDRef.current || ''
@@ -109,10 +109,11 @@ export function InteractiveTerminal({ controlRef, session, height, onError, visi
       try {
         const descriptor = await api.openTerminal(session.id, { terminal_id: terminalID || undefined, cwd: rememberedCwd, network: false, cols: terminal.cols || 80, rows: terminal.rows || 24 }, 'host', true)
         if (!active) return
-        if (observeTerminalGeneration(descriptor.generation || '')) {
-          await api.closeTerminal(session.id, descriptor.terminal_id).catch(() => undefined)
+        const replaced = await rejectReplacedTerminal(descriptor, terminalID, (id) => api.closeTerminal(session.id, id))
+        if (!active) return
+        if (replaced) {
           setConnectionStatus('closed')
-          expireTerminalWorkspaces()
+          onTerminalIDChangeRef.current?.('')
           return
         }
         terminalID = descriptor.terminal_id; terminalIDRef.current = terminalID; onTerminalIDChangeRef.current?.(terminalID)
@@ -141,8 +142,11 @@ export function InteractiveTerminal({ controlRef, session, height, onError, visi
         }
       } catch (error) {
         if (active) {
-          if (terminalID && handleExpiredTerminal(error, () => { terminalID = ''; terminalIDRef.current = ''; onTerminalIDChangeRef.current?.('') })) {
+          // An unavailable sidecar may still own the PTY; retry its identity until it answers.
+          if (isTerminalDaemonUnavailable(error)) { scheduleReconnect(500); return }
+          if (terminalID && handleExpiredTerminal(error, () => { terminalID = ''; terminalIDRef.current = '' })) {
             setConnectionStatus('closed')
+            onTerminalIDChangeRef.current?.('')
             return
           }
           const message = messageOf(error)
@@ -166,7 +170,7 @@ export function InteractiveTerminal({ controlRef, session, height, onError, visi
     }
   // `cwd` and restored history are initial conditions for a new PTY. They do not
   // reconnect a live shell merely because its remembered metadata changed.
-  }, [session.id, reconnectNonce])
+  }, [session.id, reconnectNonce, enabled])
 
   useEffect(() => subscribeUIPreferences((preferences) => {
     if (!terminalRef.current) return
@@ -179,7 +183,7 @@ export function InteractiveTerminal({ controlRef, session, height, onError, visi
 
   useEffect(() => { if (visible) refreshVisibleTerminal(terminalRootRef.current, terminalRef.current, fitRef.current) }, [height, visible])
 
-  useInternalTerminalInput(runRequest, session.id, status === 'connected', terminalIDRef, onErrorRef)
+  useInternalTerminalInput(runRequest, session.id, enabled && status === 'connected', terminalIDRef, onErrorRef)
 
   return <section className="ide-terminal" style={{ height }}>
     <div ref={terminalRootRef} className="terminal-xterm" style={{ background: activeTerminalTheme().background }} aria-label="Terminal interactivo"

@@ -12,6 +12,8 @@ import (
 	"strings"
 	"sync"
 	"time"
+
+	"kernl.local/harness/backend/internal/sandbox/terminalowner"
 )
 
 // ServeHostPTYBridge owns durable human PTYs behind a checkout-scoped Unix socket.
@@ -91,7 +93,14 @@ func (r *hostPTYRegistry) handleConnection(conn net.Conn) {
 		return err
 	}
 	var start hostPTYFrame
-	if err := decoder.Decode(&start); err != nil || start.Type != "start" {
+	if err := decoder.Decode(&start); err != nil {
+		return
+	}
+	if start.Type == "locate_cli_owner" {
+		_ = send(hostPTYFrame{Type: "cli_owner", ID: r.locateCLIOwner(start.Root, start.PID)})
+		return
+	}
+	if start.Type != "start" {
 		_ = send(hostPTYFrame{Type: "error", Message: "host PTY session must begin with a valid start frame"})
 		return
 	}
@@ -143,4 +152,20 @@ func (r *hostPTYRegistry) handleConnection(conn net.Conn) {
 			return
 		}
 	}
+}
+
+// Lookup proves daemon ownership without subscribing to raw output or changing a live process.
+func (r *hostPTYRegistry) locateCLIOwner(root string, pid int) string {
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	entries := make([]terminalowner.Entry, 0, len(r.sessions))
+	for _, session := range r.sessions {
+		session.mu.Lock()
+		terminal, ok := session.terminal.(*processTerminal)
+		if ok && terminal.cmd.Process != nil {
+			entries = append(entries, terminalowner.Entry{ID: session.id, Root: session.root, PID: terminal.cmd.Process.Pid, Exited: session.exited})
+		}
+		session.mu.Unlock()
+	}
+	return terminalowner.Locate(entries, root, pid)
 }

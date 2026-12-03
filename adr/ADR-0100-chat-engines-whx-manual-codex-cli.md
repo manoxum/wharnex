@@ -126,7 +126,17 @@ or fall back to a new session after a failed resume: another chat or retained da
 writer may own the latest conversation. Missing identity stops recovery visibly without exiting the human shell, so it cannot
 trigger another automatic PTY recovery.
 Wharnex MUST NOT remove native writer locks, kill another owner, force takeover or
-create a fork automatically; existing live PTYs remain attached without relaunch.
+create a fork automatically. Recovery MUST first locate an exact live native writer
+in the selected project/profile and ask the checkout-owned terminal daemon for its
+registered parent shell. A unique match is reattached without relaunch, including
+when the renderer lost or replaced its PTY ID. An external/ambiguous writer or an
+unavailable/older daemon fails visibly without a second resume. Only an absent
+writer permits exact-UUID resume. This metadata-only lookup reads no credentials,
+process arguments/environment or terminal prose and cannot execute or close a PTY.
+The lookup is additive and requires no database/history migration. A known PTY ID remains usable through ordinary attachment even if the lookup
+is unavailable; lookup failure never discards or relaunches it. An old daemon
+rejects owner discovery safely; rollout MUST defer daemon replacement until its live terminals
+are intentionally closed. Updating frontend/Desktop alone never retires the daemon.
 
 ### Run state in the composer: pause, usage limit, cache and context
 

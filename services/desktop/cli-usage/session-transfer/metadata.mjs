@@ -1,7 +1,8 @@
+import { recoverTerminalOwner } from './recovery/owner.mjs'
 import { recoverSessionName } from './recovery-name.mjs'
 import { activeCodexRollouts } from './active-session.mjs'
 import { readClaudeTitle } from './claude-title.mjs'
-import { realpath } from 'node:fs/promises'
+import { lstat, realpath } from 'node:fs/promises'
 import { readCodexTitle } from './codex-title.mjs'
 import { DatabaseSync } from 'node:sqlite'
 import path from 'node:path'
@@ -12,8 +13,8 @@ import { UUID, noLinks, stateFile } from './paths.mjs'
 const hintPattern = /^(?:[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{5}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i
 const title = (value) => typeof value === 'string' ? value.replace(/\s+/g, ' ').trim().slice(0, 200) : ''
 
-export async function readSessionMetadata({ engine, accountId, sessionId, sessionHint, projectPath, discoverActive, sessionName }, { home = os.homedir(), env = process.env, procRoot = '/proc' } = {}) {
-  if (!path.isAbsolute(projectPath || '') || projectPath.length > 4096 || (sessionName !== undefined && (typeof sessionName !== 'string' || sessionName.length > 200 || /[\p{Cc}]/u.test(sessionName))) || (sessionId && !UUID.test(sessionId)) || (sessionHint && !hintPattern.test(sessionHint)) || (discoverActive !== undefined && typeof discoverActive !== 'boolean')) {
+export async function readSessionMetadata({ engine, accountId, sessionId, sessionHint, projectPath, discoverActive, sessionName, recoverOwner }, { home = os.homedir(), env = process.env, procRoot = '/proc' } = {}) {
+  if (!path.isAbsolute(projectPath || '') || projectPath.length > 4096 || (sessionName !== undefined && (typeof sessionName !== 'string' || sessionName.length > 200 || /[\p{Cc}]/u.test(sessionName))) || (sessionId && !UUID.test(sessionId)) || (sessionHint && !hintPattern.test(sessionHint)) || (discoverActive !== undefined && typeof discoverActive !== 'boolean') || (recoverOwner !== undefined && recoverOwner !== true)) {
     throw new Error('Metadados de sessão CLI inválidos.')
   }
   const profile = cliHome(engine, accountId, { home, env })
@@ -22,6 +23,11 @@ export async function readSessionMetadata({ engine, accountId, sessionId, sessio
   if (engine === 'claude') {
     if (!sessionId) return
     const file = path.join(profile, 'projects', project.replace(/[^A-Za-z0-9]/g, '-'), `${sessionId}.jsonl`)
+    try {
+      await noLinks(file)
+      const info = await lstat(file)
+      if (!info.isFile() || !info.size) return
+    } catch (error) { if (error.code === 'ENOENT') return; throw error }
     return { session_id: sessionId, title: await readClaudeTitle(file, sessionId) }
   }
   const state = accountId === 'default' && env.CODEX_SQLITE_HOME ? env.CODEX_SQLITE_HOME : profile
@@ -45,5 +51,6 @@ export async function readSessionMetadata({ engine, accountId, sessionId, sessio
     }
     if (!selected) return
   } finally { db.close() }
-  return { session_id: selected.id, title: title(selected.name) || await readCodexTitle(path.join(profile, 'session_index.jsonl'), selected.id) }
+  const terminalId = recoverOwner ? await recoverTerminalOwner(profile, project, selected.id, { procRoot }) : undefined
+  return { ...(terminalId ? { terminal_id: terminalId } : {}), session_id: selected.id, title: title(selected.name) || await readCodexTitle(path.join(profile, 'session_index.jsonl'), selected.id) }
 }

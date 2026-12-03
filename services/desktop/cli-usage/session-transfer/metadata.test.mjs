@@ -69,3 +69,17 @@ test('finds the exact Codex generated name in the middle of a large native index
   await rm(index); await symlink(path.join(f.source, 'auth.json'), index)
   await assert.rejects(readSessionMetadata(query, f), /Symlink/)
 })
+
+test('a reserved Claude UUID is not native conversation evidence before the first prompt', async (t) => {
+  const f = await fixture(); t.after(() => rm(f.home, { recursive: true, force: true }))
+  await mkdir(path.join(f.home, '.claude'), { recursive: true })
+  const query = { engine: 'claude', accountId: 'default', projectPath: f.project, sessionId: ID }
+  assert.equal(await readSessionMetadata(query, f), undefined)
+  const directory = path.join(f.home, '.claude/projects', f.project.replace(/[^A-Za-z0-9]/g, '-'))
+  await mkdir(directory, { recursive: true })
+  const file = path.join(directory, `${ID}.jsonl`)
+  await writeFile(file, '')
+  assert.equal(await readSessionMetadata(query, f), undefined)
+  await writeFile(file, JSON.stringify({ type: 'user', sessionId: ID, message: { content: 'First prompt' } }) + '\n')
+  assert.deepEqual(await readSessionMetadata(query, f), { session_id: ID, title: '' })
+})

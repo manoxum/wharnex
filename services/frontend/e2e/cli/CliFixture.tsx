@@ -45,7 +45,7 @@ export function CliFixture() {
         <div className="composer-scroll-area"><textarea aria-label="Rascunho" defaultValue="Mensagem preservada ao recolher" className="!m-0 !min-h-24 !w-full !resize-none !border-0 !bg-transparent !p-4 !text-whx-text"/></div>
         <ComposerToolbar singleLine attachments={<button type="button" aria-label="Anexar"><Icon name="plus" size={16}/></button>}
           configuration={<EngineControl engine={chat.engine === 'claude' ? 'claude' : 'codex'} onEngine={(engine) => setChats((current) => current.map((item) => item.id === active ? { ...item, engine } : item))}
-            cliPermission={permission} onCliPermission={setPermission} cliModel={model} onCliModel={setModel} cliEffort={effort} onCliEffort={setEffort} onCliAccount={() => undefined} onCliUpdate={() => undefined}/>}
+            cliPermission={permission} onCliPermission={setPermission} cliModel={model} cliEffort={effort} onCliSettings={async (settings) => { setModel(settings.model); setEffort(settings.effort) }} onCliUpdate={() => undefined}/>}
           status={<CliComposerActivity chatId={chat.id} sessionId={session.id} cliSessionId={chat.cliSessionId} engine={chat.engine === 'claude' ? 'claude' : 'codex'} hold={chat.cliHold}
             onPause={() => setChats((current) => current.map((item) => item.id === active ? { ...item, cliHold: { kind: 'paused', since: Date.now() } } : item))}
             onResume={() => setChats((current) => current.map((item) => item.id === active ? { ...item, cliHold: undefined } : item))}/> }

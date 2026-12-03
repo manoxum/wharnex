@@ -1,3 +1,4 @@
+import { traceRecovery } from './recovery/trace.mjs'
 import { Worker } from 'node:worker_threads'
 import os from 'node:os'
 
@@ -25,4 +26,4 @@ function runSessionWorker(operation, request, { home = os.homedir(), env = proce
 }
 
 export const transferCodexSession = (request, options) => runSessionWorker('transfer', request, options)
-export const readSessionMetadata = (request, options) => runSessionWorker('metadata', request, options)
+export const readSessionMetadata = (request, options) => traceRecovery(request, () => runSessionWorker('metadata', request, options))

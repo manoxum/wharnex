@@ -16,6 +16,7 @@ const hostPTYWriteTimeout = 2 * time.Second
 var ErrTerminalDaemonUnavailable = errors.New("connect host PTY bridge: terminal daemon unavailable")
 
 type hostPTYFrame struct {
+	PID        int    `json:"pid,omitempty"`
 	Type       string `json:"type"`
 	Reconnect  bool   `json:"reconnect,omitempty"`
 	Generation string `json:"generation,omitempty"`

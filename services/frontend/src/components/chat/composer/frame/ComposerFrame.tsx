@@ -28,7 +28,8 @@ export function ComposerFrame({ children, height, onHeight, className = '', cont
     const footer = element.querySelector<HTMLElement>('.composer-footer')
     if (!body || !footer) return
     const borderBox = Math.max(0, element.offsetHeight - element.clientHeight)
-    const next = clampComposerHeight(Math.ceil(body.scrollHeight + footer.offsetHeight + borderBox))
+    const identityHeight = element.querySelector<HTMLElement>('.composer-project-identity')?.offsetHeight ?? 0
+    const next = clampComposerHeight(Math.ceil(body.scrollHeight + footer.offsetHeight + identityHeight + borderBox))
     onHeight((current) => Math.max(current, next))
   }, [panel, collapsed, contentKey, onHeight])
   useEffect(() => {
