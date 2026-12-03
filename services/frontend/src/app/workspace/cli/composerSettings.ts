@@ -8,7 +8,7 @@ export function createCliComposerSettings(input: Input) {
   const terminal = createCliTerminalSettingsActions({ ...input, chatId: input.chat.id, terminalId: input.chat.cliTerminalId })
   return {
     onCliPermission: terminal.permission,
-    onCliAccount: (account: string) => { void createCliAccountSwitch(input)(account).catch((error: unknown) => input.onError(`Não foi possível mudar a conta da CLI: ${String(error)}`)) },
+    onCliAccount: (account: string) => { void createCliAccountSwitch(input)(account, account === (input.chat.cliAccount || 'default') ? { cliModel: input.chat.cliModel || '', cliEffort: input.chat.cliEffort || '' } : {}).catch((error: unknown) => input.onError(`Não foi possível mudar a conta da CLI: ${String(error)}`)) },
     onCliSettings: async ({ account, model, effort, permission }: CliComposerSettings) => {
       try { await createCliAccountSwitch(input)(account, { cliModel: model, cliEffort: effort, ...(permission ? { cliPermission: permission } : {}) }) }
       catch (error) {

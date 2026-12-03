@@ -13,6 +13,8 @@
 
 - Reduz leituras de consumo e processos CLI duplicados entre janelas através de amostras limitadas por conta e cache de metadados Codex. Rejeita symlinks e ficheiros especiais antes de ler históricos.
 
+- Mantém os indicadores Claude em repouso como registos datados até à reposição da janela e permite reiniciar a CLI ativa para carregar o coletor de cotas. A seleção automática continua a exigir dados recentes.
+
 ### Chat 72b1da5d-7289-4fdd-b94a-5e227be9ba3d (2026-12-03)
 
 - Atualiza o estado do cache dos CLIs ao regressar à janela, sem leituras sobrepostas nem respostas de outra sessão. Acrescenta testes de navegador para Claude e Codex, nos temas claro e escuro, incluindo expiração e troca de chats.

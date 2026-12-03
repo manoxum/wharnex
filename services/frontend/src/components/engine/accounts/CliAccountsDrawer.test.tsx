@@ -30,12 +30,12 @@ describe('CliAccountsDrawer', () => {
     expect(read).toHaveBeenCalledWith('codex', 'default')
   })
 
-  it('switches to Claude Code, which reports tokens but no plan limit', async () => {
+  it('switches to Claude Code, shows guidance when its native quota has not been collected', async () => {
     render(<CliAccountsDrawer activeEngine="codex"/>)
     fireEvent.click(screen.getByRole('tab', { name: /Claude Code/ }))
     await waitFor(() => expect(read).toHaveBeenCalledWith('claude', 'default'))
     fireEvent.click(await screen.findByRole('button', { name: 'Predefinida: detalhes' }))
-    await waitFor(() => expect(screen.getByText(/não publica localmente o limite/)).toBeTruthy())
+    await waitFor(() => expect(screen.getByText(/A CLI precisa de carregar o coletor de cotas/)).toBeTruthy())
     expect(screen.queryByRole('meter')).toBeNull()
   })
 

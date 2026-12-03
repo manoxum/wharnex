@@ -22,14 +22,17 @@ export async function readCliUsage({ engine, accountId }, options = {}) {
     engine === 'codex' && loggedIn ? readCodexPlan(home, options.codexPlan) : undefined,
     engine === 'codex' && loggedIn ? readCodexLimits(home, options.codexLimits ?? options.codexPlan) : engine === 'claude' && loggedIn ? readClaudeLimits(home, now) : undefined,
   ])
-  const limits = liveLimits ?? usage.limits
+  const claudeObservedAt = engine === 'claude' ? liveLimits?.observedAt : undefined
+  const currentLimits = engine === 'claude' && liveLimits ? { primary: liveLimits.primary, secondary: liveLimits.secondary } : liveLimits
+  const limits = currentLimits ?? usage.limits
+  const freshLimits = currentLimits && (!claudeObservedAt || now - claudeObservedAt <= 300000)
   const plan = engine === 'claude' ? await readClaudePlan(claudeFile) : livePlan ? { id: livePlan } : usage.plan
   const day = (back) => localDay(now - back * 86_400_000)
   return {
     engine, accountId, loggedIn, ...(plan ? { plan } : {}), days: usage.days,
     today: sum(usage.days, day(0)), last7d: sum(usage.days, day(6)), last30d: sum(usage.days, day(29)),
     observedAt: now,
-    ...(limits ? { limits, limitsSource: liveLimits ? 'live' : 'recorded', limitsObservedAt: liveLimits ? now : usage.limitsObservedAt } : {}), ...(engine === 'claude' ? { last5h: usage.last5h } : {}),
+    ...(limits ? { limits, limitsSource: freshLimits ? 'live' : 'recorded', limitsObservedAt: claudeObservedAt ?? (liveLimits ? now : usage.limitsObservedAt) } : {}), ...(engine === 'claude' ? { last5h: usage.last5h } : {}),
     scannedFiles: usage.scannedFiles, truncated: usage.truncated,
   }
 }

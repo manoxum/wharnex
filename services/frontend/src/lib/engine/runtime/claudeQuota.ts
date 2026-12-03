@@ -22,5 +22,5 @@ try:
 except Exception:
  pass
 `
-  return { type: 'command', command: `python3 -c ${quote(script)}` }
+  return { type: 'command', refreshInterval: 60, command: `python3 -c ${quote(script)}` }
 }

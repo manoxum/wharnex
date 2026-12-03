@@ -120,3 +120,15 @@ test('the plan answered by the CLI wins over session records and covers accounts
   assert.equal(usage.days.length, 0)
   assert.equal(JSON.stringify(usage).includes('x@y.z'), false)
 })
+
+test('idle Claude quotas remain visible as dated records rather than fresh allowances', async () => {
+  const home = await tmp()
+  await writeFile(path.join(home, '.credentials.json'), '{}')
+  await writeFile(path.join(home, 'wharnex-quota.json'), JSON.stringify({
+    observedAt: NOW - 3600000, windows: { seven_day: { used_percentage: 44, resets_at: NOW / 1000 + 86400 } },
+  }))
+  const usage = await readCliUsage({ engine: 'claude', accountId: 'default' }, { now: NOW, env: { CLAUDE_CONFIG_DIR: home } })
+  assert.equal(usage.limits.secondary.usedPercent, 44)
+  assert.equal(usage.limitsSource, 'recorded')
+  assert.equal(usage.limitsObservedAt, NOW - 3600000)
+})

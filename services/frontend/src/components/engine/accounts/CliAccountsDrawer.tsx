@@ -96,6 +96,7 @@ export function CliAccountsDrawer({ session, activeEngine, activeAccountId = 'de
     <ul className="m-0 grid list-none gap-1.5 p-0">
       {accounts.map((account) => <li key={account.id} className="grid list-none gap-1.5">
         <CliAccountCard engine={engine} account={account} usage={usage[account.id]} error={errors[account.id]}
+          onActivateQuota={engine === 'claude' && chatUsesEngine && activeAccountId === account.id && onUseAccount ? () => onUseAccount(account.id) : undefined}
           onExport={available ? () => setSharing(account) : undefined} onEdit={() => setEditing(account)} view={view} inUse={chatUsesEngine && activeAccountId === account.id} canUse={chatUsesEngine && Boolean(onUseAccount)} onUse={() => onUseAccount?.(account.id)}
           onLogin={() => setLoginFor(loginFor === account.id ? '' : account.id)} onLogout={available ? () => void logout(account.id) : undefined}
           onRemove={account.id === 'default' ? undefined : () => { void (async () => {

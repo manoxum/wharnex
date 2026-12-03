@@ -472,7 +472,7 @@ Claude launches install a process-local status-line command. That command reads
 bounded CLI status metadata on stdin and persists only numeric five-hour and
 seven-day allowance windows and the observation time in its own profile.
 Credentials and response prose are excluded. This is an explicit metadata-only
-exception to static hooks consuming no stdin. Quotas expire after five minutes.
+exception to static hooks consuming no stdin. Quota evidence older than five minutes remains visible as a dated local record until each window resets. Automatic selection still rejects stale evidence.
 Priority order is stored in the workbench's per-engine local settings. Existing
 preferred-account settings seed the initial order.
 
@@ -490,3 +490,5 @@ Every lookup validates the path, rejects symlinks and opens nonblocking with
 no-follow semantics. Non-regular files are rejected before reading. Concurrent
 file modification prevents caching. Transcript text is discarded after projection,
 and no new disk cache is created.
+
+An explicit account-panel action may restart the active Claude CLI through the existing settings restart boundary to load the status-line collector. It preserves the native session. The collector refreshes locally once per minute while the CLI is running.

@@ -36,3 +36,17 @@ it('applies settings to an unused Codex PTY without transferring another chat fr
   expect(patch).toMatchObject({ cliAccount: 'other', cliModel: 'model-id', cliSessionStarted: false, cliResumeRequired: false, cliRestartRequest: expect.any(Number) })
   expect(patch.cliRestartRequest).toBe(patch.cliRecoverRequest)
 })
+
+it('restarts the active account explicitly so an older CLI can load the quota collector', async () => {
+  const chat = { ...newWorkspaceChat('backend', 'Chat', 'quota-chat'), engine: 'claude' as const,
+    cliTerminalId: 'pty', cliSessionId: '123e4567-e89b-12d3-a456-426614174000', cliSessionStarted: true, cliResumeRequired: true }
+  const closeTerminal = vi.fn().mockResolvedValue(undefined)
+  const updateChat = vi.fn()
+  const actions = createCliComposerSettings({ chat, projectPath: '/project', sessionId: 'backend', closeTerminal, transfer: vi.fn(), updateChat, onError: vi.fn() })
+  actions.onCliAccount('default')
+  await vi.waitFor(() => expect(updateChat).toHaveBeenCalledWith('quota-chat', '/project', expect.objectContaining({
+    cliResumeRequired: true, cliRestartRequest: expect.any(Number),
+  })))
+  expect({ ...chat, ...updateChat.mock.calls[0][2] }.cliSessionId).toBe(chat.cliSessionId)
+  expect(closeTerminal).toHaveBeenCalledExactlyOnceWith('backend', 'pty')
+})
