@@ -1,4 +1,9 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Chat 19c89140-5947-4bb3-806b-973cbf5ed908 (2026-12-03)
+
+_(reserved — no entries yet)_
+
+
 ### Chat 72b1da5d-7289-4fdd-b94a-5e227be9ba3d (2026-12-03)
 
 - Atualiza o estado do cache dos CLIs ao regressar à janela, sem leituras sobrepostas nem respostas de outra sessão. Acrescenta testes de navegador para Claude e Codex, nos temas claro e escuro, incluindo expiração e troca de chats.
