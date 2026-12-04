@@ -1,4 +1,9 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Chat c5f6865d-5b61-4702-8fb8-74e8e62a646e (2026-12-04)
+
+_(reserved — no entries yet)_
+
+
 ### Chat 87bb8e3c-532f-4499-94ca-3a11ef761dae (2026-12-04)
 
 - Reduz o consumo em repouso: a vista Git conta linhas de ficheiros não rastreados sem lançar um processo `git` por ficheiro (≈26× mais rápido com 173 ficheiros), o observador Git abranda até 12 s quando nada muda e volta a 3 s ao detetar alterações ou novas ligações, e os healthchecks da stack passam de 2 s para 30 s depois de saudáveis (mantendo 2 s no arranque).
