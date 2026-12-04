@@ -21,7 +21,6 @@ import (
 	openaiadapter "kernl.local/harness/backend/internal/planner/openai"
 	"kernl.local/harness/backend/internal/policy"
 	"kernl.local/harness/backend/internal/remoteinput"
-	"kernl.local/harness/backend/internal/sandbox"
 	"kernl.local/harness/backend/internal/sandboxenv"
 	"kernl.local/harness/backend/internal/session"
 	"kernl.local/harness/backend/internal/transport/httpapi"
@@ -36,6 +35,10 @@ func main() {
 	if cfg.DatabaseURL == "" {
 		log.Fatal("HARNESS_DATABASE_URL is required; start Wharnex with the canonical Docker-backed lifecycle")
 	}
+	handover := beginRuntime(cfg.DatabaseURL, cfg.Addr)
+	defer handover.release()
+	startup.phase("runtime leadership")
+	runner, sandboxReady := newSandboxRunner(cfg)
 	storeCtx, storeCancel := context.WithTimeout(context.Background(), 30*time.Second)
 	store, err := session.NewPostgresStore(storeCtx, cfg.DatabaseURL, cfg.StateFile)
 	storeCancel()
@@ -62,25 +65,7 @@ func main() {
 		p = manual.New()
 	}
 
-	var runner sandbox.Runner
-	if cfg.Sandbox == "local" {
-		if !cfg.AllowLocalSandbox {
-			log.Fatal("local sandbox refused: set HARNESS_ALLOW_LOCAL_SANDBOX=true only for trusted development")
-		}
-		runner = sandbox.NewLocalRunner()
-	} else {
-		dockerRunner := sandbox.NewDockerRunnerWithDependencyCache(cfg.RunnerImage, cfg.DependencyCacheDir)
-		runner = dockerRunner
-		reclaimCtx, reclaimCancel := context.WithTimeout(context.Background(), 15*time.Second)
-		reclaimed, reclaimErr := dockerRunner.ReclaimInteractiveTerminals(reclaimCtx, os.Getenv("WHARNESS_ROOT"), os.TempDir())
-		reclaimCancel()
-		if reclaimErr != nil {
-			log.Printf("stale interactive terminal reclaim failed: %v", reclaimErr)
-		} else if reclaimed > 0 {
-			log.Printf("stale interactive terminal containers reclaimed: %d", reclaimed)
-		}
-	}
-
+	sandboxReady()
 	startup.phase("sandbox runner")
 	service := app.NewService(store, bus, builder, p, policies, runner)
 	if err := service.SetInternalPostgresConnectionURL(cfg.DatabaseURL); err != nil {
@@ -117,7 +102,11 @@ func main() {
 	go func() {
 		startup.done()
 		log.Printf("kernl backend listening on %s planner=%s sandbox=%s", cfg.Addr, cfg.Planner, cfg.Sandbox)
-		if err := server.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+		listener, err := handover.listener()
+		if err != nil {
+			log.Fatalf("http listener: %v", err)
+		}
+		if err := server.Serve(listener); err != nil && !errors.Is(err, http.ErrServerClosed) {
 			log.Fatalf("http server: %v", err)
 		}
 	}()
@@ -126,6 +115,9 @@ func main() {
 	signal.Notify(stop, syscall.SIGINT, syscall.SIGTERM)
 	<-stop
 
+	// Live streams end first so clients reconnect to the replacement at once
+	// instead of after the shutdown deadline; ordinary requests still finish.
+	handover.drain()
 	service.DetachInteractiveTerminals()
 	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
 	defer cancel()

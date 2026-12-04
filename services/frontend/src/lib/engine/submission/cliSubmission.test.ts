@@ -67,4 +67,26 @@ describe('native Codex composer attachments', () => {
     await submitCliComposerMessage(submission)
     expect(submission.written.at(-2)).toContain('"second.png", identificado como [Image #2]')
   })
+
+  it('stages CLI files while history attachments are still being persisted', async () => {
+    const submission = input([new File(['image'], 'shot.png', { type: 'image/png' })])
+    let staged!: () => void
+    const stagedSeen = new Promise<void>((resolve) => { staged = resolve })
+    submission.saveAttachment.mockImplementation(async (_chat: string, file: { name: string }) => { staged(); return `/stage/${file.name}` })
+    // Serial code would wait here forever: history completes only once staging has started.
+    submission.persistAttachments.mockImplementation(async () => { await stagedSeen; return [{ name: 'shot.png', size: 5, storageRef: 'history/shot.png' }] })
+    await submitCliComposerMessage(submission)
+    expect(submission.written.at(-1)).toBe('\r')
+  })
+
+  it('reads directive projects while work tracking is still being prepared', async () => {
+    const submission = input([])
+    let registryStarted!: () => void
+    const registrySeen = new Promise<void>((resolve) => { registryStarted = resolve })
+    // Serial code looked projects up first and would wait here forever for the registry write.
+    submission.knownProjects = async () => { await registrySeen; return [] }
+    submission.saveAttachment.mockImplementation(async () => { registryStarted(); return '/project/.harness/cli-attachments/chat-a/20261204-120000.000-wharnex-tasks.json' })
+    await submitCliComposerMessage({ ...submission, trackWork: true })
+    expect(submission.written.at(-1)).toBe('\r')
+  })
 })

@@ -3,6 +3,10 @@ import { realpath, open } from 'node:fs/promises'
 import { constants } from 'node:fs'
 import { noLinks, UUID } from '../session-transfer/index.mjs'
 const allowed = new Set(['pending', 'in_progress', 'completed', 'cancelled'])
+const synonyms = { todo: 'pending', 'to-do': 'pending', open: 'pending', not_started: 'pending', 'in-progress': 'in_progress', inprogress: 'in_progress', doing: 'in_progress', active: 'in_progress',
+  done: 'completed', complete: 'completed', finished: 'completed', canceled: 'cancelled', skipped: 'cancelled' }
+/** Models often write numeric ids or `done`/`todo`; accept those spellings of the same four states, nothing else. */
+const status = (value) => { const key = typeof value === 'string' ? value.trim().toLowerCase().replaceAll(' ', '_') : ''; return allowed.has(key) ? key : synonyms[key] }
 const registryStartedAt = (fileName) => Date.parse(fileName.replace(
   /^(\d{4})(\d{2})(\d{2})-(\d{2})(\d{2})(\d{2}\.\d{3})-wharnex-tasks\.json$/,
   '$1-$2-$3T$4:$5:$6Z',
@@ -29,12 +33,15 @@ export async function applyTaskRegistry(registry, project, work, projectSlug) {
       data = JSON.parse(new TextDecoder('utf8', { fatal: true }).decode(bytes.subarray(0, size)))
       work.registryUpdatedAt = stat.mtimeMs
     } finally { await fd.close() }
-    if (data.schema !== 'wharnex.cli-tasks/v1' || data.chat_id !== registry.chatId || data.cycle_id !== registry.cycleId || !Array.isArray(data.tasks) || data.tasks.length > 100) throw new Error('Identidade do registo')
+    if (data.schema !== 'wharnex.cli-tasks/v1' || data.chat_id !== registry.chatId || !Array.isArray(data.tasks) || data.tasks.length > 100) throw new Error('Identidade do registo')
+    if (data.cycle_id !== registry.cycleId) { work.taskError = 'O cycle_id do ficheiro de tarefas foi alterado; o cycle_id original tem de ser preservado.'; return }
     const ids = new Set()
     const tasks = data.tasks.map((task) => {
-      if (!task || typeof task.id !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(task.id) || ids.has(task.id) || typeof task.title !== 'string' || !task.title.trim() || task.title.length > 500 || !allowed.has(task.status)) throw new Error('Tarefa inválida')
-      ids.add(task.id)
-      return { id: task.id, title: task.title, status: task.status, source: 'WharnexTodo' }
+      const id = typeof task?.id === 'number' && Number.isSafeInteger(task.id) ? String(task.id) : task?.id
+      const title = typeof task?.title === 'string' ? task.title.trim().slice(0, 500) : ''
+      if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{1,80}$/.test(id) || ids.has(id) || !title || !status(task.status)) throw new Error('Tarefa inválida')
+      ids.add(id)
+      return { id, title, status: status(task.status), source: 'WharnexTodo' }
     })
     // An empty seed is not evidence that native planning tools produced no tasks.
     const nativeIsCurrent = work.tasks?.length && Date.parse(work.tasksAt) >= registryStartedAt(registry.fileName)

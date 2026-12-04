@@ -5,7 +5,7 @@ import { Icon } from '../presentation/chrome/Icon'
 import { CliChoiceMenu, cliPermissionChoices, cliEffortChoices } from './controls'
 import { EnginePicker } from './EnginePicker'
 import { ControlPopover } from '../presentation/workbench'
-import { cliEffortsForModel, CLI_MODELS, isCliEngine, listCodexModels, loadCliSettings, saveCliSettings, type CliComposerSettings, type CliModelOption, type CliPermissionLevel, type CliUpdateMode, type PlannerEngine } from '../../lib/engine'
+import { cliEffortsForModel, CLI_EFFORTS, CLI_MODELS, isCliEngine, listCodexModels, loadCliSettings, saveCliSettings, type CliComposerSettings, type CliModelOption, type CliPermissionLevel, type CliUpdateMode, type PlannerEngine } from '../../lib/engine'
 
 export type EngineControlProps = {
   engine?: PlannerEngine; onEngine?: (engine: PlannerEngine, options?: { transfer?: boolean }) => void
@@ -24,6 +24,7 @@ export type EngineControlProps = {
 const SEGMENTS = 'inline-flex min-w-0 max-w-full shrink-0 items-stretch gap-px overflow-hidden rounded-xl border border-whx-border bg-whx-border shadow-sm [&>*]:!min-h-8 [&>*]:!rounded-none [&>*]:!border-0 [&>*]:!bg-whx-muted [&>*]:!px-3 [&>*]:!shadow-none [&>*]:hover:!bg-whx-elevated [&>*]:focus-within:!ring-inset [&>*]:focus-visible:!ring-inset'
 const ADD_ACCOUNT = '__add__'
 const OTHER_MODEL = '__other__'
+const effortLabel = (value?: string) => { const found = value ? CLI_EFFORTS('codex').find((item) => item.value === value) : undefined; return found ? uiText(found.label) : undefined }
 
 export function EngineControl({ engine = 'whx', onEngine, cliPermission: savedPermission = 'full', cliAccount: account = 'default', cliModel: model = '', cliEffort: effort = '', onCliSettings, onCliUpdate, hasContext = false, disabled }: EngineControlProps) {
   const [open, setOpen] = useState(false)
@@ -76,8 +77,9 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission: savedPe
   const unsupportedEffort = Boolean(cliEffort && selectedCodexModel?.supportedReasoningEfforts !== undefined && !selectedCodexModel.supportedReasoningEfforts.includes(cliEffort))
   const effortValue = unsupportedEffort ? '' : cliEffort
   const staleEffortKey = unsupportedEffort && selectedCodexModel ? `${selectedCodexModel.id}:${cliEffort}` : ''
+  const withDefault = (label: string, value?: string) => value ? `${label} (${value})` : label
   const modelChoices = cli ? [
-    ...CLI_MODELS[cli].map((item) => ({ value: item.value, label: uiText(item.label) })),
+    ...CLI_MODELS[cli].map((item) => ({ value: item.value, label: item.value ? uiText(item.label) : withDefault(uiText(item.label), defaultCodexModel?.label) })),
     ...(cli === 'codex' ? codexModels.map((item) => ({ value: item.id, label: item.label })) : []),
   ] : []
   const staleModel = Boolean(cli && cliModel && Object.entries(CLI_MODELS).some(([otherEngine, models]) => otherEngine !== cli && models.some((item) => item.value === cliModel)))
@@ -170,7 +172,7 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission: savedPe
       <div className="grid gap-1.5"><span className="text-whx-caption font-medium text-whx-faint">{uiText('Esforço')}</span>
     {cli && <CliChoiceMenu label={uiText('Esforço da CLI')} title={uiText('Esforço de raciocínio usado pela CLI. Guarde as alterações com Aplicar.')}
       icon={<Icon name="activity" size={12}/>} value={effortValue} disabled={disabled || applying} onChange={onCliEffort}
-      options={cliEffortChoices(effortChoices)}/>}
+      options={cliEffortChoices(effortChoices.map((item) => item.value ? item : { ...item, label: withDefault(uiText(item.label), cli === 'codex' ? effortLabel(selectedCodexModel?.defaultReasoningEffort) : undefined) }))}/>}
       </div>
       </section>
       <section className="grid gap-2.5 rounded-xl border border-whx-border-soft bg-whx-muted/40 p-3" aria-label={uiText('Atualização')}>

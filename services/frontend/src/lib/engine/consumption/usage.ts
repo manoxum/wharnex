@@ -4,7 +4,7 @@ import type { CliEngine } from '../contracts'
 
 export type CliUsageLimit = { usedPercent: number; windowMinutes: number | null; resetsAt: number | null }
 export type CliModelOption = {
-  id: string; label: string; isDefault?: boolean; supportedReasoningEfforts?: string[]
+  id: string; label: string; isDefault?: boolean; supportedReasoningEfforts?: string[]; defaultReasoningEffort?: string
 }
 /** Numbers only: the Desktop never returns message text, paths or credentials (adr/ADR-0100). */
 export type CliUsage = {

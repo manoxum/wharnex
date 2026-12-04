@@ -44,6 +44,10 @@ func TestRuntimeCommandsNeverEnterHumanShellHistory(t *testing.T) {
 			}
 			encoded := base64.StdEncoding.EncodeToString([]byte("printf 'RUNTIME_ONLY\\n'\nprintf 'SETUP_ONLY\\n'"))
 			automatic := " : WHARNEX_INTERNAL; eval \"$(printf %s '" + encoded + "' | base64 -d)\"\n"
+			// A long runtime command is framed as a here-document of short lines (frontend internalInput.ts),
+			// so a canonical-mode terminal cannot truncate it; it must stay just as invisible to history.
+			long := base64.StdEncoding.EncodeToString([]byte("printf 'HEREDOC_RUNTIME\\n'"))
+			automatic += " : WHARNEX_INTERNAL; eval \"$(base64 -d <<'WHARNEX_INTERNAL_END'\n" + long[:8] + "\n" + long[8:] + "\nWHARNEX_INTERNAL_END\n)\"\n"
 			cmd := exec.Command(binary, args...)
 			cmd.Env = env
 			cmd.Stdin = strings.NewReader("echo HUMAN_ONE\n" + automatic + "echo HUMAN_TWO\nprintf '\\n__HISTORY_BEGIN__\\n'; fc -l 1; printf '\\n__HISTORY_END__\\n'\nexit\n")
@@ -57,7 +61,10 @@ func TestRuntimeCommandsNeverEnterHumanShellHistory(t *testing.T) {
 				t.Fatalf("no native history: %s", text)
 			}
 			native := strings.SplitN(text[begin+len("\n__HISTORY_BEGIN__\n"):], "\n__HISTORY_END__\n", 2)[0]
-			for _, forbidden := range []string{"WHARNEX_INTERNAL", "LEGACY_INTERNAL", "RUNTIME_ONLY", "SETUP_ONLY", encoded} {
+			if !strings.Contains(text, "HEREDOC_RUNTIME") {
+				t.Fatalf("here-document runtime command did not run: %s", text)
+			}
+			for _, forbidden := range []string{"WHARNEX_INTERNAL", "LEGACY_INTERNAL", "RUNTIME_ONLY", "SETUP_ONLY", encoded, long[8:]} {
 				if strings.Contains(native, forbidden) {
 					t.Fatalf("internal command exposed by native history (%s): %s", forbidden, native)
 				}
@@ -72,7 +79,7 @@ func TestRuntimeCommandsNeverEnterHumanShellHistory(t *testing.T) {
 				if err != nil {
 					t.Fatal(err)
 				}
-				if strings.Contains(string(body), encoded) || strings.Contains(string(body), "WHARNEX_INTERNAL") {
+				if strings.Contains(string(body), encoded) || strings.Contains(string(body), long[8:]) || strings.Contains(string(body), "WHARNEX_INTERNAL") {
 					t.Fatalf("new runtime input persisted in %s", filepath.Base(file))
 				}
 				if !strings.Contains(string(body), "HUMAN_TWO") {

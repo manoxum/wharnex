@@ -1,35 +1,37 @@
 #!/usr/bin/env sh
 # Sourced by the lifecycle gate with its existing root/service paths.
+# stack.sh sources its activation helpers; guards read them together.
+STACK_SOURCES="$STACK $ROOT/scripts/stack/activation.sh $ROOT/scripts/stack/rolling.sh"
 
-if ! grep -Fq -- '--no-recreate database minio' "$STACK"; then
+if ! grep -Fq -- '--no-recreate database minio' $STACK_SOURCES; then
   echo 'lifecycle regression: normal stack reconciliation must preserve database and MinIO containers' >&2
   exit 1
 fi
-if ! grep -Fq 'mktemp "$STATE_DIR/stack.env.tmp.XXXXXX"' "$STACK"; then
+if ! grep -Fq 'mktemp "$STATE_DIR/stack.env.tmp.XXXXXX"' $STACK_SOURCES; then
   echo 'lifecycle regression: concurrent stack readers must use unique credential temp files' >&2
   exit 1
 fi
-if grep -Eq 'flock[[:space:]]+-w' "$STACK" || ! grep -Fq 'flock -n 9' "$STACK" || ! grep -Fq 'stack-operation.lock' "$STACK"; then
+if grep -Eq 'flock[[:space:]]+-w' $STACK_SOURCES || ! grep -Fq 'flock -n 9' $STACK_SOURCES || ! grep -Fq 'stack-operation.lock' $STACK_SOURCES; then
   echo 'lifecycle regression: mutating Compose operations must use a portable bounded lock per checkout' >&2
   exit 1
 fi
-if ! grep -Fq -- '--no-deps backend frontend webapp gateway' "$STACK"; then
+if ! grep -Fq -- '--no-deps backend frontend webapp gateway' $STACK_SOURCES; then
   echo 'lifecycle regression: application rollout must not recreate durable dependencies' >&2
   exit 1
 fi
-if ! grep -Fq -- '--force-recreate' "$STACK"; then
+if ! grep -Fq -- '--force-recreate' $STACK_SOURCES; then
   echo 'lifecycle regression: application activation must force backend/frontend/webapp onto the freshly tagged images' >&2
   exit 1
 fi
-if ! grep -Fq 'desired_frontend=$(docker image inspect' "$STACK" || ! grep -Fq 'running_frontend=$(docker inspect' "$STACK" || \
-   ! grep -Fq 'desired_webapp=$(docker image inspect' "$STACK" || ! grep -Fq 'running_webapp=$(docker inspect' "$STACK"; then
+if ! grep -Fq 'desired_frontend=$(docker image inspect' $STACK_SOURCES || ! grep -Fq 'running_frontend=$(docker inspect' $STACK_SOURCES || \
+   ! grep -Fq 'desired_webapp=$(docker image inspect' $STACK_SOURCES || ! grep -Fq 'running_webapp=$(docker inspect' $STACK_SOURCES; then
   echo 'lifecycle regression: application activation must verify frontend and webapp image ids' >&2
   exit 1
 fi
-stack_readiness_source=$(cat "$STACK" "$ROOT/scripts/stack/readiness.sh")
+stack_readiness_source=$(cat $STACK_SOURCES "$ROOT/scripts/stack/readiness.sh")
 if ! printf '%s\n' "$stack_readiness_source" | grep -Fq 'service_ready backend 1 && service_ready frontend 1 && service_ready webapp 1 && service_ready gateway 1' || \
-   ! grep -Fq 'application_runtime_ready "$backend_container"' "$STACK" || \
-   ! grep -Fq '. "$ROOT/scripts/stack/readiness.sh"' "$STACK"; then
+   ! grep -Fq 'application_runtime_ready "$backend_container"' $STACK_SOURCES || \
+   ! grep -Fq '. "$ROOT/scripts/stack/readiness.sh"' $STACK_SOURCES; then
   echo 'lifecycle regression: a healthy stack on requested images must skip an unnecessary application rollout' >&2
   exit 1
 fi
@@ -41,15 +43,15 @@ if ! grep -Fq 'try_files $uri $uri/ /index.html' "$WEBAPP_NGINX"; then
   echo 'lifecycle regression: remote webapp must retain SPA fallback routing' >&2
   exit 1
 fi
-if ! grep -Fq 'activate_application' "$STACK" || ! grep -Fq 'docker image tag "$old_backend" "$BACKEND_IMAGE"' "$STACK"; then
+if ! grep -Fq 'activate_application' $STACK_SOURCES || ! grep -Fq 'docker image tag "$old_backend" "$BACKEND_IMAGE"' $STACK_SOURCES; then
   echo 'lifecycle regression: application rollout must retain an image-level rollback path' >&2
   exit 1
 fi
-if ! grep -Fq 'stack-postgres-migrated-v1' "$STACK" || ! grep -Fq 'PG_VERSION' "$STACK" || ! grep -Fq 'cp -a /source/. /target/' "$STACK"; then
+if ! grep -Fq 'stack-postgres-migrated-v1' $STACK_SOURCES || ! grep -Fq 'PG_VERSION' $STACK_SOURCES || ! grep -Fq 'cp -a /source/. /target/' $STACK_SOURCES; then
   echo 'lifecycle regression: first-run PostgreSQL stack migration is missing or no longer fail-closed' >&2
   exit 1
 fi
-if ! grep -Fq 'stack-postgres-reconciled-v2' "$STACK" || ! grep -Fq -- '--on-conflict-do-nothing' "$STACK" || ! grep -Fq 'reconcile_legacy_postgres_if_needed' "$STACK"; then
+if ! grep -Fq 'stack-postgres-reconciled-v2' $STACK_SOURCES || ! grep -Fq -- '--on-conflict-do-nothing' $STACK_SOURCES || ! grep -Fq 'reconcile_legacy_postgres_if_needed' $STACK_SOURCES; then
   echo 'lifecycle regression: PostgreSQL logical reconciliation fence is missing' >&2
   exit 1
 fi
@@ -68,7 +70,7 @@ if ! grep -Fq 'XDG_CONFIG_HOME=/var/lib/wharness-tunnel/config' "$TUNNEL_DOCKERF
   echo 'lifecycle regression: tunnel-client configuration directories must live on the persistent tunnel volume' >&2
   exit 1
 fi
-if ! grep -Fq 'desired_tunnel=$(docker image inspect' "$STACK" || ! grep -Fq 'compose up -d --force-recreate --no-deps tunnel' "$STACK"; then
+if ! grep -Fq 'desired_tunnel=$(docker image inspect' $STACK_SOURCES || ! grep -Fq 'compose up -d --force-recreate --no-deps tunnel' $STACK_SOURCES; then
   echo 'lifecycle regression: an updated tunnel image must replace only its container while retaining the named state volume' >&2
   exit 1
 fi
@@ -76,4 +78,13 @@ if ! grep -Fq '/var/run/docker.sock:/var/run/docker.sock' "$COMPOSE"; then
   echo 'lifecycle regression: containerized backend must retain host Docker executor access' >&2
   exit 1
 fi
+# Activation replaces application services without an unserved interval
+# (ADR-0016): the running container leaves only after its replacement is up.
+if ! grep -Fq 'roll_service "$service" 180' $STACK_SOURCES || ! grep -Fq -- '--no-recreate --scale "$service=2"' $STACK_SOURCES || \
+   ! grep -Fq 'resolver 127.0.0.11 valid=1s' "$ROOT/services/gateway/nginx.conf" || ! grep -Fq 'wharnex.handover: "v1"' "$COMPOSE"; then
+  echo 'lifecycle regression: application activation must roll services behind a per-request-resolving gateway' >&2
+  exit 1
+fi
+set -- "$ROOT"/scripts/stack/*.test.mjs
+node --test "$@" >/dev/null || { echo 'lifecycle regression: a scripts/stack/*.test.mjs suite failed (run node --test scripts/stack/*.test.mjs)' >&2; exit 1; }
 printf 'Lifecycle Compose isolation checks passed.\n'

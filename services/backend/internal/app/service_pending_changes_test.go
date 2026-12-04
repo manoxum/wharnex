@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"kernl.local/harness/backend/internal/domain"
+	"kernl.local/harness/backend/internal/session/residency"
 )
 
 // Regression test: a session whose sandbox verification already succeeded
@@ -150,5 +151,39 @@ func TestStartupReconciliationDoesNotReplayMaterializedManualCandidate(t *testin
 	}
 	if string(body) != "new\n" {
 		t.Fatalf("startup changed the already materialized result: %q", body)
+	}
+}
+
+// The startup stranded-Apply pass decides from the store's slim scan view and
+// hydrates only a session it repairs. If the slim projection ever drops a field
+// these decisions read, startup would silently skip a stranded candidate, so the
+// decisions must agree on the slim and the whole aggregate.
+func TestStartupApplyDecisionsAgreeOnSlimScanView(t *testing.T) {
+	plan := domain.ExecutionPlan{Protocol: domain.ProtocolV1, PlanID: "plan", RequestID: "req-fix", Status: "ready",
+		Operations: []domain.Operation{{Type: "apply_patch", Patch: "--- a/a\n+++ b/a\n@@ -1 +1 @@\n-a\n+b\n"}}}
+	execution := domain.ExecutionResult{PlanID: "plan", Success: true, CompletedAt: time.Now().UTC()}
+	heavy := func(item domain.Session) domain.Session {
+		item.Context.Manifest.Files = []domain.ContextFile{{Path: "big.txt"}}
+		item.RequestKnowledge = map[string]domain.RequestKnowledgeSnapshot{"req-fix": {}}
+		item.RequestSupportArtifacts = map[string][]domain.RequestSupportArtifact{"req-fix": {{Path: "capsule.json"}}}
+		item.BaselineFileSnapshots = map[string]map[string]string{"base": {"a": "sha"}}
+		item.RequestLineages = map[string]domain.RequestLineage{"req-fix": {RequestID: "req-fix", RootRequestID: "req-root", Kind: requestKindRepair}}
+		return item
+	}
+	stranded := heavy(domain.Session{ID: "ses_stranded", ExecutionMode: domain.ExecutionModeProtected, State: "verified", Plan: &plan,
+		PendingHostChanges: []domain.PendingHostChange{{Plan: plan, Execution: execution}}})
+	missingEvidence := heavy(domain.Session{ID: "ses_applied", ExecutionMode: domain.ExecutionModeProtected, State: "applied", Plan: &plan, LastExecution: &execution})
+	applied := heavy(domain.Session{ID: "ses_done", State: "applied", LastAppliedChanges: []domain.PendingHostChange{{Plan: plan, Execution: execution}}})
+	for _, item := range []domain.Session{stranded, missingEvidence, applied} {
+		slim := residency.Slim(item)
+		if strandedHostApply(slim) != strandedHostApply(item) || appliedEvidenceMissing(slim) != appliedEvidenceMissing(item) {
+			t.Fatalf("%s: startup decisions differ on the slim view", item.ID)
+		}
+		if requestRootFor(slim, "req-fix") != requestRootFor(item, "req-fix") || len(slim.LastAppliedChanges) != len(item.LastAppliedChanges) {
+			t.Fatalf("%s: applied-failure resolution inputs differ on the slim view", item.ID)
+		}
+	}
+	if !strandedHostApply(stranded) || !appliedEvidenceMissing(missingEvidence) {
+		t.Fatal("fixtures no longer exercise the stranded and missing-evidence branches")
 	}
 }

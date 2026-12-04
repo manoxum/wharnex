@@ -29,6 +29,7 @@ function visibleModels(result) {
     const efforts = supportedEfforts(entry.supportedReasoningEfforts)
     if (efforts !== undefined) model.supportedReasoningEfforts = efforts
     if (entry.isDefault === true) model.isDefault = true
+    if (CODEX_EFFORTS.has(entry.defaultReasoningEffort)) model.defaultReasoningEffort = entry.defaultReasoningEffort
     return [model]
   }).slice(0, MAX_MODELS)
 }

@@ -53,3 +53,19 @@ test('an untouched empty registry preserves native CLI tasks for the current cyc
   await applyTaskRegistry({ chatId: CHAT, cycleId: CYCLE, fileName, projectPath: project }, project, work)
   assert.deepEqual(work.tasks, authoritative.map((task) => ({ ...task, source: 'WharnexTodo' })))
 })
+
+test('tolerates numeric ids, common status spellings and long titles, and names a changed cycle_id', async (t) => {
+  const project = await mkdtemp(path.join(os.tmpdir(), 'wharnex-task-lenient-'))
+  t.after(() => rm(project, { recursive: true, force: true }))
+  const directory = path.join(project, '.harness/cli-attachments', CHAT)
+  await mkdir(directory, { recursive: true })
+  const fileName = '20261202-155000.000-wharnex-tasks.json'
+  const registry = { chatId: CHAT, cycleId: CYCLE, fileName, projectPath: project }
+  const write = (cycle_id, tasks) => writeFile(path.join(directory, fileName), JSON.stringify({ schema: 'wharnex.cli-tasks/v1', chat_id: CHAT, cycle_id, tasks }))
+  await write(CYCLE, [{ id: 1, title: 'x'.repeat(900), status: 'todo' }, { id: '2', title: 'Two', status: 'Done' }])
+  const work = { tasks: [] }; await applyTaskRegistry(registry, project, work)
+  assert.deepEqual(work.tasks.map((task) => [task.id, task.status, task.title.length]), [['1', 'pending', 500], ['2', 'completed', 3]])
+  await write(CHAT, [])
+  const changed = { tasks: [] }; await applyTaskRegistry(registry, project, changed)
+  assert.match(changed.taskError, /cycle_id/)
+}) 

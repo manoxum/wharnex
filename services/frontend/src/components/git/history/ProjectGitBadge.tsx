@@ -5,6 +5,7 @@ import type { GitBranch, GitOverview, Session } from '../../../types'
 import { api } from '../../../lib/transport/http/api'
 import { announceHeaderPopover, subscribeOtherHeaderPopover } from '../../../lib/desktop/bridge/headerPopover'
 import { announceGitChanged } from '../../../lib/git/workflow/gitLiveSync'
+import { claimGitAutoFetch } from '../../../lib/git/workflow/autoFetchClaim'
 import { useGitLiveRefresh } from '../../../lib/git/workflow/useGitLiveRefresh'
 import { useGitOperationFlow, type GitQuickCommitAction } from '../../../lib/git/workflow/useGitOperationFlow'
 import { currentBranch, loadGitProjectOverviews, repositoryLabel, repositoryRemote, repositoryOutgoing, type GitRepositoryOverviewEntry } from '../../../lib/git/workflow/gitProjectOverview'
@@ -78,7 +79,7 @@ export function ProjectGitBadge({ session, sessionID, busy, onSession, onSync }:
   useEffect(() => {
     if (!id) return
     const timer = window.setInterval(() => {
-      if (busy || working || operation || autoFetchRunning.current) return
+      if (busy || working || operation || autoFetchRunning.current || !claimGitAutoFetch(id, 60_000)) return
       autoFetchRunning.current = true
       void (async () => {
         try {

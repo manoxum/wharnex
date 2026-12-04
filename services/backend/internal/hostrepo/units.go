@@ -5,6 +5,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 )
 
 // RootUnitPath names the superproject in every unit-keyed map and event. It is
@@ -106,9 +107,7 @@ func InspectUnits(ctx context.Context, root string) (Units, error) {
 		if !parent.Measured || parent.Depth >= maxUnitDepth {
 			continue
 		}
-		for _, submodule := range parent.Topology.Submodules {
-			units.List = append(units.List, measureSubmoduleUnit(ctx, parent, submodule))
-		}
+		units.List = append(units.List, measureSubmoduleUnits(ctx, parent)...)
 	}
 	sort.SliceStable(units.List, func(i, j int) bool {
 		if units.List[i].Depth != units.List[j].Depth {
@@ -117,6 +116,21 @@ func InspectUnits(ctx context.Context, root string) (Units, error) {
 		return units.List[i].Path < units.List[j].Path
 	})
 	return units, nil
+}
+
+// measureSubmoduleUnits measures a parent's submodules concurrently (each costs several Git children).
+func measureSubmoduleUnits(ctx context.Context, parent Unit) []Unit {
+	measured := make([]Unit, len(parent.Topology.Submodules))
+	var wait sync.WaitGroup
+	for index, submodule := range parent.Topology.Submodules {
+		wait.Add(1)
+		go func() {
+			defer wait.Done()
+			measured[index] = measureSubmoduleUnit(ctx, parent, submodule)
+		}()
+	}
+	wait.Wait()
+	return measured
 }
 
 func measureSubmoduleUnit(ctx context.Context, parent Unit, submodule Submodule) Unit {

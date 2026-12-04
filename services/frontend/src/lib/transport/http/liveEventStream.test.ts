@@ -54,6 +54,28 @@ describe('live event stream', () => {
     expect(FakeSocket.all[1].url).toBe('ws://127.0.0.1:6969/api/sessions/s/events')
   })
 
+  it('resumes at once when a stable stream is drained by a backend handover, and backs off when it flaps', () => {
+    const stream = openLiveEventStream('http://h/api/x')
+    stream.onerror = vi.fn()
+    FakeSocket.all[0].open()
+    vi.advanceTimersByTime(60_000)
+    FakeSocket.all[0].drop()
+    vi.advanceTimersByTime(50)
+    expect(FakeSocket.all).toHaveLength(2) // reconnected within 50 ms, not after a 1 s backoff
+
+    FakeSocket.all[1].open()
+    FakeSocket.all[1].drop() // accepted and closed at once: not a drain
+    vi.advanceTimersByTime(999)
+    expect(FakeSocket.all).toHaveLength(2)
+    vi.advanceTimersByTime(1)
+    expect(FakeSocket.all).toHaveLength(3)
+    FakeSocket.all[2].drop() // a failed attempt keeps widening the backoff
+    vi.advanceTimersByTime(1999)
+    expect(FakeSocket.all).toHaveLength(3)
+    vi.advanceTimersByTime(1)
+    expect(FakeSocket.all).toHaveLength(4)
+  })
+
   it('stops reconnecting once closed, including from its own error handler', () => {
     const stream = openLiveEventStream('http://h/api/x')
     stream.onerror = () => stream.close()

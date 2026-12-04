@@ -2,24 +2,16 @@ package app
 
 import (
 	"context"
-	"os"
 	"path/filepath"
+	"sort"
 	"strings"
 
 	"kernl.local/harness/backend/internal/domain"
-	"kernl.local/harness/backend/internal/hostrepo"
+	"kernl.local/harness/backend/internal/hostrepo/branchinventory"
 	"kernl.local/harness/backend/internal/sandbox"
 )
 
 const integrationBranchPrefix = "whx/req_"
-
-// reconcileGitIntegrationStartup cleans temporary integration refs before
-// resuming any verified host Apply. The ordering prevents startup recovery
-// from publishing work while the orphan sweep is deciding what is durable.
-func (s *Service) reconcileGitIntegrationStartup() {
-	s.reconcileOrphanedIntegrationBranches()
-	s.reconcileStrandedHostApplies()
-}
 
 // reconcileOrphanedIntegrationBranches removes Wharnex-owned temporary refs
 // that survived a prior process lifetime without deleting branches that still
@@ -68,58 +60,59 @@ func (s *Service) reconcileOrphanedIntegrationBranches() {
 		}
 	}
 
-	ctx := context.Background()
+	paths := make([]string, 0, len(projects))
+	for path := range projects {
+		paths = append(paths, path)
+	}
+	sort.Strings(paths)
 	seenRepositories := map[string]struct{}{}
-	for _, project := range projects {
-		if _, err := os.Stat(project.path); err != nil && os.IsNotExist(err) {
+	for _, inventory := range branchinventory.Collect(context.Background(), paths, integrationBranchPrefix) {
+		project := projects[inventory.Path]
+		if inventory.Missing {
 			if project.pendingCandidateCnt > 0 {
 				fields := map[string]any{"repository": project.path, "reason": "startup_repository_unavailable", "candidate_count": project.pendingCandidateCnt, "action": "restore_project_root_or_discard_candidate"}
 				s.publishIntegrationCleanup(project.pendingSessionIDs, "integration.branch_cleanup_deferred", fields)
 			}
 			continue
 		}
-		units, err := hostrepo.InspectUnits(ctx, project.path)
-		if err != nil {
-			s.publishIntegrationCleanup(project.sessionIDs, "integration.branch_cleanup_failed", map[string]any{"error": err.Error(), "reason": "startup_repository_inventory"})
+		if inventory.Err != nil {
+			s.publishIntegrationCleanup(project.sessionIDs, "integration.branch_cleanup_failed", map[string]any{"error": inventory.Err.Error(), "reason": "startup_repository_inventory"})
 			continue
 		}
-		for _, unit := range units.List {
-			if !unit.Integrable() {
-				continue
-			}
-			repositoryRoot := integrationRepositoryKey(unit.Root)
+		for _, repository := range inventory.Repositories {
+			repositoryRoot := integrationRepositoryKey(repository.Root)
 			if _, seen := seenRepositories[repositoryRoot]; seen {
 				continue
 			}
 			seenRepositories[repositoryRoot] = struct{}{}
-			branches, err := hostrepo.Branches(ctx, unit.Root)
-			if err != nil {
-				s.publishIntegrationCleanup(project.sessionIDs, "integration.branch_cleanup_failed", map[string]any{"repository": unit.Label(), "error": err.Error(), "reason": "startup_branch_inventory"})
+			if repository.Err != nil {
+				s.publishIntegrationCleanup(project.sessionIDs, "integration.branch_cleanup_failed", map[string]any{"repository": repository.Label, "error": repository.Err.Error(), "reason": "startup_branch_inventory"})
 				continue
 			}
-			for _, branch := range branches {
-				if branch.Remote != "" || !strings.HasPrefix(branch.Name, integrationBranchPrefix) {
-					continue
-				}
-				if retainedIntegrationBranch(keep, repositoryRoot, branch.Name) {
-					continue
-				}
-				fields := map[string]any{"branch": branch.Name, "repository": unit.Label()}
-				if branch.Current {
-					fields["error"] = "temporary integration branch is currently checked out"
-					fields["reason"] = "startup_orphan_reconcile"
-					s.publishIntegrationCleanup(project.sessionIDs, "integration.branch_cleanup_failed", fields)
-					continue
-				}
-				if err := sandbox.DeleteHostBranch(ctx, unit.Root, branch.Name); err != nil {
-					fields["error"] = err.Error()
-					fields["reason"] = "startup_orphan_reconcile"
-					s.publishIntegrationCleanup(project.sessionIDs, "integration.branch_cleanup_failed", fields)
-					continue
-				}
-				s.publishIntegrationCleanup(project.sessionIDs, "integration.branch_cleanup_reconciled", fields)
-			}
+			s.sweepOrphanedBranches(project.sessionIDs, keep, repositoryRoot, repository)
 		}
+	}
+}
+
+func (s *Service) sweepOrphanedBranches(sessionIDs []string, keep map[string]map[string]struct{}, repositoryRoot string, repository branchinventory.Repository) {
+	for _, branch := range repository.Branches {
+		if retainedIntegrationBranch(keep, repositoryRoot, branch.Name) {
+			continue
+		}
+		fields := map[string]any{"branch": branch.Name, "repository": repository.Label}
+		if branch.Current {
+			fields["error"] = "temporary integration branch is currently checked out"
+			fields["reason"] = "startup_orphan_reconcile"
+			s.publishIntegrationCleanup(sessionIDs, "integration.branch_cleanup_failed", fields)
+			continue
+		}
+		if err := sandbox.DeleteHostBranch(context.Background(), repository.Root, branch.Name); err != nil {
+			fields["error"] = err.Error()
+			fields["reason"] = "startup_orphan_reconcile"
+			s.publishIntegrationCleanup(sessionIDs, "integration.branch_cleanup_failed", fields)
+			continue
+		}
+		s.publishIntegrationCleanup(sessionIDs, "integration.branch_cleanup_reconciled", fields)
 	}
 }
 

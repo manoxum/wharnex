@@ -69,13 +69,15 @@ func SupervisorContainerName(transaction string) string {
 
 // DockerSupervisorProbe measures the stack-mode supervisor container. Outside
 // stack mode, or when Docker cannot answer, liveness is reported as unknown.
+// It asks for a container only: a plain `docker inspect` of a missing name
+// also searches images, networks and volumes, which tripled its cost.
 func DockerSupervisorProbe(transaction string) (running, known bool) {
 	if !strings.EqualFold(strings.TrimSpace(os.Getenv("WHARNESS_SERVICES_MODE")), "stack") {
 		return false, false
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 	defer cancel()
-	output, err := exec.CommandContext(ctx, "docker", "inspect", "-f", "{{.State.Running}}", SupervisorContainerName(transaction)).CombinedOutput()
+	output, err := exec.CommandContext(ctx, "docker", "container", "inspect", "-f", "{{.State.Running}}", SupervisorContainerName(transaction)).CombinedOutput()
 	if err != nil {
 		// The supervisor runs with --rm, so a finished or killed one is gone.
 		if strings.Contains(strings.ToLower(string(output)), "no such") {

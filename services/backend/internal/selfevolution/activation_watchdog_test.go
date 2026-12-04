@@ -89,3 +89,22 @@ func TestSupervisorContainerNameMatchesTheScheduledContainer(t *testing.T) {
 		t.Fatal("status transaction ids and scheduled transaction ids must name the same supervisor container")
 	}
 }
+
+func TestDockerSupervisorProbeAsksForAContainerOnly(t *testing.T) {
+	bin := t.TempDir()
+	// The fake answers only the container-scoped form; a generic inspect
+	// would read as "Docker cannot answer".
+	script := "#!/bin/sh\n[ \"$1 $2\" = 'container inspect' ] || exit 2\n" +
+		"case \"$5\" in *running*) echo true ;; *) echo 'Error response from daemon: No such container' >&2; exit 1 ;; esac\n"
+	if err := os.WriteFile(filepath.Join(bin, "docker"), []byte(script), 0o755); err != nil {
+		t.Fatal(err)
+	}
+	t.Setenv("PATH", bin)
+	t.Setenv("WHARNESS_SERVICES_MODE", "stack")
+	if running, known := DockerSupervisorProbe("running"); !running || !known {
+		t.Fatalf("live supervisor = running %v known %v", running, known)
+	}
+	if running, known := DockerSupervisorProbe("gone"); running || !known {
+		t.Fatalf("removed supervisor = running %v known %v", running, known)
+	}
+}

@@ -676,7 +676,13 @@ messages. No private reasoning or arbitrary-file reader is introduced.
 ### Human-only terminal command history
 
 Wharnex programmatic terminal launches/setup use one explicitly marked, leading-
-space shell entry. Managed Bash/Zsh initialization excludes that origin from
+space shell entry. A new shell is still in canonical input mode while it sources
+its rc file, and the kernel keeps at most 4096 bytes of one input line there: the
+excess is dropped but Enter still arrives, leaving a truncated command at the
+continuation prompt. A runtime entry whose single-line frame would exceed 2048
+bytes MUST therefore be typed as the same marked entry framed as a quoted
+here-document of short base64 lines (a CLI launch with an embedded quota
+collector or transferred prompt is one). Managed Bash/Zsh initialization excludes that origin from
 native/project/Wharnex history, including multi-line runtime scripts. Native
 recall and scope shortcuts also filter recognized historical launch markers;
 ordinary manually typed CLI commands remain available. Raw keyboard input is

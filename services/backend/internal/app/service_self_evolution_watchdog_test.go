@@ -127,3 +127,17 @@ func testUnappliedStrandedConfirmation(t *testing.T, phase string) {
 		t.Fatalf("recovery discarded pending work or failure evidence: %#v", updated)
 	}
 }
+
+func TestUpdateSessionIfChangedReturnsTheUnchangedSessionItRead(t *testing.T) {
+	service, _, id := abandonedActivationService(t, "restarting", time.Now())
+	current, changed, err := service.updateSessionIfChanged(id, func(*domain.Session) error { return nil })
+	if err != nil || changed || current.ID != id || current.State != "restart_scheduled" || current.Plan == nil || current.Plan.PlanID != "plan-held" {
+		t.Fatalf("unchanged update = %+v changed %v err %v", current, changed, err)
+	}
+	if _, changed, err := service.updateSessionIfChanged(id, func(current *domain.Session) error { current.State = "applied"; return nil }); err != nil || !changed {
+		t.Fatalf("changed update = changed %v err %v", changed, err)
+	}
+	if after, _ := service.store.Get(id); after.State != "applied" {
+		t.Fatalf("changed update not stored: %q", after.State)
+	}
+}

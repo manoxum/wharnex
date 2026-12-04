@@ -1,6 +1,7 @@
 package session
 
 import (
+	"context"
 	"encoding/json"
 	"fmt"
 	"log"
@@ -8,6 +9,7 @@ import (
 
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/session/residency"
+	"kernl.local/harness/backend/internal/session/scanload"
 )
 
 // Session residency tiers for the PostgreSQL-backed store.
@@ -119,30 +121,40 @@ func (s *Store) postgresPayload(id string) ([]byte, error) {
 // payload means reading and decompressing every session's full record at each start — about 30 s for 1.4 GB of
 // payloads. Rows written before the column existed fall back to the projection and are returned in `missing`
 // so they can be backfilled once, in the background.
+// ScanItem is one decoded scan view; Absent marks a stored view to backfill.
+type ScanItem struct {
+	Item   domain.Session
+	Absent bool
+}
+
+// DecodeScanRow decodes one scan-view row (see scanload).
+func DecodeScanRow(row scanload.Row) (ScanItem, error) {
+	item, err := decodePostgresSession(row.Payload)
+	return ScanItem{Item: residency.Slim(item), Absent: row.Absent}, err
+}
+
+// postgresListSlim adopts a handover snapshot (reading only what changed) or reads the scan view in parallel.
 func (s *Store) postgresListSlim() (items []domain.Session, missing []domain.Session, err error) {
-	rows, err := s.db.Query(`SELECT slim IS NULL, COALESCE(slim, ` + residency.Projection + `) FROM harness_sessions ORDER BY created_at, id`)
+	var loaded []ScanItem
+	if snapshot := scanload.Adopt[ScanItem](); snapshot != nil {
+		loaded, err = snapshot.Refresh(context.Background(), s.db, residency.Projection, DecodeScanRow)
+	} else {
+		var rows []scanload.Row
+		if rows, err = scanload.Read(context.Background(), s.db, residency.Projection, time.Time{}); err == nil {
+			loaded, err = scanload.Decode(rows, DecodeScanRow)
+		}
+	}
 	if err != nil {
 		return nil, nil, wrapPostgresError("list sessions", err)
 	}
-	defer rows.Close()
-	items = make([]domain.Session, 0, 256)
-	for rows.Next() {
-		var absent bool
-		var payload []byte
-		if err := rows.Scan(&absent, &payload); err != nil {
-			return nil, nil, wrapPostgresError("scan session", err)
-		}
-		item, err := decodePostgresSession(payload)
-		if err != nil {
-			return nil, nil, err
-		}
-		item = residency.Slim(item)
-		items = append(items, item)
-		if absent {
-			missing = append(missing, item)
+	items = make([]domain.Session, 0, len(loaded))
+	for _, value := range loaded {
+		items = append(items, value.Item)
+		if value.Absent {
+			missing = append(missing, value.Item)
 		}
 	}
-	return items, missing, wrapPostgresError("iterate sessions", rows.Err())
+	return items, missing, nil
 }
 
 // slimPayload is the stored slim view of a session; it must stay in parity with residency.Projection.

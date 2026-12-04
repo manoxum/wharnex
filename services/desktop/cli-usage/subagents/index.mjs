@@ -1,22 +1,28 @@
-import { Worker } from 'node:worker_threads'
 import { UUID } from '../session-transfer/index.mjs'
+import { createSubagentReader } from './reader.mjs'
 
-export function readNativeSubagents(request) {
-  return new Promise((resolve, reject) => {
-    const worker = new Worker(new URL('./worker.mjs', import.meta.url), { workerData: { request } })
-    let done = false
-    const finish = (callback, value) => { if (!done) { done = true; clearTimeout(timer); callback(value); void worker.terminate() } }
-    const timer = setTimeout(() => finish(reject, new Error('A leitura dos subagentes excedeu o tempo disponível.')), 10_000)
-    worker.once('message', (result) => result.ok ? finish(resolve, result.value) : finish(reject, new Error(result.message)))
-    worker.once('error', () => finish(reject, new Error('A leitura dos subagentes foi interrompida.')))
-    worker.once('exit', () => finish(reject, new Error('A leitura dos subagentes foi interrompida.')))
-  })
+const reader = createSubagentReader()
+export function readNativeSubagents(request) { return reader.read(request) }
+
+/**
+ * Polls repeat the same outcome every few seconds; only a changed outcome per session/view is worth a durable
+ * operational-log row. The memory of last outcomes is bounded by clearing it when it grows past its cap.
+ */
+const MAX_REMEMBERED = 256
+const lastOutcome = new Map()
+export function shouldRecord(key, outcome, memory = lastOutcome) {
+  if (memory.get(key) === outcome) return false
+  if (memory.size >= MAX_REMEMBERED && !memory.has(key)) memory.clear()
+  memory.set(key, outcome)
+  return true
 }
 function record(request, status, count = 0) {
   try {
     const engine = ['codex', 'claude'].includes(request?.engine) ? request.engine : 'unknown'
     const session = typeof request?.sessionId === 'string' && UUID.test(request.sessionId) ? request.sessionId : 'unknown'
-    console.debug(`[cli-subagents] session=${session} engine=${engine} operation=${request?.workOnly ? 'work' : request?.agentId ? 'transcript' : 'list'} status=${status} count=${count}`)
+    const operation = request?.workOnly ? 'work' : request?.agentId ? 'transcript' : 'list'
+    if (!shouldRecord(`${engine}:${session}:${operation}`, `${status}:${count}`)) return
+    console.debug(`[cli-subagents] session=${session} engine=${engine} operation=${operation} status=${status} count=${count}`)
   } catch { /* Operational recording cannot interrupt a native read. */ }
 }
 export function registerSubagentIPC({ ipcMain, trustedSender }) {

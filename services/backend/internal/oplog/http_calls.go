@@ -28,6 +28,11 @@ var pollingRoutes = map[string]bool{
 	"POST /api/chat-agent/tasks/{id}/heartbeat": true,
 	"POST /api/sessions/{id}/git/fetch":         true,
 	"POST /api/operational-log":                 true,
+	// Interactive PTY traffic: one call per keystroke burst or window resize.
+	// Measured on 2026-12-04: ~2.7 input calls per second with one terminal
+	// open, each previously a durable success row. Failures stay individual.
+	"POST /api/sessions/{id}/terminal/sessions/{terminal_id}/input":  true,
+	"POST /api/sessions/{id}/terminal/sessions/{terminal_id}/resize": true,
 }
 
 // transportRoutes carry a request's inputs and artifacts; every call is

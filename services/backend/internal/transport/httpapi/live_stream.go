@@ -13,6 +13,8 @@ import (
 	"time"
 
 	"golang.org/x/net/websocket"
+
+	"kernl.local/harness/backend/internal/transport/shutdown"
 )
 
 // Live streams (session events, interactive terminal frames) are served over
@@ -42,7 +44,7 @@ func (a *API) serveLiveStream(w http.ResponseWriter, r *http.Request, run func(l
 		websocket.Server{Handshake: a.liveStreamHandshake, Handler: func(conn *websocket.Conn) {
 			stream := newSocketStream(conn)
 			defer conn.Close()
-			run(stream)
+			run(drainingStream{stream, shutdown.Either(stream.done())})
 		}}.ServeHTTP(middlewareHijacker{w}, r)
 		return
 	}
@@ -54,8 +56,18 @@ func (a *API) serveLiveStream(w http.ResponseWriter, r *http.Request, run func(l
 	w.Header().Set("Content-Type", "text/event-stream")
 	w.Header().Set("Cache-Control", "no-cache")
 	w.Header().Set("Connection", "keep-alive")
-	run(&sseStream{w: w, flusher: flusher, request: r})
+	stream := &sseStream{w: w, flusher: flusher, request: r}
+	run(drainingStream{stream, shutdown.Either(stream.done())})
 }
+
+// drainingStream ends a live stream when its client leaves or the backend is
+// being replaced, so the client reconnects to the replacement at once.
+type drainingStream struct {
+	liveStream
+	ended <-chan struct{}
+}
+
+func (s drainingStream) done() <-chan struct{} { return s.ended }
 
 // pumpLiveStream follows source until it closes, the client leaves, or a
 // write fails.

@@ -4,6 +4,8 @@ set -eu
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
 . "$ROOT/scripts/terminal-service.sh"
 . "$ROOT/scripts/stack/readiness.sh"
+. "$ROOT/scripts/stack/rolling.sh"
+. "$ROOT/scripts/stack/activation.sh"
 STATE_DIR="$ROOT/.harness/state"
 BRIDGE_DIR="$ROOT/.harness/bridge"
 STACK_ENV="$STATE_DIR/stack.env"
@@ -400,91 +402,6 @@ ensure_durable_services() {
   reconcile_legacy_postgres_if_needed
   wait_service tunnel 180
   [ -f "$MIGRATION_MARKER" ] || { umask 077; printf 'postgres17-stack-v1\n' >"$MIGRATION_MARKER"; }
-}
-
-activate_application() {
-  require_docker
-  ensure_credentials
-  ensure_durable_services
-  docker image inspect "$BACKEND_IMAGE" "$FRONTEND_IMAGE" "$WEBAPP_IMAGE" >/dev/null 2>&1 || {
-    echo 'Wharnex application images are missing; run make build-stage first.' >&2
-    return 1
-  }
-
-  old_backend=''
-  old_frontend=''
-  old_webapp=''
-  backend_container=$(compose ps -q backend 2>/dev/null || true)
-  frontend_container=$(compose ps -q frontend 2>/dev/null || true)
-  webapp_container=$(compose ps -q webapp 2>/dev/null || true)
-  [ -z "$backend_container" ] || old_backend=$(docker inspect -f '{{.Image}}' "$backend_container" 2>/dev/null || true)
-  [ -z "$frontend_container" ] || old_frontend=$(docker inspect -f '{{.Image}}' "$frontend_container" 2>/dev/null || true)
-  [ -z "$webapp_container" ] || old_webapp=$(docker inspect -f '{{.Image}}' "$webapp_container" 2>/dev/null || true)
-  desired_backend=$(docker image inspect -f '{{.Id}}' "$BACKEND_IMAGE")
-  desired_frontend=$(docker image inspect -f '{{.Id}}' "$FRONTEND_IMAGE")
-  desired_webapp=$(docker image inspect -f '{{.Id}}' "$WEBAPP_IMAGE")
-
-  # Reuse healthy application images only with the required process lifecycle.
-  if application_runtime_ready "$backend_container" "$old_backend" "$desired_backend" \
-    "$old_frontend" "$desired_frontend" "$old_webapp" "$desired_webapp"; then
-    return 0
-  fi
-
-  if compose up -d --force-recreate --no-deps backend frontend webapp gateway && service_ready backend 120 && service_ready frontend 120 && service_ready webapp 120 && service_ready gateway 120; then
-    backend_container=$(compose ps -q backend 2>/dev/null || true)
-    frontend_container=$(compose ps -q frontend 2>/dev/null || true)
-    webapp_container=$(compose ps -q webapp 2>/dev/null || true)
-    running_backend=$(docker inspect -f '{{.Image}}' "$backend_container" 2>/dev/null || true)
-    running_frontend=$(docker inspect -f '{{.Image}}' "$frontend_container" 2>/dev/null || true)
-    running_webapp=$(docker inspect -f '{{.Image}}' "$webapp_container" 2>/dev/null || true)
-    if [ "$running_backend" = "$desired_backend" ] && [ "$running_frontend" = "$desired_frontend" ] && [ "$running_webapp" = "$desired_webapp" ]; then
-      return 0
-    fi
-    printf 'Wharnex application rollout selected stale image IDs: backend=%s/%s frontend=%s/%s webapp=%s/%s.\n' \
-      "$running_backend" "$desired_backend" "$running_frontend" "$desired_frontend" "$running_webapp" "$desired_webapp" >&2
-  fi
-
-  echo 'Wharnex application rollout failed; restoring previous application images when available.' >&2
-  compose logs --tail=80 backend frontend webapp gateway >&2 || true
-  if [ -n "$old_backend" ] && [ -n "$old_frontend" ] && [ -n "$old_webapp" ]; then
-    docker image tag "$old_backend" "$BACKEND_IMAGE"
-    docker image tag "$old_frontend" "$FRONTEND_IMAGE"
-    docker image tag "$old_webapp" "$WEBAPP_IMAGE"
-    if compose up -d --force-recreate --no-deps backend frontend webapp gateway && service_ready backend 120 && service_ready frontend 120 && service_ready webapp 120 && service_ready gateway 120; then
-      echo 'Previous Wharnex application containers restored after failed rollout.' >&2
-    else
-      echo 'Previous Wharnex application containers could not be restored automatically.' >&2
-      compose logs --tail=80 backend frontend webapp gateway >&2 || true
-    fi
-  fi
-  return 1
-}
-
-activate_selected_services() {
-  require_docker
-  ensure_credentials
-  ensure_durable_services
-  [ "$#" -gt 0 ] || return 0
-  expanded=''
-  for service in "$@"; do
-    case "$service" in
-      backend|tunnel) expanded="$expanded $service" ;;
-      terminal) ensure_terminal_service ;;
-      frontend) expanded="$expanded frontend gateway" ;;
-      webapp) expanded="$expanded webapp gateway" ;;
-      gateway) expanded="$expanded gateway" ;;
-      *) echo "Invalid Wharnex activation service: $service" >&2; return 2 ;;
-    esac
-  done
-  [ -n "$expanded" ] || return 0
-  # expanded is derived from the closed enum above.
-  # shellcheck disable=SC2086
-  if ! compose up -d --force-recreate --no-deps $expanded; then
-    # shellcheck disable=SC2086
-    compose logs --tail=80 $expanded >&2 || true
-    return 1
-  fi
-  for service in $expanded; do wait_service "$service" 180; done
 }
 
 ensure_stack() {

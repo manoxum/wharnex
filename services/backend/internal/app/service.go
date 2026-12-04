@@ -4,7 +4,6 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"log"
 	"os"
 	"path/filepath"
 	"strings"
@@ -178,24 +177,7 @@ func (s *Service) TunnelProviders() []TunnelProviderDescriptor {
 func NewService(store *session.Store, bus *audit.Bus, builder *contextbundle.Builder, planner planner.Planner, policies *policy.Engine, runner sandbox.Runner) *Service {
 	manager := selfevolution.New(selfevolution.DiscoverRoot())
 	service := &Service{store: store, bus: bus, context: builder, planner: planner, policy: policies, runner: runner, hostRunner: sandbox.NewHostRunner(), selfEvolution: manager, devspaces: make(map[string]sandbox.Workspace), terminals: make(map[string]*terminalSessionState), projectApplyLocks: make(map[string]*sync.Mutex), executionQueue: newProjectExecutionQueue(), remoteLeases: make(map[string]map[string]remoteInputLease), remoteChannels: make(map[string]*remoteInputChannelState), interactiveDB: make(map[string]PostgresConnection), interactiveCancels: make(map[string]context.CancelFunc)}
-	// Each recovery pass walks every session; timing them separately shows which one makes a slow start slow.
-	for _, pass := range []struct {
-		name string
-		run  func()
-	}{
-		{"baseline concurrency", service.normalizeBaselineConcurrencySessions},
-		{"self-evolution sessions", service.normalizeSelfEvolutionSessions},
-		{"knowledge review sessions", service.normalizeKnowledgeReviewSessions},
-		{"orphaned manual requests", service.normalizeOrphanedManualRequests},
-		{"failure kinds", service.normalizeFailureKinds},
-		{"pending host changes", service.normalizePendingHostChanges},
-		{"self-evolution status", service.reconcileSelfEvolutionStatus},
-		{"git integration branches and stranded applies", service.reconcileGitIntegrationStartup},
-	} {
-		began := time.Now()
-		pass.run()
-		log.Printf("startup:   recovery %s took %s", pass.name, time.Since(began).Round(time.Millisecond))
-	}
+	runStartupRecovery(service)
 	return service
 }
 

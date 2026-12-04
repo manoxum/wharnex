@@ -21,6 +21,9 @@ func TestHTTPDispositionRecordsWhatDiagnosisNeedsAndAggregatesPolling(t *testing
 		{"mutation", HTTPCall{Method: "POST", Pattern: "POST /api/sessions/{id}/artifacts", Status: 201}, true, LevelSuccess},
 		{"stream", HTTPCall{Method: "GET", Pattern: "GET /api/sessions/{id}/events", Status: 200, Duration: time.Hour}, true, LevelDebug},
 		{"fast read", HTTPCall{Method: "GET", Pattern: "GET /api/sessions/{id}/git/head", Status: 200}, false, LevelDebug},
+		{"terminal keystrokes", HTTPCall{Method: "POST", Pattern: "POST /api/sessions/{id}/terminal/sessions/{terminal_id}/input", Status: 204}, false, LevelDebug},
+		{"terminal resize", HTTPCall{Method: "POST", Pattern: "POST /api/sessions/{id}/terminal/sessions/{terminal_id}/resize", Status: 204}, false, LevelDebug},
+		{"failed keystrokes", HTTPCall{Method: "POST", Pattern: "POST /api/sessions/{id}/terminal/sessions/{terminal_id}/input", Status: 404}, true, LevelWarning},
 	}
 	for _, tc := range cases {
 		individual, level := HTTPDisposition(tc.call)

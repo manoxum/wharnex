@@ -17,6 +17,12 @@ export type LiveEventStream = {
 
 const RECONNECT_BASE_MS = 1000
 const RECONNECT_MAX_MS = 15_000
+// A stream that ran this long and then closed was ended by the backend on
+// purpose: an activation drains it so the client moves to the replacement,
+// whose listener already queues the reconnect. Waiting a whole backoff step
+// there would only freeze live views; flapping connections still back off.
+const STABLE_STREAM_MS = 5000
+const RESUME_AFTER_DRAIN_MS = 50
 // A backend or gateway that predates WebSocket streams refuses every upgrade.
 // If no socket has ever opened in this page, fall back to EventSource rather
 // than leave the page without live events.
@@ -66,10 +72,11 @@ class SocketEventStream implements LiveEventStream {
     }
     if (!socketEverOpened && failedHandshakes >= FALLBACK_AFTER_FAILED_HANDSHAKES) return this.connectEventSource()
     let opened = false
+    let openedAt = 0
     const socket = new WebSocket(webSocketURL(this.url))
     this.socket = socket
     socket.onopen = () => {
-      opened = true; socketEverOpened = true; failedHandshakes = 0; this.attempt = 0
+      opened = true; openedAt = Date.now(); socketEverOpened = true; failedHandshakes = 0; this.attempt = 0
       this.onopen?.()
     }
     socket.onmessage = (event) => { if (typeof event.data === 'string') this.onmessage?.({ data: event.data }) }
@@ -77,7 +84,7 @@ class SocketEventStream implements LiveEventStream {
       if (this.closed || this.socket !== socket) return
       if (!opened) failedHandshakes += 1
       this.onerror?.()
-      this.scheduleReconnect()
+      this.scheduleReconnect(opened && Date.now() - openedAt >= STABLE_STREAM_MS)
     }
   }
 
@@ -91,10 +98,10 @@ class SocketEventStream implements LiveEventStream {
     source.onerror = () => this.onerror?.()
   }
 
-  private scheduleReconnect() {
+  private scheduleReconnect(drained = false) {
     if (this.closed) return
-    const delay = Math.min(RECONNECT_MAX_MS, RECONNECT_BASE_MS * 2 ** this.attempt)
-    this.attempt += 1
+    const delay = drained ? RESUME_AFTER_DRAIN_MS : Math.min(RECONNECT_MAX_MS, RECONNECT_BASE_MS * 2 ** this.attempt)
+    if (!drained) this.attempt += 1
     this.timer = setTimeout(() => { this.timer = undefined; this.connect() }, delay)
   }
 }

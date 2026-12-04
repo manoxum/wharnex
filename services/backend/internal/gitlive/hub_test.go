@@ -64,3 +64,35 @@ func TestHubSharesProjectObserverAndStopsAfterLastStream(t *testing.T) {
 		t.Fatalf("observer kept sampling: %d -> %d", before, after)
 	}
 }
+
+func TestHubBacksOffWhileIdleAndWakesForNewStreams(t *testing.T) {
+	var samples atomic.Int32
+	notified := make(chan string, 1)
+	hub := NewHub(4*time.Millisecond, func(_ context.Context, _ string) (map[string][32]byte, error) {
+		samples.Add(1)
+		return map[string][32]byte{"": {}}, nil
+	}, func(id string) {
+		if id == "ses-two" {
+			notified <- id
+		}
+	})
+	hub.idleCeiling = time.Hour
+	release := hub.Acquire("/project", "ses-one")
+	defer release()
+	time.Sleep(120 * time.Millisecond)
+	// Without backoff ~30 samples would run; doubling from 4 ms allows ~6.
+	idle := samples.Load()
+	if idle > 10 {
+		t.Fatalf("idle observer did not back off: %d samples", idle)
+	}
+	releaseTwo := hub.Acquire("/project", "ses-two")
+	defer releaseTwo()
+	select {
+	case id := <-notified:
+		if id != "ses-two" {
+			t.Fatalf("woke for %q", id)
+		}
+	case <-time.After(time.Second):
+		t.Fatal("a new stream waited for the backed-off cadence")
+	}
+}

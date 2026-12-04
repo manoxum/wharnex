@@ -46,8 +46,13 @@ export async function submitCliComposerMessage(input: Submission) {
   let attachments: Awaited<ReturnType<typeof stageCliAttachments>>
   try {
     const encoded = await encodeChatAttachments(input.attachments)
-    if (encoded.length) persistedAttachments = await input.persistAttachments(input.chat.id, messageId, encoded)
-    attachments = await stageCliAttachments(input.chat.engine, encoded, (file) => input.saveAttachment(input.chat.id, file))
+    // History persistence and CLI staging write independent copies; neither waits for the other.
+    const [persisted, staged] = await Promise.all([
+      encoded.length ? input.persistAttachments(input.chat.id, messageId, encoded) : Promise.resolve([]),
+      stageCliAttachments(input.chat.engine, encoded, (file) => input.saveAttachment(input.chat.id, file)),
+    ])
+    persistedAttachments = persisted
+    attachments = staged
   } catch (failure) {
     input.setError(`Não foi possível guardar os anexos para a CLI: ${failure instanceof Error ? failure.message : 'erro desconhecido'}`)
     throw failure
@@ -59,8 +64,17 @@ export async function submitCliComposerMessage(input: Submission) {
   let tracking: ReturnType<typeof beginCliWorkRequest> | undefined
   let registryPath: string | undefined
   try {
-    const known = await input.knownProjects().catch(() => [])
-    const tasks = /@\{\[todo\]|@todo:/i.test(input.message) ? await input.projectTasks().catch(() => []) : []
+    const scope = { chatId: input.chat.id, engine: input.chat.engine, accountId: input.chat.cliAccount }
+    // Directive lookups and work-tracking preparation are independent reads; run them together.
+    const preparation = input.trackWork ? (async () => {
+      tracking = await prepareCliWorkSubmission(scope, input.session.id, input.chat.cliSessionId)
+      registryPath = (await ensureCliRegistry(scope, input.session.project_path, input.saveAttachment)).filePath
+    })() : Promise.resolve()
+    const [known, tasks] = await Promise.all([
+      input.knownProjects().catch(() => []),
+      /@\{\[todo\]|@todo:/i.test(input.message) ? input.projectTasks().catch(() => []) : Promise.resolve([]),
+      preparation,
+    ])
     let imageIndex = 0
     const uploads = attachments.map(({ name, path, native }) => ({ name, path, native,
       ...(native && path ? { nativeReference: `[Image #${++imageIndex}]` } : {}),
@@ -72,11 +86,6 @@ export async function submitCliComposerMessage(input: Submission) {
       uploads,
     })
     const projectPaths = input.projectFiles.map((file) => `${input.session.project_path.replace(/\/$/, '')}/${file}`)
-    const scope = { chatId: input.chat.id, engine: input.chat.engine, accountId: input.chat.cliAccount }
-    if (input.trackWork) {
-      tracking = await prepareCliWorkSubmission(scope, input.session.id, input.chat.cliSessionId)
-      registryPath = (await ensureCliRegistry(scope, input.session.project_path, input.saveAttachment)).filePath
-    }
     dispatchStarted = true
     sent = await sendCliAttachmentPrompt((data) => input.writeTerminal(terminalId, data), tracking ? cliWorkPrompt(text, tracking.fresh, registryPath) : text, projectPaths, attachments, input.chat.engine)
     if (!sent) tracking?.rollback()

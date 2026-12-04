@@ -27,16 +27,13 @@ func Read(ctx context.Context, root string) map[string]Stat {
 	if err != nil {
 		return stats
 	}
+	paths := make([]string, 0, strings.Count(untracked, "\x00"))
 	for _, path := range strings.Split(untracked, "\x00") {
-		if path == "" {
-			continue
-		}
-		output, diffErr := gitops.Output(ctx, root, "diff", "--no-index", "--numstat", "-z", "--", "/dev/null", path)
-		// A successful --no-index comparison exits 1 when differences exist.
-		if diffErr == nil || output != "" {
-			parseNumstat(output, stats)
+		if path != "" {
+			paths = append(paths, path)
 		}
 	}
+	countUntracked(root, paths, stats)
 	return stats
 }
 
@@ -50,7 +47,7 @@ func parseNumstat(output string, stats map[string]Stat) {
 		path := parts[2]
 		if path == "" {
 			// With -z Git emits paired paths as: counts TAB NUL old NUL new
-			// NUL. --no-index uses this shape for /dev/null -> a new file.
+			// NUL. --no-renames avoids it today; keep parsing it defensively.
 			if i+2 >= len(records) {
 				break
 			}

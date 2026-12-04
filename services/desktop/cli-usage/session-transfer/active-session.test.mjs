@@ -26,3 +26,19 @@ test('an open native rollout identifies a running Codex root without guessing ne
   await rm(path.join(procRoot, '1'), { recursive: true }); await rm(path.join(procRoot, '2'), { recursive: true })
   assert.equal(await readSessionMetadata(query, { ...f, procRoot }), undefined, 'no process proof cannot become a project-recency guess')
 })
+
+test('a process that vanishes or hides its handles mid-sweep skips only itself', async (t) => {
+  const { activeNativeSessionIds } = await import('./active-session.mjs')
+  const f = await fixture(); t.after(() => rm(f.home, { recursive: true, force: true }))
+  const procRoot = path.join(f.home, 'proc'), profile = path.join(f.home, 'claude-profile')
+  const transcript = path.join(profile, 'projects', '-work', `${ID}.jsonl`)
+  await mkdir(path.dirname(transcript), { recursive: true }); await writeFile(transcript, '{}\n')
+  await mkdir(path.join(procRoot, '7'), { recursive: true }) // exited: no comm left
+  await mkdir(path.join(procRoot, '8'), { recursive: true }); await writeFile(path.join(procRoot, '8', 'comm'), 'claude\n') // fd unreadable
+  await mkdir(path.join(procRoot, '9', 'fd'), { recursive: true }); await writeFile(path.join(procRoot, '9', 'comm'), 'claude\n')
+  await symlink(transcript, path.join(procRoot, '9', 'fd', '4')); await symlink('/dev/null', path.join(procRoot, '9', 'fd', '1'))
+  await mkdir(path.join(procRoot, '10', 'fd'), { recursive: true }); await writeFile(path.join(procRoot, '10', 'comm'), 'codex\n')
+  await symlink(path.join(profile, 'projects', '-work', `${OTHER}.jsonl`), path.join(procRoot, '10', 'fd', '4'))
+  assert.deepEqual(await activeNativeSessionIds('claude', profile, undefined, procRoot), [ID])
+  assert.deepEqual(await activeNativeSessionIds('claude', profile, undefined, path.join(f.home, 'missing')), [])
+})

@@ -10,10 +10,11 @@ services:
       - wharness-postgres:/var/lib/postgresql/data
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -q -U wharness -d wharness"]
-      interval: 2s
+      interval: 30s
       timeout: 3s
-      retries: 60
-      start_period: 3s
+      retries: 3
+      start_period: 120s
+      start_interval: 2s
     labels:
       wharness.root: "${WHARNESS_ROOT}"
       wharness.role: "database"
@@ -29,10 +30,11 @@ services:
       - wharness-minio:/data
     healthcheck:
       test: ["CMD", "silo", "healthcheck", "ready"]
-      interval: 2s
+      interval: 30s
       timeout: 5s
-      retries: 60
-      start_period: 3s
+      retries: 3
+      start_period: 120s
+      start_interval: 2s
     labels:
       wharness.root: "${WHARNESS_ROOT}"
       wharness.role: "artifact-storage"
@@ -62,10 +64,11 @@ services:
       - "${WHARNESS_BRIDGE_DIR}:${WHARNESS_BRIDGE_DIR}:ro"
     healthcheck:
       test: ["CMD-SHELL", "curl -fsS -H \"Authorization: Bearer $$WHARNESS_TUNNEL_API_TOKEN\" http://127.0.0.1:8090/health >/dev/null"]
-      interval: 2s
+      interval: 30s
       timeout: 5s
-      retries: 90
-      start_period: 3s
+      retries: 3
+      start_period: 120s
+      start_interval: 2s
     labels:
       wharness.root: "${WHARNESS_ROOT}"
       wharness.role: "tunnel"
@@ -135,13 +138,17 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:8080/api/health"]
-      interval: 2s
+      interval: 30s
       timeout: 5s
-      retries: 60
-      start_period: 3s
+      retries: 3
+      start_period: 120s
+      start_interval: 2s
     labels:
       wharness.root: "${WHARNESS_ROOT}"
       wharness.role: "backend"
+      # This backend drains and hands over the runtime (cmd/harness/handover.go),
+      # so an activation may start its replacement beside it (scripts/stack/rolling.sh).
+      wharnex.handover: "v1"
 
   frontend:
     image: "wharness-frontend:${WHARNESS_STACK_ID}"
@@ -156,10 +163,11 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
-      interval: 2s
+      interval: 30s
       timeout: 5s
-      retries: 60
-      start_period: 3s
+      retries: 3
+      start_period: 120s
+      start_interval: 2s
     labels:
       wharness.root: "${WHARNESS_ROOT}"
       wharness.role: "frontend"
@@ -175,10 +183,11 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/ || exit 1"]
-      interval: 2s
+      interval: 30s
       timeout: 5s
-      retries: 60
-      start_period: 3s
+      retries: 3
+      start_period: 120s
+      start_interval: 2s
     labels:
       wharness.root: "${WHARNESS_ROOT}"
       wharness.role: "webapp"
@@ -199,13 +208,16 @@ services:
         condition: service_healthy
     healthcheck:
       test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1:8080/api/health || exit 1"]
-      interval: 2s
+      interval: 30s
       timeout: 5s
-      retries: 60
-      start_period: 3s
+      retries: 3
+      start_period: 120s
+      start_interval: 2s
     labels:
       wharness.root: "${WHARNESS_ROOT}"
       wharness.role: "gateway"
+      # Upstreams are resolved per request, so replicas can be rolled behind it.
+      wharnex.gateway-resolution: "dynamic"
 
 volumes:
   wharness-postgres:
