@@ -1,12 +1,9 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
 ### Chat 87bb8e3c-532f-4499-94ca-3a11ef761dae (2026-12-04)
 
-_(reserved — no entries yet)_
-
-
-### Chat 4dc2ab87-0bdb-40be-bc47-7c0bfc5b66e7 (2026-12-04)
-
-_(reserved — no entries yet)_
+- Reduz o consumo em repouso: a vista Git conta linhas de ficheiros não rastreados sem lançar um processo `git` por ficheiro (≈26× mais rápido com 173 ficheiros), o observador Git abranda até 12 s quando nada muda e volta a 3 s ao detetar alterações ou novas ligações, e os healthchecks da stack passam de 2 s para 30 s depois de saudáveis (mantendo 2 s no arranque).
+- O backend volta a ficar disponível depois de uma alteração em segundos em vez de ~40 s a 1 min 50 s: a reconciliação de Applies pendentes no arranque decide a partir da vista leve das sessões e só carrega por inteiro as que precisa de reparar, em vez de ler e descodificar o histórico completo (~2 mil sessões, ~700 MB) a cada arranque.
+- Deixa de gravar uma linha de registo operacional por tecla/redimensionamento do terminal (agregado por minuto) e o Desktop lê o estado dos subagentes CLI num único worker residente, registando apenas mudanças de resultado.
 
 
 ### Chat 19c89140-5947-4bb3-806b-973cbf5ed908 (2026-12-03)
