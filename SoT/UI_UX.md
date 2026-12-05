@@ -786,11 +786,11 @@ When the composer is narrow, its action controls may sit above the status line.
 The send button remains anchored at the right of the composer.
 
 ### Account navigation and operational panel selection (2026-12-05)
-Accounts opens on a bounded list of profiles for the selected CLI engine. Selecting
-a profile replaces the list with that account's consumption, login and management
-actions; All accounts returns to the list. Details are never expanded for every
-profile at once. Account creation opens the created profile and preserves its login
-flow. Switching engine clears the selected profile.
+Accounts opens with a bounded profile list on the left for the selected CLI engine.
+Selecting a profile keeps that list visible and presents consumption, login and
+management actions on the right. Narrow canvases use All accounts to return to the
+list. Details are never expanded for every profile at once. Account creation opens
+the created profile and preserves its login flow. Switching engine clears selection.
 Clicking the selected Terminal, Problems or Run output tab collapses an expanded
 bottom panel; clicking again reopens it without remounting terminals. Programmatic
 requests still select and expand their destination.
@@ -833,3 +833,74 @@ Changes have separate internally scrolling views. Worktree file diffs and commit
 comparisons replace the dialog body without changing window size or opening a
 larger nested modal. Pre-existing dirty files, missing baselines, truncated
 content and possible concurrent edits remain disclosed.
+
+### CLI viewport and assistant resizing (2026-12-05)
+
+The CLI inspector occupies only its terminal grid row; it MUST NOT span the
+composer row or render output behind the message area. The separator between
+the CLI and the compact assistant composer supports pointer dragging and arrow
+keys, Home and End. Composer height is bounded by the measured workspace,
+reserving a usable terminal viewport and reacting when the window shrinks.
+Resizing does not recreate the terminal or discard the message draft.
+
+### Shared assistant across project tools (2026-12-05)
+The editor companion is available alongside all project tool destinations, including
+Git, Docker, Accounts, Library, Knowledge, Database, UI Lab and Tasks. The same
+resident AgentWorkspace, conversation selection, composer draft and owned CLI
+terminal follow the operator; opening a tool or hiding/showing the assistant must
+not create a second chat, terminal or active navigation destination. The Assistant
+menu still opens the full conversation workspace. Focus/zen and explicit split
+layouts preserve their existing behavior. Wide tool canvases reserve a right-side
+conversation column; narrow canvases expose the same conversation as a bounded
+overlay inside the content area, excluding navigation and the bottom utility bar.
+Native browser engines remain suspended in the companion, matching editor mode;
+Codex/Claude retain their existing terminal stream and prompt submission path.
+
+### Accounts two-pane browser (2026-12-05 operator refinement)
+Accounts keeps a fixed-width profile list on the left and the selected profile's
+details on the right. Add/import/refresh and search belong to the list. Remaining
+versus used controls belong to the selected details, and global account priorities
+remain under Account preferences in the list footer. Selection highlights the
+profile without duplicating its editor in the list. On narrow canvases, selecting
+a profile opens the details in the same space with All accounts to return.
+
+### Assistant width and destination controls (2026-12-05)
+
+The compact assistant has a draggable left border for horizontal resizing in the
+Editor and all tool canvases. Left/Right arrows and Home/End adjust its width;
+the chosen width is remembered and constrained to the available canvas without
+recreating the conversation or terminal. The terminal remains separate from the
+composer and retains the viewport clipping fix.
+
+Tool destinations omit their separate title strip. Existing actions and panel
+options move into the component's first tab row. Tools without tabs retain a
+compact action group inside their content. Project explorer retains its existing
+header. Headings remain available to assistive technology.
+
+### Embedded project alignment (2026-12-05)
+
+The Electron shell owns its outer frame. Embedded project workspaces add no
+second root inset, so the navigation edge aligns with the outer brand column
+at both 224px expanded and 48px collapsed. Standalone browser workspaces retain
+their existing frame. Native window controls and drag regions are unchanged.
+
+### Compact close decisions and project-home transfer (2026-12-05)
+
+Project/process and last-window close confirmations share a bounded 360px
+compact frame, grouped radio choices and one action footer. Process decisions
+are unchanged: background preserves the terminal; termination is explicit.
+Cancel, Escape, busy states, errors and focus containment remain available.
+The last-window-only rule is unchanged.
+
+Recent-project opening delegates to the same project-home transfer as folder,
+create and clone. Once a project window opens or an existing owner is focused,
+the chooser closes. Failed opening keeps it available with the error.
+
+### Tasks and Knowledge toolbar alignment (2026-12-05)
+
+Tasks groups operational counts with search/source filters in one compact,
+wrapping toolbar. Tabs and list share 12px horizontal insets; managed tab rows
+must not apply their tab-strip padding a second time to the outer action row.
+Knowledge places refresh and panel options beside its summary in the same row.
+Once a component exposes an inline action slot, the fallback header is hidden
+both semantically and with an explicit display override, leaving no empty band.

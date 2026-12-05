@@ -6,16 +6,10 @@ import { loadProjectLogo, removeRecent, savePendingProjectPrompt, saveProjectLog
 export function useRecentProjectActions(recent: string[], onStart: (path: string) => Promise<void>, onChanged?: () => void) {
   const [, revise] = useState(0)
   async function open(projectPath: string) {
-    const windows = desktopBridge()?.windows
-    try {
-      if (!windows?.open) { await onStart(projectPath); return }
-      try {
-        const snapshot = await windows.projects?.()
-        if (snapshot?.items.some(item => item.projectPath === projectPath)) { await windows.focusProject(projectPath); return }
-      } catch { /* A stale window snapshot must not block opening a project. */ }
-      await windows.open({ projectPath })
-    } catch (reason) { await noticeDialog({ title: 'Could not open project', message: message(reason), tone: 'danger' }) }
+    try { await onStart(projectPath) }
+    catch (reason) { await noticeDialog({ title: 'Could not open project', message: message(reason), tone: 'danger' }) }
   }
+
   function forget(projectPath: string) { removeRecent(projectPath); onChanged?.() }
   async function trash(projectPath: string) {
     if (!await confirmDialog({ title: `Delete ${projectName(projectPath)}?`, message: 'Move this project to the system trash and remove it from recent projects.', tone: 'danger', confirmLabel: 'Move to trash' })) return

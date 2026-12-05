@@ -1,8 +1,16 @@
-import { ConfirmationDialog } from '../../presentation/dialogs'
+import { useState } from 'react'
+import { ConfirmationDialog, CloseDecisionChoices } from '../../presentation/dialogs'
 type Props = { count: number; subject: string; busy?: boolean; error?: string; onKeep: () => void; onTerminate: () => void; onCancel: () => void }
+const choices = [
+  { id: 'keep', label: 'Manter em background', detail: 'Continuam ativos ao reabrir o projeto.', icon: 'archive' },
+  { id: 'terminate', label: 'Encerrar processos de terminal', detail: 'Termina os processos antes de fechar.', icon: 'close' },
+] as const
 export function TerminalProcessCloseDialog({ count, subject, busy = false, error = '', onKeep, onTerminate, onCancel }: Props) {
-  return <ConfirmationDialog title={`Há ${count} processo${count === 1 ? '' : 's'} em execução`} description={`Antes de fechar ${subject}, escolha o que fazer com os processos de terminal Host em execução.`} icon="terminal" busy={busy} error={error} onCancel={onCancel} actions={[
-    { label: 'Manter em background', description: 'Mantém os processos ativos e os IDs guardados para tentar recuperá-los quando o projeto voltar a abrir.', icon: 'archive', run: onKeep },
-    { label: 'Encerrar processos de terminal', description: 'Encerra todos os processos de terminal desta operação antes de fechar.', tone: 'danger', icon: 'close', run: onTerminate },
-  ]}/>
+  const [choice, setChoice] = useState<'keep' | 'terminate'>('keep')
+  return <ConfirmationDialog compact title={`Há ${count} processo${count === 1 ? '' : 's'} em execução`} description={`Ao fechar ${subject}:`} icon="terminal" busy={busy} error={error} onCancel={onCancel} actions={[
+    { label: 'Cancel', run: onCancel },
+    { label: choices.find(item => item.id === choice)!.label, tone: choice === 'terminate' ? 'danger' : 'primary', run: choice === 'terminate' ? onTerminate : onKeep },
+  ]}>
+    <CloseDecisionChoices label="Processos ao fechar" value={choice} choices={choices} busy={busy} onChange={setChoice}/>
+  </ConfirmationDialog>
 }

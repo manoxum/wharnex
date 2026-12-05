@@ -1,1 +1,1 @@
-export { PanelActionsTarget, ManagedHeaderActions } from './panelChromeContext'
+export { PanelActionsTarget, ManagedHeaderActions, PanelInlineChrome } from './panelChromeContext'

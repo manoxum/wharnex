@@ -171,6 +171,7 @@ describe('usage view', () => {
     expect((await screen.findAllByTitle(/Janela semanal · usado/))[0].textContent).toBe('97%')
     first.unmount()
     render(<CliAccountsDrawer activeEngine="codex"/>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Predefinida: detalhes' }))
     expect(screen.getByRole('button', { name: 'Usado' }).getAttribute('aria-pressed')).toBe('true')
   })
 })
