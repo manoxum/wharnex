@@ -29,6 +29,7 @@ import (
 	"kernl.local/harness/backend/internal/transport/httpapi/automationholds"
 	monitorhttp "kernl.local/harness/backend/internal/transport/httpapi/browsermonitor"
 	"kernl.local/harness/backend/internal/transport/httpapi/postintegration"
+	"kernl.local/harness/backend/internal/transport/httpapi/readcache"
 	"kernl.local/harness/backend/internal/transport/httpapi/settings"
 	"kernl.local/harness/backend/internal/transport/httpapi/taskclaim"
 	"kernl.local/harness/backend/internal/transport/httpapi/workspacetranscript"
@@ -44,11 +45,13 @@ type API struct {
 	cfg          config.Config
 	pairingStore *pairing.Store
 	gitHub       *gitlive.Hub
+	overviews    *readcache.Cache
 }
 
 func New(service *app.Service, store *session.Store, bus *audit.Bus, cfg config.Config) http.Handler {
-	a := &API{service: service, store: store, bus: bus, cfg: cfg, pairingStore: pairing.NewStore(filepath.Join(filepath.Dir(cfg.StateFile), "remote-pairing.json"))}
+	a := &API{service: service, store: store, bus: bus, cfg: cfg, pairingStore: pairing.NewStore(filepath.Join(filepath.Dir(cfg.StateFile), "remote-pairing.json")), overviews: readcache.New(overviewCacheTTL)}
 	a.gitHub = gitlive.NewHub(3*time.Second, gitlive.Snapshot, func(sessionID string) {
+		a.overviews.Invalidate(sessionID)
 		bus.Publish(sessionID, "git.changed", map[string]any{})
 	})
 	mux := http.NewServeMux()
@@ -253,7 +256,7 @@ func New(service *app.Service, store *session.Store, bus *audit.Bus, cfg config.
 	a.registerGitRoutes(mux)
 	a.registerConflictRoutes(mux)
 	a.registerOperationalLogRoutes(mux)
-	return cors(a.remotePairingAuth(requestLog(conditionalGET(mux))), allowedOrigins(cfg.FrontendOrigin))
+	return cors(a.remotePairingAuth(requestLog(readcache.InvalidateOnMutation(a.overviews, conditionalGET(mux)))), allowedOrigins(cfg.FrontendOrigin))
 }
 
 // allowedOrigins is the fixed localhost/127.0.0.1:5173 pair every checkout

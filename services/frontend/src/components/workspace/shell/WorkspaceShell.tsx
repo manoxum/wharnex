@@ -12,6 +12,7 @@ import { ErrorToast } from '../../attention/center/ErrorToast'
 import { DesktopRecoveryDialog } from '../window/DesktopRecoveryDialog'
 import { WorkspaceSkeleton } from '../../presentation/chrome/Skeleton'
 import { useTerminalCloseGuard } from '../../terminal/workspace/useTerminalCloseGuard'
+import { projectDisplayName } from '../../../lib/project/context'
 type ProjectLockResult = { ok: boolean; path: string; ownerWindowId?: string; message?: string }
 type OpenProjectWindow = { windowId: string; projectPath: string; focused: boolean }
 type ProjectWindowSnapshot = { currentWindowId: string; items: OpenProjectWindow[] }
@@ -318,7 +319,7 @@ export function WorkspaceShell() {
         key={projectPath}
         ref={(node) => { if (node) frames.current.set(projectPath, node); else frames.current.delete(projectPath) }}
         className={`bound-project-frame ${projectPath === activeProject ? 'active' : ''} ${readyProjects.includes(projectPath) ? '' : 'booting'}`}
-        title={`Wharnex · ${projectName(projectPath)}`}
+        title={`Wharnex · ${projectDisplayName(projectPath)}`}
         src={frameSources.get(projectPath)}
         onLoad={(event) => publishActivation(event.currentTarget, projectPath === activeProject, projects)}
       />)}
@@ -344,5 +345,3 @@ function publishActivation(frame: HTMLIFrameElement, active: boolean, projects: 
 }
 
 function messageOf(error: unknown) { return error instanceof Error ? error.message : 'Erro inesperado' }
-
-function projectName(projectPath: string) { return projectPath.split('/').filter(Boolean).at(-1) || projectPath }

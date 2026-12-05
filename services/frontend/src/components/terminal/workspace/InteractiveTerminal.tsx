@@ -16,6 +16,7 @@ import { createTerminalHistory } from '../runtime/terminalHistory'
 import { handleExpiredTerminal, isTerminalDaemonUnavailable, isTerminalTransportExit } from '../runtime/terminalExpiration'
 import { terminalClipboardShortcut } from '../runtime/terminalClipboard'
 import { refreshVisibleTerminal, canFocusConnectedTerminal } from '../runtime/terminalVisibility'
+import { terminalLinkHandler } from '../runtime/terminalLinks'
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'closed' | 'error'
 
@@ -54,6 +55,7 @@ export function InteractiveTerminal({ enabled = true, controlRef, session, heigh
       cursorBlink: true, scrollback: 10_000, allowProposedApi: false,
       fontFamily: "ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace",
       fontSize: workspaceTerminalFontSize(), lineHeight: 1.35, theme: activeTerminalTheme(),
+      linkHandler: terminalLinkHandler(),
     })
     const fit = new FitAddon()
     terminal.loadAddon(fit); terminal.open(root); fitRef.current = fit; terminalRef.current = terminal

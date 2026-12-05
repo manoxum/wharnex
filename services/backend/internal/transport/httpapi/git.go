@@ -1,12 +1,15 @@
 package httpapi
 
 import (
+	"context"
 	"net/http"
 	"strconv"
 	"strings"
+	"time"
 
 	"kernl.local/harness/backend/internal/app"
 	"kernl.local/harness/backend/internal/gitsettings"
+	"kernl.local/harness/backend/internal/transport/httpapi/readcache"
 )
 
 // registerGitRoutes mounts the project Git surface.
@@ -50,13 +53,21 @@ func (a *API) registerGitRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("POST /api/sessions/{id}/git/conflict/handoff", a.gitConflictHandoff)
 }
 func (a *API) gitOverview(w http.ResponseWriter, r *http.Request) {
-	overview, err := a.service.GitOverview(app.WithGitRepository(r.Context(), r.URL.Query().Get("repository")), r.PathValue("id"))
+	id, repository := r.PathValue("id"), r.URL.Query().Get("repository")
+	value, err := a.overviews.Do(readcache.Key(id, repository), func() (any, error) {
+		return a.service.GitOverview(app.WithGitRepository(context.WithoutCancel(r.Context()), repository), id)
+	})
 	if err != nil {
 		writeError(w, http.StatusNotFound, "session_not_found", err.Error())
 		return
 	}
-	writeJSON(w, http.StatusOK, overview)
+	writeJSON(w, http.StatusOK, value)
 }
+
+// overviewCacheTTL bounds how long one Git overview is shared between the
+// surfaces and change events that poll it; mutations and observed Git changes
+// invalidate it sooner.
+const overviewCacheTTL = 1500 * time.Millisecond
 
 func (a *API) gitHead(w http.ResponseWriter, r *http.Request) {
 	head, err := a.service.GitHead(app.WithGitRepository(r.Context(), r.URL.Query().Get("repository")), r.PathValue("id"))

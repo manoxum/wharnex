@@ -468,6 +468,14 @@ require manual selection. Exhaustion switches a conversation through the same
 exact-native-session transfer boundary as a human account change. Failures keep
 the hold and surface the error. No prompt is resubmitted automatically.
 
+New-chat creation must remain available regardless of account quota. When the
+remembered CLI engine has no eligible new-chat account, Wharnex tries the other
+CLI engine with its own account priorities, then creates a WHX chat if neither
+can supply an account. Profile-discovery failures also allow this fallback.
+This selection happens before any prompt or PTY is started; existing chats and
+their account identities are unchanged. WHX creation does not require a quota
+check. Explicit Manual/WHX creation keeps its selected engine.
+
 Claude launches install a process-local status-line command. That command reads
 bounded CLI status metadata on stdin and persists only numeric five-hour and
 seven-day allowance windows and the observation time in its own profile.

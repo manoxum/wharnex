@@ -4,9 +4,10 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"strconv"
 	"strings"
 	"time"
+
+	"kernl.local/harness/backend/internal/hostrepo/commitstats"
 )
 
 // Commit is one entry of the host's own history, as the Git surface presents
@@ -136,7 +137,7 @@ func logCommits(ctx context.Context, root string, revArgs []string, limit, offse
 		limit = 50
 	}
 	format := commitRecordSeparator + strings.Join([]string{"%H", "%h", "%an", "%ae", "%cI", "%P", "%s", "%b"}, commitFieldSeparator) + commitFieldSeparator
-	args := []string{"log", "--no-color", "--topo-order", "--numstat", "--diff-merges=first-parent", fmt.Sprintf("--max-count=%d", limit)}
+	args := []string{"log", "--no-color", "--topo-order", fmt.Sprintf("--max-count=%d", limit)}
 	if offset > 0 {
 		args = append(args, fmt.Sprintf("--skip=%d", offset))
 	}
@@ -173,19 +174,6 @@ func logCommits(ctx context.Context, root string, revArgs []string, limit, offse
 		if when, parseErr := time.Parse(time.RFC3339, fields[4]); parseErr == nil {
 			commit.CommittedAt = when.UTC()
 		}
-		for _, line := range strings.Split(fields[8], "\n") {
-			parts := strings.SplitN(strings.TrimSpace(line), "\t", 3)
-			if len(parts) != 3 {
-				continue
-			}
-			commit.FilesChanged++
-			if value, convErr := strconv.Atoi(parts[0]); convErr == nil {
-				commit.Additions += value
-			}
-			if value, convErr := strconv.Atoi(parts[1]); convErr == nil {
-				commit.Deletions += value
-			}
-		}
 		commit.RequestID = trailerValue(commit.Body, "Request-Id")
 		commit.PlanID = trailerValue(commit.Body, "Plan-Id")
 		commit.Wharnex = commit.RequestID != "" || strings.EqualFold(commit.AuthorEmail, CommitAuthorEmail)
@@ -195,7 +183,31 @@ func logCommits(ctx context.Context, root string, revArgs []string, limit, offse
 		commit.Pushed = unpushed != nil && !unpushed[commit.SHA]
 		commits = append(commits, commit)
 	}
+	applyCommitStats(ctx, root, commits)
 	return commits, nil
+}
+
+// applyCommitStats fills the per-commit change sizes. Diffing every listed
+// commit on each read was the Git surface's dominant cost, so the listing
+// carries no --numstat and only commits never measured before are diffed.
+func applyCommitStats(ctx context.Context, root string, commits []Commit) {
+	shas := make([]string, len(commits))
+	for index, commit := range commits {
+		shas[index] = commit.SHA
+	}
+	stats := commitstats.Resolve(ctx, root, shas, func(ctx context.Context, batch []string) (map[string]commitstats.Stat, error) {
+		args := append([]string{"log", "--no-color", "--no-walk=unsorted", "--numstat", "--diff-merges=first-parent",
+			"--format=" + commitstats.RecordSeparator + "%H" + commitstats.FieldSeparator}, batch...)
+		output, err := run(ctx, root, args...)
+		if err != nil {
+			return nil, err
+		}
+		return commitstats.Parse(output), nil
+	})
+	for index := range commits {
+		stat := stats[commits[index].SHA]
+		commits[index].FilesChanged, commits[index].Additions, commits[index].Deletions = stat.Files, stat.Additions, stat.Deletions
+	}
 }
 
 // unpushedCommits returns commits on HEAD that are not published according to

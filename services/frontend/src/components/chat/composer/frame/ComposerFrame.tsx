@@ -1,4 +1,4 @@
-import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type Dispatch, type FormEventHandler, type ReactNode, type SetStateAction } from 'react'
+import { useContext, useEffect, useId, useRef, useState, type CSSProperties, type Dispatch, type FormEventHandler, type FocusEventHandler, type ReactNode, type SetStateAction } from 'react'
 import { COMPOSER_MAX_HEIGHT, COMPOSER_MIN_HEIGHT } from '../../../../lib/chat/history/workspaceMemory'
 import { COMPOSER_SURFACE_LAYOUT_CLASS } from '../composerLayout'
 import { ComposerDisclosure } from './composerDisclosure'
@@ -6,12 +6,12 @@ import { ComposerPanelControl } from './panelControl'
 
 type Props = {
   children: ReactNode; height: number; onHeight: Dispatch<SetStateAction<number>>
-  className?: string; style?: CSSProperties; contentKey: string; onSubmit: FormEventHandler<HTMLFormElement>
+  className?: string; style?: CSSProperties; onFocusCapture?: FocusEventHandler<HTMLFormElement>; contentKey: string; onSubmit: FormEventHandler<HTMLFormElement>
 }
 const clampComposerHeight = (height: number) => Math.min(COMPOSER_MAX_HEIGHT, Math.max(COMPOSER_MIN_HEIGHT, Math.round(height)))
 
 /** Fold the body without unmounting its editor or changing the saved expanded height. */
-export function ComposerFrame({ children, height, onHeight, className = '', style, contentKey, onSubmit }: Props) {
+export function ComposerFrame({ children, height, onHeight, className = '', style, contentKey, onSubmit, onFocusCapture }: Props) {
   const panel = useContext(ComposerPanelControl)
   const [localCollapsed, setCollapsed] = useState(false)
   const collapsed = panel?.collapsed ?? localCollapsed
@@ -49,7 +49,7 @@ export function ComposerFrame({ children, height, onHeight, className = '', styl
     if (collapsed) window.requestAnimationFrame(() => form.current?.querySelector<HTMLElement>('[contenteditable="true"]')?.focus())
   }
   return <ComposerDisclosure value={{ collapsed, toggle, id }}>
-    <form ref={form} id={id} data-collapsed={collapsed} onSubmit={onSubmit} style={{ ...style, height: panel ? '100%' : collapsed ? 'auto' : height }}
+    <form onFocusCapture={onFocusCapture} ref={form} id={id} data-collapsed={collapsed} onSubmit={onSubmit} style={{ ...style, height: panel ? '100%' : collapsed ? 'auto' : height }}
       className={`${COMPOSER_SURFACE_LAYOUT_CLASS} ${className} ${collapsed ? '!min-h-0 [&>.composer-scroll-area]:!hidden [&>.composer-project-attention]:!hidden [&>.composer-footer]:!border-t-0' : ''}`}>
       {!panel && !collapsed && <div className="composer-resize-handle" role="separator" aria-orientation="horizontal" aria-label="Redimensionar altura do chat composer"
         aria-valuemin={COMPOSER_MIN_HEIGHT} aria-valuemax={COMPOSER_MAX_HEIGHT} aria-valuenow={height} tabIndex={0}

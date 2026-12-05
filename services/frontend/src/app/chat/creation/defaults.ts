@@ -1,4 +1,4 @@
-import { selectNewChatAccount, refreshCliAccountProfiles, noEligibleAccountMessage } from '../../../lib/engine/profiles'
+import { selectNewChatAccount, refreshCliAccountProfiles } from '../../../lib/engine/profiles'
 import { freshCliSessionId } from '../../workspace/cli'
 import { useEffect } from 'react'
 import type { Session } from '../../../types'
@@ -22,14 +22,22 @@ export async function prepareNewChat(session: Session | Promise<Session>, engine
     isCliEngine(engine) ? refreshCliAccountProfiles(engine) : undefined,
   ])
   if (createdSession.status === 'rejected') throw createdSession.reason
-  if (profiles.status === 'rejected') throw profiles.reason
 
   const initial = createdSession.value
   const created = engine === 'manual' ? await transport.setChatTransportMode(initial.id, 'manual') : initial
   const base = newWorkspaceChat(created.id, 'Novo chat', chatId)
   if (!isCliEngine(engine)) return { session: created, chat: base }
-  const account = await selectNewChatAccount(engine)
-  if (!account) throw new Error(await noEligibleAccountMessage(engine))
-  initializeCliComposerPanels(created.project_path, created.id)
-  return { session: created, chat: { ...base, engine, cliAccount: account, cliSessionId: freshCliSessionId(engine) } }
+  const alternative = engine === 'claude' ? 'codex' : 'claude'
+  for (const candidate of [engine, alternative] as const) {
+    if (candidate === engine && profiles.status === 'rejected') continue
+    if (candidate !== engine) {
+      const discovery = await Promise.allSettled([refreshCliAccountProfiles(candidate)])
+      if (discovery[0].status === 'rejected') continue
+    }
+    const account = await selectNewChatAccount(candidate)
+    if (!account) continue
+    initializeCliComposerPanels(created.project_path, created.id)
+    return { session: created, chat: { ...base, engine: candidate, cliAccount: account, cliSessionId: freshCliSessionId(candidate) } }
+  }
+  return { session: created, chat: { ...base, engine: 'whx' as const } }
 }
