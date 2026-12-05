@@ -35,9 +35,11 @@ describe('editor explorer terminal visual consolidation', () => {
     expect(lastRule('.terminal-tab-edit input')).toContain('font: 500 calc(11px * var(--ui-font-scale))/1 var(--ui-font-family)')
   })
 
-  it('keeps native code and terminal canvases on the same restrained dark surface', () => {
-    expect(terminalSource).toContain("background: '#151715'")
-    expect(css).toContain('.monaco-editor-host {\n  border: 0;\n  background: #151715;')
-    expect(css).toContain('.ide-terminal {\n  border: 0;\n  background: #151715;')
+  it('keeps native code and terminal canvases in the workbench dark palette', () => {
+    const editorTheme = readFileSync(resolve(process.cwd(), 'src/lib/editor/runtime/theme/monacoThemes.ts'), 'utf8')
+    expect(editorTheme).toContain("'editor.background': '#13161B'")
+    expect(terminalSource).toContain("background: '#101318'")
+    expect(css).toContain('.monaco-editor-host {\n  border: 0;\n  background: var(--theme-bg);')
+    expect(css).toContain('.ide-terminal {\n  border: 0;\n  background: var(--theme-workspace);')
   })
 })

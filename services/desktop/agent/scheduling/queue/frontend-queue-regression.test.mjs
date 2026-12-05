@@ -98,7 +98,7 @@ test('deferred Supervisor navigation exposes a local Engine cover while direct p
 
 test('agent runtime drawer inherits the Desktop bridge through the workspace iframe parent', async () => {
   const drawer = await source('components/agent/runtime/AgentRuntimeDrawer.tsx')
-  assert.match(drawer, /import \{ desktopBridge, elementBounds \} from '\.\.\/\.\.\/\.\.\/lib\/desktop\/bridge\/desktop'/)
+  assert.match(drawer, /import \{ desktopBridge \} from '\.\.\/\.\.\/\.\.\/lib\/desktop\/bridge\/desktop'/)
   assert.match(drawer, /const bridge = desktopBridge\(\)\?\.agents/)
   assert.doesNotMatch(drawer, /window\.wharnessDesktop\?\.agents/)
 })
@@ -108,8 +108,10 @@ test('agent runtime exposes created browser instances for capture and explicit W
   const desktopTypes = await source('desktop/bridge/agents.d.ts')
   assert.match(drawer, /disabled=\{busy \|\| !selected\.browser\.available\}/)
   assert.doesNotMatch(drawer, /!selected\.browser\.url/)
-  assert.match(drawer, /bridge\.openInteraction\(interactionId, interactionBounds\(host\)\)/)
-  assert.match(drawer, /bridge\.closeInteraction\(interactionId\)/)
+  const interaction = await source('components/agent/runtime/inspection/useRuntimeInteraction.ts')
+  assert.match(drawer, /useRuntimeInteraction\(/)
+  assert.match(interaction, /bridge\.openInteraction\(interactionId, interactionBounds\(host\)\)/)
+  assert.match(interaction, /bridge\.closeInteraction\(interactionId\)/)
   assert.match(desktopTypes, /openInteraction\(agentId: string, bounds: DesktopBounds\)/)
   assert.match(desktopTypes, /setInteractionBounds\(agentId: string, bounds: DesktopBounds\)/)
   assert.match(desktopTypes, /closeInteraction\(agentId: string\)/)

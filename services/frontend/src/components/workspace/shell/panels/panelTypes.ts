@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import type { EvolutionKnowledgeRef, HarnessEvent, ProjectTodo, Session, TerminalRunInput } from '../../../../types'
+import type { EvolutionKnowledgeRef, HarnessEvent, ProjectTodo, Session, TerminalRunInput, WorkspaceMode } from '../../../../types'
 import type { ChatPanel } from '../../../chat/panel/ChatPanel'
 import type { AttentionItem } from '../../../../lib/attention/center/attentionCenter'
 import type { ExecutionFIFOItem } from '../../../../lib/execution/history/executionQueueView'
@@ -11,6 +11,11 @@ export type WorkspaceSideRailProps = {
   busy: boolean
   drawer: Drawer
   onDrawer: (next: Drawer) => void
+  companionDrawer?: Drawer
+  workspaceMode?: WorkspaceMode
+  onWorkspaceMode?: (mode: WorkspaceMode) => void
+  onSettings?: () => void
+  onNavigate?: (tool: Exclude<Drawer, ''>) => void
   chats: ComponentProps<typeof ChatPanel>['chats']
   chatProps?: ComponentProps<typeof ChatPanel>
   savedChats?: ComponentProps<typeof ChatPanel>['archivedChats']
@@ -49,8 +54,9 @@ export type WorkspaceSideRailProps = {
   onFocusProject?: (projectPath: string) => void
   side?: WorkspaceRailSide
   tools?: WorkspaceTool[]
+  moreTools?: WorkspaceTool[]
   pinnedTools?: WorkspaceTool[]
-  onMoveTool?: (tool: WorkspaceTool, side: WorkspaceRailSide, before?: WorkspaceTool, pinned?: boolean) => void
+  onMoveTool?: (tool: WorkspaceTool, side: WorkspaceRailSide | 'more', before?: WorkspaceTool, pinned?: boolean) => void
   drawerWidth?: number
   onDrawerWidth?: (width: number) => void
 }

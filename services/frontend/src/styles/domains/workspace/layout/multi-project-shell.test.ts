@@ -1,15 +1,14 @@
 import { describe, expect, it } from 'vitest'
+import headerSource from '../../../../components/workspace/shell/chrome/frame/WorkbenchHeader.tsx?raw'
 import { firstRule } from '../../../cascade/styleRules'
 import { projectTabsSource, tabButtonSource, projectChromeSource } from '../../../cascade/tabStyles'
 
 describe('multi-project shell chrome', () => {
   it('uses the shell header as draggable title-bar chrome without swallowing controls', () => {
-    const bar = firstRule('.multi-project-bar')
-    const controls = firstRule(".multi-project-bar button, .multi-project-bar input, .multi-project-bar select, .multi-project-bar textarea, .multi-project-bar label, .multi-project-bar [role='menu'], .multi-project-bar [role='dialog']")
-    expect(bar).toContain('-webkit-app-region: drag')
-    expect(bar).not.toContain('titlebar-area-width')
-    expect(bar).toContain('height: 48px')
-    expect(controls).toContain('-webkit-app-region: no-drag')
+    expect(headerSource).toContain('[-webkit-app-region:drag]')
+    expect(headerSource).toContain('[-webkit-app-region:no-drag]')
+    expect(headerSource).toContain('!h-16 !min-h-16')
+    expect(firstRule('.desktop-shell-root')).toContain('grid-template-rows: auto minmax(0, 1fr)')
     expect(projectTabsSource).toContain('[-webkit-app-region:no-drag]')
   })
   it('restores the restrained original project hue, rounded button and active selection', () => {

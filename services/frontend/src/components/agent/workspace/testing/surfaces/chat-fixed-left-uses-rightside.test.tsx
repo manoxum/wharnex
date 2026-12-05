@@ -19,7 +19,7 @@ it('keeps the chat fixed on the left and uses the right-side tabs for the inspec
     expect(rendered.container.querySelector('.agent-inspector-stage .inspector-panel')).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Redimensionar chat e Engine' })).toBeTruthy()
     expect(screen.getByRole('tab', { name: 'Engine' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'ChatGPT' })).toBeTruthy()
+    expect(screen.queryByRole('button', { name: 'ChatGPT' })).toBeNull()
     const execute = screen.getByRole('button', { name: 'Aceitar e executar' })
     fireEvent.click(execute)
     expect(view.onExecute).toHaveBeenCalledWith(true, '')

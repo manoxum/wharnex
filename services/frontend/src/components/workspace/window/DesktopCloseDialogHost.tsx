@@ -1,3 +1,5 @@
+import { CloseWindowChoices } from './close/CloseWindowChoices'
+import { closeChoices, type DesktopCloseChoice } from './close/closeChoices'
 import { useEffect, useState } from 'react'
 import { desktopBridge } from '../../../lib/desktop/bridge/desktop'
 import { ConfirmationDialog } from '../../presentation/dialogs'
@@ -11,6 +13,7 @@ export function DesktopCloseDialogHost({ terminals = [] }: { terminals?: Termina
   const [busy, setBusy] = useState(false)
   const [error, setError] = useState('')
   const [terminate, setTerminate] = useState(false)
+  const [choice, setChoice] = useState<DesktopCloseChoice>('background')
 
   useEffect(() => {
     const windows = desktopBridge()?.windows
@@ -19,7 +22,7 @@ export function DesktopCloseDialogHost({ terminals = [] }: { terminals?: Termina
       setPrompt(next)
       setBusy(false)
       setError('')
-      setTerminate(false)
+      setTerminate(false); setChoice('background')
       // Tell the main process the modal is up, so it stands down its native
       // fallback prompt instead of racing the decision being read here.
       void windows.acknowledgeClose?.()
@@ -60,11 +63,11 @@ export function DesktopCloseDialogHost({ terminals = [] }: { terminals?: Termina
   if (!prompt) return null
   const subject = prompt.hasProject ? prompt.projectName : 'esta janela'
   const running = runningTerminalProcesses(terminals)
-  return <ConfirmationDialog title={`O que deseja fazer com ${subject}?`} description="Escolha como o Wharnex deve continuar. O seu trabalho permanece protegido em qualquer opção abaixo." icon="workspace" busy={busy} error={error} onCancel={() => { void choose('cancel') }} actions={[
-    { label: 'Continuar em background', description: 'Mantém projetos e agentes ativos no ícone da área de notificação.', icon: 'minus', run: () => { void choose('background') } },
-    { label: 'Fechar esta janela', description: prompt.hasProject ? 'Fecha a janela e liberta todos os projetos vinculados a ela.' : 'Fecha somente esta janela do Wharnex.', icon: 'workspace', run: () => { void choose('close-window') } },
-    { label: 'Guardar sessão e sair', description: 'Guarda a sessão recuperável e encerra todos os projetos do Desktop.', icon: 'archive', tone: 'danger', run: () => { void choose('close-all') } },
+  return <ConfirmationDialog title="Close Wharnex?" description={`Last window · ${subject}. Choose how Wharnex should continue.`} icon="workspace" busy={busy} error={error} onCancel={() => { void choose('cancel') }} actions={[
+    { label: 'Cancel', run: () => { void choose('cancel') } },
+    { label: closeChoices.find(item => item.id === choice)!.label, tone: choice === 'close-all' ? 'danger' : 'primary', run: () => { void choose(choice) } },
   ]}>
+    <CloseWindowChoices value={choice} busy={busy} onChange={setChoice}/>
     {running.length > 0 && <label className="mt-3 flex cursor-pointer items-start gap-2 text-whx-label text-whx-soft">
       <input type="checkbox" className="mt-0.5" checked={terminate} disabled={busy} onChange={(event) => setTerminate(event.target.checked)}/>
       <span>{running.length === 1 ? 'Há 1 processo em execução num terminal.' : `Há ${running.length} processos em execução nos terminais.`} Encerrar também ao fechar? Se não, continuam a correr e voltam ao reabrir o Wharnex.</span>

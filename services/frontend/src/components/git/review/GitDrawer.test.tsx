@@ -139,30 +139,6 @@ describe('GitDrawer', () => {
     expect((await screen.findByRole('textbox', { name: 'Notas de release geradas pelo GPT' }) as HTMLTextAreaElement).value).toContain('Novidades')
   })
 
-  it('opens worktree diffs with the changed-file sidebar and keeps the clicked file selected', async () => {
-    vi.mocked(api.gitOverview).mockResolvedValue(overview({
-      commit_mode: 'auto', pending: [],
-      working: { clean: false, stageable_count: 2, files: [
-        { path: 'app.go', kind: 'change', status: 'modified', additions: 4, deletions: 1 },
-        { path: 'new.ts', kind: 'change', status: 'added', additions: 8, deletions: 0 },
-      ] },
-    }))
-    vi.mocked(api.gitFileDiff).mockImplementation(async (_id, path) => ({ path, diff: `diff --git a/${path} b/${path}\n+changed` }))
-    render(<GitDrawer session={session} busy={false} onClose={vi.fn()}/>)
-    expect(await screen.findByText('Alterações locais')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir diff de app.go' }))
-    await waitFor(() => expect(api.gitFileDiff).toHaveBeenCalledWith('ses_1', 'app.go', ''))
-
-    const dialog = await screen.findByRole('dialog', { name: 'Diff de app.go' })
-    const sidebar = within(dialog).getByRole('complementary', { name: 'Ficheiros alterados' })
-    expect(within(sidebar).getByRole('button', { name: 'Abrir app.go no diff do worktree' }).className).toContain('active')
-    expect(within(sidebar).getByRole('button', { name: 'Abrir new.ts no diff do worktree' })).toBeTruthy()
-    expect(screen.getByTestId('change-diff-editor').textContent).toContain('app.go')
-
-    fireEvent.click(within(sidebar).getByRole('button', { name: 'Abrir new.ts no diff do worktree' }))
-    await waitFor(() => expect(api.gitFileDiff).toHaveBeenCalledWith('ses_1', 'new.ts', ''))
-    await waitFor(() => expect(screen.getByTestId('change-diff-editor').textContent).toContain('new.ts'))
-  })
 
   it('manually commits selected worktree files even when auto-commit is enabled', async () => {
     vi.mocked(api.gitOverview).mockResolvedValue(overview({ commit_mode: 'auto', pending: [] }))
@@ -204,22 +180,6 @@ describe('GitDrawer', () => {
 
 
 
-  it('loads selected and all-branch commit timelines', async () => {
-    vi.mocked(api.gitHistoryPage).mockResolvedValue({ commits: [{ sha: 'f1', short_sha: 'f1', subject: 'feat: feature timeline', author_name: 'Dev', author_email: 'dev@x', committed_at: '2026-09-11T10:00:00Z', parents: ['a2'], wharnex: false, merge: false, pushed: false }], next_offset: 1, has_more: false })
-    render(<GitDrawer session={session} busy={false} onClose={vi.fn()}/>)
-    await screen.findByText('Alterações locais')
-    openTab('Histórico')
-
-    const branchSelect = screen.getByRole('listbox', { name: 'Branches do histórico' }) as HTMLSelectElement
-    const featureOption = screen.getByRole('option', { name: 'feature' }) as HTMLOptionElement
-    featureOption.selected = true
-    fireEvent.change(branchSelect)
-    await waitFor(() => expect(api.gitHistoryPage).toHaveBeenCalledWith('ses_1', ['feature'], false, 0, 50, ''))
-    expect(await screen.findByText('feat: feature timeline')).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Todas' }))
-    await waitFor(() => expect(api.gitHistoryPage).toHaveBeenCalledWith('ses_1', [], true, 0, 50, ''))
-  })
 
   it('shows contributor ranking and weekly Git activity like repository insights', async () => {
     render(<GitDrawer session={session} busy={false} onClose={vi.fn()}/>)

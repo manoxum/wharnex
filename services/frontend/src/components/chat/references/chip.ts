@@ -1,0 +1,1 @@
+export { DirectiveChipBlot } from './DirectiveChipBlot'

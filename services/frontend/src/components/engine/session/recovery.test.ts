@@ -16,3 +16,10 @@ it('uses exact pinned identities without guessing by name and preserves Claude s
   expect(read.mock.calls[0][0]).not.toHaveProperty('sessionName')
   expect(await resolveNativeResume({ engine: 'claude', accountId: 'default', sessionId: NATIVE, projectPath: '/project', pinned: true }, read)).toBe(NATIVE)
 })
+
+it('retries a new chat without a Desktop bridge, while refusing unidentified historical sessions', async () => {
+  const query = { engine: 'codex' as const, accountId: 'default', projectPath: '/project', title: 'Novo chat', pinned: false }
+  expect(await resolveNativeResume(query)).toBeUndefined()
+  await expect(resolveNativeResume({ ...query, sessionId: SEED })).rejects.toThrow('Desktop')
+  await expect(resolveNativeResume({ ...query, title: 'Conversa antiga' })).rejects.toThrow('Desktop')
+})

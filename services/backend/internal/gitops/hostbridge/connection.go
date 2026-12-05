@@ -14,6 +14,8 @@ import (
 
 	"kernl.local/harness/backend/internal/gitops"
 	"kernl.local/harness/backend/internal/gitops/recovery"
+	"kernl.local/harness/backend/internal/projectlaunch/hostaccess"
+	"kernl.local/harness/backend/internal/projectlaunch/hostactions"
 )
 
 // ServeConnection composes existing remote-operation adapters with the narrow
@@ -32,8 +34,21 @@ func ServeConnection(parent context.Context, conn net.Conn,
 		_ = encoder.Encode(gitops.HostResult{ExitCode: -1, Error: "invalid host Git request"})
 		return
 	}
-	ctx, cancel := context.WithTimeout(parent, 2*time.Minute)
+	timeout := 2 * time.Minute
+	if request.Operation == "project_clone" {
+		timeout = 5 * time.Minute
+		_ = conn.SetDeadline(time.Now().Add(timeout))
+	}
+	ctx, cancel := context.WithTimeout(parent, timeout)
 	defer cancel()
+	if result, handled := hostactions.Dispatch(ctx, request); handled {
+		_ = encoder.Encode(result)
+		return
+	}
+	if hostaccess.ReservedFields(request) {
+		_ = encoder.Encode(gitops.HostResult{ExitCode: -1, Error: "invalid host Git request"})
+		return
+	}
 	if request.Operation == "recover_index_lock" {
 		if request.Remote != "" || request.Branch != "" || request.CommitSHA != "" || request.Tag != "" ||
 			request.Title != "" || request.Body != "" || request.SetUpstream || len(request.Root) > 4096 {

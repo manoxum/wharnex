@@ -6,8 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-
-	contextbundle "kernl.local/harness/backend/internal/contextbundle"
 )
 
 func CreateFile(root, rel string) (File, error) {
@@ -75,6 +73,9 @@ func Delete(root, rel string) error {
 }
 
 func safeExistingPath(root, rel string) (string, os.FileInfo, error) {
+	return safeExistingPathWithPolicy(root, rel, newEditorPolicy(root))
+}
+func safeExistingPathWithPolicy(root, rel string, policy *editorPolicy) (string, os.FileInfo, error) {
 	path, clean, err := safeRelativePath(root, rel)
 	if err != nil {
 		return "", nil, err
@@ -89,7 +90,7 @@ func safeExistingPath(root, rel string) (string, os.FileInfo, error) {
 	if !info.Mode().IsRegular() && !info.IsDir() {
 		return "", nil, errors.New("workspace path must be a regular file or directory")
 	}
-	if contextbundle.ShouldIgnoreWithPatterns(clean, info.IsDir(), contextbundle.LoadIgnorePatterns(root)) {
+	if policy.excluded(clean, info.IsDir(), false) {
 		return "", nil, errors.New("path is excluded by harness security/context policy")
 	}
 	resolved, err := filepath.EvalSymlinks(path)
@@ -103,11 +104,14 @@ func safeExistingPath(root, rel string) (string, os.FileInfo, error) {
 }
 
 func safeNewPath(root, rel string, directory bool) (string, error) {
+	return safeNewPathWithPolicy(root, rel, directory, newEditorPolicy(root))
+}
+func safeNewPathWithPolicy(root, rel string, directory bool, policy *editorPolicy) (string, error) {
 	path, clean, err := safeRelativePath(root, rel)
 	if err != nil {
 		return "", err
 	}
-	if contextbundle.ShouldIgnoreWithPatterns(clean, directory, contextbundle.LoadIgnorePatterns(root)) {
+	if policy.excluded(clean, directory, false) {
 		return "", errors.New("path is excluded by harness security/context policy")
 	}
 	if _, err := os.Lstat(path); err == nil {

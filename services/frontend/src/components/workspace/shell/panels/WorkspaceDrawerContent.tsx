@@ -3,7 +3,6 @@ import type { Drawer } from '../../../../lib/workspace/layout/workspaceDrawer'
 import type { WorkspaceSideRailProps } from './panelTypes'
 import { AttentionCenterDrawer } from './AttentionCenterDrawer'
 import { ChatManagementDrawer } from '../../../chat/panel/ChatManagementDrawer'
-import { Icon } from '../../../presentation/chrome/Icon'
 
 const CliAccountsDrawer = lazy(() => import('../../../engine/accounts/CliAccountsDrawer').then((m) => ({ default: m.CliAccountsDrawer })))
 const AgentProjectExplorer = lazy(() => import('../../../agent/explorer/AgentProjectExplorer').then((m) => ({ default: m.AgentProjectExplorer })))
@@ -17,6 +16,7 @@ const ArtifactExplorerPanel = lazy(() => import('../../../artifacts/explorer/Art
 const DatabaseExplorerPanel = lazy(() => import('../../../database/browser/DatabaseExplorerPanel').then((m) => ({ default: m.DatabaseExplorerPanel })))
 const ProjectTodoPanel = lazy(() => import('../../../project/tasks/ProjectTodoPanel').then((m) => ({ default: m.ProjectTodoPanel })))
 const DockerServicesPanel = lazy(() => import('../../../docker/services/DockerServicesPanel').then((m) => ({ default: m.DockerServicesPanel })))
+const OutputDestination = lazy(() => import('../operations/OutputDestination').then(m => ({ default: m.OutputDestination })))
 const UITestingPanel = lazy(() => import('../../../project/ui-testing/UITestingPanel').then((m) => ({ default: m.UITestingPanel })))
 
 
@@ -34,10 +34,11 @@ export function WorkspaceDrawerContent({ candidate, close, props, panelOptions }
         {candidate === 'git' ? <GitDrawer session={session} busy={busy} onClose={close} onError={onError} onSession={props.onSession} onResolveConflictWithGPT={props.onResolveConflictWithGPT} onOpenGitConflictChat={props.onOpenGitConflictChat}/> : null}
         {candidate === 'agents' ? <AgentRuntimeDrawer projectPath={session.project_path} chats={props.chats} onGoToChat={props.onGoToChat} onFocusProject={props.onFocusProject} onClose={close} onError={onError}/> : null}
         {candidate === 'cli-accounts' ? <CliAccountsDrawer panelOptions={panelOptions} session={session} activeEngine={props.chatProps?.resolvedEngine} activeAccountId={props.chatProps?.cliAccount} onUseAccount={props.chatProps?.onCliAccount} onClose={close}/> : null}
-        {candidate === 'tasks' ? <ProjectTasksDrawer projectPath={session.project_path} currentSession={session} chats={props.chats} savedChats={savedChats} archivedChats={archivedChats} activeChatId={props.activeChatId} activeEvents={props.activeEvents} executionFIFO={executionFIFO} onClose={close} onError={onError} onGoToChat={props.onGoToChat}/> : null}
-        {candidate === 'errors' ? <ExecutionErrorsDrawer chats={[...props.chats, ...savedChats, ...archivedChats]} currentSession={session} activeChatId={props.activeChatId} onClose={close}/> : null}
+        {candidate === 'tasks' ? <ProjectTasksDrawer dockActive={props.drawer === candidate} projectPath={session.project_path} currentSession={session} chats={props.chats} savedChats={savedChats} archivedChats={archivedChats} activeChatId={props.activeChatId} activeEvents={props.activeEvents} executionFIFO={executionFIFO} onClose={close} onError={onError} onGoToChat={props.onGoToChat}/> : null}
+        {candidate === 'output' ? <OutputDestination session={session} events={props.activeEvents || []} active={props.drawer === candidate} onClose={close}/> : null}
+        {candidate === 'errors' || candidate === 'problems' ? <ExecutionErrorsDrawer title={candidate === 'problems' ? 'Problemas' : 'Erros de execução'} chats={[...props.chats, ...savedChats, ...archivedChats]} currentSession={session} activeChatId={props.activeChatId} onClose={close}/> : null}
         {candidate === 'evolution' && session.self_evolution ? <EvolutionEvidenceDrawer session={session} busy={busy} onAnalyze={props.onAnalyzeEvolution || (async () => undefined)} onClose={close}/> : null}
-        {candidate === 'database' ? <div className="workspace-database-drawer"><DatabaseExplorerPanel onError={onError}/><button type="button" className="workspace-right-close" onClick={close} aria-label="Fechar painel lateral direito"><Icon name="close" size={12}/></button></div> : null}
+        {candidate === 'database' ? <div className="workspace-database-drawer"><DatabaseExplorerPanel onError={onError}/></div> : null}
         {candidate === 'ui-testing' ? <UITestingPanel session={session} onError={onError} onClose={close}/> : null}
         {candidate === 'docker' ? <DockerServicesPanel session={session} onError={onError} onClose={close} onRunInTerminal={props.onRunInTerminal}/> : null}
   </>

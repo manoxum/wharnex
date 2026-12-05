@@ -14,7 +14,7 @@ unchanged. `TABS.md` continues to govern every tab and its resource exceptions.
 | Project and repository | WorkspaceShell, WorkspaceTopbar, ProjectTabs, ProjectGitBadge | Global context; preserve project bindings and Git confirmations |
 | Development | AgentProjectExplorer, EditorWorkspace, EditorSearchPalette, GitDrawer, ExecutionErrorsDrawer | Files, search, review and diagnostics near the editor |
 | Intelligence | AgentWorkspace, ChatPanel, CodexPanel, AgentRuntimeDrawer, ChatManagementDrawer | Conversation in the centre; configuration separated from messages |
-| Operations | ProjectTasksDrawer, OrchestratorWorkspace, EvolutionEvidenceDrawer | Running, waiting, attention and history with progressive evidence |
+| Operations | ProjectTasksDrawer, EvolutionEvidenceDrawer | Running, waiting, attention and history with progressive evidence |
 | Project resources | ArtifactExplorerPanel, ProjectKnowledgeDrawer, ProjectTodoPanel | Contextual collections with search, empty states and actions |
 | Tools | UITestingPanel, DockerServicesPanel, DatabaseExplorerPanel | Contextual panels; preserve explicit human operations |
 | Human execution | TerminalWorkspace | Persistent real Host PTYs in the bottom workbench |
@@ -31,8 +31,8 @@ The default launcher groups development, intelligence and project tools on one
 left rail. The right side is auxiliary; existing customized ordering, pinning and
 cross-side dragging are retained. Group separators describe consecutive groups
 without silently sorting a saved user layout. Overflow scrolls inside the rail.
-Editor, Agent and Orchestrator remain first-class workspaces with state preserved
-when switching. Codex remains a native engine choice, never a second execution
+Editor and Agent remain first-class workspaces with state preserved
+when switching. Codex remains a human CLI engine choice, never a second execution
 implementation or a protocol planner.
 
 ## Foundations
@@ -41,7 +41,7 @@ implementation or a protocol planner.
   explicit workbench tokens for readable labels, body text, titles, control
   height, spacing, radii and motion; keep code and resource-tab typography intact.
 - Surfaces progress from background, sidebar and content to elevated menus.
-  Green identifies intentional primary actions. Blue identifies selected content
+  Blue identifies primary actions and selected content
   tabs. Success, warning, error and information always include words or icons.
 - Use the existing Icon vocabulary. Controls have accessible names, visible
   focus, disabled states and consistent target sizes.
@@ -56,18 +56,18 @@ implementation or a protocol planner.
 
 Typography tokens multiply by the persisted `--ui-font-scale`; they never replace
 the user's font family, zoom or density preferences. The existing default scale
-is 1.32. Resource tabs, Monaco, Quill and xterm retain their dedicated contracts.
+is 1.2 (the stored scale of 1 multiplied by the font baseline). Resource tabs, Monaco, Quill and xterm retain their dedicated contracts.
 
 | Token / dimension | Value | At default scale |
 | --- | --- | --- |
-| `text-whx-caption` | 8.5 px × scale | 11.2 px |
-| `text-whx-label` | 9.75 px × scale | 12.9 px |
-| `text-whx-body` | 10.5 px × scale | 13.9 px |
-| `text-whx-title` | 11.5 px × scale | 15.2 px |
-| `text-whx-heading` | 15 px × scale | 19.8 px |
+| `text-whx-caption` | 10 px × scale | 12 px |
+| `text-whx-label` | 10.5 px × scale | 12.6 px |
+| `text-whx-body` | 11.5 px × scale | 13.8 px |
+| `text-whx-title` | 15 px × scale | 18 px |
+| `text-whx-heading` | 20 px × scale | 24 px |
 | Spacing | 4, 8, 12, 16, 24, 32 px | Fixed layout rhythm |
-| Control / list row / panel heading | 32 / 36 / minimum 56 px | Content may grow |
-| Control / elevated surface radius | 6 / 12 px | Shared Tailwind utilities |
+| Control / list row / panel heading | 36 (32 compact) / 36 / minimum 40 px | Content may grow |
+| Control / elevated surface radius | 8 / 12 px | Shared Tailwind utilities |
 | Hover transition | 150 ms | Disabled with reduced motion |
 
 Semantic colours resolve through the selected theme, including custom accents.
@@ -92,8 +92,13 @@ tabs remains blue; resource strips retain their explicit theme-accent exceptions
   absent or loading status response.
 - Task operational settings are disclosures. Empty queues are explicit empty
   states, never loading indicators. Existing task evidence and retry actions stay.
-- The bottom workbench groups Terminal, Problems and Execution Output using the
-  shared content tabs. Terminal instance resource tabs keep their original chrome.
+- The bottom workbench follows the compact operator reference (2026-12-04):
+  one full-width 30px bottom strip with Terminal, Problems and Run output, an expand/collapse
+  chevron and real diagnostic counts when known. Workspace status, budget and
+  layout actions share this same row. There is no second status bar and Terminal
+  is never rendered in side navigation, even from persisted tool layouts.
+  Expanded content sits above the single row. Terminal instance
+  resource tabs keep their original chrome.
   Tool selection and collapse never unmount the real terminal. Explicit human
   terminal activation/run requests reveal that tool; switching tools sends no
   input. Output merges durable execution history with live events, including when
@@ -118,6 +123,42 @@ tabs remains blue; resource strips retain their explicit theme-accent exceptions
 
 ## Migration and validation
 
+### Visual consistency review (2026-12-04)
+
+The operator's design review refines shared panel headings, empty states,
+controls, settings navigation/pages, command search, the editor welcome and the
+workspace status bar. Use quiet theme-derived surfaces, bounded icon frames,
+clear text hierarchy and separated navigation groups. Preserve compact heading
+heights, icon-only workspace switches, resource tabs, existing shortcuts and
+settings descriptions exposed through heading metadata. Running work keeps a
+labelled live status. Settings and status chrome must wrap at constrained widths.
+The existing shared-cascade exception for important Tailwind utilities continues
+to apply; no dedicated legacy selectors are introduced or retained for these
+already migrated surfaces. Execution and persistence contracts are unchanged.
+
+The subsequent operator correction explicitly requests a more substantial,
+project-wide visual direction, beginning with Git, Docker, runtime, chat
+management, plans, diagnostics and UI testing. These tools share an outcome
+summary band, separate action/search toolbars, readable list rows and themed
+detail surfaces. Content tabs share scaled label typography and a restrained
+blue selection fill alongside their existing blue underline; all resource and
+icon-only exceptions in `TABS.md` remain intact.
+
+Git prioritizes changed files and keeps commit controls in a stable bottom tray.
+Docker and agent inspection use bounded inventory/detail regions that stack
+within narrow tool containers. Agent actions precede the selected instance's
+details. Chat reading is an explicit keyboard-accessible action, independent of
+archive, delete and restore. UI tests group scenarios by environment with the
+same summary and action hierarchy. Plans retain their complete approval and
+impact evidence; unknown diagnostic totals remain unknown while loading.
+Legacy selectors for migrated tool surfaces are removed, and visual regression
+assertions move to the components that now own their Tailwind contracts.
+Stored expansion/layout keys, durable history, native interaction bounds and
+every operation's approval/confirmation boundary remain compatible.
+The maintained runtime metric tests and their shared fixtures are extracted to
+`agent/runtime/inspection`; the remaining legacy `AgentRuntimeDrawer.test.tsx`
+scenarios are named follow-up debt for future domain-by-domain extraction.
+
 ### Product polish: spatial priority
 
 The primary workspace owns the remaining space; supporting tools keep their
@@ -133,9 +174,8 @@ tool's slack. Remember that priority per project so reopening restores the same
 manual layout; viewport-only projections still do not write preferred widths.
 
 The bottom utility strip remains available when its content is collapsed.
-An empty Problems surface restored without an explicit expansion uses only
-the strip. Clicking a utility tab or resizing is explicit expansion and is
-remembered per project; later empty results must not collapse that decision.
+Choosing a bottom tool or resizing explicitly expands the strip and is
+remembered per project. Switching tools preserves terminal instances and sends no input.
 Unknown/failed diagnostics are never presented as zero. Maximize/restore is
 temporary and must not replace the saved manual height. Hidden terminal instances
 remain mounted. Separators support keyboard adjustment and pointer cancellation.
@@ -188,3 +228,209 @@ the existing run operation with the exact failed IDs and existing configuration
 checks. UI-only work does not invent Debug or Stop operations absent from the
 runtime contract. Evolution events retain original order, filtering, selection,
 bounded batches and lazy payload expansion in a flat technical timeline.
+
+## Operator reference board (2026-12-04)
+
+The follow-up structural redesign is normative in
+[Desktop design standard](DESKTOP_DESIGN_STANDARD.md). Its destination
+compositions govern default docking while the interaction and ownership rules
+above still apply.
+
+The twelve supplied UI references and `PROMPT-PARA-CODEX.txt` refine the existing
+workbench rather than introducing a replacement application. The native Original
+palette uses background #13161b, surface #1b2028, raised #242b35, border #323b48
+and text #edf1f7. Blue primary actions and violet native selection distinguish
+actions from navigation. Saved theme families, accents, density and zoom remain
+user choices. Content tabs retain the blue underline required by TABS.md, even
+where the reference proposes purple cards.
+
+Shared headers, fields, metrics, empty states and action targets carry this
+hierarchy through Git, runtime, Docker, chat archives, plans, diagnostics and UI
+tests. Library filters, storage measurements, knowledge catalogue and reader,
+account cards, appearance previews and local data cards follow the same rhythm.
+The composer exposes execution, transport and effort controls alongside context
+and provider reasoning; CLI selection still represents a human Host PTY.
+
+Only supported options and real backend measurements appear. Missing storage
+measurements display a dash; no free capacity is inferred from usage. Loading and
+empty collections are exclusive. Account authentication and destructive-action
+confirmations retain their existing boundaries. Theme thumbnails are decorative
+previews of supported themes, not additional settings.
+
+Browser reference checks cover 1920×1080, 1440×900 and 1280×800. Existing narrower
+workbench checks continue to cover local overflow and independent panel scrolling.
+Dedicated retired theme-chooser CSS is removed; remaining legacy rules serve
+unmigrated owners. The library helpers move into its catalogue domain so the
+presentation owner stays below 200 lines. This pass changes presentation only;
+protocol, persistence, terminal and execution authority are unchanged.
+
+The reference composition groups project identity and Git context at the leading
+edge of the global toolbar. The chat transcript uses role-labelled cards and
+shows a project-specific welcome only when there is no transcript or active
+work. The Engine uses the shared icon actions and a wrapping, read-only address
+row around the existing Desktop mirror. The compact project name in an empty
+composer remains outside the draft. The FIFO keeps the execution state and the
+existing order visible while concurrency remains a disclosure.
+
+Context settings start with the snapshot, inventory and reconstruction action.
+The existing inclusion, exclusion and session controls sit in a configuration
+disclosure. The inventory uses local two-axis scrolling and leaves protected
+entries read-only. Git Insights connects the daily contribution map and weekly
+charts to its existing repository data, with a compact contributor ranking.
+Monaco and xterm retain their own colour definitions because their renderers
+consume theme objects. Their dark surfaces use the native workbench palette.
+
+## Operator refinements — 2026-12-04
+
+Container Logs expands the reading region while retaining a compact selectable
+resource catalogue. Its dark console, timestamps and severity emphasis belong to
+real container output. Search and severity filters compose; refresh preserves the
+selected container. Avoid stacking duplicate log headings and filter toolbars.
+The Git branch popover separates branch identity, repository scope, branch
+selection and synchronization actions. Long branch names remain readable; copy,
+local/remote selection and the existing operation review remain available.
+The direct ChatGPT heading shortcut is removed at the operator's request.
+Canvas and panel display headings are removed; accessible headings remain.
+Each managed panel has one compact in-flow bar with existing actions and a More
+menu for close, geometry and text settings. Floating settings/close pairs are
+not permitted. Overlays and maximized tools respect the current navigation width.
+
+Navigation opens one destination at a time. Opening Library replaces Docker (or
+any other active destination) rather than composing two active navigation tools.
+Assistant opens without an automatic task sidebar; Tasks has its own destination.
+Restoring older two-panel layouts keeps a single active destination. Resident
+editors, drafts, terminals and tool state are retained when their view is hidden.
+
+The top search uses a compact neutral field and a quiet shortcut key.
+Self-evolution is a readable, subdued status badge; pending restart and host
+access retain their distinct warning/danger meaning. Workspace settings and
+close remain available through one actions menu beside appearance/notifications.
+Docker details prioritize the resource name and image over opaque identifiers.
+Full IDs remain available to inspect/copy; Compose project operations keep their
+existing protection and confirmation boundaries in quieter icon controls.
+
+Container details use one compact strip: Overview/Logs at the leading edge and
+accessible icon actions for Start/Stop, Restart and Terminal at the trailing edge.
+Keep the strip on one row as tab density adapts, preserving operation guards.
+
+## Project entry — 2026-12-04
+
+The project home places searchable recent projects beside one active Open/Create/Clone
+flow. Keep welcome and form headings compact. Creating starts with a project name
+and a browsable location; an optional brief retains the existing composer request
+settings and startup contract. Do not show the large briefing composer by default.
+Desktop uses its native directory chooser. The local browser uses a directory-only
+picker rooted at the host user's home, excluding hidden folders, files and escaping
+symlinks. Folder navigation does not open a project until explicit confirmation.
+GitHub accounts come from the local user's authenticated GitHub CLI profiles; the
+selected identity lists accessible repositories and can clone without switching the
+user's globally active account. Tokens stay in the credential boundary and child
+environment, never browser responses, argv, project config or logs. Discovery is
+local-only. Other Git providers remain available through the repository URL flow.
+
+When the backend is containerized, account discovery, repository discovery and
+selected-account cloning use the restricted host Git socket. Only metadata and
+checkout paths cross the socket. The host Git companion remains independent of
+the durable terminal daemon; Desktop reuses an already running companion.
+
+## Editor and human file management — 2026-12-04
+
+The Explorer combines the measured Git inventory of the project and its initialized
+nested repositories. A change keeps its owning repository and repository-relative
+path; displayed paths are project-relative. Diff requests target that exact owner.
+Unavailable repositories are reported rather than presented as clean. Aggregate
+submodule directory markers are separate from the count of changed source files.
+File filtering and a changed-files filter reveal matching descendants and ancestors.
+
+Explicit human file management supports copying, pasting and duplicating saved
+files or directory trees. Destinations are exclusive: existing items are never
+overwritten. Preflight rejects symlinks, excluded metadata/secrets, traversal and
+recursive self-copy before creation; failed copies clean up only their own output.
+The internal item clipboard is scoped to the project. Full and relative paths are
+separate actions, using the native clipboard where available. Copying an item does
+not discard or substitute an unsaved editor draft.
+
+An initialized, measured Git submodule beneath vendor is visible and editable in
+the trusted human Editor. This exception is confined to workspace file operations;
+vendor remains excluded from model context and sandbox bundles. Explicit ignore
+patterns and protected directories apply throughout the ancestor chain. Existing
+human-only environment-file editing remains separate from copying secret files.
+
+File-name, confirmation, search and diff dialogs share native dialog containment,
+compact headers, visible locations, Escape cancellation and a single close action.
+Search keeps keyboard selection and the existing matching controls. The code
+canvas uses readable line spacing and quieter chrome; minimap, wrapping and sticky
+headings are adjustable without remounting models. File metadata stays in the
+context strip instead of adding another permanent footer. Concurrent file opening
+and workspace restoration deduplicate tabs and preserve active unsaved drafts.
+
+## Header Git and project navigation — 2026-12-04
+
+The header Git popover separates overview, branch selection and measured repository inventory into shared workbench tabs. Only the central region scrolls; branch confirmation and Fetch/Pull/Push remain outside it. Repository inventory is informational: target selection and preflight review still belong to the existing operation flow. Choosing a branch is a draft selection, never a switch until the human requests the operation. Branch search, keyboard navigation, full-path tooltips and copy actions remain available. Background refresh preserves a selected branch while it still exists.
+
+The project identity in a standalone browser workspace is an actionable project switcher. It reuses the shared searchable project inventory, favorites and recent-project removal, offers the existing native/fallback directory picker, copy-path and project settings, and routes new/clone access to the existing project launcher. A browser selection reuses normal project opening; embedded Desktop renderers continue to request activation through the owning shell. Selection never closes durable terminal processes. Project and Git popovers close each other through the existing header-popover coordination.
+
+## Composer @ reference presentation — 2026-12-04
+
+Reference previews and inline Quill directive embeds retain distinct roles. Preview cards open the existing viewer; the atomic inline embed retains opening, configuration, removal, canonical data attributes and serialization. Visual refinement uses neutral theme surfaces, compact type badges and stable icon controls without changing autocomplete, keyboard/caret handling, reference resolution, scope or transport. Long labels truncate visually while preserving the complete directive and accessible action names. The Quill embed presentation is isolated in the reference domain; cards do not import the editor runtime.
+
+## Reference shelf and inline mentions — 2026-12-04
+
+Canonical @ references show once in the message as compact mentions. Their preview controls move behind an explicit, counted References disclosure to avoid a second permanent row repeating every label. Expanding the shelf retains each existing viewer and removal action. Uploaded-file previews remain directly visible. Inline project mentions use @ and file mentions a file glyph; configuration and removal controls reveal on hover or focus within the token. Their data attributes, delegated actions, atomic Quill values, autocomplete and canonical transport remain unchanged. Disclosure state is presentation-only and does not affect the included reference set.
+
+## Project switcher hierarchy — 2026-12-04
+
+The project switcher prioritizes project names and short parent locations. Full paths remain available in the per-project actions view with a copy control. A single row action opens pin/unpin, close-bound-project and remove-from-recent commands instead of keeping several tiny action icons on every row. Existing open/activate/focus-window, favorite storage and unlink/removal callbacks remain authoritative. The shared switcher preserves keyboard search, locale continuity and viewport clamping. The browser footer separates folder/new-project actions from path/settings utilities.
+
+
+## System-aware Original and dark-first refinement — 2026-12-04
+
+The operator supersedes the previous forced-light Original/fixed graphite navigation. Original follows the OS light/dark preference, including live changes, while explicit IDE families and content overrides remain independent. Navigation and controls derive from semantic theme surfaces; Original dark uses restrained mint accents on neutral charcoal. Shared control/panel/popover radii are 8/12/12 px. Theme tokens and foundational radius variables are named CSS exceptions; touched account components use Tailwind. Accounts retains all profile, login, usage, default, session import/export and chat selection behavior in a responsive card catalogue with a compact settings toolbar.
+
+Git operation repository selection uses a visible compact operation heading, searchable content-sized rows, restrained selection tint and readable ahead/behind counts. Filtering never changes the selected targets; only explicit confirmation invokes the existing operation callback.
+
+Compact operational tabs now compose the shared TabBar/TabButton keyboard behavior and keep the single bottom status outlet, resident terminals and panel resizing unchanged. Standard workbench tabs use rounded 8 px hit areas; resource tab appearances retain their own geometry.
+
+
+## Electron and browser header parity — 2026-12-05
+
+Both compositions share WorkbenchHeader, ProjectTrigger and HeaderActions. Desktop adds only its native window controls. Navigation collapse updates both the resident project frame and the title-bar brand through the existing same-origin storage subscription; the shell reserves the actual header height rather than 48 px. Projects use a single current-project identity and the shared searchable switcher; bound, recent and other-window projects remain available, with guarded close, pin, forget, open and link actions. Legacy mode/project/tunnel/settings buttons leave the title bar and remain accessible through its single action menu. This supersedes the linked-project tab-strip requirement for the main Desktop title bar; other resource tabs retain their behavior. Explicit saved theme families remain respected: Darcula is not silently converted to Original. Native window controls and all new header styling use Tailwind; obsolete owned desktop-header CSS is removed.
+
+
+## Compact desktop launch and navigation reset — 2026-12-05
+
+The v10 navigation key intentionally ignores all earlier placements once per browser/Desktop profile. New customizations persist normally afterward. Main and More tools are explicit exclusive destinations; moving a tool removes it from every prior destination. Problems, Run output and Terminal belong exclusively to the bottom operational bar and are filtered at both persistence and rendering boundaries. A fresh layout has no right rail or pinned operational tools. The More tools launcher stays available as a drop target even when empty. Account and library overview components use compact rows and measured summaries, with detailed account actions and usage still available. Native splash CSS remains the documented no-frontend-build exception; startup logging, clipboard, failure, follow, close and native expand/collapse contracts remain intact.
+
+Close-window confirmation uses a compact radio choice and explicit submit, while the native main process alone decides whether a regular workspace is the last one. Other windows close without this prompt. Background preserves agents and terminals; ending terminal processes remains a separate explicit checkbox. The @ selector, configuration, attachment-rule editor and local/remote viewers use shared themed ContentWindow chrome; viewport positioning clamps on both axes. The media-edit state, export/download behavior and canonical reference/rule grammar remain unchanged.
+
+### Project home with large inventories (operator review, 2026-12-05)
+
+The initial Open composition prioritizes a full-width recent-project catalogue after a compact Open/Create/Clone action area. At wide widths the catalogue uses multiple compact columns with legible names and parent locations. Its search, result count and order controls stay outside its own scrolling inventory: adding projects must not increase the page height or scroll the launch actions away. Create and Clone keep their mounted drafts and use an independently scrolling setup pane beside the catalogue on desktop; narrow windows stack the two bounded panes. Sorting is view-local and never changes the stored recent-project order. All existing open/focus-window, logo, remove-from-recents and guarded trash actions remain available.
+
+### Editor assistant and message-context inspection (operator review, 2026-12-05)
+
+The editor's companion assistant is a compact presentation of the resident conversation, with the same conversation icon as Assistant chat. A quiet directional control hides it; an icon-only editor-corner launcher restores it without closing the conversation. The companion uses a conversation selector instead of the main destination's wide resource tabs. This is a scoped compact-navigation exception; the main conversation tab strip, reordering and detachment keep their existing treatment. The companion has no standalone Host terminal affordance or Execution inspector tab. Existing Host PTYs stay resident and recover in the main workspace; the selected CLI engine still owns its native CLI surface. Engine choice, attachments, references, send and safety/runtime controls remain available, with secondary activity/options disclosed on demand. Compact composer resizing is view-local and must not overwrite main-workspace geometry.
+
+Message-context inspection uses the shared themed internal window and its real controls. The source summary, source tabs and inventory filters remain outside the scrolling file rows. Inclusion rules open as a separate panel, with protected exclusions disabled and explained. Search/status filtering covers every entry returned by the engine, including entries after the former 200-row cutoff; page controls bound rendering rather than silently hiding the tail. Backend truncation remains an explicit incomplete-source warning. Marker serialization, per-request rules and read-only inspection boundaries remain authoritative; stale inspection responses must never replace a subsequently selected source.
+
+### Shared rounded tabs and one-row assistant header (2026-12-05)
+
+The operator requested replacing the application's tab treatment as a whole. Standard and resource tabs now share a rounded selected surface, thin themed selection border and soft background; the earlier bottom-underline paint is superseded. Natural resource widths, independent close/save controls, drag/detach, badges, responsive density, keyboard behavior and resident state remain unchanged. The editor's shared surface adds a clipped 12px contour so its upper-left edge matches the project explorer. Open-file popovers inherit the same rounded controls and clearer file hierarchy.
+
+The compact assistant's conversation chooser is a title button and searchable menu in the existing assistant header; a second strip and native select are removed. Only WHX/Manual show the relevant inspector views. The editor companion groups those views in a named menu; Codex/Claude expose none of those non-functional view shortcuts. Hidden editor companions retain their compact presentation to avoid initializing a Host terminal merely when being hidden.
+
+### Main canvas boundary — operator refinement, 2026-12-05
+
+All managed tools share a flush, full-width content boundary immediately after their heading and tabs. No per-tool outer margin, padding or maximum-width wrapper may inset the canvas. Editor and companion panels meet this same boundary; rounded inner surfaces remain. Toolbars and form fields retain internal padding for legibility, and each content pane owns its bounded scrolling. Database connection and Git settings forms use the available width rather than a narrow card stack. Docker catalogue and details meet at a thin divider, with no outer gutters.
+
+### Minimal canvas inset — operator refinement, 2026-12-05
+
+Supersedes the previous zero-gap paint: use a consistent 4px content inset and a small separation between editor panes to reveal rounded contours without wasting workspace. Document tabs sit vertically centered inside their strip (28px in 34px chrome; compact 26px in 32px chrome). Selection and its close action share a fully visible perimeter; active-document reveal retains a 4px horizontal inset when the available width changes. Navigation, drafts, save/close and drag semantics are unchanged.
+
+### Packaged startup API origin — 2026-12-05
+
+Production frontend builds default to the serving gateway origin when VITE_API_URL is absent, just as when it is explicitly empty. Development retains the direct localhost API default. API requests and operational exports share this one resolution rule so opening projects cannot silently depend on a build-shell variable.
+
+### Resize, resource tabs and theme consistency — 2026-12-05
+
+Resize ceilings count only in-flow visible siblings; operational footer and task overlays cannot consume horizontal capacity. Git review offers an independently resizable file list (260–700px, bounded by preview space), with pointer and keyboard controls. Terminal and conversation resource titles use centered 28px groups so the selected perimeter remains fully visible. Project home uses aligned full-width rows with names, locations and preserved actions. Compact UI density is retired: stored compact values migrate to Normal, and density controls are removed. Theme, selection, primary actions and focus share the active preset accent; custom accents apply after presets and Theme restores the preset colour. Semantic status colours retain their meaning.

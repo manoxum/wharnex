@@ -1,13 +1,13 @@
+import { DirectiveChipBlot } from '../references/chip'
 import ReactQuill from 'react-quill-new'
 import QuillDelta from 'quill-delta'
 import 'react-quill-new/dist/quill.bubble.css'
 import { forwardRef, useEffect, useImperativeHandle, useRef } from 'react'
 import {
   canonicalDirective,
-  directiveChipLabel,
   type ComposerDirective,
 } from '../../../lib/chat/composer/composerDirectives'
-import { deltaToCanonicalText, directiveChipBadge, directivesToDelta, quillIndexToTextOffset, registerComposerEditor, textOffsetToQuillIndex, unregisterComposerEditor, type DirectiveChipValue } from '../../../lib/chat/composer/composerRichText'
+import { deltaToCanonicalText, directivesToDelta, quillIndexToTextOffset, registerComposerEditor, textOffsetToQuillIndex, unregisterComposerEditor } from '../../../lib/chat/composer/composerRichText'
 import { spellcheckWordBounds } from '../../../lib/chat/composer/composerSpellcheck'
 
 /**
@@ -258,98 +258,4 @@ function directiveFromChipNode(node: HTMLElement, editor: ReturnType<ReactQuill[
   const start = quillIndexToTextOffset(text, index)
   const marker = canonicalDirective(chipValue)
   return { ...chipValue, start, end: start + marker.length }
-}
-
-// --- The directive chip embed: a real, atomic DOM node, not a React tree. ---
-//
-// Registered once at module scope, exactly like flowdocs' own VariableChipBlot:
-// Quill.register happens outside the component so remounting the editor never
-// re-registers (and never risks two competing definitions of) the same format.
-
-type EmbedBlotConstructor = { new (...args: never[]): object; create(value?: unknown): HTMLElement }
-const QuillRuntime = ReactQuill.Quill as unknown as { import: (path: string) => unknown; register: (path: string, def: unknown, overwrite?: boolean) => void }
-const Embed = QuillRuntime.import('blots/embed') as EmbedBlotConstructor
-
-class DirectiveChipBlot extends Embed {
-  static blotName = 'directive-chip'
-  static tagName = 'span'
-  static className = 'composer-directive-chip'
-
-  static create(value: DirectiveChipValue) {
-    const node = super.create() as HTMLElement
-    node.setAttribute('contenteditable', 'false')
-    node.setAttribute('spellcheck', 'false')
-    node.classList.add(value.kind)
-    node.dataset.directiveChip = 'true'
-    node.dataset.directiveKind = value.kind
-    node.dataset.directiveValue = value.value
-    node.dataset.directiveProject = value.project
-    node.dataset.directivePath = value.path
-    node.dataset.directiveRules = value.rules ? JSON.stringify(value.rules) : ''
-    node.setAttribute('title', canonicalDirective(value))
-
-    const badge = document.createElement('span')
-    badge.className = 'composer-directive-chip-badge'
-    badge.textContent = directiveChipBadge(value.kind)
-    node.append(badge)
-
-    const label = document.createElement('span')
-    label.className = 'composer-directive-chip-label'
-    label.textContent = directiveChipLabel(value)
-    node.append(label)
-
-    const configure = document.createElement('button')
-    configure.type = 'button'
-    configure.className = 'composer-directive-chip-configure'
-    configure.tabIndex = -1
-    configure.dataset.directiveChipAction = 'configure'
-    configure.setAttribute('aria-label', 'Configurar referência')
-    configure.setAttribute('title', 'Configurar referência')
-    configure.append(createSettingsIcon())
-    node.append(configure)
-
-    const remove = document.createElement('button')
-    remove.type = 'button'
-    remove.className = 'composer-directive-chip-remove'
-    remove.tabIndex = -1
-    remove.dataset.directiveChipAction = 'remove'
-    remove.setAttribute('aria-label', 'Remover')
-    remove.textContent = '×'
-    node.append(remove)
-
-    return node
-  }
-
-  static value(node: HTMLElement): DirectiveChipValue {
-    const rules = node.dataset.directiveRules
-    return {
-      kind: (node.dataset.directiveKind || '') as DirectiveChipValue['kind'],
-      value: node.dataset.directiveValue || '',
-      project: node.dataset.directiveProject || '',
-      path: node.dataset.directivePath || '',
-      rules: rules ? JSON.parse(rules) : undefined,
-    }
-  }
-}
-
-QuillRuntime.register('formats/directive-chip', DirectiveChipBlot, true)
-
-function createSettingsIcon() {
-  const namespace = 'http://www.w3.org/2000/svg'
-  const svg = document.createElementNS(namespace, 'svg')
-  svg.setAttribute('aria-hidden', 'true')
-  svg.setAttribute('viewBox', '0 0 24 24')
-  svg.setAttribute('width', '12')
-  svg.setAttribute('height', '12')
-  svg.setAttribute('fill', 'none')
-  svg.setAttribute('stroke', 'currentColor')
-  svg.setAttribute('stroke-width', '1.9')
-  svg.setAttribute('stroke-linecap', 'round')
-  const paths = ['M4 7h10M18 7h2', 'M4 17h2M10 17h10', 'M14 4v6', 'M6 14v6']
-  for (const data of paths) {
-    const path = document.createElementNS(namespace, 'path')
-    path.setAttribute('d', data)
-    svg.append(path)
-  }
-  return svg
 }

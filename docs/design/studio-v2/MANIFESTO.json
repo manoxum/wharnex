@@ -1,0 +1,296 @@
+[
+  {
+    "file": "01-workspace-alvo.png",
+    "title": "Workspace principal",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "02-tarefas-lista.png",
+    "title": "Tarefas em lista",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "03-editor-terminal.png",
+    "title": "Editor e terminal",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "04-git-diff.png",
+    "title": "Git e diff",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "05-biblioteca-contexto.png",
+    "title": "Biblioteca",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "06-configuracoes.png",
+    "title": "Dados locais e armazenamento",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "07-problemas-logs.png",
+    "title": "Problemas e logs",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "08-componentes-medidas.png",
+    "title": "Componentes e medidas",
+    "width": 1672,
+    "height": 941
+  },
+  {
+    "file": "09-inicio-projetos.png",
+    "title": "Início e projetos",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "10-conversas-arquivadas.png",
+    "title": "Conversas guardadas e arquivadas",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "11-todo.png",
+    "title": "TODO do projeto",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "12-conhecimento.png",
+    "title": "Conhecimento do projeto",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "13-centro-alertas.png",
+    "title": "Centro de Alertas",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "14-agentes.png",
+    "title": "Gestão de agentes — agentes",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "15-runtime.png",
+    "title": "Gestão de agentes — runtime",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "16-politicas.png",
+    "title": "Gestão de agentes — políticas",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "17-contas-cli.png",
+    "title": "Contas CLI e consumo",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "18-conta-login.png",
+    "title": "Login e sessão da conta",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "19-docker.png",
+    "title": "Docker — recursos",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "20-docker-logs.png",
+    "title": "Docker — logs",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "21-database-conexao.png",
+    "title": "Database Studio — conexão",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "22-database-sql.png",
+    "title": "Database Studio — SQL",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "23-ui-lab-testes.png",
+    "title": "UI Lab — testes",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "24-ui-lab-documentacao.png",
+    "title": "UI Lab — documentação",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "25-evolucao.png",
+    "title": "Auto-evolução — evidências",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "26-bundles.png",
+    "title": "Biblioteca — bundles",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "27-engine-navegador.png",
+    "title": "Engine — navegador integrado",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "28-saida-execucao.png",
+    "title": "Saída de execução — logs",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "29-git-branches.png",
+    "title": "Git — branches e merge",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "30-git-historico.png",
+    "title": "Git — histórico",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "31-git-contribuidores.png",
+    "title": "Git — contribuições",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "32-git-release.png",
+    "title": "Git — tags e releases",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "33-config-aparencia.png",
+    "title": "Configurações — aparência",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "34-config-composer.png",
+    "title": "Configurações — composer",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "35-config-idioma.png",
+    "title": "Configurações — idioma",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "36-config-contexto.png",
+    "title": "Configurações — contexto",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "37-config-tunel.png",
+    "title": "Configurações — túnel",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "38-config-storage-remoto.png",
+    "title": "Configurações — storage remoto",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "39-config-workspace.png",
+    "title": "Configurações — workspace",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "40-config-limites.png",
+    "title": "Configurações — limites",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "41-aprovacao-execucao.png",
+    "title": "Aprovação de execução",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "42-conflitos.png",
+    "title": "Resolução de conflitos",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "43-anexos-preview.png",
+    "title": "Anexos e pré-visualização",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "44-dialogos-estados.png",
+    "title": "Diálogos e estados compartilhados",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "45-database-objetos.png",
+    "title": "Database Studio — objetos",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "46-database-dados.png",
+    "title": "Database Studio — dados",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "47-ui-lab-configuracao.png",
+    "title": "UI Lab — ambientes e acesso",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "48-chat-cli.png",
+    "title": "Chat CLI — Codex e Claude",
+    "width": 1717,
+    "height": 916
+  },
+  {
+    "file": "49-git-definicoes.png",
+    "title": "Git — definições e commits pendentes",
+    "width": 1717,
+    "height": 916
+  }
+]

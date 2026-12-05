@@ -1,4 +1,5 @@
-export const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8888'
+import { resolveAPIOrigin } from './apiOrigin'
+export const API_URL = resolveAPIOrigin(import.meta.env.VITE_API_URL, import.meta.env.PROD)
 
 export class APIError extends Error {
   constructor(message: string, public status: number, public data?: unknown) {

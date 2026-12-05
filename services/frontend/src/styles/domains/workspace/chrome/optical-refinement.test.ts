@@ -1,3 +1,4 @@
+import terminalActionsSource from '../../../../components/terminal/workspace/chrome/TerminalSurfaceActions.tsx?raw'
 import sharedHeaderSource from '../../../../components/presentation/workbench/content.tsx?raw'
 import dockerHeaderSource from '../../../../components/docker/services/presentation/DockerPanelHeader.tsx?raw'
 import libraryHeaderSource from '../../../../components/artifacts/explorer/library/ArtifactLibraryHeader.tsx?raw'
@@ -16,8 +17,8 @@ describe('premium optical refinement', () => {
     expect(lastRule('.workspace-main-row > .agent-activity-bar')).toContain('width: 44px')
     expect(lastRule('.workspace-main-row > .agent-activity-bar button')).toContain('width: 35px')
     expect(lastRule('.workspace-main-row > .agent-activity-bar button')).toContain('height: 36px')
-    // Icon optics and hit area are separate: the rail buttons are `size-9` hit areas holding 19px icons, set in the component.
-    expect(navigationSource).toContain('size={19}')
+    // Icon optics and hit area are separate: the rail buttons are `size-9` hit areas holding 21px icons, set in the component.
+    expect(navigationSource).toContain('size={21}')
     expect(navigationSource).toContain('size-9')
     // Pinning is marked by data attributes and a decorative drop target in the component, not by extra pseudo-element rules.
     expect(navigationSource).toContain('data-pinned={String(pinned)}')
@@ -31,8 +32,8 @@ describe('premium optical refinement', () => {
 
   it('keeps Terminal frequent actions visible while rare actions use one compact overflow', () => {
     expect(terminalTabsSource).toContain('size-[var(--toolbar-hit)]')
-    expect(lastRule('.terminal-overflow-menu')).toContain('min-width: 176px')
-    expect(lastRule('.terminal-overflow-menu button')).toContain('height: 30px')
+    expect(terminalActionsSource).toContain('ControlPopover label="Mais ações do terminal"')
+    expect(terminalActionsSource).toContain('[&>button]:min-h-9')
     expect(tabBarSource).toContain('overflow-x-auto')
     expect(tabBarSource).toContain('[scrollbar-width:none]')
   })
@@ -41,9 +42,9 @@ describe('premium optical refinement', () => {
     expect(dockerHeaderSource).toContain('<PanelHeader')
     expect(libraryHeaderSource).toContain('<PanelHeader')
     expect(databaseSource).toContain('<PanelHeader')
-    expect(sharedHeaderSource).toContain('min-h-10')
+    expect(sharedHeaderSource).toContain('min-h-[76px]')
     expect(sharedHeaderSource).toContain('!text-whx-title')
     expect(sharedHeaderSource).toContain('bg-whx-surface')
-    expect(tabButtonSource).toContain('text-sm!')
+    expect(tabButtonSource).toContain('text-whx-label!')
   })
 })

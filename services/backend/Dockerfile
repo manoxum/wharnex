@@ -42,7 +42,7 @@ ARG YARN_VERSION=1.22.22
 # but skipping real verification is a fallback, not the intent: keep the
 # toolchain here wide enough that the gates actually run.
 RUN apk add --no-cache \
-      ca-certificates curl git make nodejs npm zip \
+      ca-certificates curl git github-cli make nodejs npm zip \
       bash bash-completion \
       build-base \
       docker-cli docker-cli-compose docker-cli-buildx \

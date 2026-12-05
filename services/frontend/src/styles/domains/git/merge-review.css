@@ -18,7 +18,7 @@
 .git-remote-target-field > span,
 .git-remote-source-picker > legend {
   color: var(--theme-text-muted);
-  font-size: calc(7px * var(--ui-font-scale));
+
   font-weight: 680;
 }
 .git-remote-target-field select {
@@ -29,7 +29,7 @@
   border-radius: 8px;
   background: var(--theme-bg);
   color: var(--theme-text-soft);
-  font-size: calc(8px * var(--ui-font-scale));
+
 }
 .git-remote-source-picker {
   min-width: 0;
@@ -44,7 +44,7 @@
   border: 1px dashed var(--theme-border-soft);
   border-radius: 8px;
   color: var(--theme-text-muted);
-  font-size: calc(7.3px * var(--ui-font-scale));
+
 }
 .git-remote-source-list {
   max-height: 126px;
@@ -67,7 +67,7 @@
   border-radius: 6px;
   color: var(--theme-text-soft);
   cursor: pointer;
-  font-size: calc(7.8px * var(--ui-font-scale));
+
 }
 .git-remote-source-option:hover { background: var(--theme-hover); color: var(--theme-text); }
 .git-remote-source-option.selected { background: var(--theme-accent-soft); color: var(--theme-text); }
@@ -112,8 +112,8 @@
 }
 .git-branch-group-title { min-width: 0; display: flex; align-items: center; gap: 8px; }
 .git-branch-group-title > div { min-width: 0; display: grid; gap: 1px; }
-.git-branch-group-title strong { color: var(--theme-text); font-size: calc(8.3px * var(--ui-font-scale)); }
-.git-branch-group-title small { overflow: hidden; color: var(--theme-text-muted); font-size: calc(6.8px * var(--ui-font-scale)); text-overflow: ellipsis; white-space: nowrap; }
+.git-branch-group-title strong { color: var(--theme-text);  }
+.git-branch-group-title small { overflow: hidden; color: var(--theme-text-muted);  text-overflow: ellipsis; white-space: nowrap; }
 .git-branch-group-icon {
   width: 25px;
   height: 25px;
@@ -150,8 +150,8 @@
 .git-branch-marker { color: var(--theme-text-muted); }
 .git-branch-list li.current .git-branch-marker { color: var(--theme-accent); }
 .git-branch-copy { min-width: 0; display: grid; gap: 2px; }
-.git-branch-name { color: var(--theme-text); font-size: calc(8.2px * var(--ui-font-scale)); font-weight: 680; }
-.git-branch-subject { color: var(--theme-text-muted); font-size: calc(6.9px * var(--ui-font-scale)); }
+.git-branch-name { color: var(--theme-text);  font-weight: 680; }
+.git-branch-subject { color: var(--theme-text-muted);  }
 .git-branch-row-meta { display: flex; align-items: center; justify-content: flex-end; gap: 5px; }
 .git-branch-current-badge {
   height: 20px;
@@ -162,7 +162,7 @@
   border-radius: 999px;
   background: var(--theme-accent-soft);
   color: var(--theme-accent);
-  font-size: calc(6.6px * var(--ui-font-scale));
+
   font-weight: 760;
   white-space: nowrap;
 }
@@ -181,7 +181,7 @@
 .git-branch-sync > span.outgoing.active { color: var(--success); }
 .git-branch-sync > span.incoming.active { color: var(--warning); }
 .git-branch-sync > span.clean { color: var(--success); }
-.git-branch-sync b { font-size: calc(6.6px * var(--ui-font-scale)); font-weight: 720; }
+.git-branch-sync b {  font-weight: 720; }
 .git-branch-counterpart.active { color: var(--theme-accent) !important; }
 .git-branch-copy-action { width: 24px; height: 24px; }
 .git-branch-row-action { width: 26px; min-width: 26px; height: 26px; padding: 0; flex: 0 0 26px; }

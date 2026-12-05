@@ -1,3 +1,5 @@
+import { createPortal } from 'react-dom'
+import { useStatusOutlet } from './operations'
 import type { AutomationMode, ExecutionMode, WorkspaceMode } from '../../../types'
 import { automationModeLabel, isAutomaticAutomationMode } from '../../../lib/agent/runtime/automationMode'
 import { Icon } from '../../presentation/chrome/Icon'
@@ -13,13 +15,15 @@ export function WorkbenchStatusBar({ mode, executionMode, automationMode, termin
   bundleRefreshKey?: string
   layout?: LayoutControlsProps
 }) {
-  return <footer className="workbench-status-bar flex min-h-7 shrink-0 items-center gap-4 border-t border-whx-border-soft bg-whx-surface px-3 text-whx-caption text-whx-faint" aria-label="Estado do workspace">
-    <span className="inline-flex shrink-0 items-center gap-1.5"><Icon name="workspace" size={13}/>{mode === 'agent' ? 'Agent' : 'Editor'}</span>
+  const target = useStatusOutlet()
+  const status = <footer data-integrated={Boolean(target)} className={`workbench-status-bar flex min-w-0 items-center gap-x-3 text-whx-caption text-whx-faint ${target ? 'h-7 flex-1 justify-end !border-0 !bg-transparent !px-1' : 'min-h-7 shrink-0 flex-wrap gap-y-1 border-t border-whx-border-soft bg-whx-side px-3'}`} aria-label="Estado do workspace">
+    <span className="inline-flex shrink-0 items-center gap-1.5 border-r border-whx-border-soft pr-3 font-medium text-whx-soft"><Icon name="workspace" size={13}/>{mode === 'agent' ? 'Agent' : 'Editor'}</span>
     <span className={`inline-flex shrink-0 items-center gap-1.5 ${executionMode !== 'protected' ? 'text-whx-warning' : ''}`}><Icon name={executionMode === 'protected' ? 'shield' : 'terminal'} size={13}/>{executionMode === 'protected' ? 'Protected' : executionMode === 'full' ? 'Host direto · Full' : 'Host direto · Unprotected'}</span>
     <span className="hidden items-center gap-1.5 min-[900px]:inline-flex"><Icon name={isAutomaticAutomationMode(automationMode) ? 'play' : 'agent'} size={13}/>{automationModeLabel(automationMode)}</span>
     <span className="sr-only">{terminalOpen ? 'Terminal aberto' : 'Terminal recolhido'}</span>
-    {activeExecutions > 0 && <span className="inline-flex items-center gap-1.5 text-whx-text"><Icon name="refresh" size={13}/>{activeExecutions} em execução</span>}
+    {activeExecutions > 0 && <span role="status" className="inline-flex items-center gap-1.5 text-whx-running"><Icon name="refresh" size={13}/>{activeExecutions} em execução</span>}
     <div className="hidden min-[1100px]:block"><BundleConsumption refreshKey={bundleRefreshKey}/></div>
-    {layout && <LayoutControls {...layout}/>}
+    {layout && <LayoutControls {...layout} hideTerminal={Boolean(target)}/>}
   </footer>
+  return target ? createPortal(status, target) : status
 }

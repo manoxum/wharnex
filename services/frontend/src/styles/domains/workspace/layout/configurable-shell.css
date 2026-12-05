@@ -4,13 +4,8 @@
 .agent-drawer-heading .panel-kicker { color: var(--theme-text-muted); }
 .terminal-workspace { min-height: 185px; background: var(--theme-bg); border-color: var(--theme-border); }
 
-:root[data-density='compact'] .multi-project-bar { min-height: 40px; height: 40px; }
+:root[data-density='compact'] .agent-drawer-heading { height: 34px; padding-inline: 8px; }/* Premium configurable workbench refinements ----------------------------- */
 
-:root[data-density='compact'] .agent-drawer-heading { height: 34px; padding-inline: 8px; }
-
-/* Premium configurable workbench refinements ----------------------------- */
-.editor-workspace { grid-template-columns:minmax(0,1fr); }
-.editor-main { min-width:0; }
 .file-glyph { width:15px; height:15px; flex:0 0 15px; display:inline-grid; place-items:center; color:var(--theme-text-muted); }
 .file-glyph-env { color:#c59b38; }
 .file-glyph-docker { color:#2496ed; }

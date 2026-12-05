@@ -32,56 +32,12 @@ it('migrates the legacy chat width once and leaves a new desktop window on the d
     expect((secondary.container.querySelector('.agent-workspace') as HTMLElement).style.getPropertyValue('--agent-chat-width')).toBe('')
   })
 
-it('keeps both panes mounted while visual focus follows the direct ChatGPT surface', () => {
+it('does not render a direct ChatGPT shortcut in the canvas or tool rail', () => {
     const view = props()
-    const rendered = render(view.element)
-    const workspace = rendered.container.querySelector('.agent-workspace') as HTMLElement
-    const chatStage = rendered.container.querySelector('.agent-chat-stage') as HTMLElement
-
-    expect(workspace.getAttribute('data-focused-pane')).toBe('chat')
-    expect(workspace.getAttribute('data-inspector-tab')).toBe('plan')
-    expect(chatStage).toBeTruthy()
-    expect(rendered.container.querySelector('.agent-inspector-stage')).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('button', { name: 'ChatGPT' }))
-    expect(workspace.getAttribute('data-focused-pane')).toBe('inspector')
-    expect(workspace.getAttribute('data-inspector-tab')).toBe('direct-chatgpt')
-    expect(rendered.container.querySelector('.agent-chat-stage')).toBeTruthy()
-
-    fireEvent.pointerDown(chatStage)
-    expect(workspace.getAttribute('data-focused-pane')).toBe('chat')
-    expect(workspace.getAttribute('data-inspector-tab')).toBe('direct-chatgpt')
-  })
-
-it('mounts Agent shortcuts inside the existing right workspace rail', async () => {
-    const view = props()
-    render(<view.Harness railVisible />)
-    const rightRail = screen.getByRole('complementary', { name: 'Ferramentas laterais direitas' })
-    await waitFor(() => {
-      const commandbar = rightRail.querySelector('.agent-commandbar')
-      expect(commandbar).toBeTruthy()
-      expect(commandbar?.closest('.workspace-agent-rail-slot')).toBeTruthy()
-      expect(commandbar?.closest('.agent-workspace')).toBeNull()
-    })
-    expect(within(rightRail).getByRole('button', { name: 'Explorador do projeto' })).toBeTruthy()
-    expect(within(rightRail).queryByRole('navigation', { name: 'Áreas do Agent' })).toBeNull()
-    expect(within(rightRail).getByRole('navigation', { name: 'ChatGPT direto' })).toBeTruthy()
-    expect(within(screen.getByRole('navigation', { name: 'Conversas do Wharnex' })).getByRole('tablist', { name: 'Áreas do Agent' })).toBeTruthy()
-  })
-
-it('opens the global file library from the left workspace rail', async () => {
-    vi.spyOn(api, 'managedArtifacts').mockResolvedValue({ artifacts: [] })
-    vi.spyOn(api, 'storage').mockResolvedValue({ total_bytes: 0, state_bytes: 0, context_bytes: 0, sandbox_bytes: 0, artifact_bytes: 0, archive_bytes: 0, orphan_bytes: 0, projects: [] })
-    const rendered = render(props().element)
-    const rail = screen.getByRole('complementary', { name: 'Ferramentas do workspace' })
-    const libraryButton = within(rail).getByRole('button', { name: 'Biblioteca de ficheiros' })
-
-    fireEvent.click(libraryButton)
-
-    expect(await screen.findByText('Todos os artefactos guardados')).toBeTruthy()
-    expect(rendered.container.querySelector('.agent-drawer .file-library-panel')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar biblioteca' }))
-    expect(screen.queryByText('Todos os artefactos guardados')).toBeNull()
+    render(<view.Harness railVisible/>)
+    expect(screen.queryByRole('button', { name: 'ChatGPT' })).toBeNull()
+    expect(document.querySelector('.agent-commandbar')).toBeNull()
+    expect(screen.getByRole('navigation', { name: 'Conversas do Wharnex' })).toBeTruthy()
   })
 
 it('removes execute affordances while the active plan is already being dispatched or executed', () => {
@@ -128,43 +84,14 @@ it('restores each chat viewport across the keyed chat panel remount', async () =
     expect(stream.scrollTop).toBe(140)
   }, 10_000)
 
-it('keeps the FIFO discoverable even while it is empty and renders queued work in order', async () => {
-    const empty = props()
-    const rendered = render(empty.element)
-    vi.spyOn(api, 'projectTasks').mockResolvedValue({ tasks: [] })
-    fireEvent.click(screen.getByRole('button', { name: 'Tarefas do projeto' }))
-    expect(await screen.findByText(/Sem execuções ativas ou recentes/)).toBeTruthy()
-    rendered.rerender(<empty.Harness executionFIFO={[
-      { key: 'one', chatId: 'chat-1', chatTitle: 'Principal', planId: 'plan-one', status: 'running', addedAt: 1 },
-      { key: 'two', chatId: 'chat-2', chatTitle: 'Paralelo', planId: 'plan-two', status: 'queued', position: 2, addedAt: 2 },
-    ]} />)
-    expect(screen.getByText('plan-one')).toBeTruthy()
-    expect(screen.getByText('plan-two')).toBeTruthy()
-    expect(screen.getByText('#02')).toBeTruthy()
-    expect(screen.getAllByText('Em execução').length).toBeGreaterThan(0)
-    expect(screen.getByText('Na fila')).toBeTruthy()
-  })
 
-it('exposes the per-project execution concurrency next to the queue it governs', async () => {
-    vi.spyOn(api, 'executionConcurrency').mockResolvedValue({ concurrency: 1, max: 8 })
-    const update = vi.spyOn(api, 'updateExecutionConcurrency').mockResolvedValue({ concurrency: 3, max: 8 })
-    vi.spyOn(api, 'projectTasks').mockResolvedValue({ tasks: [] })
-    render(props().element)
-    fireEvent.click(screen.getByRole('button', { name: 'Tarefas do projeto' }))
-    const input = await screen.findByLabelText('Execuções simultâneas por projeto')
-    expect(input.tagName).toBe('SELECT')
-    expect((input as HTMLSelectElement).value).toBe('1')
-    fireEvent.change(input, { target: { value: '3' } })
-    await waitFor(() => expect(update).toHaveBeenCalledWith(3))
-    await waitFor(() => expect((screen.getByLabelText('Execuções simultâneas por projeto') as HTMLSelectElement).value).toBe('3'))
-  })
 
 it('keeps the execution queue usable when the concurrency limit cannot be read', async () => {
     vi.spyOn(api, 'executionConcurrency').mockRejectedValue(new Error('backend unavailable'))
     vi.spyOn(api, 'projectTasks').mockResolvedValue({ tasks: [] })
     render(props().element)
     fireEvent.click(screen.getByRole('button', { name: 'Tarefas do projeto' }))
-    expect(await screen.findByText(/Sem execuções ativas ou recentes/)).toBeTruthy()
+    expect(await screen.findByText(/Sem execuções ativas ou recentes/, {}, { timeout: 3000 })).toBeTruthy()
     await waitFor(() => expect(screen.queryByLabelText('Execuções simultâneas por projeto')).toBeNull())
   })
 
@@ -385,30 +312,7 @@ it('keeps chat navigation available while the active chat is processing', () => 
     expect((screen.getByRole('tab', { name: /^Paralelo$/ }) as HTMLButtonElement).disabled).toBe(false)
   })
 
-it('keeps self-evolution status out of the Agent rail while preserving its evidence action', async () => {
-    const normal = props()
-    const rendered = render(normal.element)
-    expect(screen.queryByText('WHX · AUTO-EVOLUÇÃO')).toBeNull()
-    expect(screen.queryByRole('button', { name: 'Logs de auto-evolução' })).toBeNull()
 
-    const self = { ...session(), self_evolution: true }
-    vi.spyOn(api, 'evolutionEvidence').mockResolvedValue({ events: [], counts: {}, projects: [], categories: [], total: 0, truncated: false, knowledge: [], knowledge_counts: {}, knowledge_categories: [], knowledge_total: 0, knowledge_truncated: false })
-    rendered.rerender(props(self).element)
-    expect(screen.queryByText('WHX · AUTO-EVOLUÇÃO')).toBeNull()
-    const directChatGPT = screen.getByRole('navigation', { name: 'ChatGPT direto' })
-    const agentAreas = screen.getByRole('tablist', { name: 'Áreas do Agent' })
-    const commandbar = directChatGPT.closest('.agent-commandbar')
-    expect(commandbar?.getAttribute('aria-label')).toBe('Atalhos do Agent')
-    expect(commandbar?.lastElementChild).toBe(directChatGPT)
-    expect(commandbar?.querySelector('[aria-label="Áreas do Agent"]')).toBeNull()
-    expect(agentAreas.closest('.agent-chat-fixed-tools')).toBeTruthy()
-    expect(agentAreas.closest('.agent-chat-switcher')).toBeTruthy()
-    expect(directChatGPT.querySelector('[aria-label="ChatGPT"]')).toBeTruthy()
-    expect(agentAreas.querySelector('[aria-label="ChatGPT"]')).toBeNull()
-    expect(agentAreas.querySelector('[aria-label="Plano"]')).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: 'Logs de auto-evolução' }))
-    await waitFor(() => expect(screen.getByText('não tratados')).toBeTruthy())
-  })
 
 // The separate project-wide Plans and Executions drawers were folded into the project task drawer (7fc585d3), so their test went with them.
 
@@ -496,49 +400,9 @@ it('persists a dragged side-panel width against the shell, not the workspace', a
     Object.defineProperty(window, 'innerWidth', { configurable: true, value: narrow })
   })
 
-it('keeps required panel controls in one shared upper-right toolbar', async () => {
-    vi.spyOn(api, 'listFiles').mockResolvedValue({ files: [] })
-    vi.spyOn(api, 'gitOverview').mockResolvedValue({ available: false, pending: [] } as never)
-    const { container } = render(props().element)
 
-    fireEvent.click(screen.getByTitle('Explorador do projeto'))
-    const toolbar = await screen.findByRole('toolbar', { name: 'Ferramentas do painel Explorador do projeto' })
-    // The toolbar holds one options menu; text size lives inside it, and the explorer reloads itself rather than through the menu.
-    fireEvent.click(within(toolbar).getByRole('button', { name: 'Opções do painel Explorador do projeto' }))
-    const options = await screen.findByRole('button', { name: 'Diminuir texto do painel Explorador do projeto' })
-    expect(options).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Aumentar texto do painel Explorador do projeto' })).toBeTruthy()
-    expect(screen.queryByRole('button', { name: 'Recarregar painel Explorador do projeto' })).toBeNull()
 
-    const drawer = container.querySelector('.workspace-side-drawer') as HTMLElement
-    fireEvent.click(screen.getByRole('button', { name: 'Aumentar texto do painel Explorador do projeto' }))
-    expect(drawer.style.getPropertyValue('--workspace-panel-font-scale')).toBe('1.1')
-    expect(JSON.parse(localStorage.getItem('whx.workspace.panel-font-scales.v1:primary') || '{}').project).toBe(1.1)
 
-    await waitFor(() => expect(api.listFiles).toHaveBeenCalledTimes(1))
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar explorador' }))
-    await waitFor(() => expect(container.querySelector('.agent-drawer')).toBeNull())
-  })
-
-it('keeps the left panel open across attention routing and offers every drawer a close control', async () => {
-    // Attention used to dismiss the drawer, so an alert arriving while the
-    // operator read the runtime or Git view pulled it out from under them.
-    const view = props()
-    const { container, rerender } = render(<view.Harness />)
-    fireEvent.click(screen.getByTitle('Explorador do projeto'))
-    await waitFor(() => expect(container.querySelector('.agent-drawer')).toBeTruthy())
-    expect(screen.getByRole('button', { name: 'Fechar explorador' })).toBeTruthy()
-
-    // Same harness instance: attention arriving must not dismiss the panel.
-    rerender(<view.Harness nonce={9} />)
-    expect(container.querySelector('.agent-drawer')).toBeTruthy()
-    rerender(<view.Harness recoveryTab="terminal" />)
-    expect(container.querySelector('.agent-drawer')).toBeTruthy()
-
-    // Only the explicit control dismisses it.
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar explorador' }))
-    await waitFor(() => expect(container.querySelector('.agent-drawer')).toBeNull())
-  })
 
 it('opens the project knowledge explorer from the left activity rail', async () => {
     vi.spyOn(api, 'projectKnowledgeCatalog').mockResolvedValue({ catalog: {

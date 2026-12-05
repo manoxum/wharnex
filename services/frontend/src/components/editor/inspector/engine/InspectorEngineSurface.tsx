@@ -10,8 +10,9 @@ import { ChatGPTDesktopPane } from '../../../chatgpt/surface/ChatGPTDesktopPane'
 // the durable backend queue, so React must not keep a pane mounted per chat.
 // Re-rendering the same component with another chat id preserves one Supervisor
 // surface while Desktop coalesces navigation around submit/write critical phases.
-export function InspectorEngineSurface({ visible, globallySuspended, activeChat, chats, sessionBound = true, chatgptUrl, busy, session, manualPrompt, onChatGPTURL, onChatGPTActivity, onTransportFailure, onCancelPendingRequest, onResendPendingRequest, onPlanFile, onBundleFile, onChatPatch }: {
+export function InspectorEngineSurface({ visible, globallySuspended, allowEmbeddedBrowser = true, activeChat, chats, sessionBound = true, chatgptUrl, busy, session, manualPrompt, onChatGPTURL, onChatGPTActivity, onTransportFailure, onCancelPendingRequest, onResendPendingRequest, onPlanFile, onBundleFile, onChatPatch }: {
   onChatPatch?: (patch: Partial<WorkspaceChat>) => void
+  allowEmbeddedBrowser?: boolean
   visible: boolean
   globallySuspended: boolean
   activeChat?: WorkspaceChat
@@ -31,7 +32,7 @@ export function InspectorEngineSurface({ visible, globallySuspended, activeChat,
 }) {
   return <>
     <CliTerminalPool activeChat={activeChat} chats={chats} session={session} visible={visible && !globallySuspended} sessionBound={sessionBound} onChatPatch={onChatPatch}/>
-    {activeChat && sessionBound && !isCliEngine(activeChat.engine) && <div className="desktop-chatgpt-pool" hidden={!visible}>
+    {allowEmbeddedBrowser && activeChat && sessionBound && !isCliEngine(activeChat.engine) && <div className="desktop-chatgpt-pool" hidden={!visible}>
     <div className="desktop-chatgpt-pool-item active">
       <ChatGPTDesktopPane
         suspended={globallySuspended || !visible}

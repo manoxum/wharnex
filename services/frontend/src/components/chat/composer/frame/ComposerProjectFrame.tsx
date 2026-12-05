@@ -1,3 +1,4 @@
+import { useEditorAssistant } from '../../../presentation/workbench/assistant'
 import type { ComponentProps } from 'react'
 import { Icon } from '../../../presentation/chrome/Icon'
 import { ComposerFrame } from './ComposerFrame'
@@ -9,17 +10,18 @@ const name = 'min-w-0 break-all font-extrabold bg-[linear-gradient(90deg,var(--c
 export function ComposerProjectFrame({ projectPath, empty, typing, children, className = '', ...frame }: ComponentProps<typeof ComposerFrame> & {
   projectPath: string; empty: boolean; typing: boolean
 }) {
+  const compact = useEditorAssistant()
   const projectName = projectPath.replace(/\\/g, '/').split('/').filter(Boolean).at(-1) || projectPath
-  return <ComposerFrame {...frame} className={`${typing ? 'composer-typing-attention' : ''} ${className} [--composer-surface:color-mix(in_srgb,var(--theme-accent)_10%,var(--theme-surface))] [&[data-collapsed=true]>.composer-project-identity]:hidden [&[data-collapsed=true]>.composer-project-watermark]:hidden`}>
-    <div className="composer-project-identity flex min-h-[37px] shrink-0 justify-end px-3 pt-1.5 pb-1">
+  return <ComposerFrame {...frame} className={`${typing ? 'composer-typing-attention' : ''} ${className} [&[data-collapsed=true]>.composer-project-identity]:hidden [&[data-collapsed=true]>.composer-project-watermark]:hidden`}>
+    {(!compact || typing) && <div className="composer-project-identity flex min-h-7 shrink-0 justify-end px-3 pt-1.5 pb-1">
       {typing && <span className={badge} role="status" aria-live="polite" aria-label={`Projeto ativo: ${projectName}`}>
         <span className="shrink-0 text-whx-accent"><Icon name="workspace" size={11}/></span>
         <span className="shrink-0 text-whx-faint">A escrever em</span>
         <strong className={name} title={projectPath}>{projectName}</strong>
       </span>}
-    </div>
-    {empty && <div aria-hidden="true" className="composer-project-watermark pointer-events-none absolute inset-x-4 top-[42px] bottom-[78px] flex select-none items-center justify-center overflow-hidden">
-      <span className="max-w-full break-all text-center text-[length:calc(28px*var(--ui-font-scale))] leading-tight font-extrabold text-whx-accent/20">{projectName}</span>
+    </div>}
+    {empty && <div aria-hidden="true" className={`composer-project-watermark pointer-events-none absolute top-2 right-3.5 max-w-[45%] select-none overflow-hidden ${typing ? 'invisible' : ''}`}>
+      <span className="block truncate text-right text-whx-caption leading-tight font-medium text-whx-faint/65">{projectName}</span>
     </div>}
     {children}
   </ComposerFrame>

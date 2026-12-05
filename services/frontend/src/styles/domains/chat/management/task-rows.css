@@ -1,7 +1,5 @@
 /* Chat management and task queues: compact rows with one semantic edge. */
-.agent-archive-list,
 .chat-agent-task-list { gap: 0; padding-inline: 12px; }
-.agent-archive-item,
 .chat-agent-task-card {
   padding: 10px 8px;
   border: 0;
@@ -10,7 +8,6 @@
   background: transparent;
   box-shadow: none;
 }
-.agent-archive-item:hover,
 .chat-agent-task-card:hover { background: var(--theme-hover); }
 .chat-agent-task-card:hover { border-color: var(--theme-border-soft); }
 .chat-agent-task-section > p {

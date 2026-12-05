@@ -1,18 +1,4 @@
-.multi-project-actions > button,
-.multi-project-actions > .quick-switcher > .quick-switcher-trigger,
-.multi-project-actions > .project-actions-menu > .project-actions-trigger {
-  width: 40px;
-  height: 48px;
-  padding: 0;
-  justify-content: center;
-  border: 0;
-  border-radius: 0;
-  background: transparent;
-}
-.window-chrome-controls {
-  border-left: 0;
-  background: transparent;
-}
+
 .window-runtime-badge {
   align-self: center;
   position: static;
@@ -20,7 +6,6 @@
   margin: 0 8px 0 5px;
   white-space: nowrap;
 }
-.window-chrome-button:first-of-type { border-left: 0; }
 
 .git-section { padding: 14px; gap: 12px; border: 1px solid var(--theme-border-soft); background: var(--theme-surface); }
 .git-section-heading > div > span { font-size: calc(8.2px * var(--ui-font-scale)); }
@@ -47,40 +32,19 @@
   }
   .agent-workspace.agent-rail-unified { grid-template-rows: 42px minmax(360px, 1fr) minmax(360px, 1fr); }
   .agent-chat-switcher { grid-column: 1; grid-row: 1; }
-  .agent-commandbar {
-    grid-column: 1;
-    grid-row: 2;
-    width: auto;
-    height: 42px;
-    flex-direction: row;
-    border-left: 0;
-    border-bottom: 1px solid #30342d;
-  }
+
   .agent-command-actions { width: auto; padding: 4px 6px; flex-direction: row; }
   .agent-bundle-counters { width: auto; height: 30px; padding: 0 7px; flex-direction: row; }
   .agent-bundle-counters span + span { padding: 0 0 0 7px; border-top: 0; border-left: 1px solid #343a31; }
-  .agent-surface-tabs { margin-left: auto; grid-template-columns: repeat(4, 42px); grid-template-rows: 42px; border-top: 0; border-left: 1px solid #30342d; }
-  .agent-direct-chatgpt-tab { margin-top: 0; border-top: 0; border-left: 1px solid #30342d; }
-  .agent-direct-chatgpt-tab button,
-  .agent-surface-tabs button { border-left: 0; border-bottom: 2px solid transparent; }
-  .agent-direct-chatgpt-tab button.active,
-  .agent-surface-tabs button.active { border-left-color: transparent; border-bottom-color: var(--acid); }
-  .agent-commandbar .agent-attention-popover { right: auto; left: 0; top: calc(100% + 7px); }
+
+
+
+
   .agent-chat-stage { grid-column: 1; grid-row: 3; }
   .agent-inspector-stage { grid-column: 1; grid-row: 4; }
   .agent-workspace.agent-rail-unified .agent-chat-stage { grid-row: 2; }
   .agent-workspace.agent-rail-unified .agent-inspector-stage { grid-row: 3; }
-  .workspace-agent-rail-slot {
-    width: auto;
-    height: 100%;
-    min-height: 0;
-    flex: 0 0 auto;
-    margin: 0 0 0 3px;
-    padding: 0 0 0 3px;
-    flex-direction: row;
-    border-top: 0;
-    border-left: 1px solid var(--theme-border);
-  }
-  .workspace-agent-rail-slot .agent-commandbar { width: auto; height: 100%; flex: 0 0 auto; }
+
+
   .workspace-side-rail-right button::before { left: 5px; right: 5px; top: auto; bottom: -5px; width: auto; height: 2px; }
 }

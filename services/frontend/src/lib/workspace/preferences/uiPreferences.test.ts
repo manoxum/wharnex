@@ -32,7 +32,7 @@ describe('UI preferences', () => {
     expect(document.documentElement.dataset.uiAccent).toBe('brand')
     expect(document.documentElement.getAttribute('data-tool-window')).toBeNull()
     expect(document.documentElement.dataset.toolRail).toBe('sides')
-    expect(document.documentElement.dataset.density).toBe('compact')
+    expect(document.documentElement.dataset.density).toBe('default')
     expect(document.documentElement.style.colorScheme).toBe('dark')
     expect(saved.errorPopups).toBe(false)
     expect(saved.largePasteThresholdChars).toBe(6000)

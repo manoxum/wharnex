@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { registerPortugueseAccountFixture } from './testing/accountLocaleFixture'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { CliAccountsDrawer } from './CliAccountsDrawer'
 import { loadCliAccounts, renameCliAccount } from '../../../lib/engine'
@@ -17,7 +18,7 @@ it('creates and edits a profile through the popup while preserving its identity'
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   const id = loadCliAccounts('codex')[1].id
   fireEvent.click(screen.getByRole('button', { name: 'Trabalho: detalhes' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Editar conta' }))
+  fireEvent.click(within(screen.getByRole('button', { name: 'Trabalho: detalhes' }).closest('li')!).getByRole('button', { name: 'Editar conta' }))
   fireEvent.change(screen.getByPlaceholderText('Nome da conta'), { target: { value: 'Pessoal' } })
   fireEvent.click(screen.getByRole('button', { name: 'Guardar' }))
   await waitFor(() => expect(loadCliAccounts('codex')[1]).toEqual({ id, label: 'Pessoal' }))
@@ -30,3 +31,5 @@ it('renames the default profile and rejects invalid names without altering store
   expect(() => renameCliAccount('claude', 'default', '  ')).toThrow()
   expect(loadCliAccounts('claude')[0].label).toBe('Principal')
 })
+
+registerPortugueseAccountFixture()

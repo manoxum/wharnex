@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeImage, clipboard } from 'electron'
+import { app, BrowserWindow, nativeImage, clipboard, nativeTheme } from 'electron'
 import { readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs'
 import { readProjectVersion } from './splash-version.mjs'
 
@@ -31,7 +31,7 @@ function readStatus() {
 app.whenReady().then(async () => {
   splash = new BrowserWindow({
     width: SPLASH_WIDTH, height: COLLAPSED_HEIGHT, show: false, frame: false, resizable: false,
-    transparent: false, alwaysOnTop: true, skipTaskbar: false, backgroundColor: '#111310',
+    transparent: false, alwaysOnTop: true, skipTaskbar: false, backgroundColor: nativeTheme.shouldUseDarkColors ? '#13161b' : '#f3f5f4',
     title: 'Wharnex · Arranque', icon: SPLASH_ICON,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   })

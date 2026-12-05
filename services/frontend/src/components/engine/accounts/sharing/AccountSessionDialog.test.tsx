@@ -1,3 +1,4 @@
+import { registerPortugueseAccountFixture } from '../testing/accountLocaleFixture'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { AccountSessionDialog } from './AccountSessionDialog'
@@ -39,3 +40,5 @@ it('keeps the import dialog open and existing accounts unchanged when decryption
   await waitFor(() => expect(screen.getByText('Palavra-passe incorreta')).toBeTruthy())
   expect(onImported).not.toHaveBeenCalled(); expect(onClose).not.toHaveBeenCalled()
 })
+
+registerPortugueseAccountFixture()

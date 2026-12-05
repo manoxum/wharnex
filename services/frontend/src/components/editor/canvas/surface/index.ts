@@ -1,0 +1,5 @@
+export { editorSurfaceOptions } from './options'
+export { loadEditorView, saveEditorView, subscribeEditorView } from './preferences'
+export { EditorViewMenu } from './EditorViewMenu'
+export { persistEditorViewState, loadEditorViewState } from './viewState'
+export { gitChangeAtLine, gitChangeDecorations, runtimeMarkerDecorations, runActionDecorations } from './decorations'

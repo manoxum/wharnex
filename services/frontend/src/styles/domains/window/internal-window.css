@@ -1,4 +1,4 @@
-/* Internal non-blocking window system. Dialog surfaces stay mounted while minimized. */
+
 .internal-window-layer {
   position: fixed;
   inset: 0;
@@ -172,13 +172,11 @@
 .internal-window-dock-restore > strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(8.5px * var(--ui-font-scale)); }
 .internal-window-layer.app-dialog-backdrop,
 .internal-window-layer.project-link-backdrop,
-.internal-window-layer.composer-attachment-backdrop,
 .internal-window-layer.project-settings-backdrop,
 .internal-window-layer.diff-inspector-backdrop,
 .internal-window-layer.artifact-inspector-backdrop,
 .internal-window-layer.bundle-explorer-backdrop,
 .internal-window-layer.restart-confirmation-backdrop,
-.internal-window-layer.archived-preview-backdrop,
 .internal-window-layer.git-diff-backdrop,
 .internal-window-layer.modal-backdrop,
 .internal-window-layer.artifact-viewer-backdrop { background: transparent !important; backdrop-filter: none !important; }

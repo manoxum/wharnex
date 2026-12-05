@@ -1,3 +1,7 @@
+import { DeskFixture } from './design/DeskFixture'
+import { installReferenceCatalog } from './design/referenceCatalog'
+import { ToolFixture } from './design/ToolFixture'
+import { installToolCatalog } from './design/toolCatalog'
 import { LocalizationFixture } from './localization/LocalizationFixture'
 import { ContentFixture } from './content/ContentFixture'
 import { DocumentsFixture } from './documents/DocumentsFixture'
@@ -21,11 +25,13 @@ else if (!localStorage.getItem('wharnex.interface-language.v1')) setLocalePrefer
 applyDocumentLocale()
 saveUIPreferences({ ...loadUIPreferences(), ...(params.get('density') === 'compact' ? { density: 'compact' as const } : {}), theme: params.get('palette') === 'original' ? 'original' : params.get('theme') === 'light' ? 'jetbrains-light' : 'jetbrains-darcula', scale: Number(params.get('scale')) || 1 })
 const previous = loadWorkbenchState(projectPath)
-if (!localStorage.getItem(`whx.workbench.layout.v1:${projectPath}`)) saveWorkbenchState(projectPath, { ...previous, left: { ...previous.left, open: true, size: 280, tool: 'project' } })
+if (params.get('surface') !== 'desk' && !localStorage.getItem(`whx.workbench.layout.v1:${projectPath}`)) saveWorkbenchState(projectPath, { ...previous, left: { ...previous.left, open: true, size: 280, tool: 'project' } })
 installFixtureBridge()
 Object.assign(window.wharnessDesktop!, { data: { storage: async () => ({ total_bytes: 0, browser_bytes: 0, attachment_bytes: 0, temp_bytes: 0 }) } })
 installWorkbenchData()
 installPolishData(params)
 if (params.get('professional') === '1') installProfessionalData()
 if (params.get('surface') === 'monitor') installMonitorFixture()
-createRoot(document.getElementById('root')!).render(<LocaleRoot>{() => params.get('surface') === 'localization' ? <LocalizationFixture/> : params.get('surface') === 'content' ? <ContentFixture/> : params.get('surface') === 'documents' ? <DocumentsFixture/> : params.get('surface') === 'monitor' ? <MonitorFixture/> : params.get('surface') === 'diff' ? <ReviewFixture/> : <WorkbenchFixture/>}</LocaleRoot>)
+if (params.get('surface') === 'tools' || params.get('surface') === 'desk') { installProfessionalData(); installToolCatalog() }
+if (params.get('reference') === '1' || params.get('surface') === 'desk') installReferenceCatalog()
+createRoot(document.getElementById('root')!).render(<LocaleRoot>{() => params.get('surface') === 'desk' ? <DeskFixture/> : params.get('surface') === 'tools' ? <ToolFixture tool={params.get('tool') || 'git'}/> : params.get('surface') === 'localization' ? <LocalizationFixture/> : params.get('surface') === 'content' ? <ContentFixture/> : params.get('surface') === 'documents' ? <DocumentsFixture/> : params.get('surface') === 'monitor' ? <MonitorFixture/> : params.get('surface') === 'diff' ? <ReviewFixture/> : <WorkbenchFixture reference={params.get('reference') === '1'}/>}</LocaleRoot>)

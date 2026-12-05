@@ -3,6 +3,7 @@ import { ComposerToolbar } from '../composer/toolbar'
 import { Button, IconButton } from '../../presentation/workbench'
 import { ChatNavigation } from './chatNavigation'
 import { handleComposerSubmitShortcut, activeComposerLabel, activeComposerHint } from '../../../lib/chat/composer'
+import { ChatPanelSurface } from './presentation/ChatPanelSurface'
 import { ChatTranscript } from './chatTranscript'
 import { Fragment, forwardRef, useEffect, useImperativeHandle, useMemo, useRef, useState, type ForwardedRef, type FormEvent, type PointerEvent as ReactPointerEvent } from 'react'
 import type { ArtifactRecord, ChatArtifactKind, ChatArtifactSelection, ChatChangeFile, ChatItem, ExecutionPlan, Interview, InterviewQuestion, ManagedArtifact, ChatFileRecord, ProjectTodo, Session } from '../../../types'
@@ -14,7 +15,6 @@ import { ChatPanelConfiguration } from './ChatPanelConfiguration'
 import { isCliEngine, resolveEngine } from '../../../lib/engine'
 import { ChatItemBoundary } from './ChatItemBoundary'
 import { addChatAttachments, encodeChatAttachments, pastedTextChatFile, uniquifyPastedChatFiles } from '../../../lib/chat/attachments/chatAttachments'
-import { ComposerAttachmentChip } from '../attachments/ChatAttachmentCard'
 import { applyDirectiveKindSuggestion, applyDirectiveSuggestion, canonicalDirective, directiveKindQuery, directiveKindSuggestions, directiveQuery, directiveSuggestions, parseDirectives, removeDirective, seeDirectiveAvailable, type ComposerDirective, type DirectiveKindSuggestion, type DirectiveQuery, type ReferenceableProject } from '../../../lib/chat/composer/composerDirectives'
 import { ComposerDirectiveConfigPopover, type DirectivePopoverAnchor } from '../composer/ComposerDirectiveConfigPopover'
 import { ComposerRichEditor, type CaretRequest, type ComposerRichEditorHandle } from '../composer/ComposerRichEditor'
@@ -24,7 +24,7 @@ import { ScopedLimitBanner } from '../../engine/holds'
 import { CliComposerActivity } from '../../engine/activity'
 import { ComposerAttachmentPanel } from '../attachments/ComposerAttachmentPanel'
 import { ComposerDirectiveMenuLayer, ComposerDirectiveOptionRows } from '../composer/ComposerDirectiveMenuLayer'
-import { ComposerReferenceThumbnail } from '../attachments/ComposerReferenceThumbnail'
+import { ComposerContextTray } from '../references/context'
 import { desktopBridge } from '../../../lib/desktop/bridge/desktop'
 import { api } from '../../../lib/transport/http/api'
 import { ComposerBundlePreviewExplorer, ReturnedArtifactGallery } from '../../artifacts/explorer/BundleExplorer'
@@ -827,9 +827,9 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
     {item.iteration?.phase === 'result' && item.turnKind !== 'workflow' && <ChatItemBoundary label="Os artefactos desta iteração não puderam ser apresentados"><ReturnedArtifactGallery sessionId={session.id} artifacts={session.artifacts} requestId={item.iteration.requestId}/></ChatItemBoundary>}
   </Fragment>
 
-  return <section className={`chat-panel ${embedded ? 'embedded' : ''} ${composerOnly ? 'composer-only' : ''} ${compactComposer ? 'compact-composer' : ''}`}>
+  return <ChatPanelSurface embedded={embedded} composerOnly={composerOnly} compactComposer={compactComposer}>
     <ChatNavigation session={session} embedded={embedded} hideSwitcher={hideSwitcher} composerOnly={composerOnly} busy={busy} chats={chats} archivedChats={archivedChats} activeChatId={activeChatId} onExportChat={onExportChat} onNewChat={onNewChat} onRestoreChat={onRestoreChat} onSelectChat={onSelectChat} onSaveChat={onSaveChat} onArchiveChat={onArchiveChat} onDeleteArchivedChat={onDeleteArchivedChat} contextLabel={contextLabel} contextStateTone={contextStateTone} contextIdentityCopied={contextIdentityCopied} copyContextIdentity={copyContextIdentity} archiveOpen={archiveOpen} setArchiveOpen={setArchiveOpen} />
-    <ChatTranscript composerOnly={composerOnly} busy={busy} taskInFlight={taskInFlight} whxNoticeRuns={whxNoticeRuns} expandedWhxNoticeRunId={expandedWhxNoticeRunId} setExpandedWhxNoticeRunId={setExpandedWhxNoticeRunId} renderChatEntry={renderChatEntry} afterHeight={afterHeight} beforeHeight={beforeHeight} endRef={endRef} hasOlder={hasOlder} hasNewer={hasNewer} hiddenItemCount={hiddenItemCount} hiddenNewerItemCount={hiddenNewerItemCount} loadOlder={loadOlder} loadNewer={loadNewer} onScroll={onHistoryScroll} streamRef={streamRef} visibleItems={visibleItems} />
+    <ChatTranscript projectPath={session.project_path} composerOnly={composerOnly} busy={busy} taskInFlight={taskInFlight} whxNoticeRuns={whxNoticeRuns} expandedWhxNoticeRunId={expandedWhxNoticeRunId} setExpandedWhxNoticeRunId={setExpandedWhxNoticeRunId} renderChatEntry={renderChatEntry} afterHeight={afterHeight} beforeHeight={beforeHeight} endRef={endRef} hasOlder={hasOlder} hasNewer={hasNewer} hiddenItemCount={hiddenItemCount} hiddenNewerItemCount={hiddenNewerItemCount} loadOlder={loadOlder} loadNewer={loadNewer} onScroll={onHistoryScroll} streamRef={streamRef} visibleItems={visibleItems} />
 
     {!composerOnly && executionApproval && <div className="!max-h-[45vh] !shrink-0 !overflow-auto">{executionApproval}</div>}
     {!composerOnly && <>
@@ -845,10 +845,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
     <ComposerProjectFrame projectPath={session.project_path} empty={!message.trim() && !attachments.length && !canonicalReferenceDirectives.length} typing={composerTypingAttention} className={`${taskInFlight ? 'comment-mode' : ''} ${planAdjustment ? 'plan-adjustment-mode' : ''}`} height={composerHeight} onHeight={setComposerHeight} contentKey={`${message}\0${attachments.length}:${projectFiles.length}:${attachmentError}`} onSubmit={submitMain}>
       <div className="composer-scroll-area">
       {planAdjustment && <div className="plan-adjustment-context"><span className="plan-adjustment-icon"><Icon name="plan" size={13}/></span><div><strong>Ajustar plano de execução</strong><small>{planAdjustment.summary}</small><code>{planAdjustment.fileName}</code></div><button type="button" aria-label="Cancelar ajuste do plano" title="Cancelar ajuste" onClick={() => { persistAttachments(attachments.filter((file) => file.name !== planAdjustment.fileName)); setPlanAdjustment(undefined) }}><Icon name="close" size={12}/></button></div>}
-      {(attachments.length || canonicalReferenceDirectives.length) ? <div className="composer-attachments composer-reference-tray" aria-label="Conteúdo e referências da próxima iteração">
-        {attachments.map((file) => <ComposerAttachmentChip key={`${file.name}-${file.size}-${file.lastModified}`} file={file} onRemove={() => persistAttachments(attachments.filter((item) => item !== file))}/>)}
-        {canonicalReferenceDirectives.map((directive) => <ComposerReferenceThumbnail key={`${directive.kind}-${directive.start}-${directive.end}-${directive.value}`} session={session} directive={directive} attachments={attachments} chatFiles={chatFiles} libraryArtifacts={libraryArtifacts} projectTodos={projectTodos} onRemove={() => removeDirectiveChip(directive)}/>)}
-      </div> : null}
+      <ComposerContextTray session={session} directives={canonicalReferenceDirectives} attachments={attachments} chatFiles={chatFiles} libraryArtifacts={libraryArtifacts} projectTodos={projectTodos} onRemoveFile={file=>persistAttachments(attachments.filter(item=>item!==file))} onRemoveDirective={removeDirectiveChip}/>
       {cliEngine && <ScopedLimitBanner engine={cliEngine} accountId={cliAccount} hold={cliHold} auto={Boolean(cliAutoResume)} onResume={onCliResume} onAuto={onCliAutoResume}/>}
       {attachmentError && <div className="composer-error" role="alert">{attachmentError}</div>}
       {!cliEngine && bundlePreviewError && <div className="composer-error" role="alert">{bundlePreviewError}</div>}
@@ -933,5 +930,5 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
     {!cliEngine && bundlePreview && <ComposerBundlePreviewExplorer sessionId={session.id} bundle={bundlePreview} onClose={closeBundlePreview} />}
     {!cliEngine && inspectedArtifact && <ArtifactInspector kind={inspectedArtifact} content={artifactContent?.[inspectedArtifact] || 'Conteúdo ainda não disponível para esta iteração.'} onClose={() => setInspectedArtifact('')} />}
     {inspectedChangeFile && <DiffInspector sessionId={session.id} file={inspectedChangeFile} onOpenFile={onOpenFile} onClose={() => setInspectedChangeFile(undefined)} />}
-  </section>
+  </ChatPanelSurface>
 })

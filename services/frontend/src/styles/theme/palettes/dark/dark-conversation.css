@@ -25,26 +25,13 @@
 :root[data-theme='dark'] .clone-note code { color: #d0d0d0; }
 :root[data-theme='dark'] .recent-workspaces button { border-color: var(--theme-border-soft); color: var(--theme-text-soft); }
 :root[data-theme='dark'] .recent-workspaces button:hover { background: var(--theme-hover); color: var(--theme-text); }
-
-:root[data-theme='dark'] .multi-project-bar { border-color: var(--theme-border); background: #171717; box-shadow: 0 1px 0 rgba(255,255,255,.025); }
-:root[data-theme='dark'] .multi-project-brand { color: var(--theme-text); }
-:root[data-theme='dark'] .multi-project-actions button { color: var(--theme-text-muted); }
-:root[data-theme='dark'] .multi-project-actions button:hover { background: var(--theme-hover); color: var(--theme-text); }
-:root[data-theme='dark'] .multi-project-actions button { border-color: var(--theme-border); background: var(--theme-muted); }
 :root[data-theme='dark'] .project-actions-popover { border-color: var(--theme-border); background: #292929; box-shadow: 0 14px 34px rgba(0,0,0,.42); }
-:root[data-theme='dark'] .multi-project-actions .project-actions-popover button { color: var(--theme-text-soft); background: transparent; }
-:root[data-theme='dark'] .multi-project-actions .project-actions-popover button:hover { background: var(--theme-hover); color: var(--theme-text); }
 :root[data-theme='dark'] .project-actions-popover small { color: var(--theme-text-muted); }
-:root[data-theme='dark'] .shell-mode-switch { border-color: var(--theme-border); background: #171717; }
-:root[data-theme='dark'] .shell-mode-switch button { color: var(--theme-text-muted); }
-:root[data-theme='dark'] .shell-mode-switch button.active { background: var(--theme-hover); color: var(--theme-text); box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 
 :root[data-theme='dark'] .workspace-root,
 :root[data-theme='dark'] .workspace-shell,
 :root[data-theme='dark'] .agent-workspace { background: var(--theme-bg); }
 :root[data-theme='dark'] .agent-chat-switcher { border-color: var(--theme-border); background: #212121; }
-:root[data-theme='dark'] .chat-panel,
-:root[data-theme='dark'] .chat-panel.embedded { border-color: var(--theme-border); background: #212121; }
 :root[data-theme='dark'] .inspector-panel,
 :root[data-theme='dark'] .inspector-panel.embedded { background: #212121; }
 :root[data-theme='dark'] .panel-header{ border-color: var(--theme-border); }

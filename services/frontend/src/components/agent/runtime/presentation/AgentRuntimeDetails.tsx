@@ -20,9 +20,9 @@ type Props = {
 }
 
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
-  return <div className="grid min-w-0 grid-cols-[minmax(4rem,.65fr)_minmax(0,1.35fr)] items-start gap-x-2 border-b border-[var(--theme-border-soft)] py-1 last:border-b-0">
-    <dt className="text-[calc(9px*var(--ui-font-scale))] leading-4 text-[var(--theme-text-muted)]">{label}</dt>
-    <dd className="m-0 min-w-0 whitespace-normal [overflow-wrap:anywhere] select-text font-mono text-[calc(10px*var(--ui-font-scale))] leading-4 text-[var(--theme-text-soft)]">{children}</dd>
+  return <div className="grid min-w-0 grid-cols-[minmax(4rem,.65fr)_minmax(0,1.35fr)] items-start gap-x-2 border-b border-[var(--theme-border-soft)] py-2.5 last:border-b-0">
+    <dt className="text-whx-caption leading-4 text-[var(--theme-text-muted)]">{label}</dt>
+    <dd className="m-0 min-w-0 whitespace-normal [overflow-wrap:anywhere] select-text font-mono text-whx-label leading-4 text-[var(--theme-text-soft)]">{children}</dd>
   </div>
 }
 
@@ -36,15 +36,15 @@ function LinkedValue({ children, title, action, label, disabled, icon = 'externa
 }
 
 function DetailsGroup({ label, children }: { label: string; children: React.ReactNode }) {
-  return <section aria-label={label} className="min-w-0">
-    <h3 className="m-0 px-1 pb-0.5 text-[calc(9px*var(--ui-font-scale))] font-semibold text-[var(--theme-text-muted)]">{label}</h3>
+  return <section aria-label={label} className="min-w-0 rounded-lg border border-whx-border-soft bg-whx-surface px-3 py-3">
+    <h3 className="!m-0 border-b border-whx-border-soft pb-2 text-whx-caption font-semibold text-[var(--theme-text-muted)]">{label}</h3>
     <dl className="m-0 grid min-w-0">{children}</dl>
   </section>
 }
 
 export function AgentRuntimeDetails({ agent, projectPath, projectName, foreignProject, projectId, chat, task, taskIsCurrent, stateLabel, onGoToChat, onFocusProject }: Props) {
   const taskError = foreignProject ? '' : agent.error || task?.last_error
-  return <div className="grid min-w-0 gap-1.5">
+  return <div className="grid min-w-0 gap-3">
     {foreignProject && <p className="m-0 rounded-md border border-[color-mix(in_srgb,var(--warning)_38%,var(--theme-border-soft))] bg-[color-mix(in_srgb,var(--warning)_9%,var(--theme-surface))] px-2.5 py-1.5 text-[calc(10.5px*var(--ui-font-scale))] leading-4 text-[var(--theme-text-muted)] [&_b]:font-mono [&_b]:text-[var(--theme-text)]" role="status">{uiText("Ocupado com uma tarefa do projeto")}{' '}<b title={foreignProject}>{projectName}</b>. {uiText("Disponível quando terminar.")}</p>}
     <DetailsGroup label={uiText("Atividade")}>
       <Row label="Loop">{agent.loop_active === false ? uiText("Parado") : uiText("Ativo")}</Row>

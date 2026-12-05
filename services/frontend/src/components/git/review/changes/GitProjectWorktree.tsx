@@ -10,7 +10,8 @@ import { translate as uiText, formatMessage } from '../../../../lib/workspace/lo
 import { Icon } from '../../../presentation/chrome/Icon'
 import { Button, Input } from '../../../presentation/workbench'
 
-export function GitProjectWorktree({ entries, disabled, selected, message, onMessageChange, onToggle, onCommit, onOpenDiff, collective }: {
+export function GitProjectWorktree({ entries, disabled, selected, message, onMessageChange, onToggle, onCommit, onOpenDiff, collective, activeDiff }: {
+  activeDiff?: string
   collective?: CollectiveCommitControls
   entries: GitRepositoryOverviewEntry[]
   disabled: boolean
@@ -46,7 +47,7 @@ export function GitProjectWorktree({ entries, disabled, selected, message, onMes
     }
   }
 
-  return <section className="flex min-h-0 min-w-0 flex-1 flex-col gap-1.5">
+  return <section className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-3">
     <div className="flex min-h-8 items-center border-b border-whx-border-soft pb-1.5">
       <strong className="text-[calc(12px*var(--ui-font-scale))] font-semibold text-whx-text">{uiText(files.length ? 'Alterações locais' : 'Worktrees limpos')}</strong>
     </div>
@@ -62,11 +63,12 @@ export function GitProjectWorktree({ entries, disabled, selected, message, onMes
           {allFilteredSelected ? (needle ? uiText('Limpar visíveis') : uiText('Limpar seleção')) : formatMessage(needle ? 'Selecionar visíveis ({count})' : 'Selecionar todas ({count})', { count: filteredKeys.length })}
         </Button>}
       </div>
-      {committable > 0 && <GitWorktreeCommitControls disabled={disabled} identityReady={identityReady} selectedCount={selected.size} message={message} onMessageChange={onMessageChange} onCommit={onCommit} collective={collective}/>}
+
       {filteredFiles.length === 0 ? <p className="m-0 border-y border-whx-border-soft py-4 text-center text-[calc(12px*var(--ui-font-scale))] text-whx-faint">{uiText('Sem correspondências.')}</p> : <ul className="m-0 grid min-h-0 min-w-0 flex-1 content-start list-none divide-y divide-whx-border-soft !overflow-y-auto border-y border-whx-border-soft bg-whx-bg p-0">{filteredFiles.map(({ entry, file }) => {
         const key = worktreeKey(entry.repository.path, file.path)
-        return <GitWorktreeChangeRow key={`${entry.repository.path}:${file.kind}:${file.path}`} repositoryName={repositoryLabel(entry)} root={entry.repository.root} hasIdentity={Boolean(entry.overview?.has_identity)} file={file} disabled={disabled} selection={{ selected: selected.has(key), onToggle: () => onToggle(key) }} showOrigin={showOrigin} onOpenDiff={() => onOpenDiff(entry.repository.path, file.path)}/>
+        return <GitWorktreeChangeRow reviewing={activeDiff === key} key={`${entry.repository.path}:${file.kind}:${file.path}`} repositoryName={repositoryLabel(entry)} root={entry.repository.root} hasIdentity={Boolean(entry.overview?.has_identity)} file={file} disabled={disabled} selection={{ selected: selected.has(key), onToggle: () => onToggle(key) }} showOrigin={showOrigin} onOpenDiff={() => onOpenDiff(entry.repository.path, file.path)}/>
       })}</ul>}
+      {committable > 0 && <GitWorktreeCommitControls disabled={disabled} identityReady={identityReady} selectedCount={selected.size} message={message} onMessageChange={onMessageChange} onCommit={onCommit} collective={collective}/>}
       {missingIdentity && <p className="m-0 border-l-2 border-whx-warning bg-whx-warning/10 px-2 py-1.5 text-[calc(11px*var(--ui-font-scale))] text-whx-warning">{uiText('Configure user.name e user.email nos repositórios sem identidade para criar commits manuais neles.')}</p>}
     </>}
   </section>

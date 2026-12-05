@@ -16,12 +16,12 @@ const overview = {
 }
 
 function sectionButton(name: string) {
-  return screen.getByRole('button', { name: new RegExp(`^${name}\\b`) })
+  return screen.getByRole('tab', { name: new RegExp(`^${name}\\b`) })
 }
 
 function openSection(name: string) {
   const button = sectionButton(name)
-  if (button.getAttribute('aria-expanded') !== 'true') fireEvent.click(button)
+  fireEvent.click(button)
   return button
 }
 
@@ -30,10 +30,11 @@ afterEach(() => {
   vi.restoreAllMocks()
   window.localStorage.removeItem('whx.docker.font-scale')
   window.localStorage.removeItem('whx.docker.expansion-state')
+  window.localStorage.removeItem('whx.docker.category')
 })
 
 describe('DockerServicesPanel', () => {
-  it('starts resource branches collapsed, remembers expansion and delegates shells to the Host terminal', async () => {
+  it('opens resource categories, remembers Compose expansion and delegates shells to the Host terminal', async () => {
     vi.spyOn(api, 'dockerOverview').mockResolvedValue(overview)
     vi.spyOn(api, 'dockerContainerLogs').mockResolvedValue({ container_id: 'abc123', tail: 300, content: 'server ready' })
     const onRunInTerminal = vi.fn()
@@ -42,8 +43,8 @@ describe('DockerServicesPanel', () => {
     await screen.findByLabelText('Recursos Docker')
     await screen.findByRole('toolbar', { name: 'Ações de web' })
 
-    expect(sectionButton('Compose').getAttribute('aria-expanded')).toBe('false')
-    expect(sectionButton('Images').getAttribute('aria-expanded')).toBe('false')
+    expect(sectionButton('Compose').getAttribute('aria-selected')).toBe('false')
+    expect(sectionButton('Images').getAttribute('aria-selected')).toBe('false')
     expect(screen.queryByText('project_data')).toBeNull()
 
     openSection('Compose')
@@ -64,8 +65,9 @@ describe('DockerServicesPanel', () => {
     first.unmount()
     render(<DockerServicesPanel session={session} onClose={vi.fn()} onError={vi.fn()}/>)
     await screen.findByLabelText('Recursos Docker')
-    expect(sectionButton('Compose').getAttribute('aria-expanded')).toBe('true')
-    expect(sectionButton('Volumes').getAttribute('aria-expanded')).toBe('true')
+    expect(sectionButton('Volumes').getAttribute('aria-selected')).toBe('true')
+    expect(JSON.parse(window.localStorage.getItem('whx.docker.expansion-state') || '{}').sections).toMatchObject({ compose: true, volumes: true })
+    openSection('Compose')
     expect((await screen.findByRole('button', { name: 'Recolher Compose project' })).getAttribute('aria-expanded')).toBe('true')
   })
 
@@ -108,13 +110,19 @@ describe('DockerServicesPanel', () => {
     })
 
     render(<DockerServicesPanel session={session} onClose={vi.fn()} onError={vi.fn()}/>)
-    const toolbar = await screen.findByRole('toolbar', { name: 'Ações de web' })
-    fireEvent.click(within(toolbar).getByRole('button', { name: 'Logs' }))
+    await screen.findByRole('toolbar', { name: 'Ações de web' })
+    fireEvent.click(screen.getByRole('tab', { name: 'Logs' }))
 
     const errorMessage = await screen.findByText('ERROR failed to connect to database')
     expect(errorMessage.parentElement?.getAttribute('class') || '').toContain('level-error')
     const warningMessage = screen.getByText('WARN retrying connection after timeout')
     expect(warningMessage.parentElement?.getAttribute('class') || '').toContain('level-warning')
+    expect(document.querySelector('[data-docker-logs-active=true]')).toBeTruthy()
+    const search = screen.getByRole('searchbox', { name: 'Search container logs' })
+    fireEvent.change(search, { target: { value: 'database' } })
+    expect(screen.queryByText('WARN retrying connection after timeout')).toBeNull()
+    expect(screen.getByText('ERROR failed to connect to database')).toBeTruthy()
+    fireEvent.change(search, { target: { value: '' } })
     expect(screen.getByRole('button', { name: 'Erros 1' })).toBeTruthy()
     expect(screen.getByRole('button', { name: 'Avisos 1' })).toBeTruthy()
 

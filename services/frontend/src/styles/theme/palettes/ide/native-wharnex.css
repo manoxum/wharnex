@@ -1,33 +1,29 @@
-/* v1.2.49 — original Wharnex palette: dark, precise and intentionally quiet.
+/* Original Wharnex palette, aligned with the operator reference board (2026-12-04).
    Alternative IDE families keep their own recognizable palette; this override
    only refines the native Wharnex appearance. */
 :root[data-theme='dark']:not([data-ui-theme]),
 :root[data-theme='dark'][data-ui-theme='original'] {
-  --app-bg: #111311;
-  --ink: rgba(255,255,255,.90);
-  --muted: rgba(255,255,255,.60);
-  --line: rgba(255,255,255,.055);
-  --paper: #151715;
-  --paper-2: #181a18;
-  --dark: #0d100e;
-  --acid: #9acd54;
-  --acid-dark: #9acd54;
-  --danger: #e27676;
-  --warning: #d8bb70;
-  --success: #79b5a1;
-  --theme-bg: #111311;
-  --theme-surface: #151715;
-  --theme-elevated: #181a18;
-  --theme-muted: #1c1f1c;
-  --theme-subtle: #202320;
-  --theme-hover: #222522;
-  --theme-text: rgba(255,255,255,.90);
-  --theme-text-soft: rgba(255,255,255,.64);
-  --theme-text-muted: rgba(255,255,255,.52);
-  --theme-border: rgba(255,255,255,.055);
-  --theme-border-soft: rgba(255,255,255,.04);
-  --theme-accent: #9acd54;
-  --theme-accent-soft: rgba(154,205,84,.07);
+  --app-bg: #13161b;
+  --ink: #edf1f7;
+  --muted: #b6c2d3;
+  --line: #323b48;
+  --paper: #1b2028;
+  --paper-2: #242b35;
+  --dark: #101318;
+  --danger: #f08c82;
+  --warning: #f0bd62;
+  --success: #68d5a5;
+  --theme-bg: #13161b;
+  --theme-surface: #1b2028;
+  --theme-elevated: #242b35;
+  --theme-muted: #252e3b;
+  --theme-subtle: #242b35;
+  --theme-hover: #2c3645;
+  --theme-text: #edf1f7;
+  --theme-text-soft: #c3cddd;
+  --theme-text-muted: #9ba9bc;
+  --theme-border: #323b48;
+  --theme-border-soft: #29323e;
   --theme-shadow: rgba(0,0,0,.34);
 }
 
@@ -36,7 +32,7 @@
   color: var(--theme-text);
 }
 :root[data-theme] .terminal-workspace {
-  background: color-mix(in srgb, var(--theme-bg) 72%, #070908);
+  background: var(--theme-bg);
 }
 :root[data-theme] .chat-panel .composer {
   border-color: var(--theme-border);
@@ -47,9 +43,7 @@
   border-color: color-mix(in srgb, var(--theme-accent) 34%, var(--theme-border));
   box-shadow: none;
 }
-:root[data-theme] .attention-center-summary > span,
-:root[data-theme] .agent-runtime-summary > span,
-:root[data-theme] .agent-runtime-memory-summary > span {
+:root[data-theme] .attention-center-summary > span{
   border-color: var(--theme-border-soft);
   background: transparent;
   box-shadow: none;
@@ -73,3 +67,58 @@
   background: color-mix(in srgb, var(--theme-accent) 4%, var(--theme-bg));
   color: var(--theme-text-soft);
 }
+
+:root[data-theme='dark']:is(:not([data-ui-theme]), [data-ui-theme='original']):is(:not([data-ui-accent]), [data-ui-accent='brand']) {
+  --acid: #65cdbb;
+  --acid-dark: #65cdbb;
+  --theme-accent: #65cdbb;
+  --theme-accent-soft: rgba(101,205,187,.13);
+}
+
+/* Native Studio v2: the shipped `original` preference remains compatible.
+   Theme definitions are the documented CSS exception to Tailwind-only UI. */
+:root[data-theme='light']:is(:not([data-ui-theme]), [data-ui-theme='original']) {
+  --app-bg: #f3f5f4; --ink: #15262d; --muted: #52666e;
+  --line: #dce4e3; --paper: #fff; --paper-2: #edf2f0; --dark: #122129;
+  --danger: #b32f35; --warning: #945b13; --success: #18714d;
+  --theme-bg: #f3f5f4; --theme-surface: #fff; --theme-elevated: #fff;
+  --theme-muted: #edf2f0; --theme-subtle: #f3f5f4; --theme-hover: #e8f2ee;
+  --theme-text: #15262d; --theme-text-soft: #354e58; --theme-text-muted: #52666e;
+  --theme-border: #dce4e3; --theme-border-soft: #e6ece9;
+  --theme-shadow: rgba(21,38,45,.08); --theme-overlay: rgba(21,38,45,.30);
+  --theme-tab-active: #087f75;
+}
+:root[data-theme='light']:is(:not([data-ui-theme]), [data-ui-theme='original']):is(:not([data-ui-accent]), [data-ui-accent='brand']) {
+  --acid: #087f75; --acid-dark: #087f75;
+  --theme-accent: #087f75; --theme-accent-soft: #def1eb;
+}
+
+/* Shared semantic bridges for legacy surfaces pending component migration. */
+:root[data-theme] :is(.workspace-root, .workspace-shell, .agent-workspace, .inspector-panel, .agent-drawer, .chat-panel) {
+  background-color: var(--theme-bg);
+  color: var(--theme-text);
+}
+:root[data-theme] :is(.workspace-topbar, .agent-drawer-heading, .agent-chat-switcher, .chat-switcher, .chat-archive-panel) {
+  background-color: var(--theme-surface);
+  border-color: var(--theme-border-soft);
+  color: var(--theme-text-soft);
+}
+:root[data-theme] :is(.project-actions-popover, .command-palette, .theme-popover) {
+  background: var(--theme-elevated);
+  border-color: var(--theme-border);
+  color: var(--theme-text);
+}
+:root[data-theme] .panel-search-field {
+  background: var(--theme-control);
+  border-color: var(--theme-border);
+  color: var(--theme-text-muted);
+}
+:root[data-theme] .panel-search-field:focus-within {
+  background: var(--theme-control);
+  border-color: var(--theme-focus);
+}
+:root[data-theme] .panel-search-field input {
+  background: transparent;
+  color: var(--theme-text);
+}
+:root[data-theme] .panel-search-field input::placeholder { color: var(--theme-text-muted); }

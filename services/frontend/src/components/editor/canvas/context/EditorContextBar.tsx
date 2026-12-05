@@ -5,10 +5,13 @@ import { ControlPopover } from '../../../presentation/workbench'
 import { Icon } from '../../../presentation/chrome/Icon'
 import { GitFileState } from '../EditorGitState'
 import { FileGlyph } from '../FileGlyph'
+import { EditorViewMenu } from '../surface'
+import { absoluteWorkspacePath, copyEditorText } from '../../../../lib/editor/files'
 
 const actionClass = 'grid size-7 shrink-0 cursor-pointer place-items-center rounded-[4px] border-0 bg-transparent p-0 text-whx-faint transition-colors hover:bg-whx-hover hover:text-whx-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whx-accent disabled:pointer-events-none disabled:opacity-40'
 
-export function EditorContextBar({ path, projectPath, gitFile, gitDiffDisabled, gitDiffLoading, directRunOption, recentRunOptions, showPreviewToggle, previewing, onLocate, onShowGitDiff, onRun, onTogglePreview }: {
+export function EditorContextBar({ path, projectPath, gitFile, gitDiffDisabled, gitDiffLoading, directRunOption, recentRunOptions, showPreviewToggle, previewing, onLocate, onShowGitDiff, onRun, onTogglePreview, cursor, byteSize, saveState, onError }: {
+  cursor?: {line:number;column:number}; byteSize?: number; saveState?: string; onError?: (message:string) => void
   path: string
   projectPath: string
   gitFile?: GitWorkingFile
@@ -29,7 +32,7 @@ export function EditorContextBar({ path, projectPath, gitFile, gitDiffDisabled, 
   const folders = parts.slice(0, -1)
   const visibleFolders = folders.slice(-2)
   const hiddenFolders = folders.length - visibleFolders.length
-  const fullLocation = `${projectPath.replace(/[\\/]$/, '')}/${path}`
+  const fullLocation = absoluteWorkspacePath(projectPath,path)
   return <div className="editor-contextbar flex h-[34px] min-w-0 shrink-0 items-center justify-between gap-2 border-b border-whx-border-soft bg-whx-surface px-3 text-whx-faint">
     <nav aria-label="Localização do ficheiro" title={fullLocation} className="flex min-w-0 items-center gap-1 overflow-hidden whitespace-nowrap font-mono text-[calc(10px*var(--ui-font-scale))]">
       <span className="inline-flex min-w-0 shrink items-center gap-1.5 text-whx-faint" title={projectPath}><Icon name="workspace" size={14}/><span className="max-w-24 truncate">{projectName}</span></span>
@@ -41,6 +44,7 @@ export function EditorContextBar({ path, projectPath, gitFile, gitDiffDisabled, 
       <span className="grid size-7 shrink-0 place-items-center text-whx-faint" role="img" aria-label={`Linguagem: ${editorDisplayLanguage(path)}`} title={editorDisplayLanguage(path)}><Icon name="code" size={14}/></span>
       {gitFile && <GitFileState file={gitFile} compact className="editor-git-context-state mx-1"/>}
       <span className="mx-0.5 h-4 w-px bg-whx-border-soft" aria-hidden="true"/>
+      <button type="button" className={actionClass} title="Copy full path" aria-label="Copy full path" onClick={() => { void copyEditorText(fullLocation).catch(error => onError?.(error instanceof Error ? error.message : 'Could not copy path')) }}><Icon name="copy" size={14}/></button>
       {onLocate && <button type="button" className={actionClass} title="Localizar este ficheiro no Explorer" aria-label="Localizar no Explorer" onClick={onLocate}><Icon name="locate" size={15}/></button>}
       <button type="button" className={actionClass} title={gitDiffLoading ? 'A comparar com o Git…' : gitFile ? 'Comparar o ficheiro guardado com o Git' : 'Sem alterações Git guardadas neste ficheiro'} aria-label="Git diff" disabled={gitDiffDisabled} onClick={onShowGitDiff}><Icon name="git" size={15}/></button>
       {directRunOption && <button type="button" className={`${actionClass} text-whx-accent`} title={directRunOption.label} aria-label={`Executar ${directRunOption.label}`} onClick={() => onRun(directRunOption.id)}><Icon name="play" size={14}/></button>}
@@ -53,6 +57,8 @@ export function EditorContextBar({ path, projectPath, gitFile, gitDiffDisabled, 
         </div>}
       </ControlPopover>}
       {showPreviewToggle && <button type="button" className={actionClass} title={previewing ? 'Editar ficheiro' : 'Pré-visualizar ficheiro'} aria-label={previewing ? 'Editar ficheiro' : 'Pré-visualizar ficheiro'} onClick={onTogglePreview}><Icon name={previewing ? 'code' : 'external'} size={15}/></button>}
+      {cursor && <span className="hidden min-[1000px]:inline-block whitespace-nowrap px-2 font-mono text-whx-caption text-whx-faint" title={`${saveState || ''} · ${byteSize?.toLocaleString() || 0} bytes · UTF-8`}>Ln {cursor.line}, Col {cursor.column}</span>}
+      <EditorViewMenu/>
     </div>
   </div>
 }

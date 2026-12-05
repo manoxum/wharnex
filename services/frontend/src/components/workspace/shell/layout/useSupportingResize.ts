@@ -1,7 +1,7 @@
 import { useEffect, useRef, type KeyboardEvent, type PointerEvent, type RefObject } from 'react'
 import type { Drawer } from '../../../../lib/workspace/layout/workspaceDrawer'
 import { drawerResizeCeiling } from '../../../../lib/workspace/layout/workbenchResize'
-import { primaryWorkspaceReserve, supportingPanelBounds } from './panelAllocation'
+import { supportingPrimaryReserve, supportingPanelBounds } from './panelAllocation'
 import { rememberPanelPriority } from './panelPriority'
 
 export function useSupportingResize(root: RefObject<HTMLElement | null>, side: 'left' | 'right', tool: Drawer, projectPath: string, onWidth: (width: number) => void) {
@@ -12,8 +12,10 @@ export function useSupportingResize(root: RefObject<HTMLElement | null>, side: '
     const body = panel?.closest<HTMLElement>('.workspace-body')
     const bounds = supportingPanelBounds(tool)
     const width = panel?.closest('.workspace-main-row')?.getBoundingClientRect().width || window.innerWidth
-    let ceiling = panel && body ? drawerResizeCeiling(body, panel, bounds.min, primaryWorkspaceReserve(width)) : bounds.max
     const sibling = panel?.parentElement?.querySelector<HTMLElement>(`.workspace-side-drawer-${side === 'left' ? 'right' : 'left'}:not([hidden])`)
+    const siblingTool = sibling?.dataset.panelTool as Drawer | undefined
+    const reserve = supportingPrimaryReserve(width, side === 'left' ? tool : siblingTool, side === 'right' ? tool : siblingTool)
+    let ceiling = panel && body ? drawerResizeCeiling(body, panel, bounds.min, reserve) : bounds.max
     if (sibling && getComputedStyle(sibling).position !== 'absolute') ceiling += Math.max(0, sibling.getBoundingClientRect().width - supportingPanelBounds(sibling.dataset.panelTool as Drawer).min)
     return { min: bounds.min, max: Math.min(bounds.max, ceiling) }
   }

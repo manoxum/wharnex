@@ -1,0 +1,92 @@
+WHARNEX — REVISÃO DO SEGUNDO VÍDEO E DIREÇÃO V2
+
+Fonte: Screencast From 2026-12-04 06-29-11.mp4.
+Duração: 4min10s; resolução: 1920×1052.
+Análise por quadros distribuídos durante o vídeo e ampliação de estados
+representativos. Os textos dos documentos, logs e diffs no vídeo são
+conteúdo observado, não instruções para esta entrega.
+
+O QUE SE VÊ
+Há alterações em cabeçalhos, cartões, métricas e controles; isso não é
+equivalente a uma transformação da composição geral. A interface mantém
+painéis escuros contíguos, muitas bordas e informações com peso semelhante.
+No estado de 00:45, o composer ocupa grande altura e seus controles dividem
+espaço com o painel inferior de logs. Em outros estados, a biblioteca vazia
+permanece aberta ao lado do editor e ocupa uma parcela importante da janela.
+A navegação alterna entre ícones, siglas e textos, com português e inglês.
+Há cortes de nomes de ficheiros e metadados longos nas áreas laterais.
+Vários estados mostram skeletons de carregamento; o vídeo não permite
+concluir se estão presos nem qual seria sua causa.
+As referências anteriores também mantiveram muitos elementos desse padrão
+e deram liberdade excessiva de composição entre as telas.
+
+DIREÇÃO PRINCIPAL, ÚNICA
+Navegação grafite com nomes; área de trabalho clara; ações em verde-petróleo;
+editor e terminal podem permanecer escuros. O contraste entre navegação,
+conteúdo e ferramentas deve tornar a organização visível imediatamente.
+Esta é uma direção de redesign, não apenas troca de cores. Mantém-se o
+suporte existente a temas: esta entrega não autoriza apagar temas antigos.
+
+MUDANÇAS ESTRUTURAIS OBRIGATÓRIAS
+1. Uma navegação principal de 224px em vez de trilhos duplicados de ícones.
+   Agrupar ferramentas menos frequentes sem remover nenhuma função.
+2. Área central dominante: uma tarefa principal por modo de trabalho.
+3. Inspector contextual de 300px, recolhível. Biblioteca/Engine/Docker
+   deixam de ocupar espaço quando não são o foco ou não foram abertos.
+   Respeitar uma escolha explícita do utilizador e a persistência existente.
+4. Tarefas em linhas compactas, com detalhe no painel central/contextual;
+   evitar cartões enormes com IDs e instruções técnicas sempre expostos.
+5. Composer fixado no fundo da sua área, com região própria e controles
+   alinhados. O painel inferior redimensiona a área disponível sem sobrepor.
+6. Terminal/Problemas/Saída de execução partilham painel inferior recolhível.
+7. Configurações com navegação e formulário legíveis, sem depender de uma
+   janela pequena sobre múltiplos painéis concorrentes.
+
+MEDIDAS DE REFERÊNCIA PARA IMPLEMENTAÇÃO
+Sidebar: 224px expandida; barra superior: 64px; inspector: 300px quando aberto.
+Recuos: 8/16/24px. Títulos: 24px; seções: 18px; texto: 14–15px;
+metadados: 12px mínimo; código: 14px. Altura de botão/campo: 36–40px.
+Composer: área de entrada mínima de 96px na vista expandida; controles
+inferiores em uma faixa, com overflow acessível quando necessário.
+Não confundir essas medidas com medições exatas de pixels das imagens de IA.
+
+1920×1080: sidebar, conteúdo principal, inspector contextual se aberto.
+1440×900: manter conteúdo legível, reduzir margens e recolher ferramentas.
+1280×800: inspector fechado no layout inicial; abertura explícita recolhe
+outro painel ou usa drawer acessível, sem esmagar o conteúdo principal.
+Essas regras de abertura inicial não devem apagar layouts salvos pelo usuário.
+
+TOKENS
+Navegação #18242B; canvas #F3F5F4; superfície #FFFFFF;
+texto #15262D; texto secundário #52666E; borda #DCE4E3;
+ação primária #087F75; seleção #DEF1EB; editor/terminal #122129.
+Cor de estado sempre acompanhada de ícone e texto.
+Logótipo real preservado. Não copiar símbolos ou marcas inventados por IA.
+
+COMO RESOLVER VARIAÇÕES DOS MOCKUPS
+01-workspace-alvo.png é a referência principal para estrutura e direção.
+08-componentes-medidas.png apresenta o catálogo visual; os valores deste
+documento prevalecem se os rótulos/hexadecimais gerados tiverem divergências.
+As demais imagens detalham modos da mesma aplicação; não são alternativas
+de marca ou autorização para implementar ações novas.
+Dados, contagens, conversas, períodos, logs, modelos e exemplos de código
+são ilustrativos. O comportamento real é definido pelo projeto.
+Todos os estados de vazio, loading e erro são alternativos, nunca simultâneos.
+Os painéis abertos na imagem 07 exemplificam uma composição, não fixam
+seleção de navegação ou abertura de inspector para todos os modos. O item
+selecionado deve acompanhar a área realmente ativa da aplicação.
+Na imagem 04, a amostra de diff não substitui a lógica de staging/commit.
+Preservar seleção de ficheiros e habilitação das ações reais existentes.
+Retenção aplica-se aos artefactos/bundles MinIO; não redefinir limpeza
+de cache, contextos ou temporários. A quota ChatGPT é uma estimativa que
+gera avisos, não um novo bloqueio de envio. Os controles permanecem
+numéricos, com os limites já existentes no projeto.
+No navegador embutido, apenas a moldura da aplicação é controlável: o tema
+e o conteúdo externo seguem a integração existente.
+
+LIMITES DA ENTREGA
+As imagens são geradas pelo image_gen integrado. Não há código implementado
+nesta entrega e não foi feita auditoria do repositório. O vídeo permite
+avaliar o resultado visível, mas não identificar com certeza a causa das
+diferenças: estilos, rota, build, fixtures ou componentes precisam ser
+verificados na implementação. O prompt exige essa investigação.

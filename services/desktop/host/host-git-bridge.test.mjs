@@ -4,6 +4,8 @@ import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir, userInfo } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
+import { createServer } from 'node:net'
+import { startHostGitBridge } from './host-git-bridge.mjs'
 
 const bridgeURL = new URL('./host-git-bridge.mjs', import.meta.url).href
 
@@ -20,7 +22,7 @@ function launchBridge(t, home, terminalSocket) {
   const source = `
     import { spawnSync } from 'node:child_process'
     import { startHostGitBridge } from ${JSON.stringify(bridgeURL)}
-    startHostGitBridge(process.argv[1], (label, binary, args, cwd, overrides) => {
+    await startHostGitBridge(process.argv[1], (label, binary, args, cwd, overrides) => {
       const helper = '!f() { if test -n "$HOME"; then printf "username=fixture\\npassword=fixture-password\\n"; fi; }; f'
       const result = spawnSync('git', ['-c', 'credential.helper=', '-c', 'credential.helper=' + helper, 'credential', 'fill'], {
         cwd, encoding: 'utf8', input: 'protocol=https\\nhost=github.com\\n\\n',
@@ -53,4 +55,21 @@ test('a CLI restart cannot make the Git bridge reopen the durable terminal socke
   assert.equal(result.terminalSocket, '')
   assert.deepEqual(result.args.slice(0, 2), ['--socket', ''])
   assert.equal(result.args[2], '--git-socket')
+})
+
+test('Desktop reuses a running host Git connection without opening another process', async (t) => {
+  const root = mkdtempSync('/tmp/whx-git-')
+  t.after(() => rmSync(root, { recursive: true, force: true }))
+  mkdirSync(path.join(root, 'dist/bin'), { recursive: true })
+  mkdirSync(path.join(root, '.harness/bridge'), { recursive: true })
+  writeFileSync(path.join(root, 'dist/bin/wharnex-host-pty'), '')
+  const socketPath = path.join(root, '.harness/bridge/host-git.sock')
+  const server = createServer((socket) => socket.end())
+  await new Promise((resolve) => server.listen(socketPath, resolve))
+  t.after(() => server.close())
+  let spawned = false
+  const bridge = await startHostGitBridge(root, () => { spawned = true })
+  assert.equal(spawned, false)
+  assert.equal(bridge.child, null)
+  assert.equal(bridge.socketPath, socketPath)
 })

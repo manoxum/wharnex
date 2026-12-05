@@ -2,7 +2,7 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
-const inspector = readFileSync(resolve(process.cwd(), 'src/components/editor/inspector/Inspector.tsx'), 'utf8')
+const inspector = readFileSync(resolve(process.cwd(), 'src/components/editor/inspector/plan/PlanIntegration.tsx'), 'utf8')
 const resolver = readFileSync(resolve(process.cwd(), 'src/components/editor/inspector/ConflictResolverModal.tsx'), 'utf8')
 const app = readFileSync(resolve(process.cwd(), 'src/app/workspace/App.tsx'), 'utf8')
 

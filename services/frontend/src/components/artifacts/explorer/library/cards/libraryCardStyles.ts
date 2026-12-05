@@ -1,10 +1,10 @@
-export const ARTIFACT_LIBRARY_GRID_CLASS = 'file-library-grid grid min-h-0 min-w-0 flex-1 auto-rows-max content-start grid-cols-[repeat(auto-fill,minmax(min(100%,220px),1fr))] gap-3 overflow-auto [scrollbar-gutter:stable] p-3'
+export const ARTIFACT_LIBRARY_GRID_CLASS = 'file-library-grid grid min-h-0 min-w-0 flex-1 auto-rows-max content-start grid-cols-[repeat(auto-fill,minmax(min(100%,200px),1fr))] gap-2 overflow-auto [scrollbar-gutter:stable] p-3'
 
 export const ARTIFACT_LIBRARY_CARD_CLASS = 'file-library-card group relative grid min-w-0 overflow-hidden rounded-lg border border-whx-border-soft bg-whx-surface transition-[border-color,background-color] motion-reduce:transition-none hover:border-whx-border hover:bg-whx-hover'
 
-export const ARTIFACT_LIBRARY_FILE_CARD_CLASS = 'min-h-[220px] grid-rows-[122px_auto_40px]'
+export const ARTIFACT_LIBRARY_FILE_CARD_CLASS = 'min-h-[174px] grid-rows-[84px_auto_32px]'
 
-export const ARTIFACT_LIBRARY_BUNDLE_CARD_CLASS = 'file-library-bundle-card aspect-[4/3] min-h-[192px] grid-rows-[minmax(84px,1fr)_auto_40px]'
+export const ARTIFACT_LIBRARY_BUNDLE_CARD_CLASS = 'file-library-bundle-card aspect-auto min-h-[174px] grid-rows-[84px_auto_32px]'
 
 export const ARTIFACT_LIBRARY_SELECTED_CARD_CLASS = 'selected border-whx-accent bg-[color-mix(in_srgb,var(--theme-accent)_4%,var(--theme-surface))] shadow-[inset_2px_0_var(--theme-accent)]'
 

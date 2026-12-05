@@ -4,33 +4,7 @@
    the operational information legible without imposing a minimum drawer width
    that would fight the workbench resize contract. */
 @container agent-runtime (max-width: 560px) {
-  .agent-runtime-summary {
-    min-height:0;
-    padding:8px 10px;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:6px;
-  }
-  .agent-runtime-summary span { padding:7px 9px; border-radius:9px; }
-  .agent-runtime-summary b { font-size:calc(12px * var(--ui-font-scale)); }
-  .agent-runtime-summary small { font-size:calc(8.1px * var(--ui-font-scale)); }
-  .agent-runtime-state-legend { padding:7px 10px; gap:6px 9px; }
-  .agent-runtime-memory-summary {
-    padding:8px 10px;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:6px;
-  }
-  .agent-runtime-memory-summary span { padding:8px 9px; border-radius:9px; }
-  .agent-runtime-memory-summary span:last-child { grid-column:1 / -1; }
-  .agent-runtime-diagnostics {
-    padding:8px 10px 10px;
-    grid-template-columns:repeat(2,minmax(0,1fr));
-    gap:6px;
-  }
-  .agent-runtime-diagnostic-row { min-height:64px; padding:9px 10px; border-radius:9px; }
-  .agent-runtime-diagnostic-row:nth-child(3) { grid-column:1 / -1; }
-  .agent-runtime-queue { gap:5px; }
-  .agent-runtime-queue span { padding:4px 8px; }
-  .agent-runtime-queue-times { display:grid; justify-content:stretch; gap:4px; }
+
   .agent-runtime-pause { padding:10px; grid-template-columns:1fr; align-items:stretch; }
   .agent-runtime-pause-controls {
     display:grid;
@@ -48,18 +22,7 @@
     text-overflow:clip;
     white-space:normal;
   }
-  .agent-runtime-body {
-    padding:8px 10px 10px;
-    grid-template-columns:minmax(132px,.72fr) minmax(0,1.28fr);
-    gap:7px;
-  }
-  .agent-runtime-list { padding:5px; border-radius:9px; }
-  .agent-runtime-list > button {
-    min-height:60px;
-    padding:8px;
-    grid-template-columns:8px minmax(0,1fr);
-    gap:5px 7px;
-  }
+
   .agent-runtime-agent-stats {
     grid-column:2;
     display:flex;
@@ -68,19 +31,12 @@
     gap:4px;
   }
   .agent-runtime-agent-stats code { max-width:100%; }
-  .agent-runtime-detail { padding:10px; border-radius:9px; }
-  .agent-runtime-detail-heading { margin-bottom:6px; padding-bottom:8px; }
-  .agent-runtime-worker-actions { justify-content:flex-start; }
+
 }
 
 @container agent-runtime (max-width: 410px) {
   .agent-runtime-tab-panel.agents { display:block; overflow:auto; }
-  .agent-runtime-tab-panel.agents .agent-runtime-body { height:auto; }
-  .agent-runtime-body { grid-template-columns:1fr; align-content:start; }
-  .agent-runtime-list { max-height:220px; }
-  .agent-runtime-detail { overflow:visible; }
-  .agent-runtime-diagnostics { grid-template-columns:1fr; }
-  .agent-runtime-diagnostic-row:nth-child(3) { grid-column:auto; }
+
   .agent-runtime-pause-controls { grid-template-columns:1fr; }
   .agent-runtime-pause-controls label { grid-column:1; }
   .agent-runtime-pause-controls button { grid-column:2; }

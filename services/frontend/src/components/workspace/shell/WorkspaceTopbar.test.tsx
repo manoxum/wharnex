@@ -50,7 +50,7 @@ describe('WorkspaceTopbar self-evolution', () => {
     expect(screen.getByRole('img', { name: 'Auto-evolução ativa' })).toBeTruthy()
     expect(screen.getByRole('img', { name: 'Automação automática' })).toBeTruthy()
     expect(screen.getByRole('img', { name: 'AI manual' })).toBeTruthy()
-    expect(screen.getByText('WHX · AUTO-EVOLUÇÃO')).toBeTruthy()
+    expect(screen.getByText('Self-evolution')).toBeTruthy()
     expect(screen.queryByRole('button', { name: 'Protected' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Unprotected' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Manual' })).toBeNull()
@@ -89,10 +89,9 @@ describe('WorkspaceTopbar self-evolution', () => {
       onClose={vi.fn()}
     />)
     const button = screen.getByRole('button', { name: /Centro de notificações, 3 alerta\(s\), 1 urgente\(s\), 2 com ação/ })
-    expect(button.className).toContain('has-alerts')
-    expect(button.className).toContain('urgent')
+    expect(button.className).toContain('!text-whx-danger')
     expect(button.getAttribute('data-attention-trigger')).toBe('true')
-    expect(button.getAttribute('title')).toBe('Notificações · ver alertas recentes')
+    expect(button.getAttribute('title')).toContain('1 urgente(s)')
     expect(button.textContent).toContain('3')
     button.click()
     expect(onAttention).toHaveBeenCalledTimes(1)
@@ -160,7 +159,7 @@ describe('WorkspaceTopbar self-evolution', () => {
     const switches = container.querySelector('.workspace-switches')!
     const status = container.querySelector('.workspace-status')!
 
-    expect(header.className).toContain('!bg-whx-rail')
+    expect(header.className).toContain('!bg-whx-surface')
     expect(header.className).toContain('max-[900px]:!grid-cols-[minmax(0,1fr)_auto]')
     expect(header.className).toContain('max-[900px]:!h-auto')
     expect(switches.className).toContain('max-[900px]:!row-start-2')

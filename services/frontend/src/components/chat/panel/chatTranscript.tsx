@@ -1,11 +1,14 @@
 import { Fragment, type Dispatch, type ReactNode, type SetStateAction } from 'react'
 import type { ChatItem } from '../../../types'
+import { EmptyState } from '../../presentation/workbench'
+import { formatMessage, translate as uiText } from '../../../lib/workspace/localization'
 import { Icon } from '../../presentation/chrome/Icon'
 import { ProgressiveTranscriptEntry } from './ProgressiveTranscriptEntry'
 import { useProgressiveChatHistory } from './useProgressiveChatHistory'
 import { indexWhxNoticeRuns } from './noticePresentation'
 
 type TranscriptProps = ReturnType<typeof useProgressiveChatHistory> & {
+  projectPath: string
   composerOnly: boolean
   busy: boolean
   taskInFlight: boolean
@@ -15,9 +18,17 @@ type TranscriptProps = ReturnType<typeof useProgressiveChatHistory> & {
   renderChatEntry: (item: ChatItem) => ReactNode
 }
 
-export function ChatTranscript({ composerOnly, busy, taskInFlight, whxNoticeRuns, expandedWhxNoticeRunId, setExpandedWhxNoticeRunId, renderChatEntry, afterHeight, beforeHeight, endRef, hasOlder, hasNewer, hiddenItemCount, hiddenNewerItemCount, loadOlder, loadNewer, onScroll: onHistoryScroll, streamRef, visibleItems }: TranscriptProps) {
+export function ChatTranscript({ projectPath, composerOnly, busy, taskInFlight, whxNoticeRuns, expandedWhxNoticeRunId, setExpandedWhxNoticeRunId, renderChatEntry, afterHeight, beforeHeight, endRef, hasOlder, hasNewer, hiddenItemCount, hiddenNewerItemCount, loadOlder, loadNewer, onScroll: onHistoryScroll, streamRef, visibleItems }: TranscriptProps) {
+  const empty = !busy && !taskInFlight && !visibleItems.length && !hasOlder && !hasNewer
+  const project = projectPath.split(/[\\/]/).filter(Boolean).at(-1)
   return <>
     {!composerOnly && <div ref={streamRef} className="chat-stream" onScroll={onHistoryScroll}>
+      {empty && <div className="grid min-h-full place-items-center">
+        <EmptyState icon="chatgpt"
+          title={project ? formatMessage('Como posso ajudar no projeto {path}?', { path: project }) : uiText('Como posso ajudar?')}
+          description={uiText('Faça uma pergunta sobre o projeto ou descreva a alteração no compositor.')}
+        />
+      </div>}
       {beforeHeight > 0 && (
         <div className="chat-virtual-spacer" aria-hidden="true" style={{ height: beforeHeight }}/>
       )}

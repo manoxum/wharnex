@@ -1,4 +1,11 @@
 export const editor: Record<string, string> = {
+  "Antes · Versão anterior": "Before · Previous version",
+  "Depois": "After",
+  "Versão aplicada": "Applied version",
+  "Lado a lado": "Side by side",
+  "Alteração anterior": "Previous change",
+  "Alteração seguinte": "Next change",
+  "Excerto do patch": "Patch excerpt",
   "Guardado": "Saved",
   "Ferramentas do Editor": "Editor tools",
   "Dividir editor": "Split editor",

@@ -5,11 +5,17 @@ type PanelBounds = { min: number; max: number }
 export function supportingPanelBounds(tool: Drawer): PanelBounds {
   if (tool === 'project') return { min: 200, max: 420 }
   if (tool === 'git') return { min: 320, max: 560 }
+  if (tool === 'knowledge') return { min: 320, max: 1220 }
+  if (tool === 'library') return { min: 292, max: 620 }
   if (tool === 'docker' || tool === 'database') return { min: 320, max: 720 }
   if (tool === 'agents' || tool === 'cli-accounts') return { min: 300, max: 640 }
   return { min: 260, max: 560 }
 }
 export function primaryWorkspaceReserve(width: number) { return Math.min(560, Math.max(360, Math.round(width * 0.42))) }
+
+export function supportingPrimaryReserve(width: number, left?: Drawer, right?: Drawer) {
+  return left === 'knowledge' && !right ? Math.min(480, Math.max(340, Math.round(width * 0.32))) : primaryWorkspaceReserve(width)
+}
 
 // Both activity rails reserve 48px, including when a drawer overlays the editor.
 export function supportingOverlayWidth(width: number, preferred: number, tool: Drawer) {
@@ -19,7 +25,7 @@ export function supportingOverlayWidth(width: number, preferred: number, tool: D
 
 // Projection only: the caller keeps the original preferred geometry in storage.
 export function allocateSupportingPanels(width: number, chrome: number, left?: Panel, right?: Panel, priority?: 'left' | 'right') {
-  const reserve = primaryWorkspaceReserve(width)
+  const reserve = supportingPrimaryReserve(width, left?.tool, right?.tool)
   const bounds = (panel?: Panel) => panel ? supportingPanelBounds(panel.tool) : { min: 0, max: 0 }
   const lb = bounds(left), rb = bounds(right)
   let l = left ? Math.max(lb.min, Math.min(lb.max, left.preferred)) : 0

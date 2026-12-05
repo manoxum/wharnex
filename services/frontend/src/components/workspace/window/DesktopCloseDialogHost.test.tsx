@@ -35,7 +35,7 @@ afterEach(() => {
 async function openDialog(terminals: TerminalRuntimeRecord[] = []) {
   render(<DesktopCloseDialogHost terminals={terminals} />)
   act(() => publishPrompt({ projectPath: '/workspace/alpha', projectName: 'alpha', hasProject: true }))
-  expect(screen.getByRole('alertdialog').textContent).toContain('O que deseja fazer com alpha?')
+  expect(screen.getByRole('alertdialog').textContent).toContain('Close Wharnex?')
 }
 
 describe('DesktopCloseDialogHost', () => {
@@ -43,18 +43,19 @@ describe('DesktopCloseDialogHost', () => {
     await openDialog()
     const dialog = screen.getByRole('alertdialog')
     expect(dialog.getAttribute('aria-modal')).toBe('true')
-    expect(dialog.textContent).toContain('Continuar em background')
-    expect(dialog.textContent).toContain('Fechar esta janela')
-    expect(dialog.textContent).toContain('Guardar sessão e sair')
+    expect(dialog.textContent).toContain('Keep running in background')
+    expect(dialog.textContent).toContain('Close this window')
+    expect(dialog.textContent).toContain('Save session and quit')
   })
 
   it.each([
-    ['Continuar em background', 'background'],
-    ['Fechar esta janela', 'close-window'],
-    ['Guardar sessão e sair', 'close-all'],
-    ['Cancelar', 'cancel'],
+    ['Keep running in background', 'background'],
+    ['Close this window', 'close-window'],
+    ['Save session and quit', 'close-all'],
+    ['Cancel', 'cancel'],
   ])('sends %s through the trusted close channel', async (label, action) => {
     await openDialog()
+    const radio = screen.queryByRole('radio', { name: label }); if (radio) fireEvent.click(radio)
     fireEvent.click(screen.getByRole('button', { name: label }))
     await waitFor(() => expect(resolveClose).toHaveBeenCalledWith(action))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
@@ -66,7 +67,7 @@ describe('DesktopCloseDialogHost', () => {
   it('keeps terminal processes running and asks nothing more when closing the window', async () => {
     await openDialog(running)
     expect(screen.getByRole('alertdialog').textContent).toContain('Há 1 processo em execução num terminal')
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar esta janela' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Close this window' })); fireEvent.click(screen.getByRole('button', { name: 'Close this window' }))
     await waitFor(() => expect(resolveClose).toHaveBeenCalledWith('close-window'))
     expect(closeTerminal).not.toHaveBeenCalled()
     expect(screen.queryByRole('alertdialog')).toBeNull()
@@ -74,7 +75,7 @@ describe('DesktopCloseDialogHost', () => {
 
   it('shows a single modal even with running terminals, never a second confirmation', async () => {
     await openDialog(running)
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar esta janela' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Close this window' })); fireEvent.click(screen.getByRole('button', { name: 'Close this window' }))
     expect(screen.queryByText(/Manter em background/)).toBeNull()
     await waitFor(() => expect(resolveClose).toHaveBeenCalledTimes(1))
   })
@@ -82,7 +83,7 @@ describe('DesktopCloseDialogHost', () => {
   it('terminates every reported terminal before closing only when the box in the same modal is ticked', async () => {
     await openDialog(running)
     fireEvent.click(screen.getByRole('checkbox'))
-    fireEvent.click(screen.getByRole('button', { name: 'Fechar esta janela' }))
+    fireEvent.click(screen.getByRole('radio', { name: 'Close this window' })); fireEvent.click(screen.getByRole('button', { name: 'Close this window' }))
     await waitFor(() => expect(closeTerminal).toHaveBeenCalledWith('ses-alpha', 'pty_alpha'))
     await waitFor(() => expect(resolveClose).toHaveBeenCalledWith('close-window'))
   })
@@ -90,7 +91,7 @@ describe('DesktopCloseDialogHost', () => {
   it('never terminates terminals when continuing in the background', async () => {
     await openDialog(running)
     fireEvent.click(screen.getByRole('checkbox'))
-    fireEvent.click(screen.getByRole('button', { name: 'Continuar em background' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Keep running in background' }))
     await waitFor(() => expect(resolveClose).toHaveBeenCalledWith('background'))
     expect(closeTerminal).not.toHaveBeenCalled()
   })

@@ -1,14 +1,14 @@
+import { translate as uiText } from '../../../lib/workspace/localization'
 import { DefaultAccountSelect } from './DefaultAccountSelect'
 import { useCliAccountProfiles, refreshCliAccountProfiles, saveCliAccountName, forgetCliAccountName } from '../../../lib/engine/profiles'
 import { AccountSessionDialog } from './sharing'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { Icon } from '../../presentation/chrome/Icon'
 import { EngineIcon } from '../EngineIcon'
 import { WorkbenchTabs } from '../../presentation/tabs'
 import { CliAccountCard } from './CliAccountCard'
 import { AccountNameDialog } from './AccountNameDialog'
 import type { ReactNode } from 'react'
-import { Button } from '../../presentation/workbench'
+import { Button, IconButton, PanelHeader } from '../../presentation/workbench'
 import { CliLoginPanel } from './CliLoginPanel'
 import { CLI_ENGINES, cliUsageAvailable, isCliEngine, loadUsageView, logoutCliAccount, saveUsageView, refreshCliAccountUsage, useCliUsageCatalog, type CliAccountProfile, type CliEngine, type PlannerEngine, type UsageView } from '../../../lib/engine'
 import type { Session } from '../../../types'
@@ -23,7 +23,6 @@ type Props = {
 const REFRESH_MS = 60_000
 const LOGIN_REFRESH_MS = 4_000
 const message = (reason: unknown) => reason instanceof Error ? reason.message : String(reason)
-const iconButton = '!grid !size-8 !cursor-pointer !place-items-center !rounded-full !border !border-solid !border-whx-border-soft !bg-transparent !p-0 !text-whx-soft ![box-shadow:none] transition-colors hover:!bg-whx-muted disabled:!opacity-45'
 
 export function CliAccountsDrawer({ session, activeEngine, activeAccountId = 'default', onUseAccount, onClose, panelOptions }: Props) {
   const [engine, setEngine] = useState<CliEngine>(isCliEngine(activeEngine) ? activeEngine : 'codex')
@@ -75,27 +74,28 @@ export function CliAccountsDrawer({ session, activeEngine, activeAccountId = 'de
   }
   const chatUsesEngine = activeEngine === engine
 
-  return <section className="flex h-full min-h-0 flex-col gap-3 overflow-auto p-3" aria-label="Contas CLI">
-    <header className="flex items-center gap-3">
-      <span className="grid size-9 place-items-center rounded-xl bg-whx-accent/15 text-whx-accent"><Icon name="cli-agent" size={18}/></span>
-      <div className="min-w-0 flex-1 leading-tight"><h2 className="m-0 text-[calc(14px*var(--ui-font-scale,1))] font-semibold text-whx-text">Contas e consumo</h2>
-        <small className="text-whx-caption text-whx-faint">Agentes CLI ligados a este computador</small></div>
-      <button type="button" onClick={() => void refresh()} disabled={!available || loading} aria-label="Atualizar consumo" title="Atualizar consumo" className={iconButton}><Icon name="refresh" size={14}/></button>
+  return <section className="@container flex h-full min-h-0 flex-col gap-0 overflow-hidden bg-whx-bg p-0" aria-label="Contas CLI">
+    <PanelHeader title="Contas e consumo" description="Agentes CLI ligados a este computador" icon="cli-agent" actions={<>
+      <IconButton icon="refresh" label="Atualizar consumo" disabled={!available || loading} onClick={() => void refresh()}/>
+      <Button tone="primary" icon="plus" onClick={() => setEditing('new')}>{uiText('Adicionar conta')}</Button>
       {panelOptions}
-      {onClose && <button type="button" onClick={onClose} aria-label="Fechar painel" className={iconButton}><Icon name="close" size={14}/></button>}
-    </header>
-    <WorkbenchTabs label="Engine da CLI" value={engine} onChange={setEngine} className="w-full justify-stretch rounded-xl bg-whx-muted/50 p-1 [&>[data-workbench-tab]]:flex-1 [&>[data-workbench-tab]]:justify-center"
+      {onClose && <IconButton icon="close" label="Fechar painel" onClick={onClose}/>}
+    </>}/>
+    <WorkbenchTabs label="Engine da CLI" value={engine} onChange={setEngine} className="!w-full !max-w-full !border-0 !bg-whx-surface !px-2 [&>[data-workbench-tab]]:!min-w-28"
       items={(['codex', 'claude'] as const).map((id) => ({ id, label: CLI_ENGINES[id].label, icon: <EngineIcon engine={id} size={15}/> }))}/>
-    <DefaultAccountSelect key={engine} engine={engine}/>
-    <div role="group" aria-label="Vista do consumo" className="flex items-center gap-2 text-whx-caption text-whx-faint">
-      <span className="flex-1">Mostrar limites como</span>
+    <div className="flex min-w-0 flex-wrap items-center gap-x-5 gap-y-2 rounded-lg border border-whx-border-soft bg-whx-surface px-3 py-2">
+    <div className="min-w-0 flex-1"><DefaultAccountSelect key={engine} engine={engine}/></div>
+    <div role="group" aria-label="Vista do consumo" className="flex items-center gap-2 border-b border-whx-border-soft px-3 py-2 text-whx-label text-whx-faint">
+      <span className="flex-1">{uiText('Mostrar limites como')}</span>
       {(['remaining', 'used'] as const).map((id) => <button key={id} type="button" aria-pressed={view === id} onClick={() => chooseView(id)}
-        className={`!h-6 !cursor-pointer !rounded-full !border !border-solid !px-3 !text-whx-caption !font-medium ![box-shadow:none] ${view === id ? '!border-whx-accent/60 !bg-whx-accent/15 !text-whx-text' : '!border-whx-border-soft !bg-transparent !text-whx-soft hover:!bg-whx-muted'}`}>{id === 'remaining' ? 'Restante' : 'Usado'}</button>)}
+        className={`!min-h-8 !cursor-pointer !rounded-lg !border !border-solid !px-3 !text-whx-label !font-medium ![box-shadow:none] ${view === id ? '!border-whx-accent/60 !bg-whx-accent/15 !text-whx-text' : '!border-whx-border-soft !bg-transparent !text-whx-soft hover:!bg-whx-muted'}`}>{uiText(id === 'remaining' ? 'Restante' : 'Usado')}</button>)}
     </div>
-    {!available && <p role="status" className="m-0 rounded-xl border border-solid border-whx-border-soft p-3 text-whx-caption text-whx-faint">O consumo das contas requer o Wharnex Desktop. Pode, mesmo assim, gerir os nomes das contas.</p>}
-    <ul className="m-0 grid list-none gap-1.5 p-0">
+    </div>
+    <div className="grid min-h-0 min-w-0 flex-1 content-start gap-2 overflow-auto pr-1">
+    {!available && <p role="status" className="m-0 rounded-lg border border-solid border-whx-border-soft p-3 text-whx-label text-whx-faint">{uiText('O consumo das contas requer o Wharnex Desktop. Pode, mesmo assim, gerir os nomes das contas.')}</p>}
+    <ul className={`m-0 grid list-none items-start gap-2 p-0`}>
       {accounts.map((account) => <li key={account.id} className="grid list-none gap-1.5">
-        <CliAccountCard engine={engine} account={account} usage={usage[account.id]} error={errors[account.id]}
+        <CliAccountCard usageAvailable={available} engine={engine} account={account} usage={usage[account.id]} error={errors[account.id]}
           onExport={available ? () => setSharing(account) : undefined} onEdit={() => setEditing(account)} view={view} inUse={chatUsesEngine && activeAccountId === account.id} canUse={chatUsesEngine && Boolean(onUseAccount)} onUse={() => onUseAccount?.(account.id)}
           onLogin={() => setLoginFor(loginFor === account.id ? '' : account.id)} onLogout={available ? () => void logout(account.id) : undefined}
           onRemove={account.id === 'default' ? undefined : () => { void (async () => {
@@ -110,9 +110,10 @@ export function CliAccountsDrawer({ session, activeEngine, activeAccountId = 'de
           loggedIn={usage[account.id]?.loggedIn === true} onDone={() => { setLoginFor(''); void refresh() }}/>}
       </li>)}
     </ul>
-    <div className="flex flex-wrap gap-2">
-      <Button icon="plus" onClick={() => setEditing('new')}>Adicionar conta</Button>
-      <Button icon="download" disabled={!available || accounts.length >= 8} onClick={() => setSharing('import')}>Importar sessão</Button>
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 rounded-lg border border-whx-border-soft bg-whx-surface/50 px-3 py-2">
+      <span className="text-whx-label text-whx-faint">{accounts.length} / 8 profiles · {CLI_ENGINES[engine].label}</span>
+      <Button icon="download" disabled={!available || accounts.length >= 8} onClick={() => setSharing('import')}>{uiText('Importar sessão')}</Button>
+    </div>
     </div>
     {sharing && <AccountSessionDialog key={`${engine}:${sharing === 'import' ? 'import' : sharing.id}`} engine={engine} account={sharing === 'import' ? undefined : sharing}
       onClose={() => setSharing(undefined)} onImported={async (id, label) => {

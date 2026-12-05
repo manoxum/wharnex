@@ -1,3 +1,4 @@
+import { ControlPopover } from '../../presentation/workbench'
 import { ComposerRequestControls, type ComposerRequestControlsProps } from './ComposerRequestControls'
 import { ComposerModelControl } from './choices'
 import type { Session } from '../../../types'
@@ -21,13 +22,15 @@ export function ComposerSessionControls({ session, workspaceChatId, conversation
   const engineMenu = Boolean(projectPath && onEngine)
   return <>
     {engineMenu && <EngineControl engine={effective} onEngine={onEngine} cliPermission={cliPermission} cliAccount={cliAccount} cliModel={cliModel} cliEffort={cliEffort} onCliSettings={onCliSettings} onCliUpdate={onCliUpdate} hasContext={hasContext} disabled={controls.busy || (requestActive && !cli)}/>}
-    {!cli && <ComposerRequestControls {...controls}
+    {!cli && <ControlPopover label="WHX settings" icon="settings" description="Automation, context, effort and model for this conversation."><div className="grid gap-4 [&_select]:!w-full [&_label]:!w-full [&_label]:!justify-between [&_label]:!gap-4">
+    <ComposerRequestControls {...controls}
       showChatGPTTransport={!engineMenu}
       automationMode={controls.automationMode || session.automation_mode || 'manual'}
       effortLevel={controls.effortLevel || session.effort_level || 'high'}
       reasoningEffort={controls.reasoningEffort || session.reasoning_effort || 'high'}
       contextMode={controls.contextMode || session.context_mode || 'full'}
-      chatTransportMode={chatTransportMode} />}
-    {!cli && <ComposerModelControl workspaceChatId={workspaceChatId} url={conversationUrl} disabled={Boolean(controls.busy) || requestActive || chatTransportMode === 'manual'} />}
+      chatTransportMode={chatTransportMode} />
+    <ComposerModelControl workspaceChatId={workspaceChatId} url={conversationUrl} disabled={Boolean(controls.busy) || requestActive || chatTransportMode === 'manual'} />
+    </div></ControlPopover>}
   </>
 }

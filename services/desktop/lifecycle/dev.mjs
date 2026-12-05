@@ -118,8 +118,8 @@ function frontendCommand() {
 
 async function main() {
   if (servicesMode === 'stack') {
-    const hostGit = startHostGitBridge(projectRoot, run)
-    hostGit.child.on('exit', (code) => {
+    const hostGit = await startHostGitBridge(projectRoot, run)
+    hostGit.child?.on('exit', (code) => {
       if (!shuttingDown) shutdown(code || 1)
     })
     await Promise.all([

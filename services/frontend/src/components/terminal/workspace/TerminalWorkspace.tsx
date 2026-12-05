@@ -1,11 +1,11 @@
+import { TerminalSurfaceActions } from './chrome'
 import { TerminalTabBar } from './TerminalTabBar'
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Session, TerminalRunRequest } from '../../../types'
 import { InteractiveTerminal, type ConnectionStatus } from './InteractiveTerminal'
 import { api } from '../../../lib/transport/http/api'
 import { freshTerminalTab, loadTerminalWorkspace, saveTerminalWorkspace, terminalTabsFromMemory, TERMINALS_EXPIRED_EVENT, type PersistedTerminalTab } from './terminalWorkspaceState'
-import { Icon } from '../../presentation/chrome/Icon'
-import { inDirectory, statusLabel } from './terminalWorkspaceHelpers'
+import { inDirectory } from './terminalWorkspaceHelpers'
 import { publishTerminalRuntime } from '../runtime/terminalRuntime'
 type TerminalTab = PersistedTerminalTab & { session: Session; reconnectNonce: number; status: ConnectionStatus }
 export function TerminalWorkspace({ session, height, visible, runRequest, onHeight, onError, fill = false, onDetachTerminal, onSplitTerminal, panelAction }: {
@@ -26,7 +26,6 @@ export function TerminalWorkspace({ session, height, visible, runRequest, onHeig
   const [activeID, setActiveID] = useState(() => initialMemory.current.tabs.some((tab) => tab.id === initialMemory.current.activeID) ? initialMemory.current.activeID : terminalTabsFromMemory(session, initialMemory.current.tabs)[0].id)
   const [editingID, setEditingID] = useState<number>()
   const [editingLabel, setEditingLabel] = useState('')
-  const [overflowOpen, setOverflowOpen] = useState(false)
   const runTargetRef = useRef<{ requestID: number; tabID: number } | undefined>(undefined)
   const projectPathRef = useRef(session.project_path)
   const sessionIDRef = useRef(session.id)
@@ -49,7 +48,6 @@ export function TerminalWorkspace({ session, height, visible, runRequest, onHeig
       setActiveID(restored.some((tab) => tab.id === memory.activeID) ? memory.activeID : restored[0].id)
       setEditingID(undefined)
       setEditingLabel('')
-      setOverflowOpen(false)
       nextID.current = Math.max(memory.nextID, ...restored.map((tab) => tab.id + 1))
       return
     }
@@ -131,20 +129,7 @@ export function TerminalWorkspace({ session, height, visible, runRequest, onHeig
   return <section className={`terminal-workspace grid-rows-[34px_minmax(0,1fr)] [:root[data-density=compact]_&]:grid-rows-[26px_minmax(0,1fr)] ${fill ? 'terminal-workspace-fill' : ''} ${visible ? '' : 'terminal-workspace-hidden'}`} style={{ height: fill ? '100%' : height }} aria-hidden={!visible}>
     <div className="terminal-tabbar flex min-h-[34px] min-w-0 items-stretch justify-between border-b border-solid border-[var(--theme-border-soft)] bg-[color-mix(in_srgb,var(--theme-bg)_82%,var(--theme-surface))]">
       <TerminalTabBar tabs={tabs} activeID={activeID} editingID={editingID} editingLabel={editingLabel} onSelect={setActiveID} onBeginRename={beginRename} onEditingLabel={setEditingLabel} onFinishRename={finishRename} onCancelRename={() => { setEditingID(undefined); setEditingLabel('') }} onClose={closeTerminal} onDetach={onDetachTerminal}/>
-      <div className="terminal-surface-actions">
-        {panelAction}
-        {activeTab && <span className={`terminal-active-status terminal-status-${activeTab.status}`} title={`Estado: ${statusLabel(activeTab.status)}`}><i/>{statusLabel(activeTab.status)}</span>}
-        {onSplitTerminal && <div className="surface-layout-actions" role="group" aria-label="Dividir terminal"><button type="button" onClick={() => onSplitTerminal('vertical')} title="Dividir terminal verticalmente" aria-label="Dividir terminal verticalmente"><Icon name="arrow-right" size={16}/></button><button type="button" onClick={() => onSplitTerminal('horizontal')} title="Dividir terminal horizontalmente" aria-label="Dividir terminal horizontalmente"><Icon name="arrow-down" size={16}/></button></div>}
-        <button type="button" className="terminal-add-tab" onClick={addTerminal} title="Nova instância de terminal" aria-label="Nova instância de terminal"><Icon name="plus" size={16}/></button>
-        <div className={`terminal-overflow ${overflowOpen ? 'open' : ''}`}>
-          <button type="button" className="terminal-toolbar-action" aria-expanded={overflowOpen} onClick={() => setOverflowOpen((open) => !open)} title="Mais ações do terminal" aria-label="Mais ações do terminal"><Icon name="more-horizontal" size={16}/></button>
-          {overflowOpen && <div className="terminal-overflow-menu" role="menu" aria-label="Ações adicionais do terminal">
-            <button type="button" role="menuitem" onClick={() => { reconnectActive(); setOverflowOpen(false) }}><Icon name="refresh" size={14}/><span>Reconectar</span></button>
-            <button type="button" role="menuitem" onClick={() => { onHeight(height < 320 ? 390 : 245); setOverflowOpen(false) }}><Icon name="collapse" size={14}/><span>{height < 320 ? 'Expandir painel' : 'Reduzir painel'}</span></button>
-            {onDetachTerminal && <button type="button" role="menuitem" onClick={() => { onDetachTerminal(); setOverflowOpen(false) }}><Icon name="external" size={14}/><span>Abrir em janela</span></button>}
-          </div>}
-        </div>
-      </div>
+      <TerminalSurfaceActions key={session.project_path} status={activeTab?.status} panelAction={panelAction} height={height} onAdd={addTerminal} onReconnect={reconnectActive} onHeight={onHeight} onSplit={onSplitTerminal} onDetach={onDetachTerminal}/>
     </div>
     <div className="terminal-instances">
       {tabs.map((tab) => {

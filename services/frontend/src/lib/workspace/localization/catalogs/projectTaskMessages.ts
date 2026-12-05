@@ -1,4 +1,6 @@
 export const projectTasks: Record<string, string> = {
+  "Detalhes da tarefa": "Task details",
+  "Fechar detalhes da tarefa": "Close task details",
   "Funcionalidade": "Feature",
   "Melhoria": "Improvement",
   "Erro": "Error",

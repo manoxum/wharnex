@@ -15,7 +15,7 @@ export function loadComposerPanels(project: string, sessionId?: string): Compose
   let saved: Partial<ComposerPanels> = {}
   try { saved = JSON.parse(localStorage.getItem(sessionKey(project, sessionId)) || localStorage.getItem(panelsKey(project)) || '{}') || {} } catch { /* Use the safe initial disclosure. */ }
   return { project, sessionId, chatOpen: saved.chatOpen !== false, terminalOpen: saved.terminalOpen === true, opened: saved.terminalOpen === true,
-    height: boundedPanelHeight(Number.isFinite(saved.height) ? saved.height! : 300), width: loadComposerWidth(project) }
+    height: boundedPanelHeight(Number.isFinite(saved.height) ? saved.height! : 208), width: loadComposerWidth(project) }
 }
 export function saveComposerPanels(value: ComposerPanels) {
   try { localStorage.setItem(sessionKey(value.project, value.sessionId), JSON.stringify({ chatOpen: value.chatOpen, terminalOpen: value.terminalOpen, height: value.height })) } catch { /* Disclosure remains usable. */ }

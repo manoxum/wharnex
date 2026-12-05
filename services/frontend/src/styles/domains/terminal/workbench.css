@@ -2,10 +2,8 @@
 .terminal-workspace { flex: 0 0 auto; width: auto; min-height: 185px; max-height: 78vh; display: grid;  overflow: hidden; border-top: 1px solid #34382f; background: #121411; }
 .terminal-workspace-hidden { display: none; }
 
-.terminal-tab-edit { min-width: 0; padding-left: 7px; flex: 1; display: flex; align-items: center; gap: 5px; }
-.terminal-tab-edit input { min-width: 0; width: 100%; height: 20px; padding: 1px 5px; border: 1px solid #66765a; border-radius: 4px; outline: none; background: #151814; color: #edf1e8; font: calc(9px * var(--ui-font-scale)) var(--mono-font-family); box-shadow: 0 0 0 1px rgba(141,185,75,.12); }
-.terminal-add-tab { width: 32px; flex: 0 0 32px; display: grid; place-items: center; border: 0; border-left: 1px solid #292d26; background: transparent; color: #899382; cursor: pointer; }
-.terminal-add-tab:hover { background: #252922; color: #e1e6dc; }
+
+
 .terminal-instances, .terminal-instance { min-height: 0; min-width: 0; overflow: hidden; }
 .terminal-instance { display: none; height: 100%; }
 .terminal-instance.active { display: block; }
@@ -39,42 +37,7 @@
 .database-status { min-height: 34px; padding: 7px 10px 7px 12px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--theme-border-soft); background: color-mix(in srgb, var(--theme-accent) 7%, var(--theme-bg)); color: var(--theme-text-soft); font-size: calc(9.5px * var(--ui-font-scale)); }
 .database-status > span { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .database-status > button { width: 25px; height: 25px; flex: 0 0 auto; display: grid; place-items: center; padding: 0; border: 0; border-radius: 6px; background: transparent; color: var(--theme-text-muted); cursor: pointer; }
-.database-status > button:hover:not(:disabled) { background: var(--theme-hover); color: var(--theme-text); }
-.database-panel-scroll { flex: 1; min-height: 0; padding: 12px; display: flex; flex-direction: column; gap: 12px; overflow: auto; }
-.database-connection-overview { min-height: 76px; padding: 12px; display: grid; grid-template-columns: auto minmax(0,1fr) auto; align-items: center; gap: 10px; border: 1px solid var(--theme-border); border-radius: 12px; background: linear-gradient(145deg, color-mix(in srgb, var(--theme-accent) 7%, var(--theme-elevated)), var(--theme-surface)); box-shadow: 0 5px 18px color-mix(in srgb, var(--theme-shadow) 45%, transparent); }
-.database-connection-logo { width: 40px; height: 40px; display: grid; place-items: center; border-radius: 11px; background: var(--theme-accent); color: var(--theme-bg); }
-.database-connection-overview > div { min-width: 0; display: grid; gap: 2px; }
-.database-connection-overview > div > span { color: var(--theme-text-muted); font-size: calc(8.5px * var(--ui-font-scale)); font-weight: 700; text-transform: uppercase; letter-spacing: .06em; }
-.database-connection-overview strong { overflow: hidden; color: var(--theme-text); font-size: calc(13px * var(--ui-font-scale)); text-overflow: ellipsis; white-space: nowrap; }
-.database-connection-overview small { overflow: hidden; color: var(--theme-text-muted); font: 500 calc(9px * var(--ui-font-scale))/1.3 var(--mono-font-family); text-overflow: ellipsis; white-space: nowrap; }
-.database-connection-overview > span:last-child { padding: 4px 7px; border: 1px solid var(--theme-border); border-radius: 999px; color: var(--theme-text-muted); font-size: calc(8.5px * var(--ui-font-scale)); font-weight: 700; }
-.database-connection-overview > span.ready { border-color: color-mix(in srgb, var(--success) 45%, var(--theme-border)); color: var(--success); }
-.database-connection-section { overflow: hidden; border: 1px solid var(--theme-border); border-radius: 12px; background: var(--theme-surface); }
-.database-connection-section > header { min-height: 51px; padding: 9px 11px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--theme-border-soft); background: color-mix(in srgb, var(--theme-elevated) 74%, var(--theme-surface)); }
-.database-connection-section > header > div { display: grid; gap: 1px; }
-.database-connection-section > header span { color: var(--theme-text-muted); font-size: calc(8.5px * var(--ui-font-scale)); font-weight: 700; letter-spacing: .06em; text-transform: uppercase; }
-.database-connection-section > header strong { color: var(--theme-text); font-size: calc(11px * var(--ui-font-scale)); }
-.database-connection-section > header small { color: var(--theme-text-muted); font-size: calc(8.5px * var(--ui-font-scale)); }
-.database-profile-strip { max-height: 118px; padding: 9px; gap: 7px; border-bottom: 0; background: var(--theme-bg); }
-.database-profile-strip > div { min-width: 184px; grid-template-columns: minmax(0,1fr) 30px; border-radius: 9px; background: var(--theme-elevated); }
-.database-profile-strip > div > button { padding: 8px; gap: 3px; }
-.database-profile-strip strong { font-size: calc(10px * var(--ui-font-scale)); }
-.database-profile-strip small { font-size: calc(8px * var(--ui-font-scale)); }
-.database-profile-strip > span { font-size: calc(9px * var(--ui-font-scale)); }
-.database-connection-form { padding: 11px; grid-template-columns: minmax(0,1fr) minmax(105px,.62fr); gap: 9px; border-bottom: 0; background: var(--theme-surface); }
-.database-connection-form label { gap: 5px; font-size: calc(9px * var(--ui-font-scale)); font-weight: 650; }
-.database-connection-form input, .database-connection-form select { height: 37px; padding: 0 10px; border-radius: 8px; background: var(--theme-elevated); font-size: calc(11px * var(--ui-font-scale)); }
-.database-connection-form input:focus, .database-connection-form select:focus, .database-object-search:focus-within, .database-data-toolbar select:focus { border-color: color-mix(in srgb, var(--theme-accent) 70%, var(--theme-border)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-accent) 10%, transparent); }
-.database-connection-actions { padding: 0 11px 11px; gap: 7px; }
-.database-connection-actions button, .database-soft-button, .database-primary-button { min-height: 35px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-elevated); color: var(--theme-text-soft); font-size: calc(10px * var(--ui-font-scale)); font-weight: 700; cursor: pointer; }
-.database-connection-actions button:hover:not(:disabled), .database-soft-button:hover:not(:disabled) { background: var(--theme-hover); color: var(--theme-text); }
-.database-connection-actions button.primary, .database-primary-button { border-color: color-mix(in srgb, var(--theme-accent) 65%, var(--theme-border)); background: var(--theme-accent); color: var(--theme-bg); }
-.database-connection-actions button.primary:hover:not(:disabled), .database-primary-button:hover:not(:disabled) { filter: brightness(1.06); }
-.database-connection-actions button:disabled, .database-soft-button:disabled, .database-primary-button:disabled { opacity: .5; cursor: default; }
-.database-connect-empty { flex: 1; min-height: 0; padding: 30px 24px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 9px; text-align: center; color: var(--theme-text-muted); }
-.database-connect-empty strong { margin-top: 4px; color: var(--theme-text); font-size: calc(13px * var(--ui-font-scale)); }
-.database-connect-empty > span:not(.database-studio-mark) { max-width: 310px; font-size: calc(10px * var(--ui-font-scale)); line-height: 1.5; }
-.database-connect-empty button { margin-top: 5px; }
+.database-status > button:hover:not(:disabled) { background: var(--theme-hover); color: var(--theme-text); } .database-object-search:focus-within, .database-data-toolbar select:focus { border-color: color-mix(in srgb, var(--theme-accent) 70%, var(--theme-border)); box-shadow: 0 0 0 2px color-mix(in srgb, var(--theme-accent) 10%, transparent); } .database-soft-button, .database-primary-button { min-height: 35px; padding: 0 10px; display: inline-flex; align-items: center; justify-content: center; gap: 6px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-elevated); color: var(--theme-text-soft); font-size: calc(10px * var(--ui-font-scale)); font-weight: 700; cursor: pointer; } .database-soft-button:hover:not(:disabled) { background: var(--theme-hover); color: var(--theme-text); } .database-primary-button { border-color: color-mix(in srgb, var(--theme-accent) 65%, var(--theme-border)); background: var(--theme-accent); color: var(--theme-bg); } .database-primary-button:hover:not(:disabled) { filter: brightness(1.06); } .database-soft-button:disabled, .database-primary-button:disabled { opacity: .5; cursor: default; }
 .database-object-workspace, .database-data-workspace { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden; }
 .database-object-toolbar { padding: 9px 10px; display: flex; align-items: center; justify-content: space-between; gap: 8px; border-bottom: 1px solid var(--theme-border-soft); background: var(--theme-bg); }
 .database-object-search { min-height: 41px; margin: 0 10px 8px; padding: 0 10px; display: flex; align-items: center; gap: 7px; border: 1px solid var(--theme-border); border-radius: 9px; background: var(--theme-elevated); color: var(--theme-text-muted); }
@@ -97,7 +60,7 @@
 .database-ddl-editor > header span, .database-record-editor > header span { color: var(--theme-text-muted); font-size: calc(8px * var(--ui-font-scale)); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
 .database-ddl-editor > header strong, .database-record-editor > header strong { overflow: hidden; color: var(--theme-text); font-size: calc(10.5px * var(--ui-font-scale)); text-overflow: ellipsis; white-space: nowrap; }
 .database-ddl-editor > header > span { max-width: 42%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; text-transform: none; letter-spacing: 0; font-weight: 500; }
-.database-ddl-editor textarea, .database-json-editor, .database-query-modern > textarea { flex: 1; min-height: 124px; padding: 12px; resize: none; border: 0; background: color-mix(in srgb, var(--theme-bg) 75%, black); color: var(--theme-text); font: 500 calc(10.5px * var(--ui-font-scale))/1.55 var(--mono-font-family); outline: none; tab-size: 2; }
+.database-ddl-editor textarea, .database-json-editor{ flex: 1; min-height: 124px; padding: 12px; resize: none; border: 0; background: color-mix(in srgb, var(--theme-bg) 75%, black); color: var(--theme-text); font: 500 calc(10.5px * var(--ui-font-scale))/1.55 var(--mono-font-family); outline: none; tab-size: 2; }
 .database-editor-actions { min-height: 48px; padding: 8px 9px; display: flex; align-items: center; justify-content: space-between; gap: 9px; border-top: 1px solid var(--theme-border-soft); background: var(--theme-elevated); }
 .database-editor-actions > span { min-width: 0; color: var(--theme-text-muted); font-size: calc(8.5px * var(--ui-font-scale)); line-height: 1.35; }
 .database-editor-actions > button { flex: 0 0 auto; }
@@ -129,21 +92,9 @@
 .database-row-actions button:last-child:hover:not(:disabled) { border-color: color-mix(in srgb, var(--danger) 50%, var(--theme-border)); color: var(--danger); }
 .database-row-actions button:disabled { opacity: .35; cursor: default; }
 .database-data-footer { min-height: 32px; padding: 5px 11px 8px; display: flex; align-items: center; justify-content: space-between; color: var(--theme-text-muted); font-size: calc(8.5px * var(--ui-font-scale)); }
-.database-query-modern { padding: 11px; gap: 9px; }
-.database-query-modern > header { min-height: 36px; font-size: calc(9.5px * var(--ui-font-scale)); }
-.database-query-modern > header > div { display: grid; gap: 1px; }
-.database-query-modern > header > div > span { color: var(--theme-text-muted); font-size: calc(8px * var(--ui-font-scale)); font-weight: 700; letter-spacing: .05em; text-transform: uppercase; }
-.database-query-modern > header strong { color: var(--theme-text); font-size: calc(11px * var(--ui-font-scale)); }
-.database-query-modern > header label { font-size: calc(9px * var(--ui-font-scale)); }
-.database-query-modern > textarea { flex: 0 0 150px; min-height: 110px; border: 1px solid var(--theme-border); border-radius: 10px; }
-.database-result { font-size: calc(9px * var(--ui-font-scale)); }
-.database-result-scroll { border-radius: 9px; }
-.database-result th, .database-result td { padding: 7px 9px; font-size: calc(9px * var(--ui-font-scale)); }
 @media (max-width: 560px) {
   .database-data-toolbar { grid-template-columns: 1fr 1fr; }
   .database-data-toolbar label { grid-column: 1 / -1; }
-  .database-connection-form { grid-template-columns: 1fr; }
-  .database-connection-form label.wide { grid-column: auto; }
   .database-editor-actions { align-items: stretch; flex-direction: column; }
   .database-editor-actions > button { width: 100%; }
 }

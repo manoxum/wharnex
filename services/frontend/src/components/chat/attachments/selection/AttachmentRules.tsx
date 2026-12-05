@@ -1,0 +1,15 @@
+import { attachRulesAreDefault } from '../../../../lib/chat/composer/composerDirectives'
+import type { AttachmentSelection } from './useAttachmentSelection'
+export function AttachmentRules({ selection }: { selection: AttachmentSelection }) {
+  const { selected, rules, loading, includeText, excludeText, setIncludeText, setExcludeText, applyPatterns, writeRules } = selection
+  if (!selected || !rules) return null
+  return <aside aria-label="Attachment rules" className="flex min-h-0 w-full shrink-0 flex-col gap-4 overflow-y-auto border-r border-whx-border-soft bg-whx-surface p-4 min-[760px]:w-64">
+    <div><h3 className="!m-0 !text-whx-label !font-semibold">Content rules</h3><p className="!mb-0 !mt-1 text-whx-caption leading-relaxed text-whx-faint">Choose what this source contributes to the message.</p></div>
+    <label className="flex cursor-pointer items-start gap-2 text-whx-label"><input className="!mt-0.5 !size-3.5 !min-h-0 !min-w-0 !shrink-0 !p-0 accent-whx-primary" type="checkbox" checked={rules.autoExclude} disabled={loading} onChange={event => writeRules({ ...rules, autoExclude: event.target.checked })}/><span className="grid gap-1"><strong className="font-medium">Automatic exclusions</strong><small className="text-whx-caption leading-relaxed text-whx-faint">Skip dependencies, build output, caches and binary files. Protected exclusions always apply.</small></span></label>
+    <div className="grid gap-4 [&_textarea]:!min-h-20 [&_textarea]:!w-full [&_textarea]:!resize-y [&_textarea]:!rounded-lg [&_textarea]:!border [&_textarea]:!border-whx-border [&_textarea]:!bg-whx-bg [&_textarea]:!p-2 [&_textarea]:!font-mono [&_textarea]:!text-whx-caption [&_textarea]:!text-whx-text [&_textarea]:focus-visible:!outline-whx-focus">
+      <label className="grid gap-1.5 text-whx-caption text-whx-soft"><span>Only include <small className="text-whx-faint">optional</small></span><textarea aria-label="Only include patterns" value={includeText} disabled={loading} onChange={event => setIncludeText(event.target.value)} onBlur={applyPatterns} placeholder={'src/**\ndocs/**'}/><small className="leading-relaxed text-whx-faint">Leave empty to consider all eligible files.</small></label>
+      <label className="grid gap-1.5 text-whx-caption text-whx-soft"><span>Exclude patterns</span><textarea aria-label="Exclude patterns" value={excludeText} disabled={loading} onChange={event => setExcludeText(event.target.value)} onBlur={applyPatterns} placeholder={'**/*.bak\nfixtures/**'}/><small className="leading-relaxed text-whx-faint">One pattern per line. Supports *, ? and **.</small></label>
+    </div>
+    <p className="!m-0 border-t border-whx-border-soft pt-3 text-whx-caption leading-relaxed text-whx-faint">{selected.kind === 'ref' && !selected.rules ? 'Using this project’s saved context rules. Editing here creates a selection for this message.' : !attachRulesAreDefault(rules) ? 'Custom rules travel with the marker and remain visible in the message history.' : 'Changes apply to this message. Project settings stay unchanged.'}</p>
+  </aside>
+}

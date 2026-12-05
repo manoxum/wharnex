@@ -10,7 +10,7 @@ export type ThemePreference = 'original' | 'jetbrains-darcula' | 'jetbrains-ligh
 export type ResolvedTheme = 'light' | 'dark'
 export type ContentSchemePreference = 'follow-ui' | 'original' | 'light' | 'dark' | 'high-contrast'
 export type ResolvedContentScheme = 'light' | 'dark' | 'high-contrast'
-export type UIDensity = 'default' | 'compact'
+export type UIDensity = 'default'
 export type UIAccent = 'brand' | 'blue' | 'violet' | 'orange' | 'rose' | 'cyan'
 export type ToolRailPlacement = 'sides' | 'bottom'
 export type UIPreferences = {
@@ -26,13 +26,13 @@ export type UIPreferences = {
   largePasteThresholdChars: number
 }
 
-export type UIPreferencesInput = Partial<Omit<UIPreferences, 'theme'>> & { theme?: ThemePreference | 'system' | 'dark' | 'light' }
+export type UIPreferencesInput = Partial<Omit<UIPreferences, 'theme' | 'density'>> & { density?: UIDensity | 'compact'; theme?: ThemePreference | 'system' | 'dark' | 'light' }
 
 export type ThemeDescriptor = { id: ThemePreference; family: 'Wharnex' | 'JetBrains' | 'VS Code' | 'Acessibilidade'; label: string; hint: string }
 export type AccentDescriptor = { id: UIAccent; label: string }
 
 export const UI_THEME_REGISTRY: readonly ThemeDescriptor[] = [
-  { id: 'original', family: 'Wharnex', label: 'Original', hint: 'Identidade original preservada' },
+  { id: 'original', family: 'Wharnex', label: 'Original', hint: 'Segue automaticamente o tema do sistema' },
   { id: 'jetbrains-darcula', family: 'JetBrains', label: 'Darcula', hint: 'Cinzas neutros e contraste IDE' },
   { id: 'jetbrains-light', family: 'JetBrains', label: 'Light', hint: 'Superfícies claras e compactas' },
   { id: 'vscode-dark', family: 'VS Code', label: 'Dark+', hint: 'Azul escuro e chrome discreto' },
@@ -53,7 +53,7 @@ export const DEFAULT_UI_PREFERENCES: UIPreferences = {
   uiFont: 'elegant',
   monoFont: 'jetbrains',
   scale: 1,
-  theme: 'jetbrains-darcula',
+  theme: 'original',
   accent: 'brand',
   contentScheme: 'follow-ui',
   density: 'default',
@@ -167,7 +167,7 @@ export function normalizeUIPreferences(value: UIPreferencesInput): UIPreferences
   const theme = normalizeTheme(value.theme)
   const accent: UIAccent = value.accent === 'blue' || value.accent === 'violet' || value.accent === 'orange' || value.accent === 'rose' || value.accent === 'cyan' ? value.accent : 'brand'
   const contentScheme: ContentSchemePreference = value.contentScheme === 'original' || value.contentScheme === 'light' || value.contentScheme === 'dark' || value.contentScheme === 'high-contrast' ? value.contentScheme : 'follow-ui'
-  const density: UIDensity = value.density === 'compact' ? 'compact' : 'default'
+  const density: UIDensity = 'default'
   const toolRailPlacement: ToolRailPlacement = value.toolRailPlacement === 'bottom' ? 'bottom' : 'sides'
   const numeric = Number(value.scale)
   const scale = Number.isFinite(numeric) ? Math.min(1.6, Math.max(0.4, Math.round(numeric * 20) / 20)) : DEFAULT_UI_PREFERENCES.scale

@@ -12,47 +12,24 @@
 :root[data-theme='dark'] [data-workbench-settings] .secondary-button:hover:not(:disabled) { background: #3a3a3a; color: #f2f2f2; }
 :root[data-theme='dark'] [data-workbench-settings] input[type='checkbox'],
 :root[data-theme='dark'] [data-workbench-settings] input[type='range'] { accent-color: #d0d0d0; }
-:root[data-theme='dark'] [data-workbench-settings] .typography-settings-grid select:focus,
-:root[data-theme='dark'] [data-workbench-settings] .context-search:focus-within {
+:root[data-theme='dark'] [data-workbench-settings] .typography-settings-grid select:focus {
   border-color: #737373;
   box-shadow: 0 0 0 1px rgba(255, 255, 255, .08);
   outline: none;
 }
 :root[data-theme='dark'] [data-workbench-settings] .eyebrow,
 :root[data-theme='dark'] [data-workbench-settings] header p,
-:root[data-theme='dark'] [data-workbench-settings] > footer > span,
-:root[data-theme='dark'] .context-summary > span,
-:root[data-theme='dark'] .context-summary > small,
-:root[data-theme='dark'] .context-rule-card header span,
-:root[data-theme='dark'] .context-rule-card p,
-:root[data-theme='dark'] .context-patterns > span,
-:root[data-theme='dark'] .context-size,
-:root[data-theme='dark'] .context-empty,
-:root[data-theme='dark'] .context-list-footer { color: #adadad; }
+:root[data-theme='dark'] [data-workbench-settings] > footer > span { color: #adadad; }
 :root[data-theme='dark'] [data-workbench-settings] h2,
-:root[data-theme='dark'] [data-workbench-settings] .settings-toggle strong,
-:root[data-theme='dark'] .context-summary > strong,
-:root[data-theme='dark'] .context-summary.ok strong,
-:root[data-theme='dark'] .context-rule-card strong { color: #f2f2f2; }
-:root[data-theme='dark'] .context-filter-switch button.active.included,
-:root[data-theme='dark'] .context-status.included,
-:root[data-theme='dark'] .context-rule-state.enabled {
-  background: #303030;
-  color: #cecece !important;
-}
-:root[data-theme='dark'] .context-list-footer button { color: #cecece; }
-:root[data-theme='dark'] .context-inventory-row > svg,
-:root[data-theme='dark'] .context-root-row > svg,
-:root[data-theme='dark'] .context-search button { color: #adadad; }
+:root[data-theme='dark'] [data-workbench-settings] .settings-toggle strong { color: #f2f2f2; }
+
 :root[data-theme='dark'] [data-workbench-settings] .settings-security-note {
   border-left-color: #666;
   background: #292929;
   color: #cecece;
 }
 
-@media (max-width: 760px) {
-  .theme-preference-control { grid-template-columns: 1fr; }
-}/* Monaco change diff chrome follows the local Wharnex appearance. */
+/* Monaco change diff chrome follows the local Wharnex appearance. */
 
 /* Unified workbench palette: drawers and their detail panes belong to one theme. */
 :root[data-theme='light'] .project-activity-list,
@@ -63,31 +40,21 @@
 :root[data-theme='light'] .project-activity-list button > strong { color: var(--theme-text); }
 :root[data-theme='light'] .project-activity-list button > span,
 :root[data-theme='light'] .project-activity-list button > small { color: var(--theme-text-muted); }
-
-:root[data-theme='dark'] .multi-project-bar,
-:root[data-theme='dark'] .agent-commandbar,
 :root[data-theme='dark'] .agent-chat-switcher,
 :root[data-theme='dark'] .agent-drawer-heading,
 :root[data-theme='dark'] .direct-chatgpt-toolbar { background: var(--theme-surface); border-color: var(--theme-border); color: var(--theme-text); }
 :root[data-theme='dark'] .agent-workspace,
-:root[data-theme='dark'] .chat-panel.embedded,
 :root[data-theme='dark'] .inspector-panel.embedded,
 :root[data-theme='dark'] .project-activity-detail { background: var(--theme-bg); color: var(--theme-text); }
 
 :root[data-theme='dark'] .agent-drawer,
 :root[data-theme='dark'] .project-activity-list { background: var(--theme-surface); border-color: var(--theme-border); color: var(--theme-text-soft); }
-:root[data-theme='dark'] .agent-direct-chatgpt-tab button.active,
-:root[data-theme='dark'] .agent-surface-tabs button.active,
 :root[data-theme='dark'] .project-activity-list button.active { background: var(--theme-accent-soft); color: var(--theme-text); }
-:root[data-theme='dark'] .project-activity-list button,
-:root[data-theme='dark'] .agent-archive-item { border-color: var(--theme-border-soft); }
-:root[data-theme='dark'] .project-activity-list button:hover,
-:root[data-theme='dark'] .agent-archive-item:hover { background: var(--theme-hover); }
-:root[data-theme='dark'] .project-activity-list button > strong,
-:root[data-theme='dark'] .agent-archive-item strong { color: var(--theme-text); }
+:root[data-theme='dark'] .project-activity-list button{ border-color: var(--theme-border-soft); }
+:root[data-theme='dark'] .project-activity-list button:hover{ background: var(--theme-hover); }
+:root[data-theme='dark'] .project-activity-list button > strong{ color: var(--theme-text); }
 :root[data-theme='dark'] .project-activity-list button > span,
-:root[data-theme='dark'] .project-activity-list button > small,
-:root[data-theme='dark'] .agent-archive-item span { color: var(--theme-text-muted); }
+:root[data-theme='dark'] .project-activity-list button > small{ color: var(--theme-text-muted); }
 :root[data-theme='dark'] .apply-button { background: var(--theme-accent); color: #17200f; }
 
 /* Chat command header: one coherent surface in dark mode, including context and bundle gallery. */

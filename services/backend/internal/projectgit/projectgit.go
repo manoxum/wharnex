@@ -4,6 +4,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"kernl.local/harness/backend/internal/projectlaunch/hostaccess"
+	"kernl.local/harness/backend/internal/projectlaunch/identity"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -15,7 +17,25 @@ var ErrGitUnavailable = errors.New("git executable not found")
 // Clone creates a new project checkout and recursively initializes every Git
 // submodule. The destination must not already exist, which prevents accidental
 // replacement of an existing workspace.
-func Clone(ctx context.Context, source, parent, directory string) (string, error) {
+func Clone(ctx context.Context, source, parent, directory string, account ...identity.Account) (string, error) {
+	if len(account) > 0 && hostaccess.Available() {
+		root, err := hostaccess.Clone(ctx, source, parent, directory, account[0])
+		if err != nil {
+			return "", err
+		}
+		if _, err := Ensure(ctx, root); err != nil {
+			return "", err
+		}
+		return root, nil
+	}
+	return cloneLocal(ctx, source, parent, directory, account...)
+}
+
+// CloneWithLocalIdentity is called by the host Git socket after human selection.
+func CloneWithLocalIdentity(ctx context.Context, source, parent, directory string, account identity.Account) (string, error) {
+	return cloneLocal(ctx, source, parent, directory, account)
+}
+func cloneLocal(ctx context.Context, source, parent, directory string, account ...identity.Account) (string, error) {
 	source = strings.TrimSpace(source)
 	if err := validateCloneSource(source); err != nil {
 		return "", err
@@ -43,9 +63,25 @@ func Clone(ctx context.Context, source, parent, directory string) (string, error
 	if _, err := exec.LookPath("git"); err != nil {
 		return "", ErrGitUnavailable
 	}
-	cmd := exec.CommandContext(ctx, "git", "clone", "--recurse-submodules", "--", source, destination)
-	cmd.Env = append(os.Environ(), "GIT_TERMINAL_PROMPT=0")
+	args := []string{"clone", "--recurse-submodules", "--", source, destination}
+	env := os.Environ()
+	if len(account) > 0 {
+		if err := identity.ValidateClone(source, account[0]); err != nil {
+			return "", err
+		}
+		var authErr error
+		env, authErr = identity.Environment(ctx, account[0])
+		if authErr != nil {
+			return "", authErr
+		}
+		args = append([]string{"-c", "credential.helper=", "-c", "credential.helper=!gh auth git-credential"}, args...)
+	}
+	cmd := exec.CommandContext(ctx, "git", args...)
+	cmd.Env = append(env, "GIT_TERMINAL_PROMPT=0")
 	if output, err := cmd.CombinedOutput(); err != nil {
+		if len(account) > 0 {
+			return "", errors.New("could not clone this repository; check account access and destination")
+		}
 		message := strings.ReplaceAll(strings.TrimSpace(string(output)), source, "<repository>")
 		return "", fmt.Errorf("git clone --recurse-submodules: %s", message)
 	}

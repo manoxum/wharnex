@@ -5,14 +5,15 @@ import type { Drawer } from '../../../../lib/workspace/layout/workspaceDrawer'
 import { resetPanelPriority } from './panelPriority'
 
 export function useWorkbenchLayout(projectPath: string, initialProject: string, detachedTerminal = false, detached = false) {
+  const initialRail = useRef(loadWorkspaceRailLayout(initialProject)).current
   const initialWorkbench = useRef(loadWorkbenchState(initialProject)).current
-  const [sideDrawer, setSideDrawer] = useState<Drawer>(initialWorkbench.left.open ? initialWorkbench.left.tool as Drawer : '')
+  const [sideDrawer, setSideDrawer] = useState<Drawer>(initialWorkbench.left.open && !initialWorkbench.right.open ? initialWorkbench.left.tool as Drawer : '')
   const [rightDrawer, setRightDrawer] = useState<Drawer>(initialWorkbench.right.open ? initialWorkbench.right.tool as Drawer : '')
   const [leftDrawerWidth, setLeftDrawerWidth] = useState(initialWorkbench.left.size)
   const [rightDrawerWidth, setRightDrawerWidth] = useState(initialWorkbench.right.size)
   const [terminalOpen, setTerminalOpen] = useState(detachedTerminal || initialWorkbench.bottom.open)
   const [terminalHeight, setTerminalHeight] = useState(initialWorkbench.bottom.size)
-  const [railLayout, setRailLayout] = useState(() => loadWorkspaceRailLayout(initialProject))
+  const [railLayout, setRailLayout] = useState(initialRail)
   const [zenMode, setZenMode] = useState(false)
   const [focusMode, setFocusMode] = useState(false)
   const [terminalActivation, setTerminalActivation] = useState(0)
@@ -36,7 +37,7 @@ export function useWorkbenchLayout(projectPath: string, initialProject: string, 
     loadedProject.current = ''
     const state = loadWorkbenchState(projectPath)
     remembered.current = { left: state.left.tool || 'project', right: state.right.tool || 'tasks' }
-    setSideDrawer(state.left.open ? state.left.tool as Drawer : '')
+    setSideDrawer(state.left.open && !state.right.open ? state.left.tool as Drawer : '')
     setRightDrawer(state.right.open ? state.right.tool as Drawer : '')
     setLeftDrawerWidth(state.left.size); setRightDrawerWidth(state.right.size)
     setTerminalOpen(state.bottom.open); setTerminalHeight(state.bottom.size)
@@ -68,7 +69,7 @@ export function useWorkbenchLayout(projectPath: string, initialProject: string, 
   }
   return { initialWorkbench, sideDrawer, setSideDrawer, rightDrawer, setRightDrawer, leftDrawerWidth, setLeftDrawerWidth, rightDrawerWidth, setRightDrawerWidth, terminalOpen, setTerminalOpen, terminalHeight, setTerminalHeight, railLayout, setRailLayout, zenMode, setZenMode, focusMode, setFocusMode, restoreLayout, terminalActivation,
     toggleTerminal: () => { const reveal = !terminalOpen || focusMode || zenMode; setZenMode(false); setFocusMode(false); setTerminalOpen(reveal); if (reveal) setTerminalActivation((value) => value + 1) },
-    toggleLeft: () => { setZenMode(false); setFocusMode(false); if (!sideDrawer && rightDrawer === remembered.current.left) setRightDrawer(''); setSideDrawer((current) => current ? '' : remembered.current.left) },
-    toggleRight: () => { setZenMode(false); setFocusMode(false); if (!rightDrawer && sideDrawer === remembered.current.right) setSideDrawer(''); setRightDrawer((current) => current ? '' : remembered.current.right) },
+    toggleLeft: () => { setZenMode(false); setFocusMode(false); if (!sideDrawer) setRightDrawer(''); setSideDrawer((current) => current ? '' : remembered.current.left) },
+    toggleRight: () => { setZenMode(false); setFocusMode(false); if (!rightDrawer) setSideDrawer(''); setRightDrawer((current) => current ? '' : remembered.current.right) },
   }
 }

@@ -6,11 +6,13 @@ import { tabDensity, type TabDensity } from './tabDensity'
 interface TabBarProps extends HTMLAttributes<HTMLDivElement> {
   label: string
   iconsOnly?: boolean
+  orientation?: 'horizontal' | 'vertical'
   appearance?: TabAppearance
   ref?: Ref<HTMLDivElement>
 }
 
-export function TabBar({ label, iconsOnly = false, appearance = 'workbench', children, className = '', onKeyDown, ref, ...props }: TabBarProps) {
+export function TabBar({ label, iconsOnly = false, orientation = 'horizontal', appearance = 'workbench', children, className = '', onKeyDown, ref, ...props }: TabBarProps) {
+  const vertical = orientation === 'vertical'
   const root = useRef<HTMLDivElement>(null)
   const [density, setDensity] = useState<TabDensity>('full')
   useLayoutEffect(() => {
@@ -20,7 +22,7 @@ export function TabBar({ label, iconsOnly = false, appearance = 'workbench', chi
     const measure = () => {
       const tabs = Array.from(strip.querySelectorAll<HTMLElement>('[data-workbench-tab]'))
       const style = getComputedStyle(strip)
-      let full = Math.max(0, tabs.length - 1) * (parseFloat(style.columnGap) || 0)
+      let full = (vertical ? 0 : Math.max(0, tabs.length - 1)) * (parseFloat(style.columnGap) || 0)
       let compact = full
       for (const tab of tabs) {
         const style = getComputedStyle(tab)
@@ -32,8 +34,10 @@ export function TabBar({ label, iconsOnly = false, appearance = 'workbench', chi
         // Compact content stays mounted invisibly with its intrinsic width.
         const badgeWidth = badge?.getBoundingClientRect().width || 0
         const shell = tab.parentElement === strip ? 0 : (tab.parentElement?.getBoundingClientRect().width || 0) - tab.getBoundingClientRect().width
-        compact += padding + icon + (badge ? gap + badgeWidth : 0) + Math.max(0, shell)
-        full += padding + icon + gap + label + (badge ? gap + badgeWidth : 0) + Math.max(0, shell)
+        const compactTab = padding + icon + (badge ? gap + badgeWidth : 0) + Math.max(0, shell)
+        const fullTab = compactTab + gap + label
+        compact = vertical ? Math.max(compact, compactTab) : compact + compactTab
+        full = vertical ? Math.max(full, fullTab) : full + fullTab
       }
       const available = strip.clientWidth - (parseFloat(style.paddingLeft) || 0) - (parseFloat(style.paddingRight) || 0)
       if (available > 0) setDensity(tabDensity(available, { full, compact }))
@@ -49,17 +53,19 @@ export function TabBar({ label, iconsOnly = false, appearance = 'workbench', chi
     root.current = node
     if (typeof ref === 'function') ref(node)
     else if (ref) ref.current = node
-  }} role="tablist" aria-label={label} data-density={iconsOnly ? 'icons' : appearance !== 'workbench' ? 'full' : density} data-workbench-tabs
+  }} role="tablist" aria-orientation={orientation} aria-label={label} data-density={iconsOnly ? 'icons' : appearance !== 'workbench' ? 'full' : density} data-workbench-tabs
     style={{ ...props.style, scrollbarWidth: 'none' }}
-    className={`group/tabs flex flex-nowrap min-w-0 shrink-0 items-stretch overflow-x-auto overflow-y-hidden [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${appearance !== 'workbench' ? '[&>[data-resource-tab]]:flex-none [&>[data-resource-tab]]:w-max' : ''} ${tabBarAppearance[appearance]} ${className}`}
+    className={`group/tabs flex flex-nowrap min-w-0 shrink-0 ${vertical ? 'items-stretch' : appearance === 'workbench' ? 'items-center' : 'items-stretch'} ${vertical ? 'flex-col overflow-x-hidden overflow-y-auto' : 'overflow-x-auto overflow-y-hidden'} [scrollbar-width:none] [&::-webkit-scrollbar]:hidden ${appearance !== 'workbench' ? '[&>[data-resource-tab]]:flex-none [&>[data-resource-tab]]:w-max' : ''} ${tabBarAppearance[appearance]} ${className}`}
     onKeyDown={(event) => {
       onKeyDown?.(event)
-      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || !['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return
+      const previous = vertical ? 'ArrowUp' : 'ArrowLeft'
+      const following = vertical ? 'ArrowDown' : 'ArrowRight'
+      if (event.defaultPrevented || event.altKey || event.ctrlKey || event.metaKey || ![previous, following, 'Home', 'End'].includes(event.key)) return
       const tabs = Array.from(event.currentTarget.querySelectorAll<HTMLButtonElement>('[role="tab"]:not(:disabled)'))
       const index = tabs.indexOf(event.target as HTMLButtonElement)
       if (index < 0 || !tabs.length) return
       event.preventDefault()
-      const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === 'ArrowRight' ? 1 : -1) + tabs.length) % tabs.length
+      const next = event.key === 'Home' ? 0 : event.key === 'End' ? tabs.length - 1 : (index + (event.key === following ? 1 : -1) + tabs.length) % tabs.length
       tabs[next].focus()
       if (tabs[next].getAttribute('aria-selected') !== 'true') tabs[next].click()
       tabs[next].scrollIntoView?.({ block: 'nearest', inline: 'nearest' })

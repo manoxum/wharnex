@@ -13,9 +13,7 @@
 .terminal-workspace:focus-within {
   border-top-color: color-mix(in srgb, var(--theme-accent) 45%, var(--theme-border));
 }
-.terminal-add-tab {
-  transition: background-color var(--motion-fast) ease, color var(--motion-fast) ease, opacity var(--motion-fast) ease;
-}
+
 
 .chat-panel .composer {
   border-radius: var(--radius-panel);
@@ -32,33 +30,20 @@
 .chat-panel .composer-round-action {
   border-radius: var(--radius-control);
 }
-.chat-stream .message-body {
-  border-radius: 2px;
-  box-shadow: none;
-}
-.chat-stream .message-user .message-body,
-.chat-stream .message-chatgpt .message-body,
-.chat-stream .message-wharness .message-body {
-  border-width: 0 0 0 2px;
-}
 .chat-stream .chat-notice,
 .chat-stream .chat-thought {
   border-radius: var(--radius-control);
   box-shadow: none;
 }
 
-.attention-center-summary > span,
-.agent-runtime-summary > span,
-.agent-runtime-memory-summary > span {
+.attention-center-summary > span{
   border: 0;
   border-right: 1px solid var(--theme-border-soft);
   border-radius: 0;
   background: transparent;
   box-shadow: none;
 }
-.attention-center-summary > span:nth-child(2n),
-.agent-runtime-summary > span:last-child,
-.agent-runtime-memory-summary > span:last-child {
+.attention-center-summary > span:nth-child(2n){
   border-right: 0;
 }
 .attention-center-symbol {
@@ -70,8 +55,6 @@
   background: transparent;
   box-shadow: inset 0 -2px var(--theme-accent);
 }
-
-.agent-runtime-diagnostic-row,
 .agent-runtime-scale-card {
   border: 0;
   border-top: 1px solid var(--theme-border-soft);
@@ -79,23 +62,5 @@
   background: transparent;
   box-shadow: none;
 }
-.agent-runtime-list > button {
-  border: 0;
-  border-bottom: 1px solid var(--theme-border-soft);
-  border-radius: 0;
-  background: transparent;
-  box-shadow: none;
-  transition: background-color var(--motion-fast) ease, box-shadow var(--motion-fast) ease;
-}
-.agent-runtime-list > button.active:not(:disabled) {
-  border-color: var(--theme-border-soft);
-  background: color-mix(in srgb, var(--theme-accent) 7%, transparent);
-  box-shadow: inset 2px 0 var(--agent-state);
-}
-.agent-runtime-detail:is(section, div) {
-  border: 0;
-  border-left: 1px solid var(--theme-border-soft);
-  border-radius: 0;
-  background: transparent;
-}
+
 .settings-premium-grid { gap: 0; }

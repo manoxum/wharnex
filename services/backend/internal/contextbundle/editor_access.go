@@ -28,3 +28,32 @@ func IsEditorEnvironmentFile(rel string) bool {
 	name := strings.ToLower(path.Base(filepathSlash(rel)))
 	return name == ".env" || strings.HasPrefix(name, ".env.") || strings.HasSuffix(name, ".env")
 }
+
+// ShouldIgnoreEditorRepositoryPath is a human-only exception for initialized,
+// measured repository code under vendor. Context bundles keep their mandatory
+// vendor exclusion. Explicit ignore patterns and other security exclusions win.
+func ShouldIgnoreEditorRepositoryPath(rel string, isDir bool, patterns []string, repository string, environment bool) bool {
+	clean := strings.TrimPrefix(filepathSlash(rel), "./")
+	for current := clean; current != "." && current != "/"; current = path.Dir(current) {
+		if matchesIgnorePatterns(current, patterns) {
+			return true
+		}
+	}
+	parts := strings.Split(clean, "/")
+	root := strings.Split(repository, "/")
+	for i := 0; i < len(parts) && i < len(root); i++ {
+		if strings.EqualFold(parts[i], "vendor") && strings.EqualFold(root[i], "vendor") {
+			parts[i] = "wharnex-editor-repository"
+		}
+	}
+	safe := strings.Join(parts, "/")
+	for parent := path.Dir(safe); parent != "." && parent != "/"; parent = path.Dir(parent) {
+		if ShouldIgnoreWithPatterns(parent, true, nil) {
+			return true
+		}
+	}
+	if environment {
+		return ShouldIgnoreEditorPath(safe, isDir, nil)
+	}
+	return ShouldIgnoreWithPatterns(safe, isDir, nil)
+}

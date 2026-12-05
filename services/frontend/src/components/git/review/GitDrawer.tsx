@@ -1,10 +1,15 @@
+import { GitCanvas } from './presentation/GitCanvas'
+import { GitRepositorySummary } from '../history/GitRepositorySummary'
+import { RepositorySettings, BranchSection, PendingSection } from './sections'
+import { GitStudioFrame } from './presentation/GitStudioFrame'
 import { GitPanelHeader } from './presentation/GitPanelHeader'
 import { GitTabContent } from './presentation/GitTabContent'
 import { gitTabLabel } from './gitTabModel'
+import { GitRepositoryFrame } from './presentation/GitRepositoryFrame'
 import { GitTabs, type GitTab, type GitChangesTab } from './GitTabs'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { GitAuthorSettings, GitBranch, GitCommitMode, GitConflictStrategy, GitOperationPreview, GitOverview, GitPendingCommit, Session } from '../../../types'
+import type { GitOperationPreview, GitOverview, GitPendingCommit, Session } from '../../../types'
 import { api, APIError } from '../../../lib/transport/http/api'
 import { announceGitChanged } from '../../../lib/git/workflow/gitLiveSync'
 import { useGitLiveRefresh } from '../../../lib/git/workflow/useGitLiveRefresh'
@@ -18,7 +23,6 @@ import { GitContributorsSection } from '../history/GitContributorsSection'
 import { GitProjectPublication } from '../publication'
 import { HistorySection } from '../history'
 import { GitChangesPanel, visibleChangesRepositories, gitPushMessage } from './changes'
-import { GitReleasePanel, type GitReleasePublishResult } from '../release/GitReleasePanel'
 import { releaseTagName } from '../release/GitReleaseTag'
 import { ConflictResolverModal } from '../../editor/inspector/ConflictResolverModal'
 import { currentBranch, loadGitProjectOverviews, repositoryLabel, repositoryRemote, type GitRepositoryOverviewEntry } from '../../../lib/git/workflow/gitProjectOverview'
@@ -181,26 +185,25 @@ export function GitDrawer({ session, busy, onClose, onError, onSession, onResolv
   }
 
 
-  return <section className="git-drawer" aria-label="Git do projeto">
-    <GitPanelHeader branch={overview?.available ? overview.detached ? 'HEAD destacado' : current?.name || overview.current_branch || 'sem branch' : undefined} disabled={disabled} onRefresh={() => void refresh()} onClose={onClose}/>
+  return <GitCanvas view={activeTab}>
+    <GitPanelHeader branch={overview?.available ? overview.detached ? 'HEAD destacado' : current?.name || overview.current_branch || 'sem branch' : undefined} disabled={disabled} onRefresh={() => void refresh()} onClose={onClose} publication={overview?.available ? <GitProjectPublication compact sessionId={session.id} entries={repositoryEntries} summaryEntries={activeTab === 'changes' ? visibleChangesRepositories(repositoryEntries) : repositoryEntries} disabled={disabled} flow={{ reviewGitOperation }} loadOverview={loadOverview}/> : undefined}/>
 
+    {overview?.available && <div className="m-0 w-full shrink-0"><GitTabs active={activeTab} onChange={setActiveTab} overview={overview}/></div>}
     {loading && <ContentSkeleton label="A carregar estado do repositório" rows={5}/>}
     {!loading && overview && !overview.available && <p className="git-empty warning-card">Não foi possível inspecionar o repositório: {overview.unavailable}</p>}
 
-    {overview?.available && <>
-      <GitProjectPublication sessionId={session.id} entries={repositoryEntries} summaryEntries={activeTab === 'changes' ? visibleChangesRepositories(repositoryEntries) : repositoryEntries} disabled={disabled} flow={{ reviewGitOperation }} loadOverview={loadOverview}/>
-      <GitTabs active={activeTab} onChange={setActiveTab} overview={overview}/>
-      {notice && <p className={`git-notice ${noticeError ? 'error-card' : ''}`} role={noticeError ? 'alert' : 'status'}>{notice}</p>}
+    {overview?.available && <GitStudioFrame reviewing={activeTab === 'changes' && activeChangesTab === 'working'} preview={worktreeDiff ? <WorktreeDiffModal key={`${worktreeDiff.initialTarget.repository}:${worktreeDiff.initialTarget.file.path}`} embedded sessionId={session.id} state={worktreeDiff} onClose={() => setWorktreeDiff(null)}/> : undefined}><GitRepositoryFrame tabsOutside overview={overview} active={activeTab} onChange={setActiveTab}
+      publication={<GitRepositorySummary compact entries={activeTab === 'changes' ? visibleChangesRepositories(repositoryEntries) : repositoryEntries}/>}
+      notices={<>{notice && <p className={`git-notice ${noticeError ? 'error-card' : ''}`} role={noticeError ? 'alert' : 'status'}>{notice}</p>}
       {overview.conflict && <div className="git-conflict-card warning-card">
         <strong>Conflito de Git em resolução</strong>
         <p>A integrar <code>{overview.conflict.ref}</code>. A resolução está no chat e o merge será concluído localmente quando chegar.</p>
       </div>}
-      {overview.in_progress && <p className="git-notice warning-card">Há um <strong>{overview.in_progress}</strong> em curso no host. Termine-o ou aborte-o antes de aplicar ou fazer merge.</p>}
-
+      {overview.in_progress && <p className="git-notice warning-card">Há um <strong>{overview.in_progress}</strong> em curso no host. Termine-o ou aborte-o antes de aplicar ou fazer merge.</p>}</>}>
       <GitTabContent label={gitTabLabel(activeTab)} stretch={activeTab === 'changes'}>
         {activeTab === 'changes' && <GitChangesPanel
           sessionId={session.id} entries={repositoryEntries} disabled={disabled}
-          active={activeChangesTab} onChange={setActiveChangesTab}
+          active={activeChangesTab} onChange={setActiveChangesTab} activeDiff={worktreeDiff ? worktreeKey(worktreeDiff.initialTarget.repository, worktreeDiff.initialTarget.file.path) : undefined}
           selected={selectedWorktree} message={worktreeCommitMessage} onMessageChange={setWorktreeCommitMessage}
           onToggle={(key) => setSelectedWorktree((currentSelection) => {
             const next = new Set(currentSelection)
@@ -370,266 +373,14 @@ export function GitDrawer({ session, busy, onClose, onError, onSession, onResolv
           />
         </>}
       </GitTabContent>
-    </>}
+    </GitRepositoryFrame></GitStudioFrame>}
 
     {openDiff && <DiffModal sessionId={session.id} record={openDiff} onClose={() => setOpenDiff(null)} />}
-    {worktreeDiff && <WorktreeDiffModal sessionId={session.id} state={worktreeDiff} onClose={() => setWorktreeDiff(null)}/>}
     {operation && <GitOperationModal operation={operation} sessionId={session.id} onClose={closeOperation}/>}
     {conflictReview && <ConflictResolverModal session={conflictReview.session} initialWorkbench={conflictReview.workbench} strategy={conflictReview.strategy} busy={busy || working} onClose={() => void closeConflictReview()} onSession={(updated) => onSession?.(updated)} onDelegateToGPT={async (updated) => { await onResolveConflictWithGPT?.(updated) }}/>}
-  </section>
+  </GitCanvas>
 }
 
-
-
-function RepositorySettings({ overview, disabled, onChange, onConflictStrategy, onAuthorSettings, onCopyRemote }: {
-  overview: GitOverview; disabled: boolean; onChange: (mode: GitCommitMode) => void
-  onConflictStrategy: (strategy: GitConflictStrategy) => void
-  onAuthorSettings: (settings: GitAuthorSettings) => void
-  onCopyRemote: (name: string, url: string) => void
-}) {
-  const authorSettings = overview.author_settings || { commit_author_strategy: 'wharnex_git_user' as const }
-  const [authorStrategy, setAuthorStrategy] = useState(authorSettings.commit_author_strategy)
-  const [customName, setCustomName] = useState(authorSettings.custom_author_name || '')
-  const [customEmail, setCustomEmail] = useState(authorSettings.custom_author_email || '')
-  useEffect(() => {
-    setAuthorStrategy(authorSettings.commit_author_strategy)
-    setCustomName(authorSettings.custom_author_name || '')
-    setCustomEmail(authorSettings.custom_author_email || '')
-  }, [authorSettings.commit_author_strategy, authorSettings.custom_author_name, authorSettings.custom_author_email])
-  const needsCustom = authorStrategy === 'custom' || authorStrategy === 'wharnex_custom'
-  return <div className="git-settings-stack">
-    <CommitModeSection overview={overview} disabled={disabled} onChange={onChange}/>
-    <section className="git-section">
-      <div className="git-section-heading"><div><span>Conflitos</span><strong>Estratégia de resolução</strong></div></div>
-      <label className="git-settings-field"><span>Quando o Git não consegue fazer merge sozinho</span><select aria-label="Estratégia de resolução de conflitos" value={overview.conflict_strategy || 'user_decide'} disabled={disabled} onChange={(event) => onConflictStrategy(event.target.value as GitConflictStrategy)}><option value="gpt_only">GPT only</option><option value="user_only">User only</option><option value="user_decide">User decide</option></select></label>
-      <p className="git-hint">GPT only delega automaticamente; User only bloqueia delegação ao GPT; User decide mantém a escolha caso a caso.</p>
-    </section>
-    <section className="git-section">
-      <div className="git-section-heading"><div><span>Global</span><strong>Autoria dos commits automáticos</strong></div></div>
-      <label className="git-settings-field"><span>Identidade</span><select aria-label="Estratégia de autoria de commit" value={authorStrategy} disabled={disabled} onChange={(event) => setAuthorStrategy(event.target.value as GitAuthorSettings['commit_author_strategy'])}><option value="wharnex_git_user">WHX + utilizador Git (padrão)</option><option value="wharnex">Wharnex</option><option value="git_user">Utilizador Git autenticado</option><option value="custom">Utilizador específico</option><option value="wharnex_custom">WHX + utilizador específico</option></select></label>
-      {needsCustom && <div className="git-author-custom-grid"><label><span>Nome</span><input value={customName} disabled={disabled} onChange={(event) => setCustomName(event.target.value)} placeholder="Nome do autor"/></label><label><span>Email</span><input type="email" value={customEmail} disabled={disabled} onChange={(event) => setCustomEmail(event.target.value)} placeholder="autor@example.com"/></label></div>}
-      <div className="git-row"><button type="button" className="git-action primary" disabled={disabled || (needsCustom && (!customName.trim() || !customEmail.trim()))} onClick={() => onAuthorSettings({ commit_author_strategy: authorStrategy, custom_author_name: customName.trim() || undefined, custom_author_email: customEmail.trim() || undefined })}><Icon name="check" size={13}/> Guardar autoria</button></div>
-      <p className="git-hint">A configuração é global. A combinação padrão produz autores como <code>WHX - Nome &lt;email&gt;</code> quando o Git tem user.name/user.email.</p>
-    </section>
-    <section className="git-section git-remotes-section">
-      <div className="git-section-heading"><div><span>Remotos</span><strong>Destinos configurados</strong></div><span className="git-section-count">{overview.remotes.length}</span></div>
-      {overview.remotes.length === 0 ? <p className="git-empty inline">Nenhum remoto configurado.</p> : <ul className="git-remote-list">
-        {overview.remotes.map((remote) => <li key={remote.name}><Icon name="network" size={13}/><strong>{remote.name}</strong><span title={remote.url}>{remote.url}</span><button type="button" className="git-inline-copy" aria-label={`Copiar URL de ${remote.name}`} title="Copiar URL do remoto" onClick={() => onCopyRemote(remote.name, remote.url)}><Icon name="copy" size={11}/></button></li>)}
-      </ul>}
-    </section>
-  </div>
-}
-
-function CommitModeSection({ overview, disabled, onChange }: { overview: GitOverview; disabled: boolean; onChange: (mode: GitCommitMode) => void }) {
-  return <section className="git-section">
-    <div className="git-section-heading"><div><span>Comportamento</span><strong>Modo de commit</strong></div></div>
-    <div className="git-mode-switch" role="group" aria-label="Modo de commit">
-      <button type="button" className={overview.commit_mode === 'auto' ? 'active' : ''} disabled={disabled || overview.commit_mode_fixed} onClick={() => onChange('auto')}><Icon name="check" size={13}/> Auto-commit</button>
-      <button type="button" className={overview.commit_mode === 'manual' ? 'active' : ''} disabled={disabled || overview.commit_mode_fixed} onClick={() => onChange('manual')}><Icon name="clipboard" size={13}/> Sem auto-commit</button>
-    </div>
-    <p className="git-hint">{overview.commit_mode === 'auto' ? 'Cada alteração aplicada e verificada fica commitada de imediato no histórico local.' : 'As alterações aplicadas ficam no worktree por commitar, com mensagem e diff preservados para revisão.'}</p>
-    {overview.commit_mode_fixed && <p className="git-hint">A auto-evolução do Wharnex commita sempre porque rollback e ativação dependem de commits reais.</p>}
-    {!overview.has_identity && <p className="git-hint warning-card">O repositório não tem <code>user.name</code>/<code>user.email</code> configurados; os commits manuais vão falhar até os definir.</p>}
-  </section>
-}
-
-function BranchSection({ sessionId, repository, allowCurrentSwitch, current, detached, localBranches, remoteBranches, remotes, projectVersion, tags, disabled, mergeRef, onMergeRefChange, onMerge, remoteMergeTarget, remoteMergeSources, onRemoteMergeTargetChange, onRemoteMergeSourcesChange, onRemoteMerge, onFetch, onPull, onSwitch, onCreateBranch, onDeleteBranch, onCopyBranch, onCopyTag, onGenerateReleaseNotes, onCreateRelease, onPush }: {
-  sessionId: string; repository: string; allowCurrentSwitch: boolean; current?: string; detached: boolean; localBranches: GitOverview['branches']; remoteBranches: GitOverview['branches']; remotes: GitOverview['remotes']
-  projectVersion: string; tags: GitOverview['tags']
-  disabled: boolean; mergeRef: string; onMergeRefChange: (value: string) => void; onMerge: () => void
-  remoteMergeTarget: string; remoteMergeSources: string[]; onRemoteMergeTargetChange: (value: string) => void; onRemoteMergeSourcesChange: (values: string[]) => void; onRemoteMerge: () => void
-  onFetch: (remote: string) => void; onPull: (remote: string, branch: string) => void; onSwitch: (branch: string) => void
-  onCreateBranch: (branch: string, startPoint: string) => void; onDeleteBranch: (branch: string) => void; onCopyBranch: (branch: string) => void; onCopyTag: (tag: string) => void
-  onGenerateReleaseNotes: (branch: string) => Promise<string>; onCreateRelease: (input: { branch: string; tag_suffix: string; title: string; body: string }) => Promise<GitReleasePublishResult>
-  onPush: (remote: string, branch: string, setUpstream: boolean) => void
-}) {
-  const active = localBranches.find((branch) => branch.current)
-  const upstreamRemote = active?.upstream?.split('/')[0]
-  const defaultRemote = upstreamRemote || remotes[0]?.name || 'origin'
-  const canSync = Boolean(current) && !detached && remotes.length > 0
-  const [localMergeOptions, setLocalMergeOptions] = useState<GitBranch[]>([])
-  const [remoteMergeOptions, setRemoteMergeOptions] = useState<GitBranch[]>([])
-  const [newBranch, setNewBranch] = useState('')
-  const [newBranchBase, setNewBranchBase] = useState(current || 'HEAD')
-  useEffect(() => { if (current) setNewBranchBase((value) => value === 'HEAD' || !value ? current : value) }, [current])
-  useEffect(() => {
-    let alive = true
-    if (!current || detached) { setLocalMergeOptions([]); return () => { alive = false } }
-    api.gitMergeCandidates(sessionId, current, repository).then((items) => { if (alive) setLocalMergeOptions(items) }).catch(() => { if (alive) setLocalMergeOptions([]) })
-    return () => { alive = false }
-  }, [sessionId, repository, current, detached, localBranches, remoteBranches])
-  useEffect(() => {
-    let alive = true
-    if (!remoteMergeTarget) { setRemoteMergeOptions([]); return () => { alive = false } }
-    api.gitMergeCandidates(sessionId, remoteMergeTarget, repository).then((items) => {
-      if (!alive) return
-      setRemoteMergeOptions(items)
-      const eligible = new Set(items.map((item) => item.name))
-      onRemoteMergeSourcesChange(remoteMergeSources.filter((ref) => eligible.has(ref)))
-    }).catch(() => { if (alive) setRemoteMergeOptions([]) })
-    return () => { alive = false }
-  }, [sessionId, repository, remoteMergeTarget, localBranches, remoteBranches])
-  const toggleRemoteMergeSource = (ref: string) => onRemoteMergeSourcesChange(remoteMergeSources.includes(ref) ? remoteMergeSources.filter((value) => value !== ref) : [...remoteMergeSources, ref])
-  return <section className="git-section git-branches-section">
-    <div className="git-branch-overview">
-      <div className="git-branch-hero">
-        <span className="git-branch-icon"><Icon name="git" size={16}/></span>
-        <div className="git-branch-hero-copy">
-          <span>Branch atual</span>
-          <div className="git-branch-hero-name"><strong>{detached ? 'HEAD destacado' : current || '—'}</strong>{current && !detached && <button type="button" className="git-inline-copy" aria-label={`Copiar nome da branch ${current}`} title="Copiar nome da branch" onClick={() => onCopyBranch(current)}><Icon name="copy" size={11}/></button>}</div>
-          {active && <div className="git-branch-hero-meta">
-            {active.has_upstream ? <>
-              {active.ahead > 0 && <span className="outgoing"><Icon name="arrow-up" size={10}/>{active.ahead} por enviar</span>}
-              {active.behind > 0 && <span className="incoming"><Icon name="arrow-down" size={10}/>{active.behind} por receber</span>}
-              {active.ahead === 0 && active.behind === 0 && <span className="clean"><Icon name="check" size={10}/>Em dia</span>}
-              <span className="upstream"><Icon name="link" size={10}/>{active.upstream}</span>
-            </> : <span className="warning"><Icon name="alert" size={10}/>Sem upstream</span>}
-          </div>}
-        </div>
-        {canSync && active && <div className="git-branch-hero-actions" role="group" aria-label="Sincronização da branch atual">
-          <button type="button" className="git-branch-icon-action" disabled={disabled} onClick={() => onFetch(defaultRemote)} aria-label={`Fetch de ${defaultRemote}`} title="Fetch"><Icon name="refresh" size={13}/></button>
-          <button type="button" className="git-branch-icon-action" disabled={disabled} onClick={() => onPull(defaultRemote, active.name)} aria-label={`Pull de ${active.name}`} title="Pull"><Icon name="arrow-down" size={13}/></button>
-          <button type="button" className="git-branch-icon-action primary" disabled={disabled} onClick={() => onPush(defaultRemote, active.name, !active.has_upstream)} aria-label={`Push de ${active.name}`} title="Push"><Icon name="arrow-up" size={13}/></button>
-        </div>}
-      </div>
-      <div className="git-branch-refresh-note"><Icon name="refresh" size={11}/><span>Branch sincronizada em tempo real · referências remotas atualizadas a cada 60 s</span></div>
-    </div>
-
-    <div className="git-branch-management">
-      <div className="git-branch-operations-heading">
-        <div><span>Gestão</span><strong>Criar branch local</strong></div>
-        <small>A nova branch é criada sem trocar o checkout atual.</small>
-      </div>
-      <div className="git-branch-create-row">
-        <label><span>Nome</span><input aria-label="Nome da nova branch" value={newBranch} disabled={disabled} onChange={(event) => setNewBranch(event.target.value)} placeholder="feature/minha-branch"/></label>
-        <label><span>A partir de</span><select aria-label="Branch base da nova branch" value={newBranchBase} disabled={disabled} onChange={(event) => setNewBranchBase(event.target.value)}><option value="HEAD">HEAD atual</option>{localBranches.map((branch) => <option key={branch.name} value={branch.name}>{branch.name}</option>)}</select></label>
-        <button type="button" className="git-action primary git-branch-create-action" disabled={disabled || !newBranch.trim()} onClick={() => { const branch = newBranch.trim(); onCreateBranch(branch, newBranchBase); setNewBranch('') }}>Criar branch</button>
-      </div>
-      <p className="git-hint">Branches locais usam <code>git branch -d</code>; referências remotas são removidas no respetivo remoto. Nenhuma remoção usa força.</p>
-    </div>
-
-    <div className="git-branch-operations">
-      <div className="git-branch-operations-heading">
-        <div><span>Integração</span><strong>Operações de merge</strong></div>
-        <small>Escolha o fluxo sem perder o contexto da branch atual.</small>
-      </div>
-      <div className="git-merge-card">
-        <div className="git-merge-card-heading">
-          <span className="git-merge-card-icon"><Icon name="bridge" size={14}/></span>
-          <div><span>Merge local</span><strong>Integrar no branch atual</strong></div>
-        </div>
-        <p className="git-hint">Combina outra branch diretamente na branch que está ativa.</p>
-        <div className="git-row git-merge-inline-controls">
-          <label className="sr-only" htmlFor="git-merge-ref">Branch a fazer merge</label>
-          <select id="git-merge-ref" value={mergeRef} disabled={disabled} onChange={(event) => onMergeRefChange(event.target.value)}>
-            <option value="">Escolher branch a integrar…</option>
-            {localMergeOptions.map((branch) => <option key={branch.name} value={branch.name}>{branch.name} · {branch.unmerged_commits || 0} commit(s)</option>)}
-          </select>
-          <button type="button" className="git-action" disabled={disabled || !mergeRef} onClick={onMerge}><Icon name="bridge" size={13}/> Merge</button>
-        </div>
-      </div>
-      <div className="git-merge-card git-remote-merge-card">
-        <div className="git-merge-card-heading">
-          <span className="git-merge-card-icon"><Icon name="network" size={14}/></span>
-          <div><span>Merge remoto isolado</span><strong>Integrar entre branches remotas</strong></div>
-        </div>
-        <div className="git-remote-merge-controls">
-          <label className="git-remote-target-field"><span>Destino remoto</span><select aria-label="Branch remota de destino" value={remoteMergeTarget} disabled={disabled} onChange={(event) => { onRemoteMergeTargetChange(event.target.value); onRemoteMergeSourcesChange(remoteMergeSources.filter((ref) => ref !== event.target.value)) }}><option value="">Escolher destino…</option>{remoteBranches.map((branch) => <option key={branch.name} value={branch.name}>{branch.name}</option>)}</select></label>
-          <fieldset className="git-remote-source-picker" disabled={disabled || !remoteMergeTarget}>
-            <legend>Branches a integrar</legend>
-            {!remoteMergeTarget && <p>Escolha primeiro a branch de destino.</p>}
-            {remoteMergeTarget && remoteMergeOptions.length === 0 && <p>Não existem branches locais ou remotas com alterações por integrar.</p>}
-            {remoteMergeTarget && remoteMergeOptions.length > 0 && <div className="git-remote-source-list">{remoteMergeOptions.map((branch) => {
-              const selected = remoteMergeSources.includes(branch.name)
-              return <label key={branch.name} className={`git-remote-source-option ${selected ? 'selected' : ''}`}>
-                <input type="checkbox" checked={selected} onChange={() => toggleRemoteMergeSource(branch.name)} aria-label={`Integrar ${branch.name}`}/>
-                <span className="git-remote-source-check"><Icon name={selected ? 'check' : 'git'} size={11}/></span>
-                <span title={branch.name}>{branch.name} <small>{branch.remote ? `· remoto · ${branch.unmerged_commits || 0}` : `· local · ${branch.unmerged_commits || 0}`}</small></span>
-              </label>
-            })}</div>}
-          </fieldset>
-          <div className="git-remote-merge-footer">
-            <p className="git-hint">Usa um worktree temporário; a branch local atual não é alternada.</p>
-            <button type="button" className="git-action primary" disabled={disabled || !remoteMergeTarget || remoteMergeSources.length === 0} onClick={onRemoteMerge}><Icon name="network" size={13}/> Merge remoto ({remoteMergeSources.length})</button>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <div className="git-branch-directory">
-      <div className="git-branch-directory-heading">
-        <div><span>Repositório</span><strong>Branches disponíveis</strong></div>
-        <span>{localBranches.length + remoteBranches.length} no total</span>
-      </div>
-      <BranchList title="Locais" description="Branches disponíveis no workspace" branches={localBranches} disabled={disabled} allowCurrentSwitch={allowCurrentSwitch} onSwitch={onSwitch} onDelete={onDeleteBranch} onCopy={onCopyBranch}/>
-      <BranchList title="Remotas" description="Referências conhecidas no servidor" branches={remoteBranches} disabled={disabled} allowCurrentSwitch={allowCurrentSwitch} onSwitch={onSwitch} onDelete={onDeleteBranch} onCopy={onCopyBranch}/>
-    </div>
-
-    <GitReleasePanel
-      tags={tags} branches={remoteBranches} projectVersion={projectVersion} disabled={disabled}
-      onCopyTag={onCopyTag} onGenerateReleaseNotes={onGenerateReleaseNotes} onCreateRelease={onCreateRelease}
-    />
-
-  </section>
-}
-
-function BranchList({ title, description, branches, disabled = false, allowCurrentSwitch = false, onSwitch, onDelete, onCopy }: { title: string; description: string; branches: GitBranch[]; disabled?: boolean; allowCurrentSwitch?: boolean; onSwitch?: (branch: string) => void; onDelete?: (branch: string) => void; onCopy: (branch: string) => void }) {
-  return <div className="git-branch-group">
-    <div className="git-branch-group-heading">
-      <div className="git-branch-group-title"><span className="git-branch-group-icon"><Icon name="git" size={12}/></span><div><strong>{title}</strong><small>{description}</small></div></div>
-      <span className="git-section-count">{branches.length}</span>
-    </div>
-    <ul className="git-branch-list">{branches.map((branch) => {
-      const counterpartLabel = branch.remote ? (branch.has_counterpart ? `Existe localmente como ${branch.counterpart}` : 'Ainda não existe localmente') : (branch.has_counterpart ? `Existe remotamente como ${branch.counterpart}` : 'Ainda não existe remotamente')
-      const counterpartText = branch.remote ? (branch.has_counterpart ? 'Local' : 'Sem local') : (branch.has_counterpart ? 'Remota' : 'Sem remota')
-      const inSync = branch.ahead === 0 && branch.behind === 0
-      const createsLocal = Boolean(branch.remote) && !branch.has_counterpart
-      const switchLabel = createsLocal ? `Criar branch local a partir de ${branch.name}` : `Alternar para ${branch.name}`
-      return <li key={branch.name} className={`${branch.current ? 'current' : ''} ${branch.remote ? 'remote' : ''}`}>
-        <div className="git-branch-primary">
-          <span className="git-branch-marker"><Icon name="git" size={12}/></span>
-          <span className="git-branch-copy">
-            <span className="git-branch-name" title={branch.name}>{branch.name}</span>
-            {branch.subject && <span className="git-branch-subject" title={branch.subject}>{branch.subject}</span>}
-          </span>
-        </div>
-        <div className="git-branch-row-meta">
-          {branch.current && <span className="git-branch-current-badge">Atual</span>}
-          <span className="git-branch-sync" aria-label={`Sincronização de ${branch.name}`}>
-            {inSync && <span className="git-branch-state clean" title="Sem commits pendentes de sincronização"><Icon name="check" size={10}/><b>Em dia</b></span>}
-            {branch.ahead > 0 && <span className="active outgoing" title={`${branch.ahead} commit(s) para enviar`}><Icon name="arrow-up" size={11}/><b>{branch.ahead}</b></span>}
-            {branch.behind > 0 && <span className="active incoming" title={`${branch.behind} commit(s) para receber`}><Icon name="arrow-down" size={11}/><b>{branch.behind}</b></span>}
-            <span className={`git-branch-counterpart ${branch.has_counterpart ? 'active' : ''}`} title={counterpartLabel} aria-label={counterpartLabel}><Icon name="link" size={10}/><b>{counterpartText}</b></span>
-          </span>
-          <button type="button" className="git-inline-copy git-branch-copy-action" aria-label={`Copiar nome da branch ${branch.name}`} title="Copiar nome da branch" onClick={() => onCopy(branch.name)}><Icon name="copy" size={11}/></button>
-          {onSwitch && (!branch.current || allowCurrentSwitch) && <button type="button" className="git-action small git-branch-row-action git-branch-switch" disabled={disabled} onClick={() => onSwitch(branch.name)} aria-label={switchLabel} title={switchLabel}><Icon name={createsLocal ? 'plus' : 'arrow-right'} size={12}/></button>}
-          {onDelete && !branch.current && <button type="button" className="git-action small danger git-branch-row-action git-branch-delete" disabled={disabled} onClick={() => onDelete(branch.name)} aria-label={`Remover branch ${branch.name}`} title={`Remover branch ${branch.name}`}><Icon name="trash" size={12}/></button>}
-        </div>
-      </li>
-    })}</ul>
-  </div>
-}
-
-function PendingSection({ pending, selected, disabled, hasIdentity, commitMode, onToggle, onCommitAll, onCommitSelected, onDiscard, onOpenDiff }: {
-  pending: GitPendingCommit[]; selected: Set<string>; disabled: boolean; hasIdentity: boolean; commitMode: GitCommitMode
-  onToggle: (id: string) => void; onCommitAll: () => void; onCommitSelected: () => void; onDiscard: (id: string) => void; onOpenDiff: (record: GitPendingCommit) => void
-}) {
-  return <section className="git-section git-wharnex-queue">
-    <div className="git-section-heading"><div><span>Automação</span><strong>Registos Wharnex por commitar</strong></div><span className="git-section-count">{pending.length}</span></div>
-    {pending.length === 0 && <p className="git-empty inline">{commitMode === 'manual' ? 'Não existem registos de aplicação à espera de commit.' : 'O projeto usa auto-commit, por isso não acumula registos de aplicação.'}</p>}
-    {pending.length > 0 && <>
-      <div className="git-row git-pending-actions">
-        <button type="button" className="git-action primary" disabled={disabled || !hasIdentity} onClick={onCommitAll}><Icon name="check" size={13}/> Commitar todos</button>
-        <button type="button" className="git-action" disabled={disabled || !hasIdentity || selected.size === 0} onClick={onCommitSelected}><Icon name="check" size={13}/> Selecionados ({selected.size})</button>
-      </div>
-      <ul className="git-pending-list">{pending.map((record) => <li key={record.id}>
-        <label className="git-pending-head"><input type="checkbox" checked={selected.has(record.id)} disabled={disabled} onChange={() => onToggle(record.id)}/><span className="git-pending-subject">{record.subject}</span></label>
-        <p className="git-pending-paths">{record.paths.join(', ')}</p>
-        <div className="git-row"><button type="button" className="git-action small" disabled={disabled} onClick={() => onOpenDiff(record)}><Icon name="file" size={12}/> Ver diff</button><button type="button" className="git-action small danger" disabled={disabled} onClick={() => onDiscard(record.id)} title="Remove apenas o registo; os ficheiros ficam intactos"><Icon name="trash" size={12}/> Descartar registo</button></div>
-      </li>)}</ul>
-    </>}
-  </section>
-}
 
 
 function DiffModal({ sessionId, record, onClose }: { sessionId: string; record: GitPendingCommit; onClose: () => void }) {

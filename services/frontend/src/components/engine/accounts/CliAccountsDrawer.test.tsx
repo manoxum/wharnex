@@ -1,3 +1,4 @@
+import { registerPortugueseAccountFixture } from './testing/accountLocaleFixture'
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CliAccountsDrawer } from './CliAccountsDrawer'
@@ -197,3 +198,5 @@ describe('usage formatting', () => {
     expect(formatReset(null, now)).toBe('')
   })
 })
+
+registerPortugueseAccountFixture()

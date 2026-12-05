@@ -7,5 +7,5 @@ export function WindowPanelHeader({ title, description, icon, children, onClose,
   title: string; description?: string; icon?: IconName; children?: ReactNode; onClose: () => void; closeLabel?: string
 }) {
   const controls = useInternalWindowHeaderControls()
-  return <PanelHeader title={title} description={description} icon={icon} actions={<>{children}{controls || <IconButton label={closeLabel} icon="close" onClick={onClose}/>}</>}/>
+  return <PanelHeader managed={false} translateTitle={false} translateDescription={false} title={title} description={description} icon={icon} actions={<>{children}{controls || <IconButton label={closeLabel} icon="close" onClick={onClose}/>}</>}/>
 }

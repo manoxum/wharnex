@@ -18,7 +18,7 @@ export function useUtilityPanel({ projectPath, visible, tab, problemCount, heigh
   const [available, setAvailable] = useState(() => window.innerHeight - 96)
   useEffect(() => { setManual(rememberedExpansion(projectPath)); setMaximized(false) }, [projectPath])
   useEffect(() => {
-    const parent = root.current?.parentElement
+    const parent = root.current?.closest<HTMLElement>('.workspace-main-row') ?? root.current?.closest<HTMLElement>('.workspace-surface-primary') ?? root.current?.parentElement
     if (!parent) return
     const measure = () => setAvailable(parent.clientHeight || window.innerHeight - 96)
     measure()

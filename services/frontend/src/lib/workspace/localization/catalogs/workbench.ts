@@ -1,4 +1,12 @@
 export const workbench: Record<string, string> = {
+  "Locais": "Local",
+  "Remotas": "Remote",
+  "Superprojeto": "Main repository",
+  "Assistente": "Assistant",
+  "Fechar assistente do editor": "Close editor assistant",
+  "ChatGPT incorporado": "Embedded ChatGPT",
+  "Navegação direta": "Direct browsing",
+  "Tema e identidade": "Theme and identity",
   "Tema da interface": "Interface theme",
   "Destaque": "Accent",
   "Mais opções": "More options",

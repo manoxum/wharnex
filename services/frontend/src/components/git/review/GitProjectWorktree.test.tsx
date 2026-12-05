@@ -63,7 +63,7 @@ describe('GitProjectWorktree', () => {
     const onOpenDiff = vi.fn()
     render(<WorktreeHarness onOpenDiff={onOpenDiff}/>)
 
-    const stats = screen.getByRole('button', { name: 'Abrir diff de app.go' })
+    const stats = screen.getByRole('button', { name: 'Estatísticas de app.go' })
     expect(stats.className).toContain('min-h-7 min-w-14')
     expect(stats.className).toContain('self-center')
     expect(stats.className).toContain('!text-[calc(7.5px*var(--ui-font-scale))]')

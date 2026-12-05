@@ -3,6 +3,10 @@
 @import "tailwindcss/utilities.css" layer(utilities);
 
 @theme inline {
+  --color-whx-primary: var(--theme-primary);
+  --color-whx-on-primary: var(--theme-on-primary);
+  --color-whx-primary-soft: var(--theme-primary-soft);
+  --color-whx-panel-heading: var(--theme-panel-heading);
   --color-whx-bg: var(--theme-bg);
   --color-whx-workspace: var(--theme-workspace);
   --color-whx-side: var(--theme-side);
@@ -36,11 +40,11 @@
   --text-lg: calc(14px * var(--ui-font-scale));
   --text-xl: calc(17px * var(--ui-font-scale));
   --text-2xl: calc(22px * var(--ui-font-scale));
-  --text-whx-caption: calc(8.5px * var(--ui-font-scale));
-  --text-whx-label: calc(9.75px * var(--ui-font-scale));
-  --text-whx-body: calc(10.5px * var(--ui-font-scale));
-  --text-whx-title: calc(11.5px * var(--ui-font-scale));
-  --text-whx-heading: calc(15px * var(--ui-font-scale));
+  --text-whx-caption: calc(10px * var(--ui-font-scale));
+  --text-whx-label: calc(12px * var(--ui-font-scale));
+  --text-whx-body: calc(13px * var(--ui-font-scale));
+  --text-whx-title: calc(17px * var(--ui-font-scale));
+  --text-whx-heading: calc(24px * var(--ui-font-scale));
   --text-whx-support: calc(11.5px * var(--ui-font-scale));
   --text-whx-readable: calc(13px * var(--ui-font-scale));
 }

@@ -1,0 +1,18 @@
+/* Applied after every preset so returning to Theme restores the preset everywhere. */
+:root:not([data-ui-theme='high-contrast'])[data-ui-accent='blue'] { --theme-accent:var(--theme-accent-blue); --theme-accent-soft:color-mix(in srgb,var(--theme-accent-blue) 15%,var(--theme-surface)); --acid:var(--theme-accent-blue); --acid-dark:var(--theme-accent-blue); }
+:root:not([data-ui-theme='high-contrast'])[data-ui-accent='violet'] { --theme-accent:var(--theme-accent-violet); --theme-accent-soft:color-mix(in srgb,var(--theme-accent-violet) 15%,var(--theme-surface)); --acid:var(--theme-accent-violet); --acid-dark:var(--theme-accent-violet); }
+:root:not([data-ui-theme='high-contrast'])[data-ui-accent='orange'] { --theme-accent:var(--theme-accent-orange); --theme-accent-soft:color-mix(in srgb,var(--theme-accent-orange) 15%,var(--theme-surface)); --acid:var(--theme-accent-orange); --acid-dark:var(--theme-accent-orange); }
+:root:not([data-ui-theme='high-contrast'])[data-ui-accent='rose'] { --theme-accent:var(--theme-accent-rose); --theme-accent-soft:color-mix(in srgb,var(--theme-accent-rose) 15%,var(--theme-surface)); --acid:var(--theme-accent-rose); --acid-dark:var(--theme-accent-rose); }
+:root:not([data-ui-theme='high-contrast'])[data-ui-accent='cyan'] { --theme-accent:var(--theme-accent-cyan); --theme-accent-soft:color-mix(in srgb,var(--theme-accent-cyan) 15%,var(--theme-surface)); --acid:var(--theme-accent-cyan); --acid-dark:var(--theme-accent-cyan); }
+
+:root[data-theme][data-ui-theme] {
+  --theme-primary: var(--theme-accent);
+  --theme-primary-soft: var(--theme-accent-soft);
+  --theme-tab-active: var(--theme-accent);
+  --theme-focus: var(--theme-accent);
+  --acid: var(--theme-accent);
+  --acid-dark: var(--theme-accent);
+}
+:root:not([data-ui-theme='high-contrast'])[data-ui-accent]:not([data-ui-accent='brand']) { --theme-on-primary: #fff; }
+:root:not([data-ui-theme='high-contrast']):is([data-ui-accent='orange'], [data-ui-accent='cyan']) { --theme-on-primary: #101820; }
+:root[data-ui-theme='high-contrast'] { --theme-on-primary: #000; }

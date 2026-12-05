@@ -1,3 +1,4 @@
+import { registerPortugueseAccountFixture } from './testing/accountLocaleFixture'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it } from 'vitest'
 import { DefaultAccountSelect } from './DefaultAccountSelect'
@@ -11,3 +12,5 @@ it('selects the preferred account for new chats without invoking account-switch 
   await waitFor(() => expect(loadCliDefaultAccount('codex')).toBe(ID))
   expect(screen.getByRole('combobox')).toHaveProperty('value', ID)
 })
+
+registerPortugueseAccountFixture()

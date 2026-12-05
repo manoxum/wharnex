@@ -6,7 +6,8 @@ import { api } from '../../../lib/transport/http/api'
 import { artifactPreviewDefinition } from '../../../lib/artifacts/bundles/artifactPreviewRegistry'
 import { ArtifactPreview } from './ArtifactPreview'
 import { Icon } from '../../presentation/chrome/Icon'
-import { InternalWindow } from '../../workspace/window/InternalWindow'
+import { ContentWindow } from '../../presentation/dialogs/ContentWindow'
+import { mediaWindowBody } from './viewer/windowAppearance'
 
 export function ArtifactViewerModal({ sessionId, bundleId, artifactId, items, initialIndex, onClose }: {
   sessionId: string
@@ -178,21 +179,8 @@ export function ArtifactViewerModal({ sessionId, bundleId, artifactId, items, in
       setMediaExport('')
     }
   }
-  return <InternalWindow title={item.label || baseName(item.path)} onClose={onClose} layerClassName="artifact-viewer-backdrop">
-    <section className="artifact-viewer" role="dialog" aria-modal="false" aria-label={`Visualizar ${item.label || baseName(item.path)}`} onKeyDown={onViewerKeyDown}>
-      <header>
-        <div className="artifact-viewer-heading">
-          <span className="artifact-viewer-kind" aria-hidden="true"><Icon name="file" size={15}/></span>
-          <div>
-            <strong>{item.label || baseName(item.path)}</strong>
-            <small><span>{index + 1}/{items.length}</span><span>{formatBytes(item.size)}</span><span>{definition.kind}</span></small>
-          </div>
-        </div>
-        <div className="artifact-viewer-actions">
-          <a className="artifact-viewer-download" href={downloadURL} download={baseName(item.path)} title={`Descarregar ${item.path}`}><Icon name="download" size={13}/> Descarregar</a>
-          <button type="button" className="icon-button light" onClick={onClose} aria-label="Fechar viewer"><Icon name="close" size={13}/></button>
-        </div>
-      </header>
+  return <ContentWindow title={item.label || baseName(item.path)} label={`Visualizar ${item.label || baseName(item.path)}`} subtitle={`${index + 1}/${items.length} · ${formatBytes(item.size)} · ${definition.kind}`} onClose={onClose} closeLabel="Fechar viewer" onKeyDown={onViewerKeyDown} bodyClassName={mediaWindowBody}
+    headerActions={<a className="inline-flex min-h-8 items-center gap-2 rounded-lg border border-whx-border px-2 text-whx-caption text-whx-soft hover:bg-whx-hover" href={downloadURL} download={baseName(item.path)} title={`Descarregar ${item.path}`}><Icon name="download" size={13}/>Descarregar</a>}>
       <div className="artifact-viewer-toolbar" aria-label="Ferramentas do ficheiro">
         {items.length > 1 && <div className="artifact-viewer-tool-group" role="group" aria-label="Navegação"><button type="button" onClick={() => setIndex((value) => (value - 1 + items.length) % items.length)}>← Anterior</button><button type="button" onClick={() => setIndex((value) => (value + 1) % items.length)}>Seguinte →</button></div>}
         {definition.kind === 'image' && <>
@@ -230,8 +218,7 @@ export function ArtifactViewerModal({ sessionId, bundleId, artifactId, items, in
           : definition.kind === 'audio' ? <audio key={previewURL} src={previewURL} controls preload="metadata" ref={audioRef} onLoadedMetadata={(event) => { const duration = event.currentTarget.duration; if (Number.isFinite(duration)) setClipEnd(duration) }}/>
           : <ArtifactPreview sessionId={sessionId} path={previewPath} size={item.size} url={previewURL} kind={previewKind} mode={mode} wrap={wrap} highlight={documentMarker}/>}
       </div>
-    </section>
-  </InternalWindow>
+  </ContentWindow>
 }
 
 function baseName(path: string) { return path.split('/').pop() || path }

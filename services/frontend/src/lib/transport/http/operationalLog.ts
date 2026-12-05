@@ -1,6 +1,6 @@
 import { request } from './api'
 
-const API_URL = import.meta.env.VITE_API_URL ?? 'http://127.0.0.1:8888'
+import { API_URL } from './apiRequest'
 
 export type OperationalLevel = 'trace' | 'debug' | 'info' | 'success' | 'warning' | 'error'
 export type OperationalSource = 'backend' | 'desktop' | 'frontend'

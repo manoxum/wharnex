@@ -1,3 +1,4 @@
+import { studio } from './studio'
 import { chatControls } from './chatControls'
 import { taskSettings } from './taskSettings'
 import { projectTasks } from './projectTaskMessages'
@@ -10,4 +11,4 @@ import { workbench } from './workbench'
 import { messages as interfaceMessages } from './interfaceMessages'
 import { messages as ideSurfaceMessages } from './ideSurfaceMessages'
 import { messages as interfaceVocabulary } from './interfaceVocabulary'
-export const english: Record<string, string> = { ...interfaceMessages, ...ideSurfaceMessages, ...interfaceVocabulary, ...workbench, ...editor, ...toolContent, ...planningContent, ...readerContent, ...contentMessages, ...taskSettings, ...projectTasks, ...chatControls }
+export const english: Record<string, string> = { ...interfaceMessages, ...ideSurfaceMessages, ...interfaceVocabulary, ...workbench, ...editor, ...toolContent, ...planningContent, ...readerContent, ...contentMessages, ...taskSettings, ...projectTasks, ...chatControls, ...studio }

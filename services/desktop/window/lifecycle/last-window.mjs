@@ -9,3 +9,8 @@ export function isLastDesktopWindow(desktopWindows, windowState) {
   }
   return true
 }
+
+export function requestLastDesktopWindowClose(windows, state, coordinator, event) {
+  if (state.transientSurface || !isLastDesktopWindow(windows, state)) return false
+  return coordinator.request(state, event)
+}

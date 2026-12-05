@@ -1,19 +1,11 @@
+import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { lastRule } from '../../cascade/styleRules'
 
-describe('flat Git branch overlays', () => {
-  it('does not restore rounded outlined frames around Git branch menus', () => {
-    const gitMenu = lastRule('.project-git-menu')
-    const branchMenu = lastRule('.project-git-branch-menu')
-    const branchOption = lastRule('.project-git-branch-option')
-    const branchMeta = lastRule('.project-git-branch-option-meta b')
-
-    expect(gitMenu).toContain('border: 0')
-    expect(gitMenu).toContain('border-radius: 0')
-    expect(branchMenu).toContain('border: 0')
-    expect(branchMenu).toContain('border-radius: 0')
-    expect(branchOption).toContain('border-radius: 0')
-    expect(branchMeta).toContain('border: 0')
-    expect(branchMeta).toContain('border-radius: 0')
+// Menu styling is owned by its component; the library must not flatten Git chrome.
+describe('Git menu ownership', () => {
+  it('keeps unrelated library styling from overriding branch overlays', () => {
+    const library = readFileSync('src/styles/domains/artifacts/library-toolbar.css', 'utf8')
+    expect(library).not.toContain('.project-git-menu')
+    expect(library).not.toContain('.project-git-branch-menu')
   })
 })

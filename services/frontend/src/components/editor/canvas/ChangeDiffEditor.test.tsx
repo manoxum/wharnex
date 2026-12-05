@@ -25,7 +25,7 @@ vi.mock('../../../lib/workspace/preferences/uiPreferences', () => ({
   workspaceEditorFontSize: vi.fn(() => 14),
 }))
 vi.mock('../../../lib/editor/runtime/monaco', () => ({
-  activeMonacoTheme: vi.fn(() => 'wharness-dark'),
+  activeMonacoTheme: vi.fn(() => 'wharnex-dark'),
   configureMonaco: vi.fn(),
   useMonacoRuntime: mocks.useMonacoRuntime,
   monaco: { editor: { setTheme: vi.fn(), createModel: mocks.createModel, createDiffEditor: mocks.createDiffEditor } },

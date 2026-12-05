@@ -1,14 +1,9 @@
 @media (max-width: 900px) {
-  .context-summary-grid { grid-template-columns: 1fr 1fr; }
-  .context-final-toolbar { align-items: stretch; flex-direction: column; }
-  .context-final-toolbar { grid-template-columns: 1fr; }
-  .context-table-head, .context-inventory-row { grid-template-columns: 7px minmax(180px,1fr) 66px 72px 112px; }
-  .context-table-head > :nth-child(5), .context-table-head > :nth-child(6), .context-date { display: none; }
+
   .remote-instance-grid, .remote-limit-grid { grid-template-columns: repeat(2, minmax(0,1fr)); }
   .provider-catalog > div { grid-template-columns: 1fr; }
   .public-access { grid-template-columns: 1fr; }
 }/* Wharnex local data / storage management. */
-
 
 /* v1.2.25 — recoverable chat archive + single-scroll execution observability */
 .chat-archive-toggle { height: 29px; flex: 0 0 auto; padding: 0 9px; display: inline-flex; align-items: center; gap: 5px; border: 1px solid #cbd0c5; border-radius: 7px; background: #f8f8f4; color: #646a60; font-size: calc(9px * var(--ui-font-scale)); font-weight: 650; cursor: pointer; }

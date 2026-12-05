@@ -4,7 +4,7 @@ const WORKBENCH_STATE_VERSION = 1
 const STORAGE_PREFIX = 'whx.workbench.layout.v1'
 const LEGACY_DRAWER_WIDTH_PREFIX = 'whx.workspace.drawer-width'
 
-export type WorkbenchSideTool = '' | 'attention' | 'archive' | 'todo' | 'project' | 'library' | 'knowledge' | 'git' | 'agents' | 'cli-accounts' | 'tasks' | 'errors' | 'evolution' | 'database' | 'docker' | 'ui-testing'
+export type WorkbenchSideTool = '' | 'attention' | 'archive' | 'todo' | 'project' | 'library' | 'knowledge' | 'git' | 'agents' | 'cli-accounts' | 'tasks' | 'errors' | 'evolution' | 'database' | 'docker' | 'ui-testing' | 'problems' | 'output'
 export type WorkbenchPanelState = { open: boolean; collapsed: boolean; size: number; tool?: WorkbenchSideTool }
 export type WorkbenchState = {
   version: 1
@@ -15,7 +15,7 @@ export type WorkbenchState = {
 
 export const DEFAULT_WORKBENCH_STATE: WorkbenchState = {
   version: WORKBENCH_STATE_VERSION,
-  left: { open: false, collapsed: true, size: 320, tool: '' },
+  left: { open: true, collapsed: false, size: 320, tool: 'tasks' },
   right: { open: false, collapsed: true, size: 460, tool: 'database' },
   bottom: { open: false, collapsed: true, size: 275 },
 }
@@ -66,7 +66,7 @@ export function saveWorkbenchState(projectPath: string, state: WorkbenchState) {
 export function normalizeWorkbenchState(value: Partial<WorkbenchState>): WorkbenchState {
   return {
     version: WORKBENCH_STATE_VERSION,
-    left: normalizePanel(value.left, DEFAULT_WORKBENCH_STATE.left, WORKBENCH_SIDE_PANEL_MIN_PX, sidePanelMax(), true),
+    left: normalizePanel(value.left, { ...DEFAULT_WORKBENCH_STATE.left, tool: '' }, WORKBENCH_SIDE_PANEL_MIN_PX, sidePanelMax(), true),
     right: normalizePanel(value.right, DEFAULT_WORKBENCH_STATE.right, WORKBENCH_SIDE_PANEL_MIN_PX, sidePanelMax(), true),
     bottom: normalizePanel(value.bottom, DEFAULT_WORKBENCH_STATE.bottom, 185, 720),
   }
@@ -92,6 +92,6 @@ function legacyDrawerWidth(side: 'left' | 'right') {
   } catch { return 0 }
 }
 function clamp(value: number, min: number, max: number) { return Math.max(min, Math.min(max, Math.round(value))) }
-function isWorkbenchSideTool(value: unknown): value is WorkbenchSideTool { return typeof value === 'string' && ['', 'attention', 'archive', 'todo', 'project', 'library', 'knowledge', 'git', 'agents', 'cli-accounts', 'tasks', 'errors', 'evolution', 'database', 'docker', 'ui-testing'].includes(value) }
+function isWorkbenchSideTool(value: unknown): value is WorkbenchSideTool { return typeof value === 'string' && ['', 'attention', 'archive', 'todo', 'project', 'library', 'knowledge', 'git', 'agents', 'cli-accounts', 'tasks', 'errors', 'evolution', 'database', 'docker', 'ui-testing', 'problems', 'output'].includes(value) }
 function storageKey(projectPath: string) { return `${STORAGE_PREFIX}:${projectPath}` }
 function cloneDefault(): WorkbenchState { return JSON.parse(JSON.stringify(DEFAULT_WORKBENCH_STATE)) as WorkbenchState }

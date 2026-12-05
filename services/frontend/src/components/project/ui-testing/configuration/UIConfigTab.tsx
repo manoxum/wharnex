@@ -7,7 +7,7 @@ import { ProfileFields } from './ProfileFields'
 import { SessionList } from './SessionList'
 
 export function UIConfigTab(props: ConfigurationProps) {
-  return <div className="@container min-h-0 flex-1 space-y-4 overflow-auto p-4 text-whx-text">
+  return <div className="@container min-h-0 flex-1 space-y-0 overflow-auto p-0 text-whx-text">
     <header><h3 className="m-0! text-lg! font-semibold!">Ambientes e acesso</h3><p className="mb-0! mt-1! text-base! text-whx-faint">Configure a aplicação e os perfis usados pelos testes.</p></header>
     {!props.doc.environments.length && <p className="text-base text-whx-faint">Sincronize o catálogo para descobrir os ambientes do projeto.</p>}
     {props.doc.environments.map((env) => <EnvironmentCard key={env.id} env={env} {...props}/>)}
