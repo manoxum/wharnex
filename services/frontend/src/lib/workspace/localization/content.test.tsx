@@ -2,6 +2,7 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { setLocalePreference } from './locale'
 import { ProjectTodoEmptyState } from '../../../components/project/tasks/presentation/ProjectTodoEmptyState'
+import { TaskDetailSurface } from '../../../components/project/tasks/inspection'
 import { SettingsPage } from '../../../components/project/settings/presentation/SettingsPage'
 import { AttentionPopover } from '../../../components/attention/center/AttentionPopover'
 import { DockerCondition } from '../../../components/docker/services/presentation/DockerCondition'
@@ -15,10 +16,10 @@ it('translates tool states and keeps the empty task surface concise and actionab
   expect(screen.getByText('Running')).toBeTruthy()
   expect(document.querySelector('[data-empty-state] p')).toBeNull()
 })
-it('keeps settings introductions available on hover and leaves decision warnings visible', () => {
+it('keeps settings introductions and decision warnings visible', () => {
   render(<SettingsPage title="Appearance" description="Choose a theme"><p role="note">Deleting data is permanent.</p></SettingsPage>)
   expect(screen.getByRole('heading', { name: 'Appearance' }).getAttribute('title')).toBe('Choose a theme')
-  expect(screen.queryByText('Choose a theme')).toBeNull()
+  expect(screen.getByText('Choose a theme').closest('[hidden]')).toBeNull()
   expect(screen.getByRole('note').textContent).toBe('Deleting data is permanent.')
 })
 it('translates notification controls without changing user-authored titles or evidence', () => {
@@ -31,4 +32,15 @@ it('translates notification controls without changing user-authored titles or ev
   fireEvent.click(screen.getByRole('button', { name: 'Approve and run' }))
   expect(action).toHaveBeenCalledOnce()
   expect(screen.queryByText('Items that need attention.')).toBeNull()
+})
+
+it('translates the task detail controls and preserves the task title', () => {
+  setLocalePreference('en')
+  const close = vi.fn()
+  render(<TaskDetailSurface title="Rever o projeto" description="" state="Na fila" attention={false} request="req123" onClose={close}><p>Notas da tarefa</p></TaskDetailSurface>)
+  expect(screen.getByRole('complementary', { name: 'Task details' })).toBeTruthy()
+  expect(screen.getByRole('heading', { name: 'Rever o projeto' })).toBeTruthy()
+  expect(screen.getByText('Notas da tarefa')).toBeTruthy()
+  fireEvent.click(screen.getByRole('button', { name: 'Close task details' }))
+  expect(close).toHaveBeenCalledOnce()
 })

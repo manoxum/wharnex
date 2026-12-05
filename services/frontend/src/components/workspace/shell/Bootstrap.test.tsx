@@ -1,91 +1,112 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { Bootstrap } from './Bootstrap'
 import { findComposerEditor } from '../../../lib/chat/composer/composerRichText'
 import { setLocalePreference } from '../../../lib/workspace/localization'
-
-describe('Bootstrap project home', () => {
-  beforeEach(() => { localStorage.clear(); setLocalePreference('pt'); delete window.wharnessDesktop })
-
-  it('starts a new project from a large briefing without the legacy hero panel', async () => {
-    const onBootstrap = vi.fn().mockResolvedValue(undefined)
-    const view = render(<Bootstrap busy={false} recent={['/workspace/existing']} restoring={false} onStart={vi.fn()} onCreate={vi.fn()} onClone={vi.fn()} onBootstrap={onBootstrap} />)
-
-    expect(screen.queryByText(/Abra, crie ou clone/i)).toBeNull()
+const mocks = vi.hoisted(() => ({ folders: vi.fn(), accounts: vi.fn(), repositories: vi.fn(), clone: vi.fn() }))
+vi.mock('./home/project-launch/api', () => ({ projectLaunch: mocks }))
+function props() { return { busy:false, recent:['/workspace/existing'], restoring:false, onStart:vi.fn().mockResolvedValue(undefined), onCreate:vi.fn().mockResolvedValue(undefined), onClone:vi.fn().mockResolvedValue(undefined), onBootstrap:vi.fn().mockResolvedValue(undefined) } }
+describe('Project entry flows', () => {
+  beforeEach(() => {
+    vi.clearAllMocks(); localStorage.clear(); setLocalePreference('en'); delete window.wharnessDesktop
+    HTMLDialogElement.prototype.showModal = vi.fn(function(this: HTMLDialogElement) { this.open = true })
+    HTMLDialogElement.prototype.close = vi.fn(function(this: HTMLDialogElement) { this.open = false })
+    mocks.folders.mockImplementation(async (path: string) => path === '/home/demo/Projects' ? { path, home:'/home/demo', parent:'/home/demo', entries:[], truncated:false } : {path:'/home/demo', home:'/home/demo', parent:'', entries:[{name:'Projects',path:'/home/demo/Projects'}], truncated:false})
+    mocks.accounts.mockResolvedValue({ available:true, accounts:[{host:'github.com',login:'demo',active:true,state:'success'},{host:'github.com',login:'second',active:false,state:'success'}] })
+    mocks.repositories.mockResolvedValue({ items:[{name:'demo/private',url:'https://github.com/demo/private.git',private:true,description:'Private app'}], has_more:false })
+    mocks.clone.mockResolvedValue({project_path:'/workspace/private'})
+  })
+  it('starts with recent projects and one open-folder flow, without a large composer', () => {
+    const view = render(<Bootstrap {...props()}/>)
+    expect(screen.getByRole('tab',{name:'Open folder'}).getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('complementary',{name:'Recent projects'})).toBeTruthy()
+    expect(findComposerEditor(view.container)).toBeFalsy()
+    expect(screen.getByRole('button',{name:'Global settings'})).toBeTruthy()
+  })
+  it('navigates browser folders and opens only after explicit folder confirmation', async () => {
+    const input = props(); render(<Bootstrap {...input}/>)
+    fireEvent.click(screen.getByRole('button',{name:'Choose project folder'}))
+    await screen.findByRole('button',{name:'Projects'})
+    expect(input.onStart).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button',{name:'Projects'}))
+    await screen.findByText('No subfolders. You can select this folder.')
+    fireEvent.click(screen.getByRole('button',{name:'Select this folder'}))
+    await waitFor(() => expect(input.onStart).toHaveBeenCalledWith('/home/demo/Projects'))
+  })
+  it('cancels folder selection without opening a project', async () => {
+    const input = props(); render(<Bootstrap {...input}/>)
+    fireEvent.click(screen.getByRole('button',{name:'Choose project folder'}))
+    await screen.findByRole('button',{name:'Projects'})
+    fireEvent.click(screen.getByRole('button',{name:'Cancel'}))
+    expect(input.onStart).not.toHaveBeenCalled(); expect(screen.queryByRole('dialog')).toBeNull()
+  })
+  it('retains the native Desktop folder chooser', async () => {
+    localStorage.setItem('kernl.workspace.directory.v1','/workspace')
+    const pickDirectory = vi.fn().mockResolvedValue({cancelled:false,path:'/workspace/demo'})
+    window.wharnessDesktop = {projects:{pickDirectory}} as never
+    const input = props();render(<Bootstrap {...input}/>)
+    fireEvent.click(screen.getByRole('button',{name:'Choose project folder'}))
+    await waitFor(() => expect(pickDirectory).toHaveBeenCalledWith({title:'Choose project folder',defaultPath:'/workspace'}))
+    expect(input.onStart).toHaveBeenCalledWith('/workspace/demo')
+  })
+  it('creates an empty local Git project from a name and chosen location', async () => {
+    const input = props();render(<Bootstrap {...input}/>)
+    fireEvent.click(screen.getByRole('tab',{name:'Create project'}))
+    fireEvent.change(screen.getByRole('textbox',{name:'Project name'}),{target:{value:'demo-app'}})
+    fireEvent.click(screen.getByRole('button',{name:'Create project'}))
+    await waitFor(() => expect(input.onCreate).toHaveBeenCalledWith('/workspace','demo-app'))
+    expect(input.onBootstrap).not.toHaveBeenCalled()
+  })
+  it('keeps the brief and build options, and preserves the draft when changing entry tabs', async () => {
+    const input = props();const view = render(<Bootstrap {...input}/>)
+    fireEvent.click(screen.getByRole('tab',{name:'Create project'}))
+    fireEvent.click(screen.getByRole('checkbox',{name:'Start with an idea'}))
     const editor = findComposerEditor(view.container)
-    if (!editor) throw new Error('bootstrap composer editor not mounted')
-    await waitFor(() => expect(editor.root.getAttribute('aria-label')).toBe('Descrever novo projeto'))
-    act(() => { editor.setText('Criar um gestor de tarefas offline moderno', 'user') })
-    await waitFor(() => expect((screen.getByRole('button', { name: 'Criar projeto com Chat' }) as HTMLButtonElement).disabled).toBe(false))
-    fireEvent.click(screen.getByRole('button', { name: 'Criar projeto com Chat' }))
-
-    await waitFor(() => expect(onBootstrap).toHaveBeenCalledTimes(1))
-    expect(onBootstrap.mock.calls[0][0]).toBe('/workspace')
-    expect(onBootstrap.mock.calls[0][1]).toBe('criar-gestor-tarefas-offline')
-    expect(onBootstrap.mock.calls[0][2]).toContain('Briefing inicial:')
-    expect(onBootstrap.mock.calls[0][2]).toContain('Criar um gestor de tarefas offline moderno')
-    expect(onBootstrap.mock.calls[0][3]).toMatchObject({ entryMode: 'agent', automationMode: 'auto', effortLevel: 'high', reasoningEffort: 'high', chatTransportMode: 'scraper', requestMode: 'direct' })
+    if (!editor) throw new Error('missing brief editor')
+    act(() => editor.setText('Criar um gestor de tarefas offline moderno','user'))
+    fireEvent.click(screen.getByRole('tab',{name:'Open folder'}))
+    fireEvent.click(screen.getByRole('tab',{name:'Create project'}))
+    fireEvent.click(screen.getByRole('button',{name:'Create & build'}))
+    await waitFor(() => expect(input.onBootstrap).toHaveBeenCalledWith('/workspace','criar-gestor-tarefas-offline',expect.stringContaining('Briefing inicial:'),expect.objectContaining({entryMode:'agent',automationMode:'auto',chatTransportMode:'scraper'})))
   })
-
-  it('offers no retired Orchestrator launch mode', () => {
-    render(<Bootstrap busy={false} recent={[]} restoring={false} onStart={vi.fn()} onCreate={vi.fn()} onClone={vi.fn()} onBootstrap={vi.fn()}/>)
-    expect(screen.queryByRole('button', { name: 'Orchestrator' })).toBeNull()
-    expect(screen.queryByRole('group', { name: 'Modo inicial do projeto' })).toBeNull()
-    expect(screen.getByRole('button', { name: 'Planificar antes de alterar' })).toBeTruthy()
+  it('loads the selected GitHub account repositories and clones with that identity', async () => {
+    const input = props();render(<Bootstrap {...input}/>)
+    fireEvent.click(screen.getByRole('tab',{name:'Clone Git'}))
+    await screen.findByText('demo/private')
+    fireEvent.change(screen.getByRole('combobox',{name:'GitHub account'}),{target:{value:'github.com/second'}})
+    await waitFor(() => expect(mocks.repositories).toHaveBeenLastCalledWith(expect.objectContaining({login:'second'}),1))
+    fireEvent.click(await screen.findByRole('radio'))
+    fireEvent.click(screen.getByRole('button',{name:'Clone & open'}))
+    await waitFor(() => expect(mocks.clone).toHaveBeenCalledWith('https://github.com/demo/private.git','/workspace','',expect.objectContaining({login:'second'})))
+    await waitFor(() => expect(input.onStart).toHaveBeenCalledWith('/workspace/private'))
+    expect(input.onClone).not.toHaveBeenCalled()
   })
-
-  it('keeps the new-project identity centered and the entry modes compact', () => {
-    const view = render(<Bootstrap busy={false} recent={['/workspace/existing']} restoring={false} onStart={vi.fn()} onCreate={vi.fn()} onClone={vi.fn()} onBootstrap={vi.fn()} />)
-    const composer = view.container.querySelector<HTMLElement>('.bootstrap-composer')
-    if (!composer) throw new Error('bootstrap composer not mounted')
-
-    expect(within(composer).queryByText('Workspace')).toBeNull()
-    expect(within(composer).getByRole('textbox', { name: 'Nome do novo projeto' })).toBeTruthy()
-    expect(within(composer).queryByRole('button', { name: 'Orchestrator' })).toBeNull()
-    expect(composer.querySelector('.bootstrap-composer-topline')).toBeTruthy()
-    expect(composer.querySelector('.bootstrap-entry-modes')).toBeNull()
+  it('keeps manual URLs for other Git providers', async () => {
+    const input = props();render(<Bootstrap {...input}/>)
+    fireEvent.click(screen.getByRole('tab',{name:'Clone Git'}))
+    fireEvent.click(screen.getByRole('tab',{name:'Repository URL'}))
+    fireEvent.change(screen.getByRole('textbox',{name:'Repository URL'}),{target:{value:'git@gitlab.com:team/app.git'}})
+    fireEvent.click(screen.getByRole('button',{name:'Clone & open'}))
+    await waitFor(() => expect(input.onClone).toHaveBeenCalledWith('git@gitlab.com:team/app.git','/workspace',''))
   })
-
-  it('reuses project composer controls and removes the old informational cards', () => {
-    render(<Bootstrap busy={false} recent={[]} restoring={false} onStart={vi.fn()} onCreate={vi.fn()} onClone={vi.fn()} onBootstrap={vi.fn()} />)
-
-    expect(screen.getByRole('button', { name: 'Manual' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Auto' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Auto + Aprovar' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Scraper' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Manual (transporte)' })).toBeTruthy()
-    expect(screen.getByRole('button', { name: 'Planificar antes de alterar' })).toBeTruthy()
-    expect(screen.queryByText('Git desde o início')).toBeNull()
-    expect(screen.queryByText('Execução protegida')).toBeNull()
+  it('shows folder failures and keeps confirmation disabled until navigation succeeds', async () => {
+    mocks.folders.mockRejectedValueOnce(new Error('Folder unavailable'))
+    const input = props(); render(<Bootstrap {...input}/>)
+    fireEvent.click(screen.getByRole('button',{name:'Choose project folder'}))
+    await screen.findByRole('alert')
+    expect((screen.getByRole('button',{name:'Select this folder'}) as HTMLButtonElement).disabled).toBe(true)
+    fireEvent.click(screen.getByRole('button',{name:'Home folder'}))
+    await screen.findByRole('button',{name:'Projects'})
+    expect(input.onStart).not.toHaveBeenCalled()
   })
-
-  it('keeps open, create and clone as compact project actions', () => {
-    render(<Bootstrap busy={false} recent={[]} restoring={false} onStart={vi.fn()} onCreate={vi.fn()} onClone={vi.fn()} onBootstrap={vi.fn()} />)
-    const actions = within(screen.getByRole('region', { name: 'Ações de projeto' }))
-    expect(actions.getByRole('button', { name: /Abrir pasta/i })).toBeTruthy()
-    expect(actions.getByRole('button', { name: /Criar projeto/i })).toBeTruthy()
-    expect(actions.getByRole('button', { name: /Clonar Git/i })).toBeTruthy()
-  })
-
-  it('opens the desktop folder picker directly from the quick action and starts in the configured workspace', async () => {
-    localStorage.setItem('kernl.workspace.directory.v1', '/workspace')
-    const pickDirectory = vi.fn().mockResolvedValue({ cancelled: false, path: '/workspace/demo' })
-    window.wharnessDesktop = { projects: { pickDirectory } } as never
-    const onStart = vi.fn().mockResolvedValue(undefined)
-    render(<Bootstrap busy={false} recent={[]} restoring={false} onStart={onStart} onCreate={vi.fn()} onClone={vi.fn()} onBootstrap={vi.fn()} />)
-
-    fireEvent.click(screen.getByRole('button', { name: /Abrir pasta/i }))
-
-    await waitFor(() => expect(pickDirectory).toHaveBeenCalledWith({ title: 'Selecionar projeto', defaultPath: '/workspace' }))
-    await waitFor(() => expect(onStart).toHaveBeenCalledWith('/workspace/demo'))
-    expect(screen.queryByText('Escolher pasta do projeto')).toBeNull()
-  })
-
-  it('exposes global settings and no longer shows the AI icon in the new-project composer heading', () => {
-    render(<Bootstrap busy={false} recent={[]} restoring={false} onStart={vi.fn()} onCreate={vi.fn()} onClone={vi.fn()} onBootstrap={vi.fn()} />)
-    expect(screen.getByRole('button', { name: 'Configurações globais' })).toBeTruthy()
-    expect(screen.getByText('O que quer construir?')).toBeTruthy()
-    expect(screen.queryByText('Escolher pasta do projeto')).toBeNull()
+  it('keeps clone authentication failures visible without opening a project', async () => {
+    mocks.clone.mockRejectedValueOnce(new Error('Account needs authentication'))
+    const input = props();render(<Bootstrap {...input}/>)
+    fireEvent.click(screen.getByRole('tab',{name:'Clone Git'}))
+    fireEvent.click(await screen.findByRole('radio'))
+    fireEvent.click(screen.getByRole('button',{name:'Clone & open'}))
+    await screen.findByText('Account needs authentication')
+    expect(input.onStart).not.toHaveBeenCalled()
   })
 
 })

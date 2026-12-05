@@ -12,11 +12,13 @@ import (
 	"time"
 
 	"kernl.local/harness/backend/internal/app/normativecontext"
+	"kernl.local/harness/backend/internal/app/projectprovision"
 	"kernl.local/harness/backend/internal/app/repairprompt"
 	"kernl.local/harness/backend/internal/app/requeststrategy"
 	"kernl.local/harness/backend/internal/app/translationflow"
 	"kernl.local/harness/backend/internal/app/verification"
 	"kernl.local/harness/backend/internal/app/workflowbudget"
+	"kernl.local/harness/backend/internal/app/workspaceediting"
 	"kernl.local/harness/backend/internal/app/workspacetranscript"
 	"kernl.local/harness/backend/internal/audit"
 	"kernl.local/harness/backend/internal/bundlename"
@@ -35,6 +37,7 @@ import (
 	"kernl.local/harness/backend/internal/projectchangelog"
 	"kernl.local/harness/backend/internal/projectconfig"
 	"kernl.local/harness/backend/internal/projectgit"
+	"kernl.local/harness/backend/internal/projectlaunch/identity"
 	"kernl.local/harness/backend/internal/protocol"
 	"kernl.local/harness/backend/internal/sandbox"
 	"kernl.local/harness/backend/internal/sandboxenv"
@@ -194,40 +197,11 @@ func (s *Service) StartSession(ctx context.Context, projectPath string, requeste
 }
 
 func (s *Service) CreateProject(ctx context.Context, parentPath, name string) (string, error) {
-	root, err := projectgit.Create(ctx, parentPath, name)
-	if err != nil {
-		return "", err
-	}
-	if err := s.ensureProjectVersion("", root); err != nil {
-		_ = os.RemoveAll(root)
-		return "", fmt.Errorf("create project VERSION: %w", err)
-	}
-	if _, _, err := projectconfig.Ensure(root); err != nil {
-		_ = os.RemoveAll(root)
-		return "", fmt.Errorf("create %s: %w", projectconfig.FileName, err)
-	}
-	if _, err := projectchangelog.Ensure(root); err != nil {
-		_ = os.RemoveAll(root)
-		return "", fmt.Errorf("create %s: %w", projectchangelog.FileName, err)
-	}
-	return root, nil
+	return projectprovision.Create(ctx, parentPath, name, func(root string) error { return s.ensureProjectVersion("", root) })
 }
 
-func (s *Service) CloneProject(ctx context.Context, repository, parentPath, directory string) (string, error) {
-	root, err := projectgit.Clone(ctx, repository, parentPath, directory)
-	if err != nil {
-		return "", err
-	}
-	if err := s.ensureProjectVersion("", root); err != nil {
-		return "", fmt.Errorf("create project VERSION after clone: %w", err)
-	}
-	if _, _, err := projectconfig.Ensure(root); err != nil {
-		return "", fmt.Errorf("create %s after clone: %w", projectconfig.FileName, err)
-	}
-	if _, err := projectchangelog.Ensure(root); err != nil {
-		return "", fmt.Errorf("create %s after clone: %w", projectchangelog.FileName, err)
-	}
-	return root, nil
+func (s *Service) CloneProject(ctx context.Context, repository, parentPath, directory string, account ...identity.Account) (string, error) {
+	return projectprovision.Clone(ctx, repository, parentPath, directory, func(root string) error { return s.ensureProjectVersion("", root) }, account...)
 }
 
 func (s *Service) ProjectConfig(sessionID string) (projectconfig.Config, error) {
@@ -3943,64 +3917,44 @@ func (s *Service) WriteFile(sessionID, path, content, expectedSHA string) (works
 	return file, nil
 }
 
-func (s *Service) CreateWorkspacePath(sessionID, path, kind string) (*workspacefs.File, error) {
+func (s *Service) workspaceEditingTargets(sessionID string) (workspaceediting.Targets, error) {
 	item, err := s.store.Get(sessionID)
+	if err != nil {
+		return workspaceediting.Targets{}, err
+	}
+	targets := workspaceediting.Targets{Project: item.ProjectPath, Publish: func(event string, data map[string]any) { s.bus.Publish(sessionID, event, data) }}
+	if workspace, ok := s.devspace(sessionID); ok {
+		targets.Mirror = workspace.Path
+	}
+	return targets, nil
+}
+func (s *Service) CreateWorkspacePath(sessionID, path, kind string) (*workspacefs.File, error) {
+	target, err := s.workspaceEditingTargets(sessionID)
 	if err != nil {
 		return nil, err
 	}
-	switch kind {
-	case "file":
-		file, err := workspacefs.CreateFile(item.ProjectPath, path)
-		if err != nil {
-			return nil, err
-		}
-		if workspace, ok := s.devspace(sessionID); ok {
-			_, _ = workspacefs.CreateFile(workspace.Path, path)
-		}
-		s.bus.Publish(sessionID, "editor.file_created", map[string]any{"path": path})
-		return &file, nil
-	case "directory":
-		if err := workspacefs.CreateDirectory(item.ProjectPath, path); err != nil {
-			return nil, err
-		}
-		if workspace, ok := s.devspace(sessionID); ok {
-			_ = workspacefs.CreateDirectory(workspace.Path, path)
-		}
-		s.bus.Publish(sessionID, "editor.directory_created", map[string]any{"path": path})
-		return nil, nil
-	default:
-		return nil, errors.New("workspace path kind must be file or directory")
-	}
+	return workspaceediting.Create(target, path, kind)
 }
-
 func (s *Service) RenameWorkspacePath(sessionID, from, to string) error {
-	item, err := s.store.Get(sessionID)
+	target, err := s.workspaceEditingTargets(sessionID)
 	if err != nil {
 		return err
 	}
-	if err := workspacefs.Rename(item.ProjectPath, from, to); err != nil {
-		return err
-	}
-	if workspace, ok := s.devspace(sessionID); ok {
-		_ = workspacefs.Rename(workspace.Path, from, to)
-	}
-	s.bus.Publish(sessionID, "editor.path_renamed", map[string]any{"from": from, "to": to})
-	return nil
+	return workspaceediting.Rename(target, from, to)
 }
-
 func (s *Service) DeleteWorkspacePath(sessionID, path string) error {
-	item, err := s.store.Get(sessionID)
+	target, err := s.workspaceEditingTargets(sessionID)
 	if err != nil {
 		return err
 	}
-	if err := workspacefs.Delete(item.ProjectPath, path); err != nil {
+	return workspaceediting.Delete(target, path)
+}
+func (s *Service) CopyWorkspacePath(sessionID, from, to string) error {
+	target, err := s.workspaceEditingTargets(sessionID)
+	if err != nil {
 		return err
 	}
-	if workspace, ok := s.devspace(sessionID); ok {
-		_ = workspacefs.Delete(workspace.Path, path)
-	}
-	s.bus.Publish(sessionID, "editor.path_deleted", map[string]any{"path": path})
-	return nil
+	return workspaceediting.Copy(target, from, to)
 }
 
 func (s *Service) RunTerminal(ctx context.Context, sessionID string, target domain.TerminalTarget, command domain.CommandSpec) (domain.CommandResult, error) {

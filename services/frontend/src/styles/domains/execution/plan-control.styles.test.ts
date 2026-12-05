@@ -1,3 +1,5 @@
+import plan from '../../../components/editor/inspector/plan/PlanView.tsx?raw'
+import tools from '../../../components/presentation/tools/ToolWorkspace.tsx?raw'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -12,50 +14,35 @@ function rule(selector: string) {
 }
 
 describe('plan control surface CSS', () => {
-  it('uses a calm layered hierarchy for the execution contract', () => {
-    const surface = rule('.plan-control-surface')
-    const primary = rule('.plan-control-primary')
-    const actions = rule('.plan-decision-actions')
-
-    expect(surface).toContain('border-radius: 16px')
-    expect(surface).toContain('background: color-mix')
-    expect(surface).toContain('var(--theme-surface)')
-    expect(primary).toContain('border-radius: 12px')
-    expect(primary).toContain('background: var(--theme-elevated)')
-    expect(actions).toContain('border-radius: 10px')
-    expect(actions).toContain('var(--theme-subtle)')
+  it('uses shared theme surfaces for contract, decisions and auxiliary controls', () => {
+    expect(plan).toContain('plan-control-surface grid gap-3 overflow-hidden rounded-lg border border-whx-border-soft bg-whx-surface')
+    expect(plan).toContain('grid gap-4 p-4')
+    expect(plan).toContain('flex flex-wrap items-center gap-2')
+    expect(plan).toContain('plan-manual-tools flex flex-wrap')
+    expect(plan).toContain('border-t border-whx-border-soft bg-whx-side p-3')
+    expect(plan).toContain('<ExecutionConsentAction')
+    expect(plan).toContain('<ExecutionApprovalPanel')
+    expect(css).not.toContain('.plan-control-surface {')
   })
-
-  it('keeps auxiliary controls card-like and readable', () => {
-    const tools = rule('.plan-manual-tools')
-    const mark = rule('.plan-manual-mark')
-
-    expect(tools).toContain('border: 1px solid var(--theme-border-soft)')
-    expect(tools).toContain('border-radius: 11px')
-    expect(mark).toContain('background: var(--theme-elevated)')
-    expect(mark).toContain('border-radius: 9px')
+  it('keeps auxiliary controls explicit and readable', () => {
+    expect(plan).toContain('Descarregar patches')
+    expect(plan).toContain('Copiar lote de comandos')
+    expect(plan).toContain('!min-h-8')
+    expect(plan).toContain('!text-whx-label')
+    expect(plan).toContain('text-whx-caption')
   })
-
-  it('reflows from the inspector width without turning desktop flex basis into vertical whitespace', () => {
-    expect(rule('.plan-view')).toContain('container-type: inline-size')
-    expect(css).toContain('@container plan-view (max-width: 760px)')
-    expect(css).toContain('@container plan-view (max-width: 480px)')
-    expect(css).toContain('.plan-control-primary { min-height: 0; align-items: stretch; flex-direction: column; gap: 10px; }')
-    expect(css).toContain('.plan-control-copy { width: 100%; flex: 0 1 auto; align-items: center; }')
-    expect(css).toContain('.plan-decision-actions { width: 100%; padding: 3px; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); }')
-    expect(css).toContain('.plan-decision-actions > button:last-child:nth-child(odd) { grid-column: 1 / -1; }')
-    expect(css).toContain('.plan-manual-actions { display: grid; grid-template-columns: 1fr; }')
+  it('reflows from the inspector width without fixed flex bases', () => {
+    expect(plan).toContain('@container grid min-w-0 content-start')
+    expect(plan).toContain('@min-[700px]:grid-cols-2')
+    expect(plan).toContain('flex min-w-0 flex-1 items-start')
+    expect(plan).not.toContain('basis-[320px]')
+    expect(plan).toContain('flex flex-wrap items-center gap-2')
   })
-
-
-  it('gives plan headers and metrics a compact card hierarchy', () => {
-    const heading = rule('.plan-heading')
-    const metrics = rule('.plan-metrics')
-
-    expect(heading).toContain('border-radius: 14px')
-    expect(heading).toContain('background: color-mix')
-    expect(metrics).toContain('gap: 7px')
-    expect(metrics).toContain('background: transparent !important')
+  it('shares the metric band and readable heading hierarchy with the other tools', () => {
+    expect(plan).toContain('<ToolMetrics label="Impacto do plano"')
+    expect(plan).toContain('[&>h3]:!text-whx-heading')
+    expect(tools).toContain('flex-wrap gap-x-8')
+    expect(tools).toContain('flex items-center gap-3')
   })
 
   it('styles Main Request and subplan summaries as nested disclosure cards', () => {

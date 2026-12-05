@@ -49,7 +49,7 @@ export function useDocumentActions({ projectPath, sessionID = '', documentsRef, 
       setPreviewPaths((items) => new Set([...items].filter((item) => !paths.has(item))))
       if (activePath && paths.has(activePath)) setActivePath(remaining[Math.min(index, remaining.length - 1)]?.path)
       setClosed((history) => [...history, ...candidates.map((item) => item.path)].slice(-24))
-      paths.forEach(disposeEditorModel)
+      paths.forEach(path => disposeEditorModel(path, projectPath))
     } finally { busy.current = false }
   }
   return { pinned, togglePin, close, canReopen: closed.length > 0, reopen: async () => { const path = closed.at(-1); if (path) { await reopen(path); setClosed((items) => items.slice(0, -1)) } } }

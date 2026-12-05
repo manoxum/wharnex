@@ -1,20 +1,17 @@
-import { ArtifactLibraryGrid, ArtifactLibraryHeader, artifactKey, projectName, formatBytes, formatDate, useArtifactLibraryContents, type LibraryMode } from './library'
+import { requestArtifactIndex } from '../../../lib/artifacts/bundles/artifactIndexing'
+import { ArtifactLibraryGrid, ArtifactLibraryHeader, formatBytes, StorageSummary, ArtifactTable, BundlePagination, fileBase64, useArtifactLibraryContents, matchesTimeWindow, artifactKey, searchableArtifactText, compareArtifacts, messageOf, type SortMode, type ViewMode, type DirectionFilter, type LibraryMode, type TimeWindow, type PageSize } from './library'
+import { EmptyState, Select } from '../../presentation/workbench'
+import { ToolSearch } from '../../presentation/tools'
 import { ArtifactLibraryTabs } from './ArtifactLibraryTabs'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../../lib/transport/http/api'
 import { confirmDialog } from '../../../lib/desktop/bridge/appDialog'
-import { requestArtifactIndex } from '../../../lib/artifacts/bundles/artifactIndexing'
-import type { BackendStorageUsage, ManagedArtifact } from '../../../types'
+import type { ManagedArtifact } from '../../../types'
 import { ArtifactViewerModal } from './ArtifactViewerModal'
 import { BundleExplorerModal } from './BundleExplorer'
 import { Icon } from '../../presentation/chrome/Icon'
 import { ContentSkeleton } from '../../presentation/chrome/Skeleton'
 
-type SortMode = 'newest' | 'oldest' | 'name-asc' | 'name-desc' | 'size-desc' | 'size-asc'
-type ViewMode = 'cards' | 'table'
-type DirectionFilter = 'all' | 'input' | 'output'
-type TimeWindow = 'all' | '24h' | '7d' | '30d' | '90d' | 'custom'
-type PageSize = 20 | 50 | 100 | 'all'
 
 export function ArtifactExplorerPanel({ sessionId, onError, onClose }: { sessionId: string; onError: (message: string) => void; onClose?: () => void }) {
   const [mode, setMode] = useState<LibraryMode>('library')
@@ -129,7 +126,7 @@ export function ArtifactExplorerPanel({ sessionId, onError, onClose }: { session
     } finally { setDeleting(false) }
   }
 
-  return <section className="right-tool-panel artifact-explorer-panel file-library-panel">
+  return <section aria-label="Biblioteca de ficheiros" className="file-library-panel @container flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-whx-bg text-whx-text">
     <ArtifactLibraryHeader uploadable={mode === 'library'} uploading={uploading} onUpload={() => uploadRef.current?.click()} onRefresh={() => void refresh()} onClose={onClose}/>
     <input ref={uploadRef} className="sr-only" type="file" multiple aria-label="Carregar ficheiros para a biblioteca" onChange={(event) => void upload(event.target.files)}/>
 
@@ -137,69 +134,28 @@ export function ArtifactExplorerPanel({ sessionId, onError, onClose }: { session
 
     <StorageSummary storage={storage}/>
 
-    <div className="artifact-explorer-toolbar">
-      <label className="panel-search-field artifact-explorer-search"><Icon name="search" size={16}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={mode === 'library' ? 'Pesquisar ficheiros, projetos ou SHA…' : 'Pesquisar bundles, chats, requests ou SHA…'} aria-label="Pesquisar ficheiros"/></label>
-      <select value={sortMode} onChange={(event) => setSortMode(event.target.value as SortMode)} aria-label="Ordenar ficheiros"><option value="newest">Mais recentes</option><option value="oldest">Mais antigos</option><option value="name-asc">Nome A–Z</option><option value="name-desc">Nome Z–A</option><option value="size-desc">Maior tamanho</option><option value="size-asc">Menor tamanho</option></select>
-      <select value={direction} onChange={(event) => setDirection(event.target.value as DirectionFilter)} aria-label="Filtrar direção"><option value="all">Todos</option><option value="input">{mode === 'bundles' ? 'Pedidos' : 'Recebidos'}</option><option value="output">{mode === 'bundles' ? 'Respostas' : 'Devolvidos'}</option></select>
-      <div className="file-view-switch" role="group" aria-label="Modo de visualização"><button type="button" className={viewMode === 'cards' ? 'active' : ''} onClick={() => setViewMode('cards')} title="Cards"><Icon name="package" size={16}/></button><button type="button" className={viewMode === 'table' ? 'active' : ''} onClick={() => setViewMode('table')} title="Tabela"><Icon name="list" size={16}/></button></div>
+    <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-whx-border-soft bg-whx-side px-4 py-3 [&>select]:max-w-full">
+      <ToolSearch label="Pesquisar ficheiros" placeholder={mode === 'library' ? 'Pesquisar ficheiros, projetos ou SHA…' : 'Pesquisar bundles, chats, requests ou SHA…'} value={query} onChange={setQuery}/>
+      <Select value={sortMode} onChange={(event) => setSortMode(event.target.value as SortMode)} aria-label="Ordenar ficheiros"><option value="newest">Mais recentes</option><option value="oldest">Mais antigos</option><option value="name-asc">Nome A–Z</option><option value="name-desc">Nome Z–A</option><option value="size-desc">Maior tamanho</option><option value="size-asc">Menor tamanho</option></Select>
+      <Select value={direction} onChange={(event) => setDirection(event.target.value as DirectionFilter)} aria-label="Filtrar direção"><option value="all">Todos</option><option value="input">{mode === 'bundles' ? 'Pedidos' : 'Recebidos'}</option><option value="output">{mode === 'bundles' ? 'Respostas' : 'Devolvidos'}</option></Select>
+      <div className="inline-flex shrink-0 gap-1 rounded-lg border border-whx-border-soft bg-whx-bg p-1 [&>button]:!grid [&>button]:!size-8 [&>button]:!place-items-center [&>button]:!rounded-md [&>button]:!border-0 [&>button]:!bg-transparent [&>button]:!p-0 [&>button]:!text-whx-faint [&>button.active]:!bg-whx-primary-soft [&>button.active]:!text-whx-primary" role="group" aria-label="Modo de visualização"><button type="button" className={viewMode === 'cards' ? 'active' : ''} onClick={() => setViewMode('cards')} title="Cards"><Icon name="package" size={16}/></button><button type="button" className={viewMode === 'table' ? 'active' : ''} onClick={() => setViewMode('table')} title="Tabela"><Icon name="list" size={16}/></button></div>
     </div>
 
-    {mode === 'bundles' ? <div className="file-library-date-filters" aria-label="Filtros temporais de bundles">
-      <label><span>Janela temporal</span><select value={timeWindow} onChange={(event) => setTimeWindow(event.target.value as TimeWindow)} aria-label="Janela temporal"><option value="all">Todo o período</option><option value="24h">Últimas 24 horas</option><option value="7d">Últimos 7 dias</option><option value="30d">Últimos 30 dias</option><option value="90d">Últimos 90 dias</option><option value="custom">Intervalo personalizado</option></select></label>
+    {mode === 'bundles' ? <div className="flex shrink-0 flex-wrap items-end gap-3 border-b border-whx-border-soft bg-whx-side px-4 py-3 [&>label]:grid [&>label]:min-w-0 [&>label]:gap-1 [&_span]:text-whx-caption [&_span]:text-whx-faint [&_input]:!border-whx-border [&_input]:!bg-whx-control [&_input]:!text-whx-text" aria-label="Filtros temporais de bundles">
+      <label><span>Janela temporal</span><Select value={timeWindow} onChange={(event) => setTimeWindow(event.target.value as TimeWindow)} aria-label="Janela temporal"><option value="all">Todo o período</option><option value="24h">Últimas 24 horas</option><option value="7d">Últimos 7 dias</option><option value="30d">Últimos 30 dias</option><option value="90d">Últimos 90 dias</option><option value="custom">Intervalo personalizado</option></Select></label>
       {timeWindow === 'custom' ? <><label><span>De</span><input type="date" value={dateFrom} onChange={(event) => setDateFrom(event.target.value)} aria-label="Data inicial"/></label><label><span>Até</span><input type="date" value={dateTo} onChange={(event) => setDateTo(event.target.value)} aria-label="Data final"/></label></> : null}
       {timeWindow !== 'all' ? <button type="button" className="artifact-filter-reset" onClick={() => { setTimeWindow('all'); setDateFrom(''); setDateTo('') }}>Limpar período</button> : null}
     </div> : null}
 
     {mode === 'bundles' ? <BundlePagination filteredCount={filteredItems.length} pageSize={pageSize} page={currentPage} pageCount={pageCount} onPageSize={(size) => { setPageSize(size); setPage(1) }} onPage={setPage}/> : null}
 
-    <div className="artifact-explorer-summary"><div><strong>{loading ? 'A carregar…' : filteredItems.length}</strong><span>{mode === 'library' ? 'ficheiros' : 'bundles'} {mode === 'bundles' ? 'filtrados' : 'visíveis'} · {items.length} no total</span></div><div className="artifact-explorer-selection-actions">{visibleItems.length ? <button type="button" onClick={toggleVisibleSelection}>{allVisibleSelected ? (mode === 'bundles' ? 'Limpar página' : 'Limpar visíveis') : (mode === 'bundles' ? 'Selecionar página' : 'Selecionar visíveis')}</button> : null}{selectedKeys.size ? <><span className="file-library-selection-count">{selectedKeys.size} selecionado{selectedKeys.size === 1 ? '' : 's'} · {formatBytes(selectedBytes)}</span><button type="button" className="danger" disabled={deleting} onClick={() => void removeSelected()}><Icon name="trash" size={12}/>{deleting ? 'A eliminar…' : `Eliminar selecionados (${selectedKeys.size})`}</button></> : <small>{mode === 'library' ? 'Use Indexar para inserir @lib no próximo prompt.' : 'Selecione a página atual ou navegue para escolher bundles antigos.'}</small>}</div></div>
+    <div className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-whx-border-soft px-4 py-3 text-whx-caption text-whx-faint [&>div:first-child]:flex [&>div:first-child]:items-center [&>div:first-child]:gap-2 [&_strong]:font-mono [&_strong]:text-whx-text"><div><strong>{loading ? 'A carregar…' : filteredItems.length}</strong><span>{mode === 'library' ? 'ficheiros' : 'bundles'} {mode === 'bundles' ? 'filtrados' : 'visíveis'} · {items.length} no total</span></div><div className="flex min-w-0 flex-wrap items-center gap-2 [&>button]:!min-h-8 [&>button]:!rounded-lg [&>button]:!border-whx-border [&>button]:!bg-whx-control [&>button]:!px-3 [&>button]:!text-whx-caption [&>button]:!text-whx-soft [&>button.danger]:!text-whx-danger">{visibleItems.length ? <button type="button" onClick={toggleVisibleSelection}>{allVisibleSelected ? (mode === 'bundles' ? 'Limpar página' : 'Limpar visíveis') : (mode === 'bundles' ? 'Selecionar página' : 'Selecionar visíveis')}</button> : null}{selectedKeys.size ? <><span className="text-whx-caption font-medium text-whx-soft">{selectedKeys.size} selecionado{selectedKeys.size === 1 ? '' : 's'} · {formatBytes(selectedBytes)}</span><button type="button" className="danger" disabled={deleting} onClick={() => void removeSelected()}><Icon name="trash" size={12}/>{deleting ? 'A eliminar…' : `Eliminar selecionados (${selectedKeys.size})`}</button></> : <small>{mode === 'library' ? 'Use Indexar para inserir @lib no próximo prompt.' : 'Selecione a página atual ou navegue para escolher bundles antigos.'}</small>}</div></div>
 
     {loading && !items.length ? <ContentSkeleton label="A carregar biblioteca de ficheiros" rows={7}/>
-      : viewMode === 'cards' ? <ArtifactLibraryGrid items={visibleItems} canIndex={mode === 'library'} isSelected={(item) => selectedKeys.has(artifactKey(item))} onToggleSelected={toggleSelection} onOpen={setSelected} onIndex={(item) => requestArtifactIndex('lib', `session|${item.session_id}|${item.artifact.id}`)} onDelete={(item) => void remove(item)}/>
+      : !visibleItems.length ? null : viewMode === 'cards' ? <ArtifactLibraryGrid items={visibleItems} canIndex={mode === 'library'} isSelected={(item) => selectedKeys.has(artifactKey(item))} onToggleSelected={toggleSelection} onOpen={setSelected} onIndex={(item) => requestArtifactIndex('lib', `session|${item.session_id}|${item.artifact.id}`)} onDelete={(item) => void remove(item)}/>
         : <ArtifactTable items={visibleItems} mode={mode} selectedKeys={selectedKeys} allVisibleSelected={allVisibleSelected} onToggleAll={toggleVisibleSelection} onToggle={toggleSelection} onOpen={setSelected} onDelete={(item) => void remove(item)}/>}
 
-    {!loading && !visibleItems.length && <div className="artifact-preview-empty"><Icon name={mode === 'library' ? 'file' : 'package'} size={28}/><strong>{mode === 'library' ? 'Nenhum ficheiro' : 'Nenhum bundle'}</strong><span>{mode === 'library' ? 'Carregue ficheiros diretamente para a biblioteca ou guarde artefactos de um chat.' : 'Ajuste os filtros ou aguarde por novos bundles trocados com os providers.'}</span></div>}
+    {!loading && !visibleItems.length && <div className="flex min-h-0 w-full flex-1 items-center justify-center overflow-auto"><EmptyState icon={mode === 'library' ? 'file' : 'package'} title={mode === 'library' ? 'Nenhum ficheiro' : 'Nenhum bundle'} description={mode === 'library' ? 'Carregue ficheiros diretamente para a biblioteca ou guarde artefactos de um chat.' : 'Ajuste os filtros ou aguarde por novos bundles trocados com os providers.'}/></div>}
     {selected?.artifact.bundle ? <BundleExplorerModal sessionId={selected.session_id} bundle={selected.artifact} onClose={() => setSelected(undefined)}/> : selected ? <ArtifactViewerModal sessionId={selected.session_id} artifactId={selected.artifact.id} items={[{ path: selected.artifact.name, size: selected.artifact.size, content_type: selected.artifact.content_type, kind: undefined }]} initialIndex={0} onClose={() => setSelected(undefined)}/> : null}
   </section>
 }
-
-function ArtifactTable({ items, mode, selectedKeys, allVisibleSelected, onToggleAll, onToggle, onOpen, onDelete }: { items: ManagedArtifact[]; mode: LibraryMode; selectedKeys: Set<string>; allVisibleSelected: boolean; onToggleAll: () => void; onToggle: (item: ManagedArtifact) => void; onOpen: (item: ManagedArtifact) => void; onDelete: (item: ManagedArtifact) => void }) {
-  return <div className="file-library-table" role="table"><div className="file-library-table-head" role="row"><label className="artifact-explorer-check" title="Selecionar itens visíveis"><input type="checkbox" checked={allVisibleSelected} onChange={onToggleAll} aria-label="Selecionar itens visíveis"/><span/></label><span>Nome</span><span>Origem</span><span>Tamanho</span><span>Data</span><span>Ações</span></div>{items.map((item) => <div className={`file-library-table-row ${selectedKeys.has(artifactKey(item)) ? 'selected' : ''}`} role="row" key={artifactKey(item)}><label className="artifact-explorer-check" title={`Selecionar ${item.artifact.name}`}><input type="checkbox" checked={selectedKeys.has(artifactKey(item))} onChange={() => onToggle(item)} aria-label={`Selecionar ${item.artifact.name}`}/><span/></label><button type="button" className="file-library-name" onClick={() => onOpen(item)}><Icon name={item.artifact.bundle ? 'package' : 'file'} size={14}/><span><b>{item.artifact.name}</b><small>{item.artifact.content_type || item.artifact.kind}</small></span></button><span>{projectName(item.project_path)}{item.chat_id ? <small>{item.chat_id}</small> : null}</span><span>{formatBytes(item.artifact.size)}</span><span>{formatDate(item.artifact.created_at)}</span><span className="file-library-row-actions">{mode === 'library' ? <button type="button" onClick={() => requestArtifactIndex('lib', `session|${item.session_id}|${item.artifact.id}`)}>Indexar</button> : null}<button type="button" onClick={() => onOpen(item)}>Abrir</button><a href={api.artifactURL(item.session_id, item.artifact.id)} download={item.artifact.name} aria-label={`Descarregar ${item.artifact.name}`}><Icon name="download" size={12}/></a><button type="button" className="danger" aria-label={`Eliminar ${item.artifact.name}`} onClick={() => onDelete(item)}><Icon name="trash" size={12}/></button></span></div>)}</div>
-}
-
-function StorageSummary({ storage }: { storage?: BackendStorageUsage }) {
-  const values = storage ? [
-    ['Total', storage.total_bytes], ['Artefactos', storage.artifact_bytes], ['Arquivo', storage.archive_bytes], ['Contexto', storage.context_bytes],
-  ] as const : []
-  return <section className="file-library-storage" aria-label="Resumo de ocupação em disco"><div><span>Ocupação em disco</span><strong>{storage ? formatBytes(storage.total_bytes) : 'A calcular…'}</strong></div><div>{values.map(([label, value]) => <span key={label}><small>{label}</small><b>{formatBytes(value)}</b></span>)}</div></section>
-}
-
-function BundlePagination({ filteredCount, pageSize, page, pageCount, onPageSize, onPage }: { filteredCount: number; pageSize: PageSize; page: number; pageCount: number; onPageSize: (size: PageSize) => void; onPage: (page: number) => void }) {
-  const start = filteredCount ? (pageSize === 'all' ? 1 : (page - 1) * pageSize + 1) : 0
-  const end = pageSize === 'all' ? filteredCount : Math.min(filteredCount, page * pageSize)
-  return <div className="file-library-pagination" aria-label="Paginação de bundles">
-    <label><span>Por página</span><select value={pageSize} onChange={(event) => onPageSize(parsePageSize(event.target.value))} aria-label="Bundles por página"><option value="20">20</option><option value="50">50</option><option value="100">100</option><option value="all">Todos</option></select></label>
-    <span className="file-library-page-status">A mostrar {start}–{end} de {filteredCount}</span>
-    <div><button type="button" disabled={page <= 1} onClick={() => onPage(Math.max(1, page - 1))} aria-label="Página anterior">‹</button><b>{page} / {pageCount}</b><button type="button" disabled={page >= pageCount} onClick={() => onPage(Math.min(pageCount, page + 1))} aria-label="Página seguinte">›</button></div>
-  </div>
-}
-
-function parsePageSize(value: string): PageSize { return value === 'all' ? 'all' : Number(value) as 20 | 50 | 100 }
-
-function matchesTimeWindow(createdAt: string, window: TimeWindow, from: string, to: string) {
-  if (window === 'all') return true
-  const created = new Date(createdAt).getTime()
-  if (!Number.isFinite(created)) return false
-  if (window === 'custom') {
-    const start = from ? new Date(`${from}T00:00:00`).getTime() : Number.NEGATIVE_INFINITY
-    const end = to ? new Date(`${to}T23:59:59.999`).getTime() : Number.POSITIVE_INFINITY
-    return created >= start && created <= end
-  }
-  const durations: Record<Exclude<TimeWindow, 'all' | 'custom'>, number> = { '24h': 24, '7d': 24 * 7, '30d': 24 * 30, '90d': 24 * 90 }
-  return created >= Date.now() - durations[window] * 60 * 60 * 1000
-}
-
-function searchableArtifactText(item: ManagedArtifact) { return [item.artifact.name, item.artifact.kind, item.artifact.request_id, item.artifact.sha256, item.project_path, item.chat_id].filter(Boolean).join(' ').toLocaleLowerCase('pt') }
-function compareArtifacts(left: ManagedArtifact, right: ManagedArtifact, mode: SortMode) { const a = left.artifact; const b = right.artifact; if (mode === 'oldest') return Date.parse(a.created_at) - Date.parse(b.created_at); if (mode === 'name-asc') return a.name.localeCompare(b.name, 'pt'); if (mode === 'name-desc') return b.name.localeCompare(a.name, 'pt'); if (mode === 'size-desc') return b.size - a.size; if (mode === 'size-asc') return a.size - b.size; return Date.parse(b.created_at) - Date.parse(a.created_at) }
-function messageOf(error: unknown) { return error instanceof Error ? error.message : String(error) }
-async function fileBase64(file: File) { const bytes = new Uint8Array(await file.arrayBuffer()); let binary = ''; const chunk = 0x8000; for (let i = 0; i < bytes.length; i += chunk) binary += String.fromCharCode(...bytes.subarray(i, i + chunk)); return btoa(binary) }

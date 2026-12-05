@@ -34,7 +34,7 @@ export function DocumentsList({ documents, activePath, onSelect }: {
       <span className="pointer-events-none absolute inset-y-0 left-2 flex items-center text-whx-faint"><Icon name="search" size={14}/></span>
       <input data-popover-autofocus role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls={id} aria-activedescendant={filtered[current] ? `${id}-${current}` : undefined}
         aria-label={uiText("Pesquisar ficheiros abertos")} placeholder={uiText("Pesquisar por nome ou caminho…")} value={query} onChange={(event) => { setQuery(event.target.value); setHighlighted(undefined) }}
-        className="!h-8 !min-h-8 !w-full !rounded !border !border-whx-border !bg-whx-bg !py-0 !pl-7 !pr-2 !text-whx-label !text-whx-text !shadow-none !outline-none focus:!border-whx-accent focus:!ring-0"/>
+        className="!h-9 !min-h-9 !w-full !rounded-lg !border !border-whx-border-soft !bg-whx-control !py-0 !pl-7 !pr-2 !text-whx-label !text-whx-text !shadow-none !outline-none focus:!border-whx-accent focus:!ring-0"/>
     </div>
     <div ref={list} id={id} role="listbox" aria-label={uiText("Ficheiros abertos")} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
       {!filtered.length && <p role="status" className="px-2 py-3 text-whx-caption text-whx-faint">{uiText("Sem correspondências.")}</p>}
@@ -45,13 +45,13 @@ export function DocumentsList({ documents, activePath, onSelect }: {
         const selected = file.path === activePath
         return <button key={file.path} id={`${id}-${index}`} type="button" role="option" aria-selected={selected} tabIndex={-1}
           data-highlighted={index === current} data-popover-selected={selected ? '' : undefined}
-          className={`!flex !h-9 !min-h-0 [[data-density=compact]_&]:!h-8 !w-full !min-w-0 !items-center !gap-2 !rounded !border-0 !px-2 !py-0 !text-left !shadow-none ${index === current ? '!bg-whx-hover !text-whx-text' : '!bg-transparent !text-whx-soft hover:!bg-whx-hover hover:!text-whx-text'}`}
+          className={`!flex !h-10 !min-h-0 [[data-density=compact]_&]:!h-8 !w-full !min-w-0 !items-center !gap-2 !rounded-lg !border-0 !px-2 !py-0 !text-left !shadow-none ${selected ? '!bg-whx-accent-soft !text-whx-text' : index === current ? '!bg-whx-hover !text-whx-text' : '!bg-transparent !text-whx-soft hover:!bg-whx-hover hover:!text-whx-text'}`}
           title={file.path} aria-current={selected ? 'page' : undefined}
           onPointerMove={() => setHighlighted(file.path)} onClick={() => onSelect(file.path)}>
-          <FileGlyph path={file.path} size={15}/>
+          <span className="grid size-7 shrink-0 place-items-center rounded-lg border border-whx-border-soft bg-whx-surface"><FileGlyph path={file.path} size={16}/></span>
           <span className="grid min-w-0 flex-1 leading-tight">
             <strong className={`truncate text-whx-label ${selected ? 'font-semibold text-whx-text' : 'font-normal'}`}>{name}</strong>
-            <small className="truncate text-whx-caption text-whx-faint">{parent || './'}</small>
+            <small className="truncate text-whx-caption text-whx-faint">{parent || uiText('Projeto atual')}</small>
           </span>
           {file.draft !== undefined && file.draft !== file.content && <span className="size-1.5 shrink-0 rounded-full bg-whx-warning" aria-label={uiText("Alterações por guardar")}/>}
           {selected && <span className="text-whx-accent"><Icon name="check" size={14}/></span>}

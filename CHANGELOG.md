@@ -1,4 +1,9 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Chat 1fa589d2-c680-4e21-a7e3-b9e352364312 (2026-12-04)
+
+- Integra o redesign Wharnex Studio v2, com navegação por destinos, assistente do Editor, ferramentas de projeto e uma barra inferior unificada para Terminal, Problemas e Saída.
+
+
 ### Chat 87bb8e3c-532f-4499-94ca-3a11ef761dae (2026-12-04)
 
 - Reduz o consumo em repouso: a vista Git conta linhas de ficheiros não rastreados sem lançar um processo `git` por ficheiro (≈26× mais rápido com 173 ficheiros), o observador Git abranda até 12 s quando nada muda e volta a 3 s ao detetar alterações ou novas ligações, e os healthchecks da stack passam de 2 s para 30 s depois de saudáveis (mantendo 2 s no arranque).

@@ -1,9 +1,0 @@
-/* Chat management */
-.agent-archive-toolbar { padding-inline: 12px; }
-.agent-archive-list { padding: 10px 12px 14px; gap: 8px; }
-.agent-archive-item {
-  border-radius: 12px;
-  border-color: color-mix(in srgb, var(--theme-border) 74%, transparent);
-  background: color-mix(in srgb, var(--theme-surface) 96%, var(--theme-elevated));
-  box-shadow: 0 5px 16px color-mix(in srgb, var(--theme-shadow) 12%, transparent);
-}

@@ -1,3 +1,4 @@
+import { runtime, agentsBridge } from './inspection/testing'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { AgentRuntimeDrawer } from './AgentRuntimeDrawer'
@@ -25,49 +26,6 @@ class TestResizeObserver {
   unobserve() {}
 }
 
-function runtime(desiredWorkers = 6, desiredSupervisors = 3): DesktopAgentRuntimeState {
-  return {
-    instance_id: 'desktop-test',
-    desired_supervisors: desiredSupervisors,
-    configured_supervisors: desiredSupervisors,
-    desired_workers: desiredWorkers,
-    configured_workers: desiredWorkers,
-    policies: { auto_scale: false, auto_scale_max_supervisors: 12, auto_scale_max_workers: 6, keep_flowing_global: false, keep_flowing_workers: [], workers_suspended: false, workers_suspended_until: '', rate_limit_cooldown_minutes: 7.5, auto_scaled_supervisors: 0, auto_scaled_workers: 0 },
-    limits: { min_supervisors: 1, max_supervisors: 12, min_workers: 1, max_workers: 6 },
-    scheduler: { running: true, backend_reachable: true, last_refresh_at: '2026-09-11T10:00:00Z', last_error: '' },
-    queue: { queued: 2, counts: { RUNNING: 1, WAITING: 1 }, due: 1, scheduled: 0, blocked: 0, oldest_due_created_at: '2026-09-11T09:55:00Z', next_not_before: '2026-09-11T10:00:10Z' },
-    provider: { provider: 'chatgpt', paused: false, paused_until: '', reason: '', updated_at: '2026-09-11T10:00:00Z' },
-    worker_pause: { paused: false, paused_until: '' },
-    memory: { available: true, total_workers_bytes: 340 * 1024 * 1024, total_supervisors_bytes: 220 * 1024 * 1024, total_agents_bytes: 560 * 1024 * 1024, desktop_bytes: 420 * 1024 * 1024, total_bytes: 980 * 1024 * 1024 },
-    agents: [
-      { id: 'supervisor-1', label: 'Supervisor 1', role: 'supervisor', status: 'idle', draining: false, chat_id: 'chat-human', error: '', browser: { available: true, web_contents_id: 10, os_process_id: 1010, url: 'https://chatgpt.com/c/human', title: 'Chat humano', loading: false }, memory: { available: true, rss_bytes: 110 * 1024 * 1024, os_process_id: 1010, shared_process: false } },
-      { id: 'supervisor-2', label: 'Supervisor 2', role: 'supervisor', status: 'idle', draining: false, chat_id: '', error: '', browser: { available: false, web_contents_id: 0, os_process_id: 0, url: '', title: '', loading: false }, memory: { available: false, rss_bytes: 0, os_process_id: 0, shared_process: false } },
-      { id: 'supervisor-3', label: 'Supervisor 3', role: 'supervisor', status: 'idle', draining: false, chat_id: '', error: '', browser: { available: false, web_contents_id: 0, os_process_id: 0, url: '', title: '', loading: false }, memory: { available: false, rss_bytes: 0, os_process_id: 0, shared_process: false } },
-      { id: 'worker-1', label: 'Worker 1', role: 'worker', status: 'running', draining: false, chat_id: 'chat-1', task: { task_id: 'task-1', type: 'AWAIT_RESPONSE', chat_id: 'chat-1', project_id: '/home/op/alpha', request_id: 'req-1', root_request_id: 'req-root', conversation_id: 'conv-1', status: 'RUNNING', attempt: 2, max_attempts: 30, assigned_worker: '', keep_flowing: false, lease_expires_at: '2026-09-11T10:01:00Z', not_before: '2026-09-11T10:00:00Z', last_error: '', created_at: '2026-09-11T09:55:00Z', updated_at: '2026-09-11T10:00:00Z' }, last_claim_at: '2026-09-11T10:00:00Z', loop_active: true, error: '', browser: { available: true, web_contents_id: 11, os_process_id: 2011, url: 'https://chatgpt.com/c/worker', title: 'Chat worker', loading: false }, memory: { available: true, rss_bytes: 340 * 1024 * 1024, os_process_id: 2011, shared_process: false } },
-    ],
-  }
-}
-
-function agentsBridge(state: DesktopAgentRuntimeState = runtime()) {
-  return {
-    state: vi.fn(async () => state),
-    setSupervisorCount: vi.fn(async (count: number) => runtime(count, count)),
-    setWorkerCount: vi.fn(async (count: number) => runtime(count)),
-    setPolicies: vi.fn(async (policies: { auto_scale?: boolean; auto_scale_max_supervisors?: number; auto_scale_max_workers?: number; keep_flowing_global?: boolean; rate_limit_cooldown_minutes?: number }) => ({ ...state, policies: { ...state.policies, ...policies } })),
-    setWorkerKeepFlowing: vi.fn(async (agentId: string, enabled: boolean) => ({ ...state, agents: state.agents.map((agent) => agent.id === agentId ? { ...agent, keep_flowing: enabled } : agent) })),
-    pauseWorkers: vi.fn(async (pausedUntil?: string, taskTypes: string[] = []) => ({ ...state, worker_pause: { paused: true, paused_until: pausedUntil || '', task_types: taskTypes } })),
-    resumeWorkers: vi.fn(async () => ({ ...state, worker_pause: { paused: false, paused_until: '' } })),
-    pauseProvider: vi.fn(async (pausedUntil?: string) => ({ ...state, provider: { ...state.provider, paused: true, paused_until: pausedUntil || '' } })),
-    resumeProvider: vi.fn(async () => runtime()),
-    snapshot: vi.fn(async (agentId: string) => ({ agentId, dataUrl: 'data:image/png;base64,AA==', capturedAt: '2026-09-10T23:00:00Z' })),
-    openMonitor: vi.fn(async (agentId: string) => ({ ok: true, agentId })),
-    openInteraction: vi.fn(async (agentId: string, bounds: DesktopBounds) => ({ ok: true, agentId, bounds })),
-    setInteractionBounds: vi.fn(async (agentId: string, bounds: DesktopBounds) => ({ ok: true, agentId, bounds })),
-    closeInteraction: vi.fn(async (agentId: string) => ({ ok: true, agentId, closed: true })),
-    onState: vi.fn(() => () => undefined),
-  }
-}
-
 describe('AgentRuntimeDrawer', () => {
   beforeEach(() => vi.stubGlobal('ResizeObserver', TestResizeObserver))
 
@@ -87,31 +45,6 @@ describe('AgentRuntimeDrawer', () => {
 
     await waitFor(() => expect(onError).toHaveBeenCalledWith('Object has been destroyed'))
   })
-
-  it('lists runtime instances, exposes task details and scales workers', async () => {
-    const agents = agentsBridge()
-    window.wharnessDesktop = { agents } as unknown as WharnessDesktopBridge
-
-    render(<AgentRuntimeDrawer projectPath="/home/op/alpha" onClose={() => undefined} />)
-    expect(await screen.findByText('Worker 1')).toBeTruthy()
-    fireEvent.click(screen.getByText('Worker 1'))
-    expect(screen.getByText(/AWAIT_RESPONSE · task-1/)).toBeTruthy()
-    expect(screen.getByText('RUNNING', { selector: '.agent-runtime-detail dd' })).toBeTruthy()
-    expect(screen.getByText('WebContents #11 · PID 2011')).toBeTruthy()
-    expect(screen.getByText('340 MiB', { selector: '.agent-runtime-detail dd' })).toBeTruthy()
-    fireEvent.click(screen.getByRole('tab', { name: /Runtime/ }))
-    expect(screen.getByText('Total Workers').parentElement?.textContent).toContain('340 MiB')
-    expect(screen.getByText('Total Supervisores').parentElement?.textContent).toContain('220 MiB')
-    expect(screen.getByText('Total Agent').parentElement?.textContent).toContain('560 MiB')
-    expect(screen.getByText('Desktop').parentElement?.textContent).toContain('420 MiB')
-    expect(screen.getByText('Total', { selector: '.agent-runtime-memory-summary small' }).parentElement?.textContent).toContain('980 MiB')
-
-    fireEvent.click(screen.getByRole('tab', { name: /Políticas/ }))
-    fireEvent.click(screen.getByRole('button', { name: 'Diminuir workers' }))
-    await waitFor(() => expect(agents.setWorkerCount).toHaveBeenCalledWith(5))
-  })
-
-
 
   it('makes idle, writing, listening, waiting and chat-without-jobs states distinct at a glance', async () => {
     const state = runtime()
@@ -489,30 +422,6 @@ describe('AgentRuntimeDrawer', () => {
   // The pool is shared across every open project. Without naming the owning
   // project, this panel reports "0 available" beside cards that all look idle
   // to whoever reads it from the project that is not running.
-  it('marks an agent occupied with another project and names that project', async () => {
-    window.wharnessDesktop = { agents: agentsBridge() } as unknown as WharnessDesktopBridge
-
-    render(<AgentRuntimeDrawer projectPath="/home/op/beta" onClose={() => undefined} />)
-
-    expect(await screen.findByText('Outro projeto · alpha')).toBeTruthy()
-    const elsewhere = screen.getByText('noutro projeto').previousSibling
-    expect(elsewhere?.textContent).toBe('1')
-  })
-
-  it('does not mark an agent running this project’s own work', async () => {
-    window.wharnessDesktop = { agents: agentsBridge() } as unknown as WharnessDesktopBridge
-
-    render(<AgentRuntimeDrawer projectPath="/home/op/alpha" onClose={() => undefined} />)
-
-    expect(await screen.findByText('Worker 1')).toBeTruthy()
-    expect(screen.queryByText(/Outro projeto ·/)).toBeNull()
-    const elsewhere = screen.getByText('noutro projeto').previousSibling
-    expect(elsewhere?.textContent).toBe('0')
-  })
-
-  // The operator reading this panel is looking for the conversation, not for
-  // the opaque string that addresses it — and having found it, wants to be in
-  // it rather than to go hunting for it in the chat list.
   it('names the chat a slot is bound to and opens it', async () => {
     const onGoToChat = vi.fn()
     window.wharnessDesktop = { agents: agentsBridge() } as unknown as WharnessDesktopBridge

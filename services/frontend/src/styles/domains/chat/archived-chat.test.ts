@@ -1,16 +1,17 @@
 import { describe, expect, it } from 'vitest'
-import { lastRule } from '../../cascade/styleRules'
+import drawer from '../../../components/chat/panel/ChatManagementDrawer.tsx?raw'
+import preview from '../../../components/chat/panel/management/ChatArchivePreview.tsx?raw'
+import { css } from '../../cascade/styleRules'
 
-describe('archived chats drawer CSS', () => {
-  it('keeps sparse chat cards compact and aligned to the top', () => {
-    const list = lastRule('.agent-archive-list')
-    const card = lastRule('.agent-archive-item')
-    const empty = lastRule('.agent-archive-empty')
-
-    expect(list).toContain('align-content: start')
-    expect(list).toContain('grid-auto-rows: max-content')
-    expect(card).toContain('border: 1px solid var(--theme-border-soft)')
-    expect(card).toContain('background: var(--theme-surface)')
-    expect(empty).toContain('border: 1px dashed var(--theme-border)')
+describe('chat management presentation', () => {
+  it('keeps sparse conversations at the top with independent reading and lifecycle actions', () => {
+    expect(drawer).toContain('grid content-start divide-y divide-whx-border-soft')
+    expect(drawer).toContain('min-h-0 flex-1 overflow-y-auto')
+    expect(drawer).toContain('onClick={() => setPreview(chat.id)}')
+    expect(drawer).toContain('onDeleteArchived(chat.id)')
+    expect(drawer).toContain('<EmptyState')
+    expect(preview).toContain('max-w-[70ch]')
+    expect(preview).toContain('disabled={busy || !onRestore}')
+    expect(css).not.toContain('.agent-archive-item {')
   })
 })

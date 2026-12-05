@@ -1,4 +1,4 @@
-import { useEffect, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
+import { useEffect, useRef, type Dispatch, type MutableRefObject, type SetStateAction } from 'react'
 import type { Session, WorkspaceMode } from '../../types'
 import { api } from '../../lib/transport/http/api'
 import { errorMessage as messageOf } from '../../lib/workspace/dialogs/errorMessage'
@@ -12,14 +12,16 @@ type Params = {
   relatedProjectsSyncRef: MutableRefObject<string>
   setShellActive: Dispatch<SetStateAction<boolean>>
   setBoundProjects: Dispatch<SetStateAction<string[]>>
-  setMode: Dispatch<SetStateAction<WorkspaceMode>>
+  onMode: (mode: WorkspaceMode) => void
   setProjectSettingsOpen: Dispatch<SetStateAction<boolean>>
   setAttentionPreviewOpen: Dispatch<SetStateAction<boolean>>
   setSession: Dispatch<SetStateAction<Session | undefined>>
   setError: Dispatch<SetStateAction<string | undefined>>
 }
 
-export function useEmbeddedProjectBridge({ embeddedProject, shellActive, boundProjects, session, mode, relatedProjectsSyncRef, setShellActive, setBoundProjects, setMode, setProjectSettingsOpen, setAttentionPreviewOpen, setSession, setError }: Params) {
+export function useEmbeddedProjectBridge({ embeddedProject, shellActive, boundProjects, session, mode, relatedProjectsSyncRef, setShellActive, setBoundProjects, onMode, setProjectSettingsOpen, setAttentionPreviewOpen, setSession, setError }: Params) {
+  const modeAction = useRef(onMode)
+  modeAction.current = onMode
   useEffect(() => {
     if (!embeddedProject) return
     const handler = (event: MessageEvent) => {
@@ -28,7 +30,7 @@ export function useEmbeddedProjectBridge({ embeddedProject, shellActive, boundPr
         setShellActive(Boolean(event.data.active))
         if (Array.isArray(event.data.projects)) setBoundProjects(event.data.projects.map(String).filter(Boolean))
       }
-      if (event.data?.type === 'wharness:set-workspace-mode' && (event.data.mode === 'editor' || event.data.mode === 'agent')) setMode(event.data.mode)
+      if (event.data?.type === 'wharness:set-workspace-mode' && (event.data.mode === 'editor' || event.data.mode === 'agent')) modeAction.current(event.data.mode)
       if (event.data?.type === 'wharness:open-project-settings') setProjectSettingsOpen(true)
       if (event.data?.type === 'wharness:open-attention') setAttentionPreviewOpen((open) => !open)
       if (event.data?.type === 'wharness:close-header-overlays') setAttentionPreviewOpen(false)

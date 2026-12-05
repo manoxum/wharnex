@@ -1,7 +1,5 @@
 /* Premium settings IA: grouped navigation, theme-token cards and native-select parity. */
-[data-workbench-settings] > header { min-height:82px; padding:17px 20px; align-items:center; border-bottom:1px solid var(--theme-border-soft); background:color-mix(in srgb,var(--theme-elevated) 96%,var(--theme-accent) 2%); }
 .settings-premium-grid { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; }
-.settings-theme-card .theme-preference-control { margin:0; }
 .settings-theme-card .accent-settings { margin-top:0; }
 .typography-settings-grid label { color:var(--theme-text-muted); }
 .typography-settings-grid select,[data-workbench-settings] select { border-color:var(--theme-border); background:var(--theme-surface); color:var(--theme-text); }

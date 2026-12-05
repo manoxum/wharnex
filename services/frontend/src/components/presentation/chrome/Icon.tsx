@@ -1,4 +1,6 @@
+import { DockerMark } from './icons'
 import {
+  MessageCircle, SquareCheck, Layers, UserRound, LayoutGrid, Settings,
   Activity,
   Archive,
   ArrowDown,
@@ -85,9 +87,11 @@ export type IconName =
   | 'archive' | 'history' | 'clock' | 'minus' | 'pause' | 'stop' | 'camera' | 'cursor'
   | 'server' | 'image' | 'flask' | 'build' | 'container' | 'schema'
   | 'activity' | 'sparkles' | 'more-horizontal' | 'kanban' | 'table' | 'graph'
-  | 'filter' | 'pin'
+  | 'filter' | 'pin' | 'conversation' | 'accounts' | 'layers' | 'tools' | 'task-check' | 'docker' | 'settings-gear'
 
 const icons: Record<IconName, LucideIcon | null> = {
+  docker: null, 'settings-gear': Settings,
+  conversation: MessageCircle, accounts: UserRound, layers: Layers, tools: LayoutGrid, 'task-check': SquareCheck,
   pin: Pin,
   send: Send,
   play: Play,
@@ -166,7 +170,8 @@ const icons: Record<IconName, LucideIcon | null> = {
 }
 
 export function Icon({ name, size = 18 }: { name: IconName; size?: number }) {
+  if (name === 'docker') return <DockerMark size={size}/>
   const Glyph = icons[name]
   if (!Glyph) return null
-  return <Glyph aria-hidden="true" focusable="false" size={size} strokeWidth={2}/>
+  return <Glyph aria-hidden="true" focusable="false" size={size} strokeWidth={1.75}/>
 }

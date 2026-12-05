@@ -38,7 +38,7 @@ describe('configurable workbench CSS', () => {
     expect(bottomRail).toContain('!overflow-x-hidden')
     expect(bottomRail).toContain('!overflow-y-auto')
     expect(navigationSource).toContain('!shadow-none')
-    expect(settingsFrameSource).toContain("section === item.id ? '!bg-whx-hover !text-whx-text'")
+    expect(settingsFrameSource).toContain("section === item.id ? '!bg-whx-accent-soft !text-whx-text'")
     expect(settingsFrameSource).toContain('!border-0')
     expect(appearanceSource).toContain('border-whx-accent bg-whx-accent-soft text-whx-text')
     expect(lastRule('.accent-choice.active')).toContain('border-color:transparent')

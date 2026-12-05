@@ -16,7 +16,7 @@ describe('QuickSwitcher', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Destaque: Azul' }))
     expect(screen.queryByText('Janelas')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Flutuantes' })).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Densidade: Compacta' }))
+    expect(screen.queryByRole('button', { name: 'Densidade: Compacta' })).toBeNull()
 
     fireEvent.click(screen.getByText('Mais opções'))
     fireEvent.click(screen.getByRole('button', { name: 'Cantos inferiores' }))
@@ -28,7 +28,7 @@ describe('QuickSwitcher', () => {
     expect('toolWindowMode' in preferences).toBe(false)
     expect(preferences.toolRailPlacement).toBe('bottom')
     expect(preferences.contentScheme).toBe('light')
-    expect(preferences.density).toBe('compact')
+    expect(preferences.density).toBe('default')
   })
   it('dismisses on captured outside interaction, focus changes and window blur', () => {
     render(<><button type="button" data-testid="outside" onPointerDown={(event) => event.stopPropagation()}>Outside</button><QuickSwitcher /></>)

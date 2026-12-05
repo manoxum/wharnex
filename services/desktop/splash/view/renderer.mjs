@@ -20,36 +20,36 @@ export const splashRenderer = `
     copyIcon.setAttribute('d', state === 'success' ? 'm5 12 4 4L19 6' : state === 'error' ? 'M12 4v10M12 19v1' : 'M9 9h11v11H9zM5 15H3V3h12v2')
   }
   copy.addEventListener('click', () => {
-    copying = true; copyRequested = true; copy.disabled = true; copyFeedback('copying', 'A copiar…')
+    copying = true; copyRequested = true; copy.disabled = true; copyFeedback('copying', 'Copying…')
   })
   window.setCopyResult = (success) => {
     copying = false; copy.disabled = !outputAvailable
-    copyFeedback(success ? 'success' : 'error', success ? 'Saída copiada' : 'Não foi possível copiar · tentar de novo')
-    window.setTimeout(() => { if (!copying) copyFeedback('ready', 'Copiar saída do arranque') }, 1600)
+    copyFeedback(success ? 'success' : 'error', success ? 'Output copied' : 'Copy failed · try again')
+    window.setTimeout(() => { if (!copying) copyFeedback('ready', 'Copy startup output') }, 1600)
   }
   const toggle = document.getElementById('toggle-output')
   toggle.addEventListener('click', () => {
     collapsed = !collapsed
     toggle.setAttribute('aria-expanded', String(!collapsed))
-    toggle.setAttribute('aria-label', collapsed ? 'Expandir registos de arranque' : 'Recolher registos de arranque')
+    toggle.setAttribute('aria-label', collapsed ? 'Expand startup logs' : 'Collapse startup logs')
     logs.hidden = collapsed
     toggle.closest('.output').classList.toggle('collapsed', collapsed)
     if (!collapsed && following) logs.scrollTop = logs.scrollHeight
   })
   logs.addEventListener('scroll', () => {
     following = logs.scrollHeight - logs.scrollTop - logs.clientHeight < 24
-    followState.textContent = following ? 'A acompanhar a saída em tempo real' : 'Desloca para o fim para acompanhar a saída'
+    followState.textContent = following ? 'Following live output' : 'Scroll to the bottom to follow output'
   })
   document.getElementById('close').addEventListener('click', () => window.close())
   window.setSplashState = ({ status, entries, latest: latestEntry, append = false, from = 0, failed }) => {
     document.getElementById('status').textContent = status
     document.body.classList.toggle('failed', Boolean(failed))
-    document.getElementById('phase').textContent = failed ? 'Falha no arranque · consulta os registos' : 'Arranque seguro'
+    document.getElementById('phase').textContent = failed ? 'Startup failed · check the logs' : 'Preparing workspace'
     const last = latestEntry || entries.at(-1) || (append ? previousLast : undefined)
     previousLast = last
     latest.dataset.stream = last?.stream || ''
     latest.querySelector('.time').textContent = String(last?.at || '').slice(11, 19)
-    latest.querySelector('.text').textContent = last ? last.text : 'A aguardar saída dos processos…'
+    latest.querySelector('.text').textContent = last ? last.text : 'Waiting for process output…'
     latest.title = last?.text || ''
     outputAvailable = Boolean(last)
     copy.disabled = copying || !outputAvailable

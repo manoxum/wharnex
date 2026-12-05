@@ -10,7 +10,7 @@ describe('Icon', () => {
   })
 
   it('renders the shared Lucide stroke and size contract for product symbols', () => {
-    const symbols = ['agent', 'chatgpt', 'git', 'workspace', 'search', 'terminal', 'network', 'graph'] as const
+    const symbols = ['agent', 'chatgpt', 'git', 'workspace', 'search', 'terminal', 'network', 'graph', 'conversation', 'accounts', 'docker', 'settings-gear'] as const
     const { container } = render(<>{symbols.map((name) => <Icon key={name} name={name} size={16}/>)}</>)
     const glyphs = [...container.querySelectorAll('svg')]
 
@@ -18,7 +18,7 @@ describe('Icon', () => {
     for (const glyph of glyphs) {
       expect(glyph.getAttribute('viewBox')).toBe('0 0 24 24')
       expect(glyph.getAttribute('stroke')).toBe('currentColor')
-      expect(glyph.getAttribute('stroke-width')).toBe('2')
+      expect(glyph.getAttribute('stroke-width')).toBe('1.75')
       expect(glyph.getAttribute('stroke-linecap')).toBe('round')
       expect(glyph.getAttribute('stroke-linejoin')).toBe('round')
       expect(glyph.getAttribute('width')).toBe('16')

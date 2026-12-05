@@ -1,7 +1,7 @@
 /* v1.2.26 — composer artifact payloads, explicit self-restart and readable typography */
 body { font-family: var(--ui-font-family); font-size: calc(14px * var(--ui-font-scale)); }
 code, pre, kbd, .status-pill, .panel-kicker, .eyebrow, .message-label, .message-tools time, .message-meta, .bootstrap-meta { font-family: var(--mono-font-family); }
-.message-body { font-size: calc(13px * var(--ui-font-scale)); }
+
 .composer textarea { font-size: calc(12px * var(--ui-font-scale)); line-height: 1.5; }
 .panel-header, .workspace-topbar { font-size: calc(11px * var(--ui-font-scale)); }
 

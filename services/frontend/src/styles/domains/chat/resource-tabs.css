@@ -1,18 +1,5 @@
-/* Resource tabs keep their behavior while using the same visual state model. */
-.agent-direct-chatgpt-tab button,
-.agent-surface-tabs button {
-  border-bottom-color: transparent;
-  background: transparent;
-  box-shadow: none;
-}
-.agent-direct-chatgpt-tab button.active,
-.agent-surface-tabs button.active {
-  border-bottom-color: var(--theme-accent);
-  background: transparent;
-  color: var(--theme-text);
-  box-shadow: none;
-}
 
+/* Resource tabs keep their behavior while using the same visual state model. */
 /* When both side drawers are open, Agent switches between its two working
    surfaces instead of reducing either below a usable width. */
 .agent-workspace.single-pane { grid-template-columns: minmax(0, 1fr); }
@@ -20,10 +7,6 @@
 .agent-workspace.single-pane .agent-chat-stage { grid-column: 1; }
 .agent-workspace.single-pane .agent-inspector-stage { grid-column: 1; grid-row: 2 / 4; }
 .agent-workspace.single-pane .surface-hidden { display: none; }
-.plan-interactive-payload { margin:4px 0 0; max-height:220px; overflow:auto; padding:8px 9px; border:1px solid var(--theme-border-soft); border-radius:8px; background:var(--theme-subtle); white-space:pre-wrap; overflow-wrap:anywhere; }
-.plan-interactive-payload code { font:500 calc(10px * var(--ui-font-scale))/1.45 ui-monospace,'SFMono-Regular',Consolas,'Liberation Mono',monospace; color:var(--theme-text); }
-.agent-chat-management-preview-actions { display: flex; align-items: center; gap: 7px; }
-
 
 /* 2026-09 — shared project notifications, fixed Agent tools and rolling bundle consumption. */
 .workspace-attention-button { min-width:32px; position:relative; isolation:isolate; justify-content:center; overflow:visible; color:var(--theme-text-muted); transition:border-color .16s ease,background .16s ease,color .16s ease,box-shadow .16s ease,transform .16s ease; }
@@ -37,7 +20,6 @@
 .workspace-attention-button:focus-visible { outline:2px solid color-mix(in srgb,var(--theme-accent) 72%,transparent); outline-offset:2px; }
 .workspace-attention-count { min-width:15px; height:15px; position:absolute; top:-3px; right:-4px; padding:0 3px; display:grid; place-items:center; border:1px solid var(--theme-surface); border-radius:999px; background:var(--theme-accent); color:var(--theme-surface); box-shadow:0 0 0 2px color-mix(in srgb,var(--theme-surface) 88%,transparent); font:800 calc(7px * var(--ui-font-scale))/1 var(--mono-font-family); pointer-events:none; }
 .workspace-attention-button.urgent .workspace-attention-count { background:var(--theme-danger,#b34f45); }
-.multi-project-actions .workspace-attention-count { top:4px; right:3px; border-color:#fafbf7; box-shadow:0 0 0 2px #fafbf7; }
 
 
 .agent-chat-switcher { position: relative; gap: 0; padding-right: 0; overflow: visible; }

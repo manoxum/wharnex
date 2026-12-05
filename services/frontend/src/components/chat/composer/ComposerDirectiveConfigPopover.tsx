@@ -1,7 +1,9 @@
+import { positionPopover } from '../../presentation/workbench/popoverPosition'
 import { translate as uiText, formatMessage } from '../../../lib/workspace/localization'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useLayoutEffect, useRef, useState } from 'react'
 import { directiveKindLabel, type ComposerDirective } from '../../../lib/chat/composer/composerDirectives'
 import { Icon } from '../../presentation/chrome/Icon'
+import { Button, IconButton } from '../../presentation/workbench'
 
 export type DirectivePopoverAnchor = { left: number; top: number; bottom: number; width: number }
 
@@ -34,13 +36,16 @@ export function ComposerDirectiveConfigPopover({ directive, anchor, referenceAtt
   onClose: () => void
 }) {
   const popoverRef = useRef<HTMLDivElement>(null)
-  const [placement, setPlacement] = useState<'below' | 'above'>('below')
-
-  useEffect(() => {
-    const popover = popoverRef.current
-    if (!popover) return
-    const rect = popover.getBoundingClientRect()
-    setPlacement(anchor.bottom + rect.height > window.innerHeight && anchor.top > rect.height ? 'above' : 'below')
+  const [position, setPosition] = useState<ReturnType<typeof positionPopover>>()
+  useLayoutEffect(() => {
+    const update = () => {
+      const panel = popoverRef.current
+      if (!panel) return
+      const rect = panel.getBoundingClientRect()
+      setPosition(positionPopover({ ...anchor, right: anchor.left + anchor.width }, { width: rect.width || 288, height: rect.height || 180 }, { width: window.innerWidth, height: window.innerHeight }))
+    }
+    update(); window.addEventListener('resize', update)
+    return () => window.removeEventListener('resize', update)
   }, [anchor])
 
   useEffect(() => {
@@ -57,19 +62,19 @@ export function ComposerDirectiveConfigPopover({ directive, anchor, referenceAtt
   const rules = directive.rules
   const ruleCount = (rules?.include.length || 0) + (rules?.exclude.length || 0)
   const seeFound = directive.kind === 'see' ? seeTargetAvailable?.(directive) : undefined
-  const style = placement === 'below'
-    ? { left: anchor.left, top: anchor.bottom + 6 }
-    : { left: anchor.left, bottom: window.innerHeight - anchor.top + 6 }
+  const style = position ? { left: position.left, top: position.top, maxHeight: position.maxHeight } : { visibility: 'hidden' as const }
+
 
   return <div
-    ref={popoverRef} className="composer-directive-popover"
+    ref={popoverRef} className="composer-directive-popover fixed z-[13030] grid overflow-y-auto w-72 max-w-[calc(100vw-24px)] gap-2.5 rounded-xl border border-whx-border bg-whx-elevated p-3 text-whx-text shadow-xl"
     style={style} role="dialog" aria-label={formatMessage('Configurar {kind}', { kind: uiText(directiveKindLabel(directive.kind)) })}
   >
-    <header>
-      <strong>{uiText(directiveKindLabel(directive.kind))}</strong>
-      <button type="button" className="agent-drawer-icon" onClick={onClose} aria-label={uiText("Fechar")}><Icon name="close" size={12}/></button>
+    <header className="flex items-center gap-2 text-whx-faint">
+      <Icon name={directive.kind === 'ref' ? 'workspace' : directive.kind === 'attach' ? 'folder' : directive.kind === 'todo' ? 'check' : 'file'} size={15}/>
+      <span className="min-w-0 flex-1 text-whx-caption">{uiText(directiveKindLabel(directive.kind))}</span>
+      <IconButton icon="close" label={uiText('Fechar')} className="!size-6 !min-h-6 !border-0 !bg-transparent !p-0" onClick={onClose}/>
     </header>
-    <div className="composer-directive-popover-body">
+    <div className="composer-directive-popover-body grid gap-1.5 px-0.5 pb-1 text-whx-label leading-relaxed text-whx-text [overflow-wrap:anywhere] [&>span:first-child]:font-medium [&>span:not(:first-child)]:text-whx-caption [&>span:not(:first-child)]:text-whx-faint">
       {directive.kind === 'ref'
         ? <>
           <span>{directive.project}{directive.path ? `/${directive.path}` : ''}</span>
@@ -79,11 +84,9 @@ export function ComposerDirectiveConfigPopover({ directive, anchor, referenceAtt
       {directive.kind === 'attach' && <span>{rules?.autoExclude === false ? uiText("Reconhecimento automático desligado") : uiText("Reconhecimento automático ligado")}{ruleCount ? formatMessage(' · {count} regra(s)', { count: ruleCount }) : ''}</span>}
       {directive.kind === 'see' && <span>{seeFound === false ? uiText("Referência não encontrada — foi removida?") : uiText("Referência disponível para destaque")}</span>}
     </div>
-    <div className="composer-directive-popover-actions">
-      <button type="button" onClick={() => { onEdit(directive); onClose() }}>
-        <Icon name={directive.kind === 'attach' ? 'folder' : 'edit'} size={12}/> {directive.kind === 'attach' ? uiText("Configurar conteúdo…") : uiText("Editar")}
-      </button>
-      <button type="button" className="danger" onClick={() => { onRemove(directive); onClose() }}><Icon name="trash" size={12}/> {' '}{uiText("Remover")}</button>
+    <div className="composer-directive-popover-actions flex items-center justify-between gap-2 border-t border-whx-border-soft pt-2">
+      <Button icon={directive.kind === 'attach' ? 'folder' : 'edit'} className="!min-h-8 !text-whx-caption" onClick={() => { onEdit(directive); onClose() }}>{directive.kind === 'attach' ? uiText('Configurar conteúdo…') : uiText('Editar')}</Button>
+      <Button icon="trash" className="!min-h-8 !border-transparent !bg-transparent !text-whx-caption !text-whx-danger" onClick={() => { onRemove(directive); onClose() }}>{uiText('Remover')}</Button>
     </div>
   </div>
 }

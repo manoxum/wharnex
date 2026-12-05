@@ -1,0 +1,94 @@
+COBERTURA — TELAS PRINCIPAIS, ABAS E ESTADOS
+Projeto: /home/ahmedjorge/PhpstormProjects/harness
+
+01–08: referências v2 entregues anteriormente; mantidas nesta coleção.
+09: composição proposta para o fluxo de abrir/criar/clonar projetos.
+10–49: propostas visuais vinculadas a componentes consultados no código.
+Não é uma enumeração de todas as combinações possíveis de estado ou modal.
+
+09-inicio-projetos — Início e projetos
+  Base: proposta; componente: services/frontend/src/components/workspace
+10-conversas-arquivadas — Conversas guardadas e arquivadas
+  Base: codigo; componente: services/frontend/src/components/chat/panel/ChatManagementDrawer.tsx
+11-todo — TODO do projeto
+  Base: codigo; componente: services/frontend/src/components/project/tasks/ProjectTodoPanel.tsx
+12-conhecimento — Conhecimento do projeto
+  Base: video e codigo; componente: services/frontend/src/components/project/knowledge/ProjectKnowledgeDrawer.tsx
+13-centro-alertas — Centro de Alertas
+  Base: codigo; componente: services/frontend/src/components/workspace/shell/panels/AttentionCenterDrawer.tsx
+14-agentes — Gestão de agentes — agentes
+  Base: codigo; componente: services/frontend/src/components/agent/runtime/AgentRuntimeDrawer.tsx
+15-runtime — Gestão de agentes — runtime
+  Base: codigo; componente: services/frontend/src/components/agent/runtime/inspection/RuntimeHealthPanel.tsx
+16-politicas — Gestão de agentes — políticas
+  Base: codigo; componente: services/frontend/src/components/agent/runtime/AgentRuntimePolicies.tsx
+17-contas-cli — Contas CLI e consumo
+  Base: video e codigo; componente: services/frontend/src/components/engine/accounts/CliAccountsDrawer.tsx
+18-conta-login — Login e sessão da conta
+  Base: codigo; componente: services/frontend/src/components/engine/accounts/CliLoginPanel.tsx
+19-docker — Docker — recursos
+  Base: video e codigo; componente: services/frontend/src/components/docker/services/DockerServicesPanel.tsx
+20-docker-logs — Docker — logs
+  Base: codigo; componente: services/frontend/src/components/docker/services/resources/DockerLogsView.tsx
+21-database-conexao — Database Studio — conexão
+  Base: codigo; componente: services/frontend/src/components/database/browser/DatabaseExplorerPanel.tsx
+22-database-sql — Database Studio — SQL
+  Base: codigo; componente: services/frontend/src/components/database/browser/DatabaseExplorerPanel.tsx
+23-ui-lab-testes — UI Lab — testes
+  Base: codigo; componente: services/frontend/src/components/project/ui-testing/UITestingPanel.tsx
+24-ui-lab-documentacao — UI Lab — documentação
+  Base: codigo; componente: services/frontend/src/components/project/ui-testing/documentation/UIDocsTab.tsx
+25-evolucao — Auto-evolução — evidências
+  Base: video e codigo; componente: services/frontend/src/components/project/knowledge/EvolutionEvidenceDrawer.tsx
+26-bundles — Biblioteca — bundles
+  Base: video e codigo; componente: services/frontend/src/components/artifacts/explorer/ArtifactExplorerPanel.tsx
+27-engine-navegador — Engine — navegador integrado
+  Base: video e codigo; componente: services/frontend/src/components/agent/browser-monitor/BrowserViewport.tsx
+28-saida-execucao — Saída de execução — logs
+  Base: video e codigo; componente: services/frontend/src/components/execution/history
+29-git-branches — Git — branches e merge
+  Base: video e codigo; componente: services/frontend/src/components/git/review/GitDrawer.tsx
+30-git-historico — Git — histórico
+  Base: codigo; componente: services/frontend/src/components/git/review/GitDrawer.tsx
+31-git-contribuidores — Git — contribuições
+  Base: video e codigo; componente: services/frontend/src/components/git/review/GitDrawer.tsx
+32-git-release — Git — tags e releases
+  Base: codigo; componente: services/frontend/src/components/git/release/GitReleasePanel.tsx
+33-config-aparencia — Configurações — aparência
+  Base: video e codigo; componente: services/frontend/src/components/project/settings/appearance/AppearanceSettings.tsx
+34-config-composer — Configurações — composer
+  Base: codigo; componente: services/frontend/src/components/project/settings/environment/ComposerSettings.tsx
+35-config-idioma — Configurações — idioma
+  Base: video e codigo; componente: services/frontend/src/components/project/settings/LanguageSettingsPanel.tsx
+36-config-contexto — Configurações — contexto
+  Base: video e codigo; componente: services/frontend/src/components/project/settings/context/ProjectContextPage.tsx
+37-config-tunel — Configurações — túnel
+  Base: video e codigo; componente: services/frontend/src/components/project/settings/TunnelProviderSettings.tsx
+38-config-storage-remoto — Configurações — storage remoto
+  Base: codigo; componente: services/frontend/src/components/project/settings/RemoteStorageSettings.tsx
+39-config-workspace — Configurações — workspace
+  Base: video e codigo; componente: services/frontend/src/components/project/settings/environment/WorkspaceSettings.tsx
+40-config-limites — Configurações — limites
+  Base: codigo; componente: services/frontend/src/components/project/settings/environment/BundleLimitsSettings.tsx
+41-aprovacao-execucao — Aprovação de execução
+  Base: codigo; componente: services/frontend/src/components/execution/controls/ExecutionApprovalPanel.tsx
+42-conflitos — Resolução de conflitos
+  Base: codigo; componente: services/frontend/src/components/editor/inspector/ConflictResolverModal.tsx
+43-anexos-preview — Anexos e pré-visualização
+  Base: codigo; componente: services/frontend/src/components/chat/attachments/ChatAttachmentViewer.tsx
+44-dialogos-estados — Diálogos e estados compartilhados
+  Base: codigo; componente: services/frontend/src/components/presentation/dialogs/ConfirmationDialog.tsx
+45-database-objetos — Database Studio — objetos
+  Base: codigo; componente: services/frontend/src/components/database/browser/DatabaseObjectBrowser.tsx
+46-database-dados — Database Studio — dados
+  Base: codigo; componente: services/frontend/src/components/database/browser/DatabaseDataBrowser.tsx
+47-ui-lab-configuracao — UI Lab — ambientes e acesso
+  Base: codigo; componente: services/frontend/src/components/project/ui-testing/configuration/UIConfigTab.tsx
+48-chat-cli — Chat CLI — Codex e Claude
+  Base: codigo; componente: services/frontend/src/components/engine/CliTerminal.tsx
+49-git-definicoes — Git — definições e commits pendentes
+  Base: codigo; componente: services/frontend/src/components/git/review/GitDrawer.tsx
+
+Registros principais conferidos: workspaceDrawer.ts (15 painéis), settingsCatalog.ts (9 categorias), GitTabs.tsx (5 abas), DatabaseExplorerPanel.tsx (4 abas), UITestingPanel.tsx (3 abas).
+Estados alternativos e diálogos compartilhados são agrupados nas imagens08 e44.
+Os exemplos não autorizam novas ações, opções de enum ou alterações de permissão.

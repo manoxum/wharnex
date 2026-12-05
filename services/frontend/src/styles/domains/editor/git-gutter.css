@@ -3,8 +3,6 @@
 .editor-git-change-marker-added { background: var(--theme-success); }
 .editor-git-change-marker-modified { background: var(--theme-warning); }
 .editor-git-change-marker-deleted { background: var(--theme-danger, #d66b62); }
-.editor-git-change-line-added { background: color-mix(in srgb, var(--theme-success) 7%, transparent); }
-.editor-git-change-line-modified { background: color-mix(in srgb, var(--theme-warning) 7%, transparent); }
 .editor-compose-glyph { position: relative; cursor: default; }
 .editor-compose-glyph::before { content: ''; position: absolute; left: 5px; top: 50%; width: 7px; height: 7px; margin-top: -4px; border: 1px solid color-mix(in srgb, currentColor 68%, transparent); border-radius: 2px; background: currentColor; box-shadow: 0 0 0 2px color-mix(in srgb, currentColor 10%, transparent); }
 .editor-compose-glyph.state-running { color: var(--theme-success); }
@@ -33,4 +31,3 @@
   border-radius: 5px;
   background: color-mix(in srgb, currentColor 7%, transparent);
 }
-.editor-statusbar .editor-git-file-state { margin-right: 1px; }

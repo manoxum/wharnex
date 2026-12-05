@@ -31,7 +31,7 @@
 }
 .execution-queue-drawer { grid-template-rows: 40px auto auto auto minmax(0, 1fr); }
 .chat-agent-tasks-drawer { grid-template-rows: 40px auto minmax(0, 1fr); }
-.agent-runtime-drawer { grid-template-rows: 40px auto auto minmax(0, 1fr); }
+
 .project-tasks-drawer { grid-template-rows: 40px auto auto minmax(0, 1fr); }
 
 /* Explorer glyphs are semantic, compact and visually stable at 100% scale. */

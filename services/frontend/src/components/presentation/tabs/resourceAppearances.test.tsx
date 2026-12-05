@@ -24,7 +24,7 @@ it('keeps conversation titles and trailing link state without adaptive icons or 
   expect(tab.querySelector('svg')).toBeNull()
   expect(tab.className).toContain('calc(11px*var(--ui-font-scale))')
   expect(tab.className).toContain('normal-case')
-  expect(tab.parentElement?.className).toContain('h-[34px]')
+  expect(tab.parentElement?.className).toContain('h-7')
   fireEvent.click(screen.getByRole('button', { name: 'Guardar chat Chat A' }))
   fireEvent.click(screen.getByRole('button', { name: 'Fechar e arquivar chat Chat A' }))
   expect(onSave).toHaveBeenCalledWith('a'); expect(onArchive).toHaveBeenCalledWith('a')

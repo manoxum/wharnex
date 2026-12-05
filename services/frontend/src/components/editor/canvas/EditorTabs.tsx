@@ -10,7 +10,7 @@ import { editorTabBarChrome, editorDocumentChrome, editorCloseChrome } from './e
 import { DocumentContextMenu, EditorDocumentsMenu, type CloseScope } from './tabs'
 
 type EditorDocument = WorkspaceFile & { draft: string }
-const surfaceActionClass = 'grid size-7 shrink-0 place-items-center rounded-[4px] border-0 bg-transparent p-0 text-whx-faint transition-colors hover:bg-whx-hover hover:text-whx-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whx-accent disabled:pointer-events-none disabled:opacity-35'
+const surfaceActionClass = 'grid size-7 shrink-0 place-items-center rounded-lg border-0 bg-transparent p-0 text-whx-faint transition-colors hover:bg-whx-hover hover:text-whx-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whx-accent disabled:pointer-events-none disabled:opacity-35'
 const DOCUMENT_DRAG = 'application/x-wharnex-editor-document'
 export function EditorTabs({ documents, activePath, savingPaths, gitByPath, surfaceMode = false, onSelect, onClose, onSave, onDetach, onSplit, onReorder, projectPath = '', onCloseScope, pinnedPaths = new Set<string>(), onTogglePin, onReopen, onLocate, onError }: {
   projectPath?: string; onCloseScope?: (path: string, scope: CloseScope) => void; pinnedPaths?: Set<string>; onTogglePin?: (path: string) => void; onReopen?: () => void; onLocate?: (path: string) => void; onError?: (message: string) => void
@@ -32,8 +32,9 @@ export function EditorTabs({ documents, activePath, savingPaths, gitByPath, surf
       if (!strip || !activeTab) return
       const stripRect = strip.getBoundingClientRect()
       const tabRect = activeTab.getBoundingClientRect()
-      if (tabRect.left < stripRect.left) strip.scrollLeft -= stripRect.left - tabRect.left
-      else if (tabRect.right > stripRect.right) strip.scrollLeft += tabRect.right - stripRect.right
+      const inset = 4
+      if (tabRect.left < stripRect.left + inset) strip.scrollLeft -= stripRect.left + inset - tabRect.left
+      else if (tabRect.right > stripRect.right - inset) strip.scrollLeft += tabRect.right - stripRect.right + inset
     }
     revealActive()
     const strip = tabListRef.current
@@ -43,7 +44,7 @@ export function EditorTabs({ documents, activePath, savingPaths, gitByPath, surf
     return () => observer.disconnect()
   }, [activePath, documents.length])
   return <><div className={`editor-tabbar ${editorTabBarChrome}`}>
-    <TabBar ref={tabListRef} appearance="document" label={uiText("Ficheiros abertos")} className="min-w-0 flex-1">{documents.map((document, index) => {
+    <TabBar ref={tabListRef} appearance="document" label={uiText("Ficheiros abertos")} className="min-w-0 flex-1 !items-center scroll-px-1">{documents.map((document, index) => {
       const dirty = document.draft !== document.content
       const gitFile = gitByPath.get(document.path)
       return <div key={document.path} data-resource-tab title={document.path} onContextMenu={(event) => { event.preventDefault(); setMenu({ path: document.path, x: event.clientX, y: event.clientY }) }} onAuxClick={(event) => { if (event.button === 1 && !surfaceMode) { event.preventDefault(); onClose(document.path) } }} data-pinned={pinnedPaths.has(document.path)} data-selected={activePath === document.path} className={editorDocumentChrome}>

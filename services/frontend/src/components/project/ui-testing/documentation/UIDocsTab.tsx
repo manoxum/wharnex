@@ -9,7 +9,7 @@ import { UIManual } from './UIManual'
 
 export function UIDocsTab({ sessionId, doc }: { sessionId: string; doc: UITestingDocument }) {
   const [mode, setMode] = useState<'manual' | 'guides'>('manual')
-  return <div className="@container flex min-h-0 flex-1 flex-col gap-3 p-4 text-whx-text">
+  return <div className="@container flex min-h-0 flex-1 flex-col gap-0 p-0 text-whx-text">
     <WorkbenchTabs label="Vista da documentação" value={mode} onChange={setMode} items={[
       { id: 'manual', label: 'Manual por ambiente', icon: 'knowledge' },
       { id: 'guides', label: 'Guias individuais', icon: 'file', badge: doc.guides.length },

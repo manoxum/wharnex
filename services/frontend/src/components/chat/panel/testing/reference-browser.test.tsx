@@ -16,7 +16,7 @@ it('exposes the attachment selection panel once a path is attached', () => {
     typeInComposer(ref, 'junta @{[attach]/srv/contracts} agora', 36)
     expect(view.container.querySelector('.composer-directive-chip.attach')?.getAttribute('title')).toBe('@{[attach]/srv/contracts}')
     fireEvent.click(screen.getByLabelText('Conteúdo dos caminhos anexados'))
-    expect(document.body.querySelector('.composer-attachment-panel')).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'Conteúdo dos caminhos anexados' })).toBeTruthy()
     view.unmount()
   })
 
@@ -89,11 +89,12 @@ it('opens a dedicated project-file viewer from a reference thumbnail', () => {
       <ChatPanel ref={ref} session={referencedSession} items={[]} chats={[]} activeChatId="thumbnail-viewer-test" busy={false} onSend={async () => undefined} {...chatActions} />,
     )
     typeInComposer(ref, 'Revê @{[file]src/App.tsx} agora', 30)
+    fireEvent.click(screen.getByRole('button', { name: 'Show reference previews' }))
     fireEvent.click(screen.getByRole('button', { name: 'Visualizar referência @file App.tsx' }))
-    expect(document.querySelector('.composer-reference-viewer.file')).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'Visualizar referência @file App.tsx' })).toBeTruthy()
     expect(screen.getByRole('dialog', { name: 'Visualizar referência @file App.tsx' })).toBeTruthy()
     fireEvent.click(screen.getByRole('button', { name: 'Fechar visualização da referência' }))
-    expect(document.querySelector('.composer-reference-viewer.file')).toBeNull()
+    expect(screen.queryByRole('dialog', { name: 'Visualizar referência @file App.tsx' })).toBeNull()
     view.unmount()
   })
 
@@ -107,7 +108,7 @@ it('opens the context selection modal from an attach chip settings action', () =
     expect(settings.textContent).not.toContain('Aa')
     expect(settings.querySelector('svg')).toBeTruthy()
     fireEvent.click(settings)
-    expect(document.body.querySelector('.composer-attachment-panel')).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'Conteúdo dos caminhos anexados' })).toBeTruthy()
     expect(view.container.querySelector('.composer-directive-popover')).toBeNull()
     view.unmount()
   })
@@ -121,7 +122,7 @@ it('opens the context selection modal directly from a ref chip settings action',
 
     fireEvent.click(screen.getByLabelText('Configurar referência'))
 
-    expect(document.body.querySelector('.composer-attachment-panel')).toBeTruthy()
+    expect(screen.queryByRole('dialog', { name: 'Conteúdo dos caminhos anexados' })).toBeTruthy()
     expect(view.container.querySelector('.composer-directive-popover')).toBeNull()
     view.unmount()
   })

@@ -1,23 +1,4 @@
-.editor-search-palette > footer {
-  min-height: 38px;
-  padding: 7px 12px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  border-top: 1px solid var(--theme-border-soft);
-  background: var(--theme-surface);
-  color: var(--theme-text-muted);
-  font-size: calc(7px * var(--ui-font-scale));
-}
-.editor-search-palette > footer > span:last-child { display: flex; align-items: center; gap: 4px; white-space: nowrap; }
-.editor-search-palette > footer kbd { min-width: 22px; min-height: 20px; padding-inline: 5px; }
 @media (max-width: 720px) {
-  .editor-search-backdrop { padding: 10px; place-items: start stretch; }
-  .editor-search-palette { width: 100%; max-height: calc(100vh - 20px); }
-  .editor-search-palette > header { min-height: 62px; padding-inline: 12px; }
-  .editor-search-heading small { display: none; }
-  .editor-search-palette > footer > span:last-child { display: none; }
 }
 
 /* Durable Main Request history in the Agent Inspector. */
@@ -36,7 +17,7 @@
 .main-request-plan-row { overflow:hidden; border:1px solid var(--theme-border-soft); border-radius:8px; background:var(--theme-bg); }
 .main-request-plan-row[open] > summary { border-bottom:1px solid var(--theme-border-soft); }
 .main-request-plan-detail,.main-request-execution-detail { min-width:0; padding:10px; }
-.main-request-plan-detail .plan-view { margin:0; }
+
 .main-request-execution-detail .execution-timeline { margin:0; }
 .execution-history .main-request-block > summary { border-left:3px solid color-mix(in srgb,var(--theme-accent) 70%,var(--theme-border)); }
 
@@ -68,34 +49,6 @@
   .agent-workspace.agent-rail-unified[data-focused-pane='inspector'][data-inspector-tab='direct-chatgpt']:not(.single-pane) {
     --agent-chat-width: calc((100% - 6px) * 0.4);
   }
-}
-
-.database-connection-section {
-  border: 0;
-  border-top: 1px solid var(--theme-border-soft);
-  border-bottom: 1px solid var(--theme-border-soft);
-  border-radius: 0;
-  background: transparent;
-}
-.database-connection-section > header {
-  min-height: 44px;
-  padding: 8px 2px;
-  background: transparent;
-}
-.database-profile-strip {
-  padding: 8px 0;
-  background: transparent;
-}
-.database-profile-strip > div {
-  border-radius: 7px;
-  background: color-mix(in srgb, var(--theme-elevated) 74%, transparent);
-}
-.database-connection-form {
-  padding: 10px 0;
-  background: transparent;
-}
-.database-connection-actions {
-  padding: 0 0 10px;
 }
 
 .execution-timeline {

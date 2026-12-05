@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest'
+import databaseSource from '../../../../components/database/browser/DatabaseExplorerPanel.tsx?raw'
 import { lastRule } from '../../../cascade/styleRules'
 
 describe('workbench visual hierarchy CSS', () => {
@@ -12,11 +13,10 @@ describe('workbench visual hierarchy CSS', () => {
     expect(directChatGPT).toContain('--agent-chat-width: calc((100% - 6px) * 0.4)')
   })
 
-  it('flattens repeated database cards into separator-led sections', () => {
-    const databaseSection = lastRule('.database-connection-section')
-
-    expect(databaseSection).toContain('border-radius: 0')
-    expect(databaseSection).toContain('background: transparent')
+  it('bounds the connection surface and adapts its fields to the available pane', () => {
+    expect(databaseSource).toContain('max-w-[1100px]')
+    expect(databaseSource).toContain('@min-[650px]/database:grid-cols-2')
+    expect(databaseSource).not.toContain('className="database-connection-form"')
   })
 
   it('turns execution history into a light timeline and keeps scroll chrome subtle', () => {

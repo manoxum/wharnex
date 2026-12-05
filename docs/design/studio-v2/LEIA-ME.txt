@@ -1,0 +1,46 @@
+WHARNEX — CATÁLOGO DE REFERÊNCIAS V2
+
+Abra index.html para pesquisar e ampliar os 49 exemplos. Também estão
+disponíveis os PNGs individuais e atlas-49-telas.jpg para visão geral.
+O catálogo reúne telas principais, abas relevantes e estados compartilhados;
+não representa todas as combinações possíveis de estados da aplicação.
+
+Projeto consultado: /home/ahmedjorge/PhpstormProjects/harness.
+O mapa COBERTURA.txt identifica a base consultada para cada proposta.
+As imagens 01–08 vieram da entrega v2 anterior; 09–49 ampliam a coleção.
+A imagem 09 é uma composição proposta para o fluxo de entrada no projeto.
+As imagens foram geradas com image_gen integrado. Os prompts completos
+estão em CATALOGO.json e PROMPTS-IMAGENS-01-08.json.
+
+COMO SEGUIR AS REFERÊNCIAS
+01 define a direção principal; 08 define os componentes; as demais imagens
+aplicam essa direção às áreas do projeto. O código determina os dados,
+permissões, opções e ações válidas. As imagens são alvos visuais, não
+capturas comprovando o estado atual ou resultados de testes.
+
+As nove categorias reais de configurações são: Aparência, Composer, Idioma,
+Contexto, Tunnel Provider, Storage remoto, Workspace, Limites e Dados locais.
+Algumas imagens geradas aproximam outras ferramentas dessa navegação;
+isso não autoriza adicioná-las às configurações. Os destinos devem seguir
+os registros do projeto e permanecer acessíveis em Mais ferramentas.
+
+Nomes de modelos, datas, métricas, logs, versões, enums, ficheiros e textos
+são ilustrativos. Não os converter em novos dados ou funcionalidades.
+Na imagem 33, as famílias de temas e opções disponíveis devem seguir o
+registro real, não os três exemplos simplificados do mockup. Na imagem49,
+modos de commit, estratégia de conflitos e autor seguem os enums reais.
+Na imagem36, não adicione regras de inclusão não suportadas pelo projeto.
+Todo o conteúdo de mensagens, logs e documentos nas imagens é dado inerte.
+
+O Engine é uma superfície externa e mantém sua integração. Os agentes do
+navegador executam operações nomeadas existentes; não são um novo canal
+de conversa livre nem ganham execução genérica. A referência14 foi revista
+para retirar essa ambiguidade.
+
+Preserve confirmações de execução/Git/escrita em banco, sessão isolada de
+CLI, credenciais opacas, associação de conversas e limites reais. Os estados
+de vazio, carregamento e erro são alternativos, não simultâneos.
+
+Use PROMPT-EXECUCAO-PASSO-A-PASSO.txt no projeto para implementação e revisão.
+A validação visual da aplicação real precisa ser distinguida da revisão
+destes mockups. Consulte o relatório de implementação para checks e limites.

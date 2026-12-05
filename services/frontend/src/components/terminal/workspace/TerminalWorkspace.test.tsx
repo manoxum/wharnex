@@ -1,3 +1,4 @@
+import { setLocalePreference } from '../../../lib/workspace/localization'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Session } from '../../../types'
@@ -17,7 +18,7 @@ describe('TerminalWorkspace', () => {
   // Tabs persist per project in localStorage so shells survive app reloads.
   // Every test uses the same project, so each must start from an empty
   // workspace or it inherits the tabs an earlier test opened.
-  beforeEach(() => { localStorage.clear(); vi.mocked(publishTerminalRuntime).mockClear() })
+  beforeEach(() => { localStorage.clear(); setLocalePreference('pt'); vi.mocked(publishTerminalRuntime).mockClear() })
 
   it('publishes live terminal identity to the parent workspace without exposing scrollback', async () => {
     render(<TerminalWorkspace session={session} height={300} visible={true} onHeight={() => undefined} onError={() => undefined} />)
@@ -112,8 +113,10 @@ describe('TerminalWorkspace', () => {
     const onDetachTerminal = vi.fn()
     render(<TerminalWorkspace session={session} height={300} visible={true} onHeight={() => undefined} onError={() => undefined} onSplitTerminal={onSplitTerminal} onDetachTerminal={onDetachTerminal} />)
 
-    fireEvent.click(screen.getByLabelText('Dividir terminal verticalmente'))
-    fireEvent.click(screen.getByLabelText('Dividir terminal horizontalmente'))
+    fireEvent.click(screen.getByLabelText('Split terminal'))
+    fireEvent.click(screen.getByRole('button', { name: 'Split right' }))
+    fireEvent.click(screen.getByLabelText('Split terminal'))
+    fireEvent.click(screen.getByRole('button', { name: 'Split below' }))
     fireEvent.click(screen.getByLabelText('Mais ações do terminal'))
     fireEvent.click(screen.getByRole('menuitem', { name: /Abrir em janela/ }))
 

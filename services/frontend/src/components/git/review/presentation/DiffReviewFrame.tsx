@@ -5,10 +5,10 @@ import { translate as uiText } from '../../../../lib/workspace/localization'
 import { gitFilePath } from './gitFilePath'
 
 export type DiffReviewItem = { id: string; path: string; repositoryLabel?: string; actionLabel?: string; additions: number; deletions: number; disabled?: boolean }
-export function DiffReviewFrame({ items, selected, onSelect, children }: { items: DiffReviewItem[]; selected: DiffReviewItem; onSelect: (id: string) => void; children: ReactNode }) {
+export function DiffReviewFrame({ items, selected, onSelect, children, hideFiles = false }: { hideFiles?: boolean; items: DiffReviewItem[]; selected: DiffReviewItem; onSelect: (id: string) => void; children: ReactNode }) {
   const [filesCollapsed, setFilesCollapsed] = useState(false)
   const [query, setQuery] = useState('')
-  const singleFile = items.length === 1
+  const singleFile = hideFiles || items.length === 1
   const visibleItems = items.filter((file) => [file.path, file.repositoryLabel || ''].some((value) => value.toLocaleLowerCase().includes(query.toLocaleLowerCase())))
   const selectedPath = gitFilePath(selected.path)
   return <div className={`git-diff-review @container flex h-full min-h-0 min-w-0 flex-1 flex-col bg-whx-bg ${singleFile ? 'single-file' : ''} ${filesCollapsed ? 'files-collapsed' : ''}`}>

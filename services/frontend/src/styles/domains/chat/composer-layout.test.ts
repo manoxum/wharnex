@@ -1,3 +1,4 @@
+import messageSource from '../../../components/chat/panel/chatItemView.tsx?raw'
 import projectFrameSource from '../../../components/chat/composer/frame/ComposerProjectFrame.tsx?raw'
 import composerLayoutSource from '../../../components/chat/composer/composerLayout.ts?raw'
 import dialogStyleSource from '../../../lib/desktop/bridge/dialogs/dialogStyle.ts?raw'
@@ -6,24 +7,6 @@ import { describe, expect, it } from 'vitest'
 import { css, lastRule, firstRule } from '../../cascade/styleRules'
 
 describe('composer layout CSS', () => {
-  it('keeps rich directive chips as one compact horizontal token', () => {
-    const chip = lastRule('.composer-rich-editor .ql-editor .composer-directive-chip')
-    const label = lastRule('.composer-directive-chip-label')
-    const configure = lastRule('.composer-directive-chip-configure')
-
-    expect(chip).toContain('display: inline-flex !important')
-    expect(chip).toContain('flex-flow: row nowrap !important')
-    expect(chip).toContain('white-space: nowrap !important')
-    expect(chip).toContain('height: 30px')
-    expect(chip).toContain('gap: 8px')
-    expect(chip).toContain('padding: 5px 5px 5px 6px')
-    expect(label).toContain('max-width: 28ch')
-    expect(label).toContain('align-items: center')
-    expect(label).toContain('margin-inline-start: 2px')
-    expect(label).toContain('text-overflow: ellipsis')
-    expect(configure).toContain('width: 19px !important')
-  })
-
   it('keeps a readable composer floor and makes the remaining editor surface focusable', () => {
     const quill = lastRule('.composer-rich-editor > .quill')
     const quillContainer = lastRule('.composer-rich-editor .ql-container.ql-bubble')
@@ -135,15 +118,11 @@ describe('composer layout CSS', () => {
     expect(manualTransportMode).toContain('background: #dcf0ef')
   })
 
-  it('gives each chat message sender a genuinely distinct color instead of near-identical shades of grey', () => {
-    const chatgpt = lastRule('.message-chatgpt .message-body')
-    const wharness = lastRule('.message-wharness .message-body')
-    expect(chatgpt).toContain('background: #eaf1fb')
-    expect(chatgpt).toContain('border-color: #b9cfe8')
-    expect(wharness).toContain('background: #edf5e7')
-    expect(wharness).toContain('border-color: #b9d2a2')
-    // The two must not resolve to the same color.
-    expect(chatgpt).not.toEqual(wharness)
+  it('uses the mock selection tone for user messages and identifies every sender', () => {
+    expect(messageSource).toContain("source === 'user' ? '!rounded-tr-sm !border-whx-accent/15 !bg-whx-selection'")
+    expect(messageSource).toContain("'!rounded-tl-sm !border-whx-border-soft !bg-whx-surface'")
+    expect(messageSource).toContain('message-label')
+    expect(messageSource).toContain("source === 'chatgpt' ? 'ChatGPT' : source === 'codex' ? 'Codex' : 'Wharnex'")
   })
 
 

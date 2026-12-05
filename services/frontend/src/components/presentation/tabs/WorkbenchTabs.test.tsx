@@ -26,10 +26,10 @@ describe('canonical workbench tabs', () => {
     expect(changes.querySelector('[data-tab-icon] svg')).not.toBeNull()
     expect(changes.querySelector('[data-tab-badge]')?.textContent).toBe('0')
     expect(screen.getByRole('tab', { name: 'Definições' }).querySelector('[data-tab-badge]')).toBeNull()
-    expect(changes.className).toContain('aria-selected:after:bg-[var(--theme-tab-active)]')
-    expect(changes.className).toContain('after:bottom-0')
-    expect(changes.className).toContain('after:h-0.5')
-    expect(changes.className).toContain('rounded-none')
+    expect(changes.className).toContain('aria-selected:border-[color-mix(in_srgb,var(--theme-tab-active)_38%,var(--theme-border))]')
+    expect(changes.className).toContain('aria-selected:bg-[color-mix(in_srgb,var(--theme-tab-active)_9%,var(--theme-surface))]')
+    expect(changes.className).not.toContain('after:h-0.5')
+    expect(changes.className).toContain('rounded-lg')
   })
 
   it('selects with arrows/Home/End, wraps and skips disabled tabs', () => {

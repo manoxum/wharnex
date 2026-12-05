@@ -1,3 +1,4 @@
+import { ReferenceCard } from '../references'
 import { Fragment, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { AttachmentInspection, ChatFileRecord, ManagedArtifact, ProjectTodo, Session } from '../../../types'
@@ -8,7 +9,7 @@ import { ArtifactPreview } from '../../artifacts/explorer/ArtifactPreview'
 import { ArtifactViewerModal, type ArtifactViewerItem } from '../../artifacts/explorer/ArtifactViewerModal'
 import { ChatAttachmentViewer } from './ChatAttachmentViewer'
 import { Icon } from '../../presentation/chrome/Icon'
-import { InternalWindow } from '../../workspace/window/InternalWindow'
+import { ReferenceDialog } from '../references/dialogs/ReferenceDialog'
 
 type Props = {
   session: Session
@@ -29,15 +30,8 @@ type ArtifactTarget = {
 
 export function ComposerReferenceThumbnail({ session, directive, attachments, chatFiles, libraryArtifacts, projectTodos, onRemove }: Props) {
   const [viewerOpen, setViewerOpen] = useState(false)
-  const label = directiveChipLabel(directive)
   return <Fragment>
-    <span className={`composer-reference-thumbnail ${directive.kind}`} title={canonicalDirective(directive)}>
-      <button type="button" className="composer-reference-open" onClick={() => setViewerOpen(true)} aria-label={`Visualizar referência @${directive.kind} ${label}`}>
-        <span className="composer-reference-visual" aria-hidden="true"><Icon name={directiveIcon(directive.kind)} size={15}/><b>{directiveBadge(directive.kind)}</b></span>
-        <span className="composer-reference-copy"><b>{label}</b><small>{directiveKindLabel(directive.kind)}</small></span>
-      </button>
-      <button type="button" className="composer-reference-remove" aria-label={`Remover referência @${directive.kind} ${label}`} onClick={onRemove}>×</button>
-    </span>
+    <ReferenceCard directive={directive} onOpen={() => setViewerOpen(true)} onRemove={onRemove}/>
     {viewerOpen && <ComposerReferenceViewer session={session} directive={directive} attachments={attachments} chatFiles={chatFiles} libraryArtifacts={libraryArtifacts} projectTodos={projectTodos} onClose={() => setViewerOpen(false)}/>}
   </Fragment>
 }
@@ -79,17 +73,8 @@ function ReferenceDetailModal({ session, directive, todo, onClose }: { session: 
   }, [inspectionRequest, session.id])
 
   const title = directiveChipLabel(directive)
-  const body = <InternalWindow title={`Referência ${title}`} onClose={onClose} layerClassName="artifact-viewer-backdrop">
-    <section className={`artifact-viewer composer-reference-viewer ${directive.kind}`} role="dialog" aria-modal="false" aria-label={`Visualizar referência @${directive.kind} ${title}`}>
-      <header>
-        <div className="artifact-viewer-heading">
-          <span className="artifact-viewer-kind"><Icon name={directiveIcon(directive.kind)} size={16}/></span>
-          <div><strong>{title}</strong><small><span>@{directive.kind}</span><span>{directiveKindLabel(directive.kind)}</span></small></div>
-        </div>
-        <div className="artifact-viewer-actions"><button type="button" className="icon-button light" onClick={onClose} aria-label="Fechar visualização da referência"><Icon name="close" size={13}/></button></div>
-      </header>
-      <div className="artifact-viewer-notices"><code className="composer-reference-marker">{canonicalDirective(directive)}</code></div>
-      <div className="artifact-viewer-stage is-text composer-reference-stage">
+  const body = <ReferenceDialog closeLabel="Fechar visualização da referência" title={title} label={`Visualizar referência @${directive.kind} ${title}`} subtitle={`@${directive.kind} · ${directiveKindLabel(directive.kind)}`} icon={directiveIcon(directive.kind)} onClose={onClose} notice={<code className="composer-reference-marker break-all">{canonicalDirective(directive)}</code>}>
+      <div className="composer-reference-stage min-h-0 text-whx-text [&_pre]:!bg-whx-surface [&_pre]:!text-whx-text">
         {directive.kind === 'todo' ? <TodoReference todo={todo} id={directive.value}/> : null}
         {projectFile && projectPath ? <ArtifactPreview sessionId={session.id} path={projectPath} url={api.filePreviewURL(session.id, projectPath)} size={projectFile.size}/> : null}
         {!projectFile && projectDirectoryEntries.length > 0 ? <ReferenceEntryList title={`${projectDirectoryEntries.length} ficheiro(s) no diretório`} entries={projectDirectoryEntries.map((file) => ({ path: file.path, size: file.size, status: 'included' }))}/> : null}
@@ -99,8 +84,7 @@ function ReferenceDetailModal({ session, directive, todo, onClose }: { session: 
         {!todo && directive.kind === 'todo' ? <ReferenceUnavailable text={`O TODO ${directive.value} já não está disponível no snapshot do projeto.`}/> : null}
         {!loading && !inspection && !inspectionError && !projectFile && !projectDirectoryEntries.length && directive.kind !== 'todo' ? <ReferenceUnavailable text={referenceFallback(directive)}/> : null}
       </div>
-    </section>
-  </InternalWindow>
+  </ReferenceDialog>
   return createPortal(body, document.body)
 }
 
@@ -127,7 +111,7 @@ function InspectionReference({ inspection }: { inspection: AttachmentInspection 
 }
 
 function ReferenceEntryList({ title, entries }: { title: string; entries: Array<{ path: string; size?: number; status?: string }> }) {
-  return <div className="composer-reference-entry-list"><h4>{title}</h4><ul>{entries.map((entry) => <li key={entry.path}><span><Icon name={entry.path.endsWith('/') ? 'folder' : 'file'} size={12}/><code>{entry.path}</code></span><small>{entry.size !== undefined ? formatBytes(entry.size) : ''}{entry.status && entry.status !== 'included' ? ` · ${entry.status}` : ''}</small></li>)}</ul></div>
+  return <div className="composer-reference-entry-list grid gap-2 [&_h4]:!m-0 [&_h4]:!text-whx-caption [&_h4]:!font-medium [&_ul]:!m-0 [&_ul]:!list-none [&_ul]:!p-0 [&_li]:flex [&_li]:items-center [&_li]:justify-between [&_li]:gap-3 [&_li]:border-b [&_li]:border-whx-border-soft [&_li]:py-2 [&_li_span]:flex [&_li_span]:min-w-0 [&_li_span]:items-center [&_li_span]:gap-2 [&_code]:break-all [&_code]:text-whx-soft [&_small]:shrink-0 [&_small]:text-whx-faint"><h4>{title}</h4><ul>{entries.map((entry) => <li key={entry.path}><span><Icon name={entry.path.endsWith('/') ? 'folder' : 'file'} size={12}/><code>{entry.path}</code></span><small>{entry.size !== undefined ? formatBytes(entry.size) : ''}{entry.status && entry.status !== 'included' ? ` · ${entry.status}` : ''}</small></li>)}</ul></div>
 }
 
 function ReferenceUnavailable({ text }: { text: string }) {
@@ -185,16 +169,6 @@ function referenceFallback(directive: ComposerDirective) {
   if (directive.kind === 'see') return `Fonte ${directive.project || 'desconhecida'} · ${directive.path}`
   if (directive.kind === 'file') return `O caminho ${directive.path} não está presente no manifesto atual.`
   return canonicalDirective(directive)
-}
-
-function directiveBadge(kind: ComposerDirective['kind']) {
-  if (kind === 'file') return 'FILE'
-  if (kind === 'ref') return 'REF'
-  if (kind === 'attach') return 'EXT'
-  if (kind === 'see') return 'SEE'
-  if (kind === 'chat') return 'CHAT'
-  if (kind === 'lib') return 'LIB'
-  return 'TODO'
 }
 
 function directiveIcon(kind: ComposerDirective['kind']): Parameters<typeof Icon>[0]['name'] {

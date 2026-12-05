@@ -1,3 +1,4 @@
+import { EngineBrowserToolbar } from './chrome'
 import { continuePendingRequest as continueRequest } from './recovery/continueRequest'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { chatgptConversationURL, desktopBridge, elementBounds, formatBytes, sameChatGPTConversation } from '../../../lib/desktop/bridge/desktop'
@@ -327,24 +328,20 @@ export function ChatGPTDesktopPane({ suspended = false, busy, chatId, chatTitle,
   const authenticated = Boolean(state.authenticated && !externalAuth)
 
   return <div className="desktop-chatgpt-shell">
-    <div className="desktop-chatgpt-toolbar">
-      <div className="desktop-browser-controls">
-        <button className="icon-button light" disabled={!state.canGoBack} title="Voltar" onClick={() => void bridge?.chatgpt.back(chatId)}><Icon name="arrow-left" size={15}/></button>
-        <button className="icon-button light" disabled={!state.canGoForward} title="Avançar" onClick={() => void bridge?.chatgpt.forward(chatId)}><Icon name="arrow-right" size={15}/></button>
-        <button className="icon-button light" title="Recarregar ChatGPT" onClick={() => void bridge?.chatgpt.reload(chatId)}><Icon name="refresh" size={15}/></button>
-        <button className="icon-button light" title="Abrir no navegador do sistema" onClick={() => void bridge?.chatgpt.openExternal(linkedConversation || CHATGPT_HOME)}><Icon name="external" size={15}/></button>
-        <button className="icon-button light" title="Abrir no navegador interno" onClick={() => void bridge?.chatgpt.openInternal(linkedConversation || CHATGPT_HOME)}><Icon name="monitor" size={15}/></button>
-        <button className="icon-button light" title="Colar clipboard no campo focado" onClick={() => void bridge?.chatgpt.paste(chatId)}><Icon name="clipboard" size={15}/></button>
-        <button className="icon-button light desktop-engine-devtools" type="button" aria-label="Abrir DevTools da instância atual" title={`Abrir DevTools · ${followedAgentId ? followedAgentId.replace('worker-', 'Worker ') : supervisorInstanceLabel(state.supervisorId)}`} onClick={() => void openCurrentDevTools()}><Icon name="code" size={15}/></button>
-        <button className="icon-button light" type="button" aria-label="Copiar link da conversa visível" title={visibleConversation ? 'Copiar link da conversa visível' : 'Nenhuma conversa ChatGPT visível para copiar'} disabled={!visibleConversation} onClick={() => void copyVisibleConversationLink()}><Icon name="link" size={15}/></button>
-      </div>
-      <div className="desktop-browser-address" title={visibleBrowserURL}><span className={state.loading ? 'browser-lamp loading' : 'browser-lamp'} /><strong>{chatTitle}</strong><span>{safeHost(visibleBrowserURL)}</span></div>
-      <div className="desktop-chatgpt-toolbar-status">
+    <EngineBrowserToolbar title={chatTitle} url={visibleBrowserURL} loading={state.loading} actions={[
+      { icon: 'arrow-left', label: 'Voltar', disabled: !state.canGoBack, onClick: () => void bridge?.chatgpt.back(chatId) },
+      { icon: 'arrow-right', label: 'Avançar', disabled: !state.canGoForward, onClick: () => void bridge?.chatgpt.forward(chatId) },
+      { icon: 'refresh', label: 'Recarregar ChatGPT', onClick: () => void bridge?.chatgpt.reload(chatId) },
+      { icon: 'external', label: 'Abrir no navegador do sistema', onClick: () => void bridge?.chatgpt.openExternal(linkedConversation || CHATGPT_HOME) },
+      { icon: 'monitor', label: 'Abrir no navegador interno', onClick: () => void bridge?.chatgpt.openInternal(linkedConversation || CHATGPT_HOME) },
+      { icon: 'clipboard', label: 'Colar clipboard no campo focado', onClick: () => void bridge?.chatgpt.paste(chatId) },
+      { icon: 'code', label: 'Abrir DevTools da instância atual', title: `Abrir DevTools · ${followedAgentId ? followedAgentId.replace('worker-', 'Worker ') : supervisorInstanceLabel(state.supervisorId)}`, onClick: () => void openCurrentDevTools() },
+      { icon: 'link', label: 'Copiar link da conversa visível', title: visibleConversation ? 'Copiar link da conversa visível' : 'Nenhuma conversa ChatGPT visível para copiar', disabled: !visibleConversation, onClick: () => void copyVisibleConversationLink() },
+    ]}>
         <EngineInstanceSelector supervisorId={state.supervisorId} followedAgentId={followedAgentId} followedWorker={followedWorker} workers={workerAgents} onSelect={selectEngineAgent} />
         <ChatBindingControl chatId={chatId} linkedUrl={linkedConversation || undefined} mismatch={mismatch} onBind={onChatGPTURL} />
         <button className={`chatgpt-auth-indicator ${authenticated ? 'authenticated' : 'attention'}`} type="button" aria-label={authenticated ? 'Sessão ChatGPT autenticada' : 'Autenticação ChatGPT necessária'} title={authenticated ? 'Sessão ChatGPT autenticada · clique para opções' : 'Autenticar ChatGPT'} onClick={toggleControls}><Icon name={authenticated ? 'check' : 'shield'} size={15}/></button>
-      </div>
-    </div>
+    </EngineBrowserToolbar>
 
     {manualTransport && <ManualChatGPTToolbar chatId={chatId} manualPrompt={manualPrompt} pendingRequestId={pendingRequestId} state={state} busy={busy} onBundleFile={onBundleFile} onNotice={setNotice} />}
 
@@ -369,6 +366,5 @@ export function ChatGPTDesktopPane({ suspended = false, busy, chatId, chatTitle,
 }
 
 
-function safeHost(value: string) { try { return new URL(value).host } catch { return 'chatgpt.com' } }
 function compactRequestId(value: string) { return value.length > 22 ? `${value.slice(0, 19)}…` : value }
 function isChatGPTAuthSurface(value: string) { try { const path = new URL(value).pathname; return path === '/auth' || path.startsWith('/auth/') } catch { return false } }

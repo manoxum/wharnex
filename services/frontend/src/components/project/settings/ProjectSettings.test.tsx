@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Session } from '../../../types'
 import { api } from '../../../lib/transport/http/api'
@@ -117,8 +117,8 @@ describe('ProjectSettings loading', () => {
     fireEvent.click(screen.getByRole('button', { name: /Dados locais/i }))
     const input = await screen.findByRole('spinbutton', { name: /Máximo de bundles enviados em 3 horas/i })
     fireEvent.change(input, { target: { value: '96' } })
-    const quotaSection = screen.getByText('Quota de bundles do ChatGPT').closest('.browser-session-actions')
-    fireEvent.click(quotaSection!.querySelector('button')!)
+    const quotaSection = screen.getByRole('group', { name: 'Quota de bundles do ChatGPT' })
+    fireEvent.click(within(quotaSection).getByRole('button', { name: 'Guardar' }))
     await waitFor(() => expect(api.updateArtifactSettings).toHaveBeenCalledWith(expect.objectContaining({ retention_days: 30, bundle_window_limit: 96, attachment_count_limit: 0, request_bundle_total_bytes: 100 * 1024 * 1024, request_bundle_part_bytes: 30 * 1024 * 1024, request_bundle_part_limit: 10 })))
     expect(screen.getByText(/gera apenas alerta, sem bloquear novos pedidos/i)).toBeTruthy()
   })

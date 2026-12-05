@@ -1,3 +1,4 @@
+import { registerPortugueseAccountFixture } from '../testing/accountLocaleFixture'
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { CliAccountsDrawer } from '../CliAccountsDrawer'
@@ -32,3 +33,5 @@ it('adds an imported profile to the account list without switching the running c
   expect(importSession).toHaveBeenCalledWith({ engine: 'claude', password, humanConfirmed: true })
   expect(onUseAccount).not.toHaveBeenCalled()
 })
+
+registerPortugueseAccountFixture()

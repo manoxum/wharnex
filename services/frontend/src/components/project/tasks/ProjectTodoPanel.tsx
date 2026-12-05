@@ -1,3 +1,4 @@
+import { IconButton, PanelHeader } from '../../presentation/workbench'
 import { desktopBridge } from '../../../lib/desktop/bridge/desktop'
 import { encodeChatAttachments } from '../../../lib/chat/attachments/chatAttachments'
 import { translate as uiText, formatMessage } from '../../../lib/workspace/localization'
@@ -120,10 +121,7 @@ export function ProjectTodoPanel({ session, chatProps, onClose, onPromoteToChat,
   const showContextualAdd = !initialLoad && filter === 'open' && visible.length === 0 && !composerOpen
 
   return <section className={`project-todo-panel ${composerOpen ? 'composer-open' : ''}`} aria-label={uiText("TODO do projeto")}>
-    <header className="agent-drawer-heading project-todo-heading">
-      <div><span className="panel-kicker">{uiText("Inbox do projeto")}</span><strong>TODO</strong><small>{formatMessage('{open} abertos · {running} em execução · {done} feitos', { open: counts.open, running: counts.pending, done: counts.executed })}</small></div>
-      <button type="button" className="agent-drawer-icon" onClick={onClose} aria-label={uiText("Fechar TODO")}><Icon name="close" size={13}/></button>
-    </header>
+    <PanelHeader title={uiText('TODO do projeto')} description={formatMessage('{open} abertos · {running} em execução · {done} feitos', { open: counts.open, running: counts.pending, done: counts.executed })} actions={<IconButton icon="close" label={uiText('Fechar TODO')} onClick={onClose}/>}/>
     <ProjectTodoTabs value={filter} onChange={setFilter} counts={counts}/>
     <div className={`grid min-h-0 min-w-0 gap-2.5 overflow-auto [scrollbar-gutter:stable] px-2.5 pt-3 ${visible.length || initialLoad ? 'content-start' : 'content-center'} ${composerOpen || showContextualAdd ? 'pb-3' : 'pb-[86px]'}`}>
       {initialLoad ? <p role="status" className="m-0 px-4 py-6 text-center text-whx-label text-whx-faint">{uiText("A carregar TODOs…")}</p> : visible.length ? visible.map((todo) => <TodoCard key={todo.id} todo={todo} busy={busy} onStatus={() => void updateStatus(todo)} onRetry={() => void retryClassification(todo)} onChat={() => void onPromoteToChat?.(todo)} onCurrentChat={() => void onPromoteToCurrentChat?.(todo)} onLocate={() => todo.execution_chat_id && onLocateChat?.(todo.execution_chat_id)} onDelete={() => void deleteTodo(todo)}/>) : <ProjectTodoEmptyState filter={filter} onAdd={() => setComposerOpen(true)}/>}

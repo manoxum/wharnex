@@ -1,22 +1,36 @@
 import { expect, test } from '@playwright/test'
 
 for (const theme of ['light', 'dark']) {
-  test(`tabs adapt to their container with blue selection in ${theme}`, async ({ page }) => {
+  test(`tabs adapt to their container with themed rounded selection in ${theme}`, async ({ page }) => {
     await page.route('**/ui-testing*', async (route) => {
       if (!route.request().url().includes('tabs-fixture')) return route.continue()
       await route.fulfill({ json: { tests: [], guides: [], environments: [], runs: [], design_tasks: [], config: {}, manuals: [] } })
     })
     await page.route('**/automation-holds*', (route) => route.fulfill({ json: { holds: [] } }))
     await page.goto('/e2e/tabs/fixture.html')
-    await page.evaluate((theme) => { document.documentElement.dataset.theme = theme; document.documentElement.dataset.uiAccent = 'orange' }, theme)
+    await page.evaluate((theme) => {
+      document.documentElement.dataset.theme = theme
+      document.documentElement.dataset.uiTheme = 'original'
+      document.documentElement.dataset.uiAccent = 'brand'
+    }, theme)
     const strip = page.getByRole('tablist', { name: 'Referência Git' })
     await expect(strip).toHaveAttribute('data-density', 'full')
     const selected = strip.getByRole('tab', { name: 'Alterações' })
-    const underline = await selected.evaluate((tab) => ({ color: getComputedStyle(tab, '::after').backgroundColor, height: getComputedStyle(tab, '::after').height, font: getComputedStyle(tab).fontSize, borderRadius: getComputedStyle(tab).borderRadius }))
-    expect(underline.color).toBe(theme === 'light' ? 'rgb(53, 116, 240)' : 'rgb(94, 156, 255)')
-    expect(underline.height).toBe('2px')
-    expect(underline.borderRadius).toBe('0px')
-    expect(parseFloat(underline.font)).toBeLessThan(16)
+    const appearance = await selected.evaluate((tab) => {
+      const styles = getComputedStyle(tab)
+      const probe = document.createElement('span')
+      probe.style.color = 'color-mix(in srgb, var(--theme-tab-active) 38%, var(--theme-border))'
+      tab.append(probe)
+      const expectedColor = getComputedStyle(probe).color
+      probe.remove()
+      return { border: styles.borderTopColor, width: styles.borderTopWidth, font: styles.fontSize,
+        radius: styles.borderRadius, accent: styles.getPropertyValue('--theme-tab-active').trim(), expectedColor }
+    })
+    expect(appearance.accent).toBe(theme === 'light' ? '#087f75' : '#65cdbb')
+    expect(appearance.border).toBe(appearance.expectedColor)
+    expect(appearance.width).toBe('1px')
+    expect(appearance.radius).toBe('8px')
+    expect(parseFloat(appearance.font)).toBeLessThan(16)
     await page.locator('#strip-owner').evaluate((owner) => { owner.style.width = '400px' })
     await expect(strip).toHaveAttribute('data-density', 'compact')
     await expect(selected.locator('[data-tab-label]')).toBeHidden()
@@ -28,7 +42,7 @@ for (const theme of ['light', 'dark']) {
     await selected.focus(); await page.keyboard.press('ArrowRight')
     await expect(strip.getByRole('tab', { name: 'Histórico' })).toBeFocused()
     await expect(strip.getByRole('tab', { name: 'Histórico' })).toHaveAttribute('aria-selected', 'true')
-    await page.locator('#strip-owner').evaluate((owner) => { owner.style.width = '800px' })
+    await page.locator('#strip-owner').evaluate((owner) => { owner.style.width = '1000px' })
     await expect(strip).toHaveAttribute('data-density', 'full')
     await expect(selected.locator('[data-tab-label]')).toBeVisible()
     await page.evaluate(() => document.documentElement.style.setProperty('--ui-font-scale', '2'))
@@ -48,7 +62,7 @@ for (const theme of ['light', 'dark']) {
       const resources = page.getByRole('tablist', { name })
       const bounds = await resources.boundingBox()
       if (name === 'Instâncias do terminal') expect(bounds?.height).toBe(34)
-      else expect(bounds?.height).toBe(35)
+      else expect(await resources.evaluate((strip) => strip.parentElement!.getBoundingClientRect().height)).toBe(34)
       await expect(resources.getByRole('tab', { selected: true })).toHaveCount(1)
       const closeActions = resources.getByRole('button', { name: /Fechar/ })
       await expect(closeActions).toHaveCount(name === 'Ficheiros abertos' ? 2 : 1)
@@ -62,7 +76,7 @@ for (const theme of ['light', 'dark']) {
     await expect(page.getByRole('tablist', { name: 'Vista da documentação' })).toBeVisible()
     await page.locator('#lab-owner').evaluate((owner) => { owner.style.width = '130px' })
     await expect(lab).toHaveAttribute('data-density', 'icons')
-    await page.locator('#lab-owner').evaluate((owner) => { owner.style.width = '560px' })
+    await page.locator('#lab-owner').evaluate((owner) => { owner.style.width = '900px' })
     await expect(lab).toHaveAttribute('data-density', 'full')
   })
 }

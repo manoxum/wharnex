@@ -1,3 +1,4 @@
+import { isPrimaryDeskTool } from '../desk'
 import { Suspense, useEffect, useMemo, useState } from 'react'
 import { desktopWindowScope } from '../../../lib/project/context/projectBindings'
 import { api } from '../../../lib/transport/http/api'
@@ -10,8 +11,9 @@ import { useUITestingContextSync } from '../../project/ui-testing/useUITestingCo
 import { isWorkspaceTool } from './workspaceToolPresentation'
 import { workspaceDrawerClass } from './workspaceDrawerSizing'
 import { useSupportingPanel, useSupportingResize, useToolWindowMaximize } from './layout'
+import { deskPanelShare, loadDeskPanelWidth, saveDeskPanelWidth } from './layout/deskPanelWidths'
 import { WorkspaceNavigation } from './navigation'
-import { PanelOptions, WorkspaceDrawerContent, loadPanelFontScales, savePanelFontScales, rootUIFontScale } from './panels'
+import { PanelOptions, ManagedPanelChrome, WorkspaceDrawerContent, loadPanelFontScales, savePanelFontScales, rootUIFontScale } from './panels'
 import type { WorkspaceSideRailProps } from './panels/panelTypes'
 export type { Drawer } from '../../../lib/workspace/layout/workspaceDrawer'
 export type { WorkspaceSideRailProps } from './panels/panelTypes'
@@ -44,10 +46,20 @@ export function WorkspaceSideRail(props: WorkspaceSideRailProps) {
   const tools = props.tools || DEFAULT_STANDALONE_RAIL_TOOLS
   const pinnedTools = props.pinnedTools || EMPTY_WORKSPACE_RAIL_TOOLS
   const [localDrawerWidth, setLocalDrawerWidth] = useState(() => loadWorkspaceDrawerWidth(side))
-  const drawerWidth = props.drawerWidth || localDrawerWidth
+  const [toolWidths, setToolWidths] = useState<Record<string, number>>({})
+  const toolWidthKey = `${session.project_path}
+${drawer}`
+  const panelShare = props.onNavigate ? deskPanelShare(drawer, props.companionDrawer) : 0
+  const toolWidth = panelShare ? toolWidths[toolWidthKey] ?? loadDeskPanelWidth(session.project_path, drawer) : undefined
+  const drawerWidth = toolWidth || props.drawerWidth || localDrawerWidth
   const geometry = useSupportingPanel(side, drawer, drawerWidth, session.project_path)
   const toolWindow = useToolWindowMaximize(geometry.root, drawer, session.project_path)
   const resize = useSupportingResize(geometry.root, side, drawer, session.project_path, (width) => {
+    if (panelShare) {
+      saveDeskPanelWidth(session.project_path, drawer, width)
+      setToolWidths((previous) => ({ ...previous, [toolWidthKey]: width }))
+      return
+    }
     setLocalDrawerWidth(width); saveWorkspaceDrawerWidth(side, width); props.onDrawerWidth?.(width)
   })
   const [pendingCommitCount, setPendingCommitCount] = useState(0)
@@ -77,7 +89,7 @@ export function WorkspaceSideRail(props: WorkspaceSideRailProps) {
 
   const persistenceScope = `${session.project_path}\n${side}`
   const { mountedOwners: mountedDrawers, ownerFor: drawerOwner, register: registerPersistentWindow } = usePersistentInternalWindowOwners(persistenceScope, WORKSPACE_DRAWERS, drawer)
-  const toggle = (next: Exclude<Drawer, ''>) => onDrawer(drawer === next ? '' : next)
+  const toggle = (next: Exclude<Drawer, ''>) => props.onNavigate ? props.onNavigate(next) : onDrawer(drawer === next ? '' : next)
   const closeDrawer = (candidate: Exclude<Drawer, ''>) => { if (drawer === candidate) onDrawer('') }
   const adjustPanelFontScale = (candidate: Exclude<Drawer, ''>, delta: number) => {
     setPanelFontScales((current) => {
@@ -91,7 +103,7 @@ export function WorkspaceSideRail(props: WorkspaceSideRailProps) {
   const reloadPanel = (candidate: Exclude<Drawer, ''>) => setPanelReloads((current) => ({ ...current, [candidate]: (current[candidate] || 0) + 1 }))
 
 
-  const rail = <WorkspaceNavigation side={side} tools={visibleTools} pinnedTools={visiblePinnedTools} drawer={drawer} terminalOpen={props.terminalOpen} pendingCommitCount={pendingCommitCount} savedChatCount={savedChats.length + archivedChats.length} onToggle={toggle} onToggleTerminal={props.onToggleTerminal} onMoveTool={props.onMoveTool}/>
+  const rail = <WorkspaceNavigation workspaceMode={props.workspaceMode} onWorkspaceMode={props.onWorkspaceMode} side={side} moreTools={props.moreTools?.filter(tool => tool !== 'evolution' || session.self_evolution)} tools={visibleTools} pinnedTools={visiblePinnedTools} drawer={drawer} companionDrawer={props.companionDrawer} deskLabelsVisible={Boolean(props.onNavigate)} onSettings={props.onSettings} terminalOpen={props.terminalOpen} pendingCommitCount={pendingCommitCount} savedChatCount={savedChats.length + archivedChats.length} onToggle={toggle} onToggleTerminal={props.onToggleTerminal} onMoveTool={props.onMoveTool}/>
 
   const drawerPanels = mountedDrawers.map((candidate) => {
     const close = () => closeDrawer(candidate)
@@ -106,15 +118,16 @@ export function WorkspaceSideRail(props: WorkspaceSideRailProps) {
       ...(!active ? { display: 'none' } : {}),
     } as React.CSSProperties
     const panelLabel = workspaceDrawerLabel(candidate)
-    const panelOptions = <PanelOptions label={panelLabel} maximized={active && toolWindow.maximized} onMaximize={toolWindow.toggle} side={side} pinned={pinnedTools.some((tool) => tool === candidate)} onMove={props.onMoveTool && isWorkspaceTool(candidate) ? (nextSide, pinned) => props.onMoveTool?.(candidate, nextSide, undefined, pinned) : undefined} scale={panelFontScale} onScale={(delta) => adjustPanelFontScale(candidate, delta)} onReload={projectExplorer ? undefined : () => reloadPanel(candidate)}/>
-    return <aside key={candidate} ref={active ? geometry.root : undefined} hidden={!active} data-panel-side={side} data-panel-tool={candidate} data-panel-preferred-width={drawerWidth} data-panel-overlay={geometry.overlay} data-panel-maximized={active && toolWindow.maximized}
-      className={`relative !z-10 !flex [&[hidden]]:!hidden !min-h-0 !min-w-0 !flex-col !flex-[0_1_var(--workspace-drawer-width)] !w-[var(--workspace-drawer-width)] !overflow-hidden !border !border-whx-border-soft !rounded-lg !bg-whx-side !text-whx-soft !shadow-none [&>*]:min-h-0 [&>*]:min-w-0 [&_.whx-panel-heading]:!pr-12 data-[panel-maximized=true]:!absolute data-[panel-maximized=true]:!inset-0 data-[panel-maximized=true]:!z-[60] data-[panel-maximized=true]:!w-auto data-[panel-maximized=true]:!max-w-none data-[panel-overlay=true]:!absolute data-[panel-overlay=true]:!inset-y-0 data-[panel-overlay=true]:!z-50 data-[panel-overlay=true]:!max-w-[calc(100cqw-96px)] ${side === 'right' ? 'data-[panel-overlay=true]:!right-12' : 'data-[panel-overlay=true]:!left-12'} agent-drawer workspace-side-drawer workspace-side-drawer-${side} ${workspaceDrawerClass(candidate)}`} style={drawerStyle}>
-      {candidate !== 'cli-accounts' && <div className="workspace-panel-toolbar" role="toolbar" aria-label={`Ferramentas do painel ${panelLabel}`}>{panelOptions}</div>}
+    const panelOptions = <PanelOptions label={panelLabel} maximized={active && toolWindow.maximized} onMaximize={toolWindow.toggle} side={side} pinned={pinnedTools.some((tool) => tool === candidate)} onMove={props.onMoveTool && isWorkspaceTool(candidate) ? (nextSide, pinned) => props.onMoveTool?.(candidate, nextSide, undefined, pinned) : undefined} scale={panelFontScale} onScale={(delta) => adjustPanelFontScale(candidate, delta)} onReload={projectExplorer ? undefined : () => reloadPanel(candidate)} onClose={close}/>
+    return <aside key={candidate} ref={active ? geometry.root : undefined} hidden={!active} data-panel-side={side} data-panel-tool={candidate} data-panel-primary={Boolean(props.onNavigate && isPrimaryDeskTool(candidate))} data-panel-preferred-width={drawerWidth} data-panel-share={active && !toolWidth && panelShare ? panelShare : undefined} data-panel-overlay={geometry.overlay} data-panel-maximized={active && toolWindow.maximized}
+      className={`relative !z-10 !flex [&[hidden]]:!hidden !min-h-0 !min-w-0 !flex-col !flex-[0_1_var(--workspace-drawer-width)] !w-[var(--workspace-drawer-width)] !overflow-hidden !my-1 !ml-1 data-[panel-primary=true]:!mr-0 [[data-primary-destination=true]_&]:data-[panel-primary=true]:!m-0 [[data-primary-destination=true]_&]:data-[panel-primary=true]:!rounded-none [[data-primary-destination=true]_&]:data-[panel-primary=true]:!border-0 [[data-primary-destination=true]_&]:data-[panel-primary=true]:!bg-whx-bg [&[data-panel-side=right]]:!mr-1 !border !border-whx-border !rounded-xl !bg-whx-side !text-whx-soft !shadow-none [&>*]:min-h-0 [&>*]:min-w-0 data-[panel-maximized=true]:!absolute data-[panel-maximized=true]:!top-0 data-[panel-maximized=true]:!bottom-[var(--desk-utility-height,0px)] data-[panel-maximized=true]:!right-0 data-[panel-maximized=true]:!left-[var(--desk-navigation-width,48px)] data-[panel-maximized=true]:!z-[60] data-[panel-maximized=true]:!w-auto data-[panel-maximized=true]:!max-w-none data-[panel-overlay=true]:!absolute data-[panel-overlay=true]:!top-0 data-[panel-overlay=true]:!bottom-[var(--desk-utility-height,0px)] data-[panel-overlay=true]:!z-50 data-[panel-overlay=true]:!max-w-[calc(100cqw-var(--desk-navigation-width,48px)-32px)] ${side === 'right' ? 'data-[panel-overlay=true]:!right-12' : 'data-[panel-overlay=true]:!left-[var(--desk-navigation-width,48px)]'} agent-drawer workspace-side-drawer workspace-side-drawer-${side} ${workspaceDrawerClass(candidate)}`} style={drawerStyle}>
+      <ManagedPanelChrome label={panelLabel} options={panelOptions}>
       <InternalWindowPersistenceContext.Provider key={`${owner}:${panelReloads[candidate] || 0}`} value={{ owner, register: registerPersistentWindow }}>
         <Suspense fallback={<DrawerFallback/>}>
-        <WorkspaceDrawerContent candidate={candidate} close={close} props={props} panelOptions={panelOptions}/>
+        <WorkspaceDrawerContent candidate={candidate} close={close} props={props}/>
         </Suspense>
       </InternalWindowPersistenceContext.Provider>
+      </ManagedPanelChrome>
     </aside>
   })
   const splitter = drawer ? <button type="button" role="separator" aria-orientation="vertical" aria-valuenow={geometry.width} aria-valuemin={resize.minimum} aria-valuemax={resize.maximum} data-panel-overlay={geometry.overlay}
@@ -122,6 +135,6 @@ export function WorkspaceSideRail(props: WorkspaceSideRailProps) {
     aria-label={`Redimensionar painel lateral ${side === 'left' ? 'esquerdo' : 'direito'}`} title="Arraste ou use as setas para redimensionar" onPointerDown={resize.begin} onKeyDown={resize.keyboard}/> : null
 
   const backdrop = drawer ? <button type="button" aria-label="Recolher painel sobreposto" onClick={() => onDrawer('')} data-panel-overlay={geometry.overlay}
-    className="workspace-drawer-backdrop !absolute !inset-0 !z-40 !hidden !border-0 !bg-[color-mix(in_srgb,var(--theme-bg)_65%,transparent)] !p-0 data-[panel-overlay=true]:!block"/> : null
+    className="workspace-drawer-backdrop !absolute !inset-y-0 !right-0 !left-[var(--desk-navigation-width,48px)] !z-40 !hidden !border-0 !bg-[color-mix(in_srgb,var(--theme-bg)_65%,transparent)] !p-0 data-[panel-overlay=true]:!block"/> : null
   return <>{backdrop}{side === 'left' ? <>{rail}{drawerPanels}{splitter}</> : <>{splitter}{drawerPanels}{rail}</>}</>
 }

@@ -10,9 +10,7 @@ describe('native CLI lifecycle launch', () => {
     for (const [event, state] of [['SessionStart', 'idle'], ['UserPromptSubmit', 'working'], ['Stop', 'idle'], ['StopFailure', 'idle']]) {
       const hook = settings.hooks[event][0].hooks[0]
       expect(hook.type).toBe('command')
-      const output = execFileSync('/bin/sh', ['-c', `${hook.command} <<'WHARNEX_TEST_INPUT'
-ignored secret-like hook input
-WHARNEX_TEST_INPUT`], { encoding: 'utf8' })
+      const output = execFileSync('/bin/sh', ['-c', `${hook.command} <<'WHARNEX_HOOK_INPUT'\nignored secret-like hook input\nWHARNEX_HOOK_INPUT\n`], { encoding: 'utf8' })
       expect(JSON.parse(output)).toEqual({ terminalSequence: `\x1b]2;WHARNEX:${state}\x07` })
     }
   })

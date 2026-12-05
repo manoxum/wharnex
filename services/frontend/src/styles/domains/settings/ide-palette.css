@@ -1,6 +1,5 @@
-/* Settings use the selected IDE palette throughout. The original rules above
-   remain structural; these declarations remove the last fixed dark surfaces. */
-[data-workbench-settings] .context-explorer-section { background:var(--theme-bg); color:var(--theme-text-soft); border-color:var(--theme-border-soft); }
+
+
 [data-workbench-settings] .provider-catalog strong,
 [data-workbench-settings] .remote-instance-card > header strong,
 [data-workbench-settings] .remote-storage-empty strong,
@@ -124,11 +123,3 @@
   .attention-list.compact .attention-card-next { white-space:normal; }
   .attention-list.compact .attention-card-action { width:100%; max-width:none; }
 }
-.workspace-agent-rail-slot .agent-bundle-counters { width:35px; }
-.workspace-agent-rail-slot .agent-direct-chatgpt-tab button,
-.workspace-agent-rail-slot .agent-surface-tabs button { width:35px; height:36px; }
-.workspace-agent-rail-slot .agent-direct-chatgpt-tab button > svg,
-.workspace-agent-rail-slot .agent-surface-tabs button > svg,
-.workspace-agent-rail-slot .agent-attention-summary > svg { width:18px; height:18px; }
-:root[data-density='compact'] .workspace-agent-rail-slot .agent-direct-chatgpt-tab button,
-:root[data-density='compact'] .workspace-agent-rail-slot .agent-surface-tabs button { width:33px; height:32px; }

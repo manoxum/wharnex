@@ -20,7 +20,7 @@ export function TabFixture() {
   const [file, setFile] = useState('src/App.tsx')
   return <main className="h-full overflow-auto bg-whx-bg p-6 text-whx-text">
     <h1 className="text-xl">Padrão de tabs Wharnex</h1>
-    <section id="strip-owner" style={{ width: 800 }} className="mt-4">
+    <section id="strip-owner" style={{ width: 1000 }} className="mt-4">
       <WorkbenchTabs label="Referência Git" value={tab} onChange={setTab} items={[
         { id: 'changes', label: 'Alterações', icon: 'edit', badge: 26 }, { id: 'history', label: 'Histórico', icon: 'git', badge: 50 },
         { id: 'contributors', label: 'Contribuidores', icon: 'agent' }, { id: 'branches', label: 'Branches', icon: 'bridge', badge: 9 },

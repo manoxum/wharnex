@@ -43,7 +43,7 @@ it('restores panel disclosure, height and widths for the project', () => {
   first.unmount()
   render(<ComposerTerminal session={session}><textarea aria-label="draft"/></ComposerTerminal>)
   expect(screen.getByRole('separator', { name: 'Redimensionar composer e terminal' }).getAttribute('aria-valuenow')).toBe('55')
-  expect(screen.getByRole('separator', { name: 'Redimensionar altura dos painéis' }).getAttribute('aria-valuenow')).toBe('324')
+  expect(screen.getByRole('separator', { name: 'Redimensionar altura dos painéis' }).getAttribute('aria-valuenow')).toBe('232')
   expect(screen.getByTestId('host-terminal').dataset.visible).toBe('true')
 })
 
@@ -70,4 +70,15 @@ it('opens both surfaces for a new CLI session and keeps an older session folded 
   view.rerender(<ComposerTerminal session={session}><textarea aria-label="draft"/></ComposerTerminal>)
   expect(screen.getByRole('button', { name: 'Expandir painel do chat' })).toBeTruthy()
   expect(screen.queryByRole('textbox', { name: 'draft' })).toBeNull()
+})
+
+
+it('starts with a compact composer and preserves an explicitly resized panel', () => {
+  const view = render(<ComposerTerminal session={session}><textarea aria-label="draft"/></ComposerTerminal>)
+  const separator = screen.getByRole('separator', { name: 'Redimensionar altura dos painéis' })
+  expect(separator.getAttribute('aria-valuenow')).toBe('208')
+  for (let i = 0; i < 6; i++) fireEvent.keyDown(separator, { key: 'ArrowUp' })
+  view.unmount()
+  render(<ComposerTerminal session={session}><textarea aria-label="draft"/></ComposerTerminal>)
+  expect(screen.getByRole('separator', { name: 'Redimensionar altura dos painéis' }).getAttribute('aria-valuenow')).toBe('352')
 })

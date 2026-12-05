@@ -3,7 +3,6 @@
 @import '../../agent/runtime/instances.css';
 @import '../../agent/runtime/details.css';
 @import '../../git/panels/operational.css';
-@import '../../chat/management/operational.css';
 @import '../../execution/queue/operational.css';
 @import './tool-window-grammar.css';
 @import '../../agent/runtime/flat-inspection.css';

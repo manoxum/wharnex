@@ -7,14 +7,10 @@ whenever creating or maintaining a tab surface.
 
 ## Appearance
 
-- Use flat, neutral, single-row workbench chrome. Each tab MUST have a meaningful
-  icon and label; a UI badge MUST be present when a count or concise status applies.
-  Zero is a valid count. Inactive tabs use muted text; hover and focus remain clear.
-- Except for the resource exceptions below, the selected tab MUST show a 2px blue bottom border through the theme token
-  `--theme-tab-active`, independent of a user-selected non-blue product accent.
-  Theme tokens govern backgrounds, text and UI-scaled typography.
-- Outside the explicit resource exceptions, pill buttons, cards, rounded segmented controls and separate active-color
-  grammars MUST NOT be introduced for tabs.
+- The operator requested a shared rounded redesign on 2026-12-05. This appearance supersedes the earlier flat/underline and original-resource paint requirements; their geometry and behavior contracts remain in force.
+- Use one quiet, rounded visual system across the application. Standard tabs use 8px corners, readable icon/label spacing and a selected surface with a thin perimeter border and soft background derived from `--theme-tab-active`. The selected text and focus indicator remain legible in every theme.
+- Resource tabs group the title and independent close/save controls inside the same rounded selection surface. Their natural widths, bounded title truncation and horizontal scrolling remain as specified below. Selected resources use the same border/background model; long bottom underlines are replaced by the bounded selected surface.
+- Every tab retains its meaningful icon and accessible label. Counts and concise status remain visible when density allows; zero is a valid count. Per-panel active-color grammars are not allowed.
 
 ## Adaptation to available space
 
@@ -28,7 +24,7 @@ whenever creating or maintaining a tab surface.
   never wrap, overlap, clip away a tab or shrink its icon to conceal overflow.
 - The Agent surface density exception is the Agent/Chat surface strip **Chat, Ficheiros,
   Plano, Execução, Engine**: it MUST remain icon-only at every width (`iconsOnly`).
-  Its alert state remains visible through icon emphasis and accessible tooltips.
+  In Codex and Claude mode these WHX-only inspector controls are absent. The editor companion uses a labelled view menu in its single header instead of an icon strip. Its alert state remains visible through icon emphasis, counts and accessible tooltips.
   Conversation/resource titles follow their separate exception below.
 - Collapsing visual content MUST preserve full accessible names, tooltips and the
   current selection. Distinguish repeated resource icons with the resource title.
@@ -94,7 +90,7 @@ their standard contracts.
 ## Verification
 
 Automated tests MUST cover the three densities and widening recovery, optional
-and zero badges, accessible labels, selected blue underline, keyboard navigation,
+and zero badges, accessible labels, selected themed border and rounded surface, keyboard navigation,
 selection callbacks, disabled tabs and resource actions. Browser verification MUST
 exercise wide/narrow owning containers in Light/Dark and non-default UI scale.
 New tab surfaces MUST be included in the shared-implementation coverage gate.
@@ -105,3 +101,29 @@ Open editor documents keep the document appearance, natural widths bounded at
 230px and 150px title truncation. Normal density remains 36px; Compact uses
 32px. Both use UI-scaled 12px labels. Pin/dirty/Git states, overflow and
 keyboard navigation remain visible; document lists add path search.
+
+Git Insights may use a vertical strip of the same semantic tabs as part of
+the Desktop composition standard. The strip declares its orientation and
+uses Up/Down in place of Left/Right. Home/End, disabled-tab skipping, accessible
+labels, width-based density and the shared selected border/background still apply.
+
+## Native Studio v2 selection
+
+The current approved native Studio direction uses teal through the existing
+semantic selection/action tokens. The selected surface, accessible labels, keyboard
+controls, density rules and resource-tab exceptions remain unchanged. Other
+IDE theme families keep their own selection palette.
+
+## Editor companion and open-file selectors (2026-12-05)
+
+The editor assistant has one shared header outlet: conversation title/menu, relevant WHX view menu and hide control. A native form select and a second navigation row are not used. Conversation change/new/restore/save/archive/export callbacks retain their current ownership. Codex/Claude present their own engine without Files/Plan/Execution/Engine shortcuts that only control WHX. WHX's main destination retains its shared icon-only strip; its editor companion presents named views on demand.
+
+The editor canvas clips its shared tabs and content to a 12px outer contour, including its upper-left corner. Open-file selectors use the common rounded popover, a themed search field, readable file glyphs, file/parent hierarchy and a single current-file indication. Search, keyboard selection, dirty state and focus return remain available in every editor surface.
+
+### Minimal canvas inset — operator refinement, 2026-12-05
+
+Supersedes the previous zero-gap paint: use a consistent 4px content inset and a small separation between editor panes to reveal rounded contours without wasting workspace. Document tabs sit vertically centered inside their strip (28px in 34px chrome; compact 26px in 32px chrome). Selection and its close action share a fully visible perimeter; active-document reveal retains a 4px horizontal inset when the available width changes. Navigation, drafts, save/close and drag semantics are unchanged.
+
+### Resize, resource tabs and theme consistency — 2026-12-05
+
+Resize ceilings count only in-flow visible siblings; operational footer and task overlays cannot consume horizontal capacity. Git review offers an independently resizable file list (260–700px, bounded by preview space), with pointer and keyboard controls. Terminal and conversation resource titles use centered 28px groups so the selected perimeter remains fully visible. Project home uses aligned full-width rows with names, locations and preserved actions. Compact UI density is retired: stored compact values migrate to Normal, and density controls are removed. Theme, selection, primary actions and focus share the active preset accent; custom accents apply after presets and Theme restores the preset colour. Semantic status colours retain their meaning.

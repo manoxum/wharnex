@@ -1,3 +1,4 @@
+import contextInspectorSource from '../../../components/editor/inspector/ContextInspector.tsx?raw'
 import dialogStyleSource from '../../../lib/desktop/bridge/dialogs/dialogStyle.ts?raw'
 import appearanceChoicesSource from '../../../components/workspace/shell/appearance/AppearanceChoices.tsx?raw'
 import settingsFrameSource from '../../../components/project/settings/navigation/SettingsFrame.tsx?raw'
@@ -17,7 +18,7 @@ describe('complete colour themes', () => {
 
     for (const surface of [
       '.bootstrap-shell', '.workspace-topbar', '.agent-workspace', '.chat-panel',
-      '.composer', '.inspector-panel', '.editor-workspace', '.file-explorer',
+      '.composer', '.inspector-panel', '.file-explorer',
       '.ide-terminal', '[data-workbench-settings]',
     ]) expect(theme).toContain(surface)
     expect(dialogStyleSource).toContain('!bg-whx-surface')
@@ -78,7 +79,7 @@ describe('complete colour themes', () => {
     expect(theme).toMatch(/\[data-theme='light'\] \.provider-connection-panel \{[^}]*background: #f2f4ee;/)
     expect(connectionSettingsSource).toContain('border-whx-border-soft bg-whx-bg')
     expect(theme).toMatch(/\[data-theme='light'\] \.remote-instance-grid input,[\s\S]*?background: #fff;/)
-    expect(settingsFrameSource).toContain("section === item.id ? '!bg-whx-hover !text-whx-text'")
+    expect(settingsFrameSource).toContain("section === item.id ? '!bg-whx-accent-soft !text-whx-text'")
   })
 
   it('themes the interrupted-execution recovery cards for dark mode instead of leaving them light-only', () => {
@@ -96,13 +97,15 @@ describe('complete colour themes', () => {
 
   })
 
-  it('keeps every dark settings control and active state monochrome', () => {
+  it('keeps legacy controls neutral and gives the context inventory semantic actions', () => {
     expect(theme).toMatch(/\[data-theme='dark'\] \[data-workbench-settings\] \.primary-button \{[^}]*background: #ececec;/)
     expect(theme).toContain("[data-theme='dark'] [data-workbench-settings] input[type='checkbox']")
     expect(theme).toContain('accent-color: #d0d0d0')
-    expect(theme).toContain("[data-theme='dark'] .context-filter-switch button.active.included")
-    expect(theme).toContain("[data-theme='dark'] .context-rule-state.enabled")
-    expect(theme).toContain('background: #303030;\n  color: #cecece !important;')
+    expect(theme).not.toContain('.context-filter-switch')
+    expect(theme).not.toContain('.context-rule-state')
+    expect(contextInspectorSource).toContain('aria-pressed:!bg-whx-accent-soft')
+    expect(contextInspectorSource).toContain("tone={rule.enabled ? 'success' : 'neutral'}")
+    expect(contextInspectorSource).toContain('<Button tone="primary" icon="refresh"')
   })
   it('keeps the active linked-project accent restrained in dark mode', () => {
     expect(tabButtonSource).toContain('shadow-none')
@@ -164,13 +167,13 @@ describe('workbench theme registry', () => {
 
 describe('native Wharnex premium palette', () => {
   it('uses the restrained native Wharnex palette without overriding alternate IDE families', () => {
-    expect(theme).toContain("/* v1.2.49 — original Wharnex palette")
-    expect(theme).toContain("--theme-bg: #111311")
-    expect(theme).toContain("--theme-surface: #151715")
-    expect(theme).toContain("--theme-elevated: #181a18")
-    expect(theme).toContain("--theme-hover: #222522")
-    expect(theme).toContain("--theme-accent: #9acd54")
-    expect(theme).toContain("--theme-accent-soft: rgba(154,205,84,.07)")
+    expect(theme).toContain("/* Original Wharnex palette, aligned with the operator reference board")
+    expect(theme).toContain("--theme-bg: #13161b")
+    expect(theme).toContain("--theme-surface: #1b2028")
+    expect(theme).toContain("--theme-elevated: #242b35")
+    expect(theme).toContain("--theme-hover: #2c3645")
+    expect(theme).toContain("--theme-accent: #65cdbb")
+    expect(theme).toContain("--theme-accent-soft: rgba(101,205,187,.13)")
     expect(theme).toContain(":root[data-theme='dark'][data-ui-theme='original']")
   })
 })

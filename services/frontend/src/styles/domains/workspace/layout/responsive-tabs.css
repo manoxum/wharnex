@@ -1,15 +1,11 @@
-/* Semantic tabs adapt to the width of their owning panel, not the viewport. */
+
 .inspector-panel,
-.context-inspector,
 .git-drawer,
 .project-todo-panel,
-.composer-attachment-panel,
 .database-explorer-panel,
 .artifact-explorer-panel,
 .chat-agent-tasks-drawer,
-.project-tasks-drawer,
-.agent-archive-drawer {
+.project-tasks-drawer {
   container-type: inline-size;
   container-name: semantic-panel;
 }
-.agent-runtime-drawer { container-name: agent-runtime semantic-panel; }

@@ -12,6 +12,9 @@ import (
 func TestRecoveryCannotBecomeGenericHostExecution(t *testing.T) {
 	for _, payload := range []string{
 		`{"operation":"recover_index_lock","root":"/project","remote":"origin"}`,
+		`{"operation":"fetch","root":"/project","remote":"origin","account_login":"demo"}`,
+		`{"operation":"project_accounts","body":"shell payload"}`,
+		`{"operation":"project_unknown","root":"/project"}`,
 		`{"operation":"recover_index_lock","root":"/project","body":"rm anything"}`,
 		`{"operation":"recover_index_lock","root":"/project","argv":["sh","-c","anything"]}`,
 		`{"operation":"recover_index_lock","root":"/project","path":"/etc/passwd"}`,

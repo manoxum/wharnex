@@ -782,4 +782,5 @@ CLI composer status controls occupy one line. When the measured space shrinks,
 keep the account quota or consumption first, then prompt cache, then context
 usage, followed by the remaining actions. Move controls from the end into the
 three-dot **Mais controlos da CLI** popover, preserving their actions and values.
+When the composer is narrow, its action controls may sit above the status line.
 The send button remains anchored at the right of the composer.

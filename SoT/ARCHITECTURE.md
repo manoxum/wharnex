@@ -176,3 +176,5 @@ descendants after their parent exits or times out. Backend code MUST continue
 to wait for its own direct children; a global Go `waitpid(-1)` reaper is forbidden
 because it can steal an executor’s exit status. Enabling init changes no planner,
 executor, sandbox or durable-task authority.
+
+Editor isolation amendment (2026-12-04): editable Monaco model identities include the absolute project root and workspace-relative file path. Closing, renaming or deleting a document disposes only that project model. Explorer mutation notifications carry the project root; another mounted project MUST ignore them.

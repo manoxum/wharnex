@@ -156,35 +156,14 @@
 }
 .execution-expand:hover { border-color: var(--theme-border-soft); background: var(--theme-hover); color: var(--theme-text); }
 .execution-expand.open { transform: rotate(90deg); }
-.history-current-plan .plan-control-surface {
-  margin: 0 0 9px;
-  padding: 6px;
-  gap: 6px;
-  border-radius: 10px;
-  box-shadow: none;
-}
-.history-current-plan .plan-control-primary {
-  min-height: 52px;
-  padding: 8px 9px;
-  gap: 10px;
-  border-radius: 8px;
-}
-.history-current-plan .plan-control-copy { flex-basis: auto; align-items: center; gap: 8px; }
-.history-current-plan .plan-control-mark { width: 28px; height: 28px; flex-basis: 28px; border-radius: 8px; }
-.history-current-plan .plan-control-copy .panel-kicker,
-.history-current-plan .plan-control-copy > div > span:last-child { display: none; }
-.history-current-plan .plan-control-copy strong { font-size: calc(9.5px * var(--ui-font-scale)); }
-.history-current-plan .plan-decision-actions { padding: 3px; border-radius: 8px; }
-.history-current-plan .plan-decision-actions .secondary-button,
-.history-current-plan .plan-decision-actions .apply-button,
-.history-current-plan .plan-decision-actions .danger-button { min-height: 28px; }
+
 @container request-history (max-width: 660px) {
   .main-request-summary-meta code,
   .main-request-plan-meta code,
   .execution-subtask-meta code { display: none; }
   .main-request-plan-meta .history-summary-context { display: none; }
-  .history-current-plan .plan-control-primary { align-items: stretch; flex-direction: column; }
-  .history-current-plan .plan-control-copy { width: 100%; flex: 0 1 auto; }
+
+
 }
 @container request-history (max-width: 460px) {
   .history-summary-context { display: none; }

@@ -85,7 +85,7 @@ export function ComposerDirectiveMenuLayer({ anchorRef, className, ariaLabel, ch
   return createPortal(
     <div
       ref={menuRef}
-      className={`file-reference-menu directive-menu-layer ${className}`}
+      className={`file-reference-menu directive-menu-layer !fixed !z-[13020] !grid !gap-1 !overflow-auto !rounded-xl !border !border-whx-border !bg-whx-elevated !p-2 !text-whx-text !shadow-xl [&>header]:!px-2 [&>header]:!py-1 [&>header]:!text-whx-caption [&>header]:!text-whx-faint [&>button]:!grid [&>button]:!min-h-9 [&>button]:!grid-cols-[18px_minmax(0,1fr)_auto_auto] [&>button]:!items-center [&>button]:!gap-2 [&>button]:!rounded-lg [&>button]:!border-0 [&>button]:!bg-transparent [&>button]:!px-2.5 [&>button]:!py-2 [&>button]:!text-left [&>button]:!text-whx-label [&>button]:!text-whx-soft [&>button[aria-selected=true]]:!bg-whx-primary/10 [&>button[aria-selected=true]]:!text-whx-text [&>button:hover]:!bg-whx-hover [&_em]:!truncate [&_em]:!text-whx-caption [&_em]:!not-italic [&_em]:!text-whx-faint [&_small]:!text-whx-caption [&_small]:!text-whx-faint [&_kbd]:!rounded [&_kbd]:!bg-whx-surface [&_kbd]:!px-1 [&_kbd]:!text-whx-caption [&_kbd]:!text-whx-faint ${className}`}
       role="listbox"
       aria-label={ariaLabel}
       style={position}

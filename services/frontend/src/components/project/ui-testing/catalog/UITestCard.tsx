@@ -13,7 +13,7 @@ export function UITestCard({ doc, test, selected, issue, onToggle }: UITestCardP
   const session = validSessionFor(doc, test.id)
   const run = doc.runs.find((item) => item.id === test.last_run_id)
   const duration = testDuration(run)
-  return <article aria-label={test.title} className={`flex gap-2 border-0 px-2 py-2 transition-colors motion-reduce:transition-none [[data-density=compact]_&]:py-1 ${selected ? 'bg-whx-selection' : 'bg-transparent hover:bg-whx-hover'}`}>
+  return <article aria-label={test.title} className={`flex gap-3 border-0 border-b border-whx-border-soft px-3 py-3 last:border-b-0 transition-colors motion-reduce:transition-none [[data-density=compact]_&]:py-1 ${selected ? 'bg-whx-selection' : 'bg-transparent hover:bg-whx-hover'}`}>
     <input type="checkbox" className="mt-1 h-4! w-4! shrink-0 cursor-pointer accent-[var(--theme-accent)]" aria-label={`Selecionar ${test.title}`} checked={selected} onChange={onToggle}/>
     <div className="min-w-0 flex-1">
       <details className="group/test">

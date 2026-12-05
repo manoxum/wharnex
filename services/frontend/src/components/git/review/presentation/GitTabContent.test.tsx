@@ -8,7 +8,7 @@ describe('GitTabContent', () => {
 
     const panel = screen.getByRole('tabpanel', { name: 'Alterações' })
     expect(panel.className).toContain('flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden')
-    expect(panel.className).toContain('w-full px-0 py-2')
+    expect(panel.className).toContain('w-full !m-0 !gap-0 !p-0')
   })
 
   it('keeps ordinary Git tabs independently scrollable', () => {
@@ -16,6 +16,6 @@ describe('GitTabContent', () => {
 
     const panel = screen.getByRole('tabpanel', { name: 'Histórico' })
     expect(panel.className).toContain('grid min-h-0 min-w-0 flex-1 content-start overflow-y-auto')
-    expect(panel.className).toContain('w-full px-0 py-2')
+    expect(panel.className).toContain('w-full !m-0 !gap-0 !p-0')
   })
 })

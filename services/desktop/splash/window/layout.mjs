@@ -1,5 +1,5 @@
-export const SPLASH_WIDTH = 700
-export const COLLAPSED_HEIGHT = 375
+export const SPLASH_WIDTH = 640
+export const COLLAPSED_HEIGHT = 350
 export const EXPANDED_HEIGHT = 570
 
 export function resizeSplashWindow(window, collapsed) {

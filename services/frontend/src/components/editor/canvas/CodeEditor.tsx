@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { focusEditorWhenAvailable } from './focus'
+import { editorSurfaceOptions, loadEditorView, saveEditorView, subscribeEditorView, persistEditorViewState, loadEditorViewState, gitChangeAtLine, gitChangeDecorations, runtimeMarkerDecorations, runActionDecorations } from './surface'
 import type * as Monaco from 'monaco-editor'
 import { activeMonacoTheme, configureMonaco, editorModelURI, monaco, useMonacoRuntime } from '../../../lib/editor/runtime/monaco'
 import { editorLanguageForPath } from '../../../lib/editor/runtime/editorLanguage'
@@ -71,53 +72,7 @@ function CodeEditorSurface({ path, viewStateScope = '', value, onChange, onSave,
   useLayoutEffect(() => {
     if (!host.current) return
     configureMonaco()
-    const instance = monaco.editor.create(host.current, {
-      theme: activeMonacoTheme(),
-      automaticLayout: true,
-      fontFamily: "ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace",
-      fontSize: workspaceEditorFontSize(),
-      lineHeight: 20,
-      lineNumbersMinChars: 4,
-      glyphMargin: true,
-      folding: true,
-      foldingHighlight: true,
-      showFoldingControls: 'mouseover',
-      minimap: { enabled: true, maxColumn: 110, renderCharacters: false, scale: 1 },
-      bracketPairColorization: { enabled: true, independentColorPoolPerBracketType: true },
-      guides: { bracketPairs: true, indentation: true, highlightActiveIndentation: true },
-      stickyScroll: { enabled: true, maxLineCount: 5 },
-      renderWhitespace: 'selection',
-      renderControlCharacters: true,
-      renderLineHighlight: 'all',
-      rulers: [100, 120],
-      scrollBeyondLastLine: false,
-      smoothScrolling: true,
-      cursorSmoothCaretAnimation: 'on',
-      cursorBlinking: 'smooth',
-      mouseWheelZoom: true,
-      multiCursorModifier: 'alt',
-      wordWrap: 'off',
-      formatOnPaste: true,
-      formatOnType: true,
-      tabSize: 2,
-      insertSpaces: true,
-      detectIndentation: true,
-      suggest: { showWords: true, snippetsPreventQuickSuggestions: false },
-      quickSuggestions: { other: true, comments: false, strings: true },
-      wordBasedSuggestions: 'allDocuments',
-      snippetSuggestions: 'top',
-      suggestSelection: 'recentlyUsedByPrefix',
-      tabCompletion: 'on',
-      inlineSuggest: { enabled: true },
-      parameterHints: { enabled: true },
-      hover: { enabled: 'on', delay: 250 },
-      links: true,
-      codeLens: true,
-      lightbulb: { enabled: monaco.editor.ShowLightbulbIconMode.On },
-      padding: { top: 9, bottom: 12 },
-      fixedOverflowWidgets: true,
-      readOnly,
-    })
+    const instance = monaco.editor.create(host.current, editorSurfaceOptions(readOnly))
     editor.current = instance
     const refreshEmbeddedDecorations = () => {
       const model = instance.getModel()
@@ -164,16 +119,16 @@ function CodeEditorSurface({ path, viewStateScope = '', value, onChange, onSave,
       if (action) onRunActionRef.current?.(action.id)
     })
     instance.addAction({
-      id: 'wharness.save',
+      id: 'wharnex.save',
       label: 'Wharnex: Guardar ficheiro',
       keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyCode.KeyS],
       run: () => onSaveRef.current(),
     })
     instance.addAction({
-      id: 'wharness.run-selection',
+      id: 'wharnex.run-selection',
       label: 'Wharnex: Executar no terminal',
       keybindings: [monaco.KeyMod.CtrlCmd | monaco.KeyMod.Shift | monaco.KeyCode.Enter],
-      contextMenuGroupId: 'wharness.execution',
+      contextMenuGroupId: 'wharnex.execution',
       contextMenuOrder: 1,
       run: () => {
         const model = instance.getModel()
@@ -196,10 +151,10 @@ function CodeEditorSurface({ path, viewStateScope = '', value, onChange, onSave,
       },
     })
     instance.addAction({
-      id: 'wharness.toggle-word-wrap',
+      id: 'wharnex.toggle-word-wrap',
       label: 'Wharnex: Toggle word wrap',
       keybindings: [monaco.KeyMod.Alt | monaco.KeyCode.KeyZ],
-      run: () => instance.trigger('keyboard', 'editor.action.toggleWordWrap', null),
+      run: () => { const view = loadEditorView(); saveEditorView({...view,wrap:!view.wrap}) },
     })
     return () => {
       const finalPath = activePath.current
@@ -220,9 +175,11 @@ function CodeEditorSurface({ path, viewStateScope = '', value, onChange, onSave,
     }
   }, [])
 
+  useEffect(() => subscribeEditorView(() => { const view = loadEditorView(); editor.current?.updateOptions({wordWrap:view.wrap ? 'on' : 'off',minimap:{enabled:view.minimap},stickyScroll:{enabled:view.sticky,maxLineCount:3}}) }), [])
+
   useEffect(() => subscribeUIPreferences((preferences) => {
     monaco.editor.setTheme(activeMonacoTheme())
-    editor.current?.updateOptions({ fontSize: workspaceEditorFontSize(preferences) })
+    editor.current?.updateOptions({ fontSize: workspaceEditorFontSize(preferences), lineHeight: Math.round(workspaceEditorFontSize(preferences) * 1.65) })
   }), [])
 
   useEffect(() => {
@@ -234,7 +191,7 @@ function CodeEditorSurface({ path, viewStateScope = '', value, onChange, onSave,
       viewStates.current.set(previous, state)
       persistEditorViewState(viewStateScope, previous, state)
     }
-    const uri = editorModelURI(path)
+    const uri = editorModelURI(path, viewStateScope)
     const language = editorLanguageForPath(path)
     let model = monaco.editor.getModel(uri)
     if (!model) model = monaco.editor.createModel(value, language, uri)
@@ -266,7 +223,7 @@ function CodeEditorSurface({ path, viewStateScope = '', value, onChange, onSave,
     const state = viewStates.current.get(path) ?? loadEditorViewState(viewStateScope, path)
     if (state) { viewStates.current.set(path, state); instance.restoreViewState(state) }
     focusEditorWhenAvailable(instance, host.current)
-  }, [path])
+  }, [path, viewStateScope])
 
   useEffect(() => {
     const instance = editor.current
@@ -311,71 +268,5 @@ function CodeEditorSurface({ path, viewStateScope = '', value, onChange, onSave,
     runtimeDecorations.current = instance.createDecorationsCollection(runtimeMarkerDecorations(runtimeMarkers, model.getLineCount()))
   }, [path, runtimeMarkers])
 
-  return <div className="monaco-editor-host" ref={host} aria-label={`Editor de ${path}`} />
-}
-
-
-const EDITOR_VIEW_STATE_PREFIX = 'whx.editor.view-state.v1:'
-
-function editorViewStateKey(scope: string, path: string) { return `${EDITOR_VIEW_STATE_PREFIX}${scope}:${path}` }
-
-function persistEditorViewState(scope: string, path: string, state: Monaco.editor.ICodeEditorViewState | null) {
-  if (!scope || !state) return
-  try { localStorage.setItem(editorViewStateKey(scope, path), JSON.stringify(state)) } catch { /* storage quota is best-effort */ }
-}
-
-function loadEditorViewState(scope: string, path: string): Monaco.editor.ICodeEditorViewState | null {
-  if (!scope) return null
-  try { return JSON.parse(localStorage.getItem(editorViewStateKey(scope, path)) || 'null') as Monaco.editor.ICodeEditorViewState | null }
-  catch { return null }
-}
-
-function gitChangeAtLine(changes: EditorGitChange[], line: number, lineCount: number) {
-  return changes.find((change) => change.kind === 'deleted' ? Math.min(change.anchorLine, lineCount) === line : line >= change.startLine && line <= change.endLine)
-}
-
-function gitChangeDecorations(changes: EditorGitChange[], lineCount: number): Monaco.editor.IModelDeltaDecoration[] {
-  return changes.flatMap((change) => {
-    if (lineCount < 1) return []
-    const startLine = Math.min(Math.max(1, change.startLine), lineCount)
-    const endLine = Math.min(Math.max(startLine, change.endLine), lineCount)
-    const label = change.kind === 'added' ? 'Linhas adicionadas' : change.kind === 'deleted' ? 'Linhas removidas' : 'Linhas modificadas'
-    return [{
-      range: new monaco.Range(startLine, 1, endLine, 1),
-      options: {
-        isWholeLine: true,
-        className: change.kind === 'deleted' ? undefined : `editor-git-change-line editor-git-change-line-${change.kind}`,
-        linesDecorationsClassName: `editor-git-change-marker editor-git-change-marker-${change.kind}`,
-        hoverMessage: { value: `${label} · clique no marcador para abrir este diff` },
-      },
-    }]
-  })
-}
-
-function runtimeMarkerDecorations(markers: EditorRuntimeMarker[], lineCount: number): Monaco.editor.IModelDeltaDecoration[] {
-  return markers.flatMap((marker) => {
-    if (marker.line < 1 || marker.line > lineCount) return []
-    return [{
-      range: new monaco.Range(marker.line, 1, marker.line, 1),
-      options: {
-        isWholeLine: false,
-        glyphMarginClassName: `editor-compose-glyph state-${marker.tone}`,
-        glyphMarginHoverMessage: { value: marker.label },
-      },
-    }]
-  })
-}
-
-function runActionDecorations(runActions: RunAction[], lineCount: number): Monaco.editor.IModelDeltaDecoration[] {
-  return runActions.flatMap((action) => {
-    if (!action.line || action.line < 1 || action.line > lineCount) return []
-    return [{
-      range: new monaco.Range(action.line, 1, action.line, 1),
-      options: {
-        isWholeLine: false,
-        glyphMarginClassName: 'editor-run-glyph',
-        glyphMarginHoverMessage: { value: `Executar: ${action.label}` },
-      },
-    }]
-  })
+  return <div className="monaco-editor-host !relative !min-h-0 !min-w-0 !flex-1 !overflow-hidden !border-0 !shadow-none" ref={host} aria-label={`Editor de ${path}`} />
 }

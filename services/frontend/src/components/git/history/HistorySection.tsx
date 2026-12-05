@@ -53,23 +53,23 @@ export function HistorySection({ sessionId, repository, repositoryLabel: scopeLa
   const rows = buildGitGraphRows(history)
   const refsBySHA = new Map<string, GitBranch[]>()
   for (const branch of branches) refsBySHA.set(branch.commit_sha, [...(refsBySHA.get(branch.commit_sha) || []), branch])
-  return <section className="git-section git-history-section">
-    <div className="git-section-heading"><div><span>Timeline{scopeLabel ? ` · ${scopeLabel}` : ''}</span><strong>Histórico de commits</strong></div><span className="git-section-count">{history.length}{hasMore ? '+' : ''}</span></div>
-    <div className="git-history-scope" role="group" aria-label="Âmbito do histórico">
+  return <section className="git-history-section grid min-w-0 content-start gap-4 p-4">
+    <div className="flex items-center justify-between gap-3 [&>div]:grid [&>div]:gap-1 [&_strong]:text-whx-title [&_span]:text-whx-caption [&_span]:text-whx-faint"><div><span>Timeline{scopeLabel ? ` · ${scopeLabel}` : ''}</span><strong>Histórico de commits</strong></div><span className="git-section-count">{history.length}{hasMore ? '+' : ''}</span></div>
+    <div className="flex flex-wrap gap-2 [&>button]:h-9 [&>button]:rounded-md [&>button]:border [&>button]:border-whx-border [&>button]:bg-whx-surface [&>button]:px-3 [&>button]:text-whx-label [&>button.active]:bg-whx-selection" role="group" aria-label="Âmbito do histórico">
       <button type="button" className={mode === 'current' ? 'active' : ''} onClick={() => setMode('current')}>Branch atual</button>
       <button type="button" className={mode === 'selected' ? 'active' : ''} onClick={() => setMode('selected')}>Selecionadas {selectedRefs.size ? `(${selectedRefs.size})` : ''}</button>
       <button type="button" className={mode === 'all' ? 'active' : ''} onClick={() => setMode('all')}>Todas</button>
     </div>
-    <label className="git-history-branch-picker"><span>Branches específicas <small>{selectedRefs.size ? `${selectedRefs.size} selecionada(s)` : 'Selecione uma ou mais'}</small></span><select multiple value={Array.from(selectedRefs)} aria-label="Branches do histórico" onChange={(event) => selectRefs(Array.from(event.currentTarget.selectedOptions, (option) => option.value))}>{branches.map((branch) => <option key={branch.name} value={branch.name}>{branch.name}{branch.current ? ' · atual' : ''}</option>)}</select></label>
+    {mode === 'selected' && <label className="git-history-branch-picker"><span>Branches específicas <small>{selectedRefs.size ? `${selectedRefs.size} selecionada(s)` : 'Selecione uma ou mais'}</small></span><select multiple value={Array.from(selectedRefs)} aria-label="Branches do histórico" onChange={(event) => selectRefs(Array.from(event.currentTarget.selectedOptions, (option) => option.value))}>{branches.map((branch) => <option key={branch.name} value={branch.name}>{branch.name}{branch.current ? ' · atual' : ''}</option>)}</select></label>}
     {error && <p className="git-notice warning-card">{error}</p>}
     {!loading && history.length === 0 && <p className="git-empty inline">Sem commits para o âmbito selecionado.</p>}
-    <ul className="git-commit-list">{rows.map((row) => <li key={row.commit.sha} className="git-history-row">
+    <ul className="m-0 grid min-w-0 list-none divide-y divide-whx-border-soft p-0">{rows.map((row) => <li key={row.commit.sha} className="git-history-row !grid !min-h-16 !grid-cols-[28px_minmax(0,1fr)_auto] !items-center !gap-3 !px-2 !py-3">
       <CommitGraph row={row}/>
-      <button type="button" className="git-history-copy git-history-open" onClick={() => void openCommit(row.commit.sha)}>
-        <div className="git-history-subject-line"><span className="git-commit-subject">{row.commit.subject}</span>{(refsBySHA.get(row.commit.sha) || []).slice(0, 3).map((branch) => <span key={branch.name} className={`git-ref-badge ${branch.current ? 'current' : ''}`}>{branch.current && <Icon name="git" size={10}/>} {branch.name}</span>)}</div>
-        <div className="git-history-details"><span>{row.commit.author_name}</span><time dateTime={row.commit.committed_at}>{formatCommitDate(row.commit.committed_at)}</time></div>
+      <button type="button" className="!grid !min-w-0 !gap-2 !border-0 !bg-transparent !p-0 !text-left focus-visible:!outline-whx-focus" onClick={() => void openCommit(row.commit.sha)}>
+        <div className="flex min-w-0 flex-wrap items-center gap-2"><span className="git-commit-subject !truncate !text-whx-body !font-medium !text-whx-text">{row.commit.subject}</span>{(refsBySHA.get(row.commit.sha) || []).slice(0, 3).map((branch) => <span key={branch.name} className={`git-ref-badge ${branch.current ? 'current' : ''}`}>{branch.current && <Icon name="git" size={10}/>} {branch.name}</span>)}</div>
+        <div className="flex flex-wrap gap-3 text-whx-caption text-whx-faint"><span>{row.commit.author_name}</span><time dateTime={row.commit.committed_at}>{formatCommitDate(row.commit.committed_at)}</time></div>
       </button>
-      <div className="git-history-tail">
+      <div className="git-history-tail grid justify-items-end gap-2 [&_.git-commit-meta]:!text-whx-caption [&_code]:!text-whx-caption [&_.git-line-stats]:!text-whx-caption">
         <span className="git-commit-meta"><code>{row.commit.short_sha}</code>{row.commit.wharnex && <span className="git-commit-tag" title="Originado por uma alteração do Wharnex">WHX</span>}{row.commit.merge && <span className="git-commit-tag">merge</span>}{!row.commit.pushed && <span className="git-commit-tag local">local</span>}</span>
         <button type="button" className="git-file-diff-action git-line-stats" aria-label={`Abrir diff do commit ${row.commit.short_sha}`} onClick={() => void openCommit(row.commit.sha)}><b>+{row.commit.additions || 0}</b><i>−{row.commit.deletions || 0}</i></button>
       </div>

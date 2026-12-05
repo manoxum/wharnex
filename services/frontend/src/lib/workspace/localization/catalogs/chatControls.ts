@@ -1,5 +1,8 @@
 export const chatControls: Record<string, string> = {
   "Mais controlos da CLI": "More CLI controls",
+  "Como posso ajudar no projeto {path}?": "How can I help with {path}?",
+  "Como posso ajudar?": "How can I help?",
+  "Faça uma pergunta sobre o projeto ou descreva a alteração no compositor.": "Ask a question about the project or describe the change in the composer.",
   "Acesso": "Access",
   "Atualização": "Updates",
   "Modo": "Mode",

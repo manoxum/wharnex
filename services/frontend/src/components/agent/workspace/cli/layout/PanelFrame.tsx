@@ -3,8 +3,8 @@ import { Icon } from '../../../../presentation/chrome/Icon'
 import { Button, IconButton } from '../../../../presentation/workbench/controls'
 
 type Content = ReactNode | ((action: ReactNode) => ReactNode)
-export function PanelFrame({ kind, open, width, onToggle, children, labelled = false }: {
-  kind: 'chat' | 'terminal'; open: boolean; width: string; onToggle: () => void; children: Content; labelled?: boolean
+export function PanelFrame({ kind, open, width, onToggle, children, labelled = false, plain = false }: {
+  kind: 'chat' | 'terminal'; open: boolean; width: string; onToggle: () => void; children: Content; labelled?: boolean; plain?: boolean
 }) {
   const id = useId()
   const label = kind === 'chat' ? 'Chat' : 'Terminal'
@@ -15,8 +15,8 @@ export function PanelFrame({ kind, open, width, onToggle, children, labelled = f
     aria-controls={id} aria-expanded={false} onClick={onToggle} className="[&]:!h-7 [&]:!min-h-7 !rounded-lg !px-2.5 !py-0">{label}</Button> : <IconButton label={actionLabel} icon={open ? 'collapse' : icon}
     aria-controls={id} aria-expanded={open} onClick={onToggle} className={open ? '[&]:!size-6 [&]:!min-h-6' : '[&]:!size-7 [&]:!min-h-7 !rounded-lg !border-whx-border-soft !bg-whx-surface hover:!bg-whx-hover'}/>
   return <section aria-label={`Painel do ${subject}`} data-composer-pane={kind} data-expanded={open}
-    className={`flex min-h-0 min-w-0 flex-col ${open ? 'overflow-hidden rounded-xl bg-whx-surface shadow-[0_4px_16px_rgb(0_0_0/0.16)] ring-1 ring-inset ring-whx-border-soft/50' : 'self-start bg-transparent'}`} style={{ flex: width }}>
-    {(kind === 'chat' || !open) && <header className={`flex shrink-0 items-center ${open ? 'h-6 gap-2 px-2' : 'h-7 justify-center'}`}>
+    className={`flex min-h-0 min-w-0 flex-col ${plain ? 'overflow-hidden border-0 bg-transparent' : open ? 'overflow-hidden rounded-xl bg-whx-surface border border-whx-border-soft shadow-none' : 'self-start bg-transparent'}`} style={{ flex: width }}>
+    {!plain && (kind === 'chat' || !open) && <header className={`flex shrink-0 items-center ${open ? 'h-6 gap-2 px-2' : 'h-7 justify-center'}`}>
       {open && <><Icon name={icon} size={13}/><span className="min-w-0 flex-1 truncate text-whx-caption text-whx-soft">{label}</span></>}
       {action}
     </header>}

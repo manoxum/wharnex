@@ -1,0 +1,85 @@
+WHARNEX — IMPLEMENTAÇÃO DA BASE STUDIO V2
+
+Projeto: /home/ahmedjorge/PhpstormProjects/harness
+Referências copiadas para: docs/design/studio-v2/
+Estado: base visual aplicada e versão local atualizada; revisão visual
+da aplicação real permanece pendente por bloqueio da ferramenta de navegador.
+Os 49 PNGs são alvos de design, não screenshots da implementação final.
+
+O QUE FOI APLICADO
+- Tema nativo Original com área de trabalho clara, navegação grafite e
+  ação principal verde-petróleo; os presets alternativos continuam disponíveis.
+- Navegação com nomes em 224px, recolhendo a ícones em janelas menores.
+- Ferramentas avançadas agrupadas em Mais ferramentas, com acesso por teclado.
+- Biblioteca, Conhecimento, contas, Docker, Database Studio, UI Lab, arquivos,
+  TODO, agentes, alertas, erros e evolução como destinos da área principal.
+  Editor e chat permanecem montados em segundo plano, preservando suas sessões.
+- Git deixa de abrir automaticamente uma biblioteca não solicitada. Uma
+  ferramenta auxiliar explicitamente aberta permanece preservada.
+- Cartões de tarefas mais compactos, com metadados extensos em disclosure.
+- Barra superior de 64px, configurações maiores e composer com menos relevo.
+- Editor e terminal usam a paleta escura nativa no modo padrão Studio;
+  uma escolha explícita de esquema de conteúdo continua a prevalecer.
+  Documentos que seguem a interface mantêm o esquema claro da interface.
+- Regras de design e seleção de abas documentadas para a direção atual.
+
+O QUE FOI PRESERVADO
+O repositório já continha aproximadamente 200 alterações. Não houve reset,
+checkout ou commit automático. O patch desta entrega é relativo ao estado
+encontrado, não ao HEAD, para distinguir o trabalho desta tarefa.
+As permissões de execução, aprovação humana, CLI Host PTY, associação de
+conversas, autenticação, dados de banco e APIs não foram redesenhadas.
+Escala, acento, temas alternativos e posição personalizada de ferramentas
+continuam disponíveis. Conteúdos e contagens das imagens são ilustrativos.
+
+VERIFICAÇÕES
+1. TypeScript e build de produção: passaram na versão final.
+2. Lint dos 21 arquivos TypeScript/TSX desta mudança: passou.
+3. Suite ampla: 437 arquivos, 1673 testes; primeira execução terminou com
+   1666 passando e 7 falhando. Não é declarada uma execução ampla totalmente
+   verde: os casos afetados foram corrigidos/reexecutados conforme abaixo.
+4. As expectativas visuais de cabeçalho e navegação foram atualizadas para
+   a direção v2 expressamente solicitada; as verificações de segurança e
+   aprovação foram preservadas. Os testes visuais e de navegação afetados
+   passaram na reexecução: 18 testes em 6 arquivos.
+5. Casos funcionais de FIFO, concorrência e arquivo de conversas passaram
+   em 38 testes tanto na cópia inicial isolada como no código alterado.
+   As falhas da execução ampla não se reproduziram nessas reexecuções.
+6. Depois do ajuste de esquemas de conteúdo, passaram 77 testes em
+   23 arquivos de terminal, editor, preferências e navegação.
+   Há sobreposição entre grupos; esses números não devem ser somados.
+7. git diff --check passou. Os arquivos de implementação/teste alterados
+   ou adicionados ficam abaixo do limite de 200 linhas do projeto.
+8. O CSS compilado inclui a paleta Studio e os seletores dos destinos
+   principais. Isso verifica inclusão no build, não fidelidade visual.
+
+PENDÊNCIAS E LIMITES
+O lint geral continua com três erros que também foram reproduzidos na
+cópia inicial, fora da mudança:
+- DrawioPreview.test.tsx:30, dois parâmetros não usados.
+- drawioModel.ts:163, expressão regular com caracteres de controle.
+Esses arquivos não foram alterados para mascarar o resultado do lint.
+
+A abertura de http://127.0.0.1:6969 foi recusada pela política do navegador.
+Após autorização explícita no chat, a ferramenta informou que uma permissão
+salva ou política gerida continua bloqueando o acesso. Nenhum acesso por
+outro navegador, porta ou mecanismo de automação foi usado para contornar.
+Não foram realizadas comparações visuais reais em 1920×1080, 1440×900 e
+1280×800. Não é afirmada fidelidade de pixels nem satisfação estética final.
+
+VERSÃO LOCAL
+O novo build foi copiado para o frontend local sem reiniciar backend ou
+PTYs. Os assets anteriores foram mantidos no container em execução para
+não interromper imports de janelas que ainda carregam a versão anterior.
+O index.html instalado tem o mesmo SHA-256 do build:
+0e94d3ae5abb2906057ed9fd5a26be9a505079a4e84653ce432041bd6f21c81e
+O frontend permanece saudável. A imagem local wharness-frontend:harness
+também foi atualizada com o build e a configuração Nginx do projeto.
+Não houve publicação externa. Recarregue a aplicação para carregar os
+novos arquivos; janelas já abertas podem continuar usando o bundle anterior.
+
+PRÓXIMA REVISÃO VISUAL
+Quando a configuração de acesso permitir, comparar a aplicação real com
+as referências, em estados equivalentes, e verificar os três viewports,
+rolagem, resize, foco, contraste e os formulários de cada destino. Não tratar
+este catálogo nem screenshots de fixtures como prova de interface final.

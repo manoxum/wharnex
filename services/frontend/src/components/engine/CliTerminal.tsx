@@ -2,6 +2,7 @@ import { CliWorkCompletion } from './work'
 import { useCliWorkObserver } from '../../lib/engine/work'
 import { NativeSessionPicker, resolveNativeConnection, useNativeSessionMetadata, type NativeSessionMetadata } from './session'
 import { QuestionToolbar, useQuestionInteraction } from './interaction'
+import { CliTerminalHeader } from './chrome'
 import { useTerminalActivity } from './activity'
 import { useEffect, useRef, useState } from 'react'
 import { activeTerminalTheme } from '../terminal/runtime/interactiveTerminalSupport'
@@ -131,8 +132,9 @@ export function CliTerminal({ chatId, title, session, engine, visible = true, pe
   }, [recoverRequest])
   const reported = (id: string) => { if (id) onTerminalId(id); else recover() }
 
-  // The composer is docked below the terminal (cli-surface.css), so the shell needs no reserved space.
+  // The CLI layout docks the composer below this terminal without covering its output.
   return <section ref={questions.root} className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden" style={{ background: activeTerminalTheme().background }} aria-label={`${CLI_ENGINES[engine].label} CLI`} data-engine={engine}>
+    <CliTerminalHeader engine={engine} permission={permission} status={status}/>
     <div ref={frame} className="min-h-0 flex-1 overflow-hidden [&_.ide-terminal]:!h-full [&_.ide-terminal]:!max-h-none [&_.ide-terminal]:!min-h-0">
       <InteractiveTerminal enabled={!preparing} controlRef={questions.terminal} key={generation} session={session} height={height} visible={visible} onError={onError} runRequest={launch}
         onOutput={watchOutput} onStatusChange={(next) => { if (next === 'connected') connectedAt.current = Date.now(); if (next === 'closed') activity.closed(); setStatus(next) }} terminalID={attachedId} onTerminalIDChange={reported}/>

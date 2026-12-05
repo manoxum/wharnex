@@ -1,3 +1,4 @@
+import plan from '../../../components/editor/inspector/plan/PlanView.tsx?raw'
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
@@ -47,24 +48,17 @@ describe('durable activity history styling', () => {
     expect(css).toContain('@container request-history (max-width: 460px)')
   })
 
-  it('turns the nested current-plan contract into a compact control strip', () => {
-    const surface = rule('.history-current-plan .plan-control-surface')
-    const primary = rule('.history-current-plan .plan-control-primary')
-    expect(surface).toContain('box-shadow: none')
-    expect(primary).toContain('min-height: 52px')
-    expect(css).toContain('.history-current-plan .plan-control-copy .panel-kicker')
-    expect(css).toContain('display: none')
+  it('keeps the nested current-plan controls intrinsic and without legacy overrides', () => {
+    expect(plan).toContain('plan-control-surface grid gap-3')
+    expect(plan).toContain('flex min-w-0 flex-1 items-start')
+    expect(plan).toContain('flex flex-wrap items-center gap-2')
+    expect(css).not.toContain('.history-current-plan .plan-control-surface {')
+    expect(css).not.toContain('.history-current-plan .plan-control-copy {')
   })
-
-  it('keeps the nested copy intrinsic before the history breakpoint catches up', () => {
-    const copy = rule('.history-current-plan .plan-control-copy')
-    const narrow = css.indexOf('@container request-history (max-width: 660px)')
-    const reset = css.indexOf('.history-current-plan .plan-control-copy { width: 100%; flex: 0 1 auto; }')
-    const tighter = css.indexOf('@container request-history (max-width: 460px)')
-    expect(copy).toContain('flex-basis: auto')
-    expect(copy).not.toContain('flex-basis: 320px')
-    expect(narrow).toBeGreaterThan(-1)
-    expect(reset).toBeGreaterThan(narrow)
-    expect(reset).toBeLessThan(tighter)
+  it('keeps narrow plan content fluid while preserving independent history breakpoints', () => {
+    expect(plan).toContain('@container grid min-w-0 content-start')
+    expect(plan).not.toContain('basis-[320px]')
+    expect(css).toContain('@container request-history (max-width: 660px)')
+    expect(css).toContain('@container request-history (max-width: 460px)')
   })
 })

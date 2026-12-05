@@ -15,18 +15,12 @@ describe('split Agent layout CSS', () => {
     // that width, on every screen size.
     expect(splitLayout).toContain('grid-template-columns: minmax(0, var(--agent-chat-width)) 6px minmax(0, 1fr) var(--agent-tools-width)')
     expect(splitLayout).toContain('grid-template-rows: 42px minmax(0, 1fr)')
-    expect(splitLayout).toContain('.agent-commandbar {')
-    expect(splitLayout).toContain('grid-column: 4')
-    expect(splitLayout).toContain('grid-row: 1 / 3')
-    expect(splitLayout).toContain('flex-direction: column')
     expect(splitLayout).toContain('.agent-chat-switcher { grid-column: 1 / 4; grid-row: 1; }')
     expect(splitLayout).toContain('.agent-chat-stage { grid-column: 1; grid-row: 2; }')
     expect(splitLayout).toContain('.agent-inspector-stage { grid-column: 3; grid-row: 2; }')
     expect(splitterSource).toContain('col-start-2 row-start-3')
     expect(css).not.toContain('.agent-splitter {')
-    expect(splitLayout).toContain('.agent-commandbar .agent-attention-popover { right: calc(100% + 8px); top: 0; }')
     expect(splitLayout).toContain('grid-template-rows: repeat(4, 42px)')
-    expect(lastRule('.topbar-indicator')).toContain('width: 27px')
   })
 
   // The floors were spread over five rules in three cascade layers, so the

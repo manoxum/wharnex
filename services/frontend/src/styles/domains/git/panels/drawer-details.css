@@ -1,8 +1,4 @@
-.git-tab-content {
-  gap: 10px;
-  background: color-mix(in srgb, var(--theme-bg) 97%, var(--theme-surface));
-  scrollbar-gutter: stable;
-}
+
 
 .git-change-surface,
 .git-section {
@@ -15,14 +11,9 @@
   box-shadow: inset 0 1px color-mix(in srgb, var(--theme-text) 3.5%, transparent);
 }
 
-.git-settings-stack {
-  padding-top: 0;
-  gap: 10px;
-}
 
 .git-section-heading > div > span,
-.git-change-surface-heading > div > span,
-.git-contributor-ranking-heading > div > span {
+.git-change-surface-heading > div > span {
   color: color-mix(in srgb, var(--theme-text-muted) 92%, var(--theme-accent));
   letter-spacing: .09em;
 }
@@ -33,10 +24,7 @@
 .git-pending-list li,
 .git-remote-list li,
 .git-clean-state,
-.git-unpushed-summary,
-.git-contributor-card,
-.git-contribution-calendar,
-.git-contribution-chart {
+.git-unpushed-summary {
   border-color: color-mix(in srgb, var(--theme-border-soft) 90%, transparent);
   border-radius: 10px;
 }
@@ -46,6 +34,6 @@
 }
 
 @container semantic-panel (max-width: 430px) {
-  .git-repository-summary { margin-inline: 8px; }
+
   .git-change-surface, .git-section { padding: 10px; border-radius: 10px; }
 }

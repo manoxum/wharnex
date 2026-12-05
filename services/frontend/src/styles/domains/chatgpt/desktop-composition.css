@@ -6,21 +6,13 @@
 .desktop-chatgpt-pool-item.active { display: block; }
 .desktop-dot { width: 6px; height: 6px; border-radius: 50%; background: #82b63d; box-shadow: 0 0 0 2px #dce9cb; }
 .desktop-chatgpt-shell { height: 100%; min-height: 0; display: flex; flex-direction: column; background: #eef0e9; }
-.desktop-chatgpt-toolbar { height: 42px; flex: 0 0 42px; padding: 0 9px; display: grid; grid-template-columns: auto minmax(160px, 1fr) auto; align-items: center; gap: 8px; border-bottom: 1px solid #cfd3c8; background: #f7f8f4; }
-.desktop-browser-controls { display: flex; align-items: center; gap: 2px; }
+
 .icon-button.light { color: #596056; width: 27px; height: 27px; }
 .icon-button.light:hover { background: #e6e9e0; }
-.desktop-browser-address { min-width: 0; height: 28px; padding: 0 10px; display: flex; align-items: center; gap: 7px; border: 1px solid #d3d6cd; border-radius: 7px; background: #fff; color: #565b52; }
-.desktop-browser-address strong { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(10px * var(--ui-font-scale)); }
-.desktop-browser-address > span:last-child { margin-left: auto; color: #969b91; font: calc(8px * var(--ui-font-scale)) ui-monospace, 'SFMono-Regular', Consolas, monospace; }
-.desktop-chatgpt-toolbar-status { min-width: 0; display: flex; align-items: center; gap: 5px; }
-.desktop-engine-instance { height: 28px; padding: 0 6px; display: flex; align-items: center; gap: 5px; border: 1px solid #d3d6cd; border-radius: 7px; background: #fff; color: #777e72; }
-.desktop-engine-instance > span { font-size: calc(7px * var(--ui-font-scale)); font-weight: 700; text-transform: uppercase; letter-spacing: .04em; }
-.desktop-engine-instance select { width: 92px; min-width: 0; border: 0; outline: 0; background: transparent; color: #4e554b; font-size: calc(8px * var(--ui-font-scale)); font-weight: 650; cursor: pointer; }
-.desktop-engine-devtools { flex: 0 0 27px; }
+
+
 .desktop-controls-toggle { flex: 0 0 auto; }
-.browser-lamp { width: 6px; height: 6px; flex: 0 0 auto; border-radius: 50%; background: #77a83a; }
-.browser-lamp.loading { background: #c69748; animation: pulse 1.2s infinite; }
+
 .desktop-chatgpt-actions { flex: 0 0 auto; padding: 8px 9px; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 7px; border-bottom: 1px solid #d2d5cc; background: #e8ebe3; }
 .desktop-action-card { min-width: 0; min-height: 82px; padding: 9px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; border: 1px solid #cfd4c8; border-radius: 10px; background: #f7f8f4; box-shadow: 0 2px 8px rgba(38,43,34,.04); }
 .desktop-action-head { min-width: 0; display: flex; align-items: center; gap: 8px; }
@@ -97,8 +89,7 @@
 .bundle-readme pre { margin: 0; padding: 12px; max-height: 280px; overflow: auto; white-space: pre-wrap; font-size: calc(10px * var(--ui-font-scale)); border-top: 1px solid var(--line); }
 
 /* v1.2.16 — rendered plan Markdown + IDE-grade editor + explicit terminal targets */
-.plan-heading { align-items: flex-start; }
-.plan-heading > div:first-child { min-width: 0; flex: 1; }
+
 .markdown-content { color: #343830; font-size: calc(11px * var(--ui-font-scale)); line-height: 1.62; overflow-wrap: anywhere; }
 .markdown-content > :first-child { margin-top: 0; }
 .markdown-content > :last-child { margin-bottom: 0; }
@@ -127,12 +118,4 @@
 
 /* Project explorer */
 .explorer-search { height: 36px; flex: 0 0 36px; margin: 7px 8px 5px; padding: 0 8px; display: flex; align-items: center; gap: 6px; border: 1px solid #cdd1c6; border-radius: 6px; background: #fbfcf8; color: #858b80; }
-.explorer-search input { width: 100%; height: 28px; min-width: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: transparent; color: #41463d; font: calc(10px * var(--ui-font-scale)) ui-monospace, 'SFMono-Regular', Consolas, monospace; }
-
-/* Monaco-powered editing surface */
-.editor-area { background: #151713; }
-.monaco-editor-host { flex: 1; min-width: 0; min-height: 0; background: #151713; }
-.editor-statusbar { height: 24px; flex: 0 0 24px; border-color: #30342d; background: #1e211c; color: #70786b; }
-.editor-statusbar > div { display: flex; align-items: center; gap: 12px; }
-.editor-statusbar > div span + span { position: relative; }
-.editor-statusbar > div span + span::before { content: '·'; position: absolute; left: -8px; color: #454b41; }
+.explorer-search input { width: 100%; height: 28px; min-width: 0; padding: 0; border: 0; border-radius: 0; outline: 0; background: transparent; color: #41463d; font: calc(10px * var(--ui-font-scale)) ui-monospace, 'SFMono-Regular', Consolas, monospace; }/* Monaco-powered editing surface */

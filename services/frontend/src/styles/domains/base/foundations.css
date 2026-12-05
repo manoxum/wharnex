@@ -28,9 +28,9 @@
   --control-sm: 28px;
   --control-md: 32px;
   --control-lg: 36px;
-  --radius-control: 4px;
-  --radius-panel: 6px;
-  --radius-popover: 5px;
+  --radius-control: 8px;
+  --radius-panel: 12px;
+  --radius-popover: 12px;
   --motion-fast: 140ms;
 }
 
@@ -83,7 +83,6 @@ button:disabled { opacity: .46; cursor: not-allowed; }
 
 .workspace-shell { height: 100vh; display: grid; grid-template-columns: minmax(390px, 43%) 1fr; background: var(--paper); }
 .chat-panel, .inspector-panel { min-width: 0; min-height: 0; display: flex; flex-direction: column; }
-.chat-panel { border-right: 1px solid #ced1c7; background: #f5f5f0; }
 .inspector-panel { background: #e9ebe4; }
 .panel-header { height: 68px; flex: 0 0 68px; padding: 0 20px; display: flex; align-items: center; justify-content: space-between; border-bottom: 1px solid var(--line); }
 .chat-header { min-height: 76px; height: 76px; flex-basis: 76px; position: sticky; top: 0; z-index: 12; display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 10px; padding: 9px 14px 9px 18px; background: color-mix(in srgb, var(--theme-surface) 96%, transparent); border-color: var(--theme-border); backdrop-filter: blur(14px); box-shadow: 0 8px 24px rgba(31,38,27,.05); }
@@ -132,9 +131,9 @@ button:disabled { opacity: .46; cursor: not-allowed; }
 .message:hover .message-tools button, .message-tools button:focus-visible { opacity: 1; }
 .message-tools button:hover { background: #e7e9e2; color: #41463d; }
 .message-user .message-tools button:hover { background: #dfe2d9; }
-.message-body { padding: 13px 15px; border: 1px solid #d7dad0; background: #fff; border-radius: 4px 13px 13px 13px; line-height: 1.55; font-size: calc(13px * var(--ui-font-scale)); white-space: pre-wrap; }
-.message-user .message-body { background: var(--dark); border-color: var(--dark); color: #f2f4ed; border-radius: 13px 4px 13px 13px; }
-.message-harness .message-body { white-space: normal; }
+
+
+
 .message-harness .message-body > .markdown-content { color: inherit; font-size: inherit; line-height: inherit; }
 .message-meta { margin-top: 6px; color: #888c82; font: calc(9px * var(--ui-font-scale)) ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; }
 .message-user .message-meta { text-align: right; }

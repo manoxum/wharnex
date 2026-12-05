@@ -1,58 +1,9 @@
+import { overview, deferred, openBadge } from './quickmenu/scenario'
 import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { GitOverview } from '../../../types'
 import { api } from '../../../lib/transport/http/api'
 import { announceHeaderPopover } from '../../../lib/desktop/bridge/headerPopover'
 import { ProjectGitBadge } from './ProjectGitBadge'
-
-vi.mock('../../../lib/transport/http/api', async () => {
-  const actual = await vi.importActual<typeof import('../../../lib/transport/http/api')>('../../../lib/transport/http/api')
-  return {
-    ...actual,
-    api: {
-      ...actual.api,
-      gitOverview: vi.fn(),
-      gitHead: vi.fn(),
-      gitFetch: vi.fn(),
-      gitPull: vi.fn(),
-      gitPush: vi.fn(),
-      gitPreview: vi.fn(),
-      commitGitWorktree: vi.fn(),
-      gitSwitch: vi.fn(),
-      getSession: vi.fn(),
-    },
-  }
-})
-
-function overview(): GitOverview {
-  return {
-    project_path: '/w/alpha', project_version: 'v1.2.64.0', available: true, commit_mode: 'auto', detached: false, has_identity: true,
-    repository: '', repositories: [],
-    current_branch: 'main',
-    branches: [
-      { name: 'main', current: true, commit_sha: 'a1', subject: 'feat: current', upstream: 'origin/main', ahead: 1, behind: 0, has_upstream: true, gone: false, counterpart: 'origin/main', has_counterpart: true },
-      { name: 'feature', current: false, commit_sha: 'b2', subject: 'feat: branch', ahead: 0, behind: 2, has_upstream: false, gone: false },
-      { name: 'origin/main', remote: 'origin', current: false, commit_sha: 'a0', subject: 'feat: remote', ahead: 0, behind: 1, has_upstream: false, gone: false, counterpart: 'main', has_counterpart: true },
-    ],
-    remotes: [{ name: 'origin', url: 'https://github.com/org/repo.git' }],
-    tags: [], commits: [], pending: [], working: { clean: true, stageable_count: 0, files: [] },
-  }
-}
-
-function overviewWith(patch: Partial<GitOverview>): GitOverview {
-  return { ...overview(), ...patch }
-}
-
-function deferred<T>() {
-  let resolve!: (value: T) => void
-  const promise = new Promise<T>((done) => { resolve = done })
-  return { promise, resolve }
-}
-
-async function openBadge() {
-  fireEvent.click(await screen.findByRole('button', { name: 'Git: main, projeto v1.2.64.0' }))
-  expect(await screen.findByRole('region', { name: 'Operações da branch atual' })).toBeTruthy()
-}
 
 describe('ProjectGitBadge', () => {
   beforeEach(() => {
@@ -61,51 +12,6 @@ describe('ProjectGitBadge', () => {
     vi.mocked(api.gitHead).mockResolvedValue({ current_branch: 'main', detached: false, commit_sha: 'a1' })
     vi.mocked(api.gitPreview).mockResolvedValue({ operation: 'push', repository: '', from_label: 'origin/main', to_label: 'main', diff: 'diff --git a/app.ts b/app.ts\n--- a/app.ts\n+++ b/app.ts\n@@ -1 +1 @@\n-old\n+new\n' })
     vi.mocked(api.commitGitWorktree).mockResolvedValue({ commit_sha: 'cafe1234cafe', paths: ['app.ts'] })
-  })
-
-  it('refreshes remote refs every minute without opening the popup', async () => {
-    vi.useFakeTimers()
-    vi.mocked(api.gitFetch).mockResolvedValue({ outcome: 'fetched', remote: 'origin' })
-    const view = render(<ProjectGitBadge sessionID="ses_1" busy={false}/>)
-    try {
-      await act(async () => { await Promise.resolve() })
-      await act(async () => {
-        vi.advanceTimersByTime(60_000)
-        await Promise.resolve()
-        await Promise.resolve()
-        await Promise.resolve()
-      })
-      expect(api.gitFetch).toHaveBeenCalledWith('ses_1', 'origin', '')
-      expect(vi.mocked(api.gitOverview).mock.calls.length).toBeGreaterThanOrEqual(3)
-    } finally {
-      view.unmount()
-      vi.useRealTimers()
-    }
-  })
-
-  it('shows every repository and chooses operation targets in the execution modal', async () => {
-    const repositories = [
-      { path: '', label: 'superproject', depth: 0, root: true, initialized: true, available: true, current_branch: 'main', detached: false, commit_sha: 'a1' },
-      { path: 'packages/api', label: 'packages/api', depth: 1, root: false, initialized: true, available: true, current_branch: 'develop', detached: false, commit_sha: 'b1' },
-    ]
-    vi.mocked(api.gitOverview).mockImplementation(async (_id, repository = '') => repository === 'packages/api'
-      ? overviewWith({ repository, repositories, current_branch: 'develop', branches: [{ name: 'develop', current: true, commit_sha: 'b1', upstream: 'origin/develop', ahead: 2, behind: 1, has_upstream: true, gone: false }] })
-      : overviewWith({ repository, repositories }))
-    vi.mocked(api.gitFetch).mockResolvedValue({ outcome: 'fetched', remote: 'origin' })
-
-    render(<ProjectGitBadge sessionID="ses_1" busy={false}/>)
-    await openBadge()
-    expect(screen.queryByLabelText('Repositório')).toBeNull()
-    expect(screen.getByText('Superprojeto')).toBeTruthy()
-    expect(screen.getByText('packages/api')).toBeTruthy()
-    expect(screen.getByText('origin/develop')).toBeTruthy()
-
-    fireEvent.click(screen.getByRole('button', { name: 'Fetch' }))
-    const rootTarget = await screen.findByRole('checkbox', { name: 'Executar em Superprojeto' })
-    fireEvent.click(rootTarget)
-    fireEvent.click(screen.getByRole('button', { name: /Continuar/ }))
-    await waitFor(() => expect(api.gitFetch).toHaveBeenCalledWith('ses_1', 'origin', 'packages/api'))
-    expect(api.gitFetch).not.toHaveBeenCalledWith('ses_1', 'origin', '')
   })
 
   it('dismisses the branch popup on outside interaction even when bubbling is stopped', async () => {

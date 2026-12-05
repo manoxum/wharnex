@@ -1,7 +1,36 @@
-/* Theme-derived workbench chrome: rails, tool panes and editor remain distinct. */
+/* Presets own surface colours; accent-tokens owns action/focus/selection colours. */
 :root,
 :root[data-theme] {
   --theme-rail: color-mix(in srgb, var(--theme-bg) 86%, var(--theme-text));
   --theme-side: color-mix(in srgb, var(--theme-bg) 95%, var(--theme-text));
   --theme-tool-selected: color-mix(in srgb, var(--theme-rail) 68%, var(--theme-accent));
+  --theme-on-primary: #ffffff;
+  --theme-panel-heading: color-mix(in srgb, var(--theme-elevated) 72%, var(--theme-surface));
+}
+:root[data-theme='dark']:not([data-ui-theme]),
+:root[data-theme='dark'][data-ui-theme='original'] {
+  --theme-rail: #151a21;
+  --theme-side: #191f28;
+  --theme-control: #242b35;
+}
+:root {
+  --theme-navigation: color-mix(in srgb, var(--theme-bg) 84%, var(--theme-surface));
+  --theme-navigation-text: var(--theme-text-soft);
+  --theme-navigation-muted: var(--theme-text-muted);
+  --theme-navigation-hover: var(--theme-hover);
+}
+:root[data-theme='light'][data-ui-theme='original'] {
+  --theme-side: #fff;
+  --theme-panel-heading: #fff;
+  --theme-control: #fff;
+}
+:root[data-ui-theme='high-contrast'] {
+  --theme-navigation: #000; --theme-navigation-text: #fff;
+  --theme-navigation-muted: #fff; --theme-navigation-hover: #222;
+}
+:root[data-theme='dark'][data-ui-theme='original'] {
+  --theme-on-primary: #102923;
+  --theme-panel-heading: var(--theme-surface);
+  --theme-control: var(--theme-elevated);
+  --theme-overlay: rgba(0,0,0,.58);
 }

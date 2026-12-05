@@ -12,7 +12,7 @@ it('uses English labels without translating automation and transport identifiers
   const reasoning = vi.fn()
   const transport = vi.fn()
   render(<ComposerRequestControls automationMode="manual" effortLevel="high" reasoningEffort="high" contextMode="partial" chatTransportMode="scraper" onAutomationMode={automation} onEffortLevel={effort} onContextMode={context} onReasoningEffort={reasoning} onChatTransportMode={transport}/>)
-  fireEvent.click(screen.getByRole('button', { name: 'Auto + Approve' }))
+  fireEvent.change(screen.getByRole('combobox', { name: 'Execution automation' }), { target: { value: 'auto_approve' } })
   expect(automation).toHaveBeenCalledWith('auto_approve')
   const contextSelect = screen.getByRole('combobox', { name: 'Context mode' })
   expect(within(contextSelect).getByRole('option', { name: 'Partial' })).toBeTruthy()
@@ -24,7 +24,7 @@ it('uses English labels without translating automation and transport identifiers
   expect(reasoning).toHaveBeenCalledWith('medium')
   fireEvent.click(screen.getByRole('button', { name: 'Manual transport' }))
   expect(transport).toHaveBeenCalledWith('manual')
-  expect(screen.getByRole('button', { name: 'Auto + Approve' }).title).toContain('Auto Evolution restarts require confirmation')
+  expect(screen.getByRole('option', { name: 'Auto + Approve' }).title).toContain('Auto Evolution restarts require confirmation')
 })
 
 it('localizes the conversation binding state and preserves its actual URL', () => {

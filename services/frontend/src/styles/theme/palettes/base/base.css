@@ -117,30 +117,6 @@ button:focus-visible, a:focus-visible, input:focus-visible, textarea:focus-visib
 .theme-toggle.compact { width: 29px; height: 29px; min-height: 29px; padding: 0; }
 .workspace-topbar .theme-toggle { border-color: var(--theme-border); background: var(--theme-muted); }
 .bootstrap-theme-toggle { position: absolute; z-index: 3; top: 28px; right: 30px; }
-
-.theme-preference-control { margin: 11px 0 2px; display: grid; grid-template-columns: repeat(3, 1fr); gap: 7px; }
-.theme-preference-control > button {
-  min-width: 0;
-  min-height: 48px;
-  padding: 6px 8px;
-  display: grid;
-  grid-template-columns: 31px minmax(0, 1fr) 10px;
-  align-items: center;
-  gap: 8px;
-  border: 1px solid var(--theme-border);
-  border-radius: 8px;
-  background: var(--theme-muted);
-  color: var(--theme-text-soft);
-  text-align: left;
-  cursor: pointer;
-}
-.theme-preference-control > button:hover { border-color: color-mix(in srgb, var(--theme-accent) 58%, var(--theme-border)); background: var(--theme-hover); }
-.theme-preference-control > button.selected { border-color: var(--theme-accent); background: var(--theme-accent-soft); color: var(--theme-text); }
-.theme-preference-control > button > span:nth-child(2) { min-width: 0; display: grid; gap: 2px; }
-.theme-preference-control strong { font-size: calc(9px * var(--ui-font-scale)); }
-.theme-preference-control small { overflow: hidden; color: var(--theme-text-muted); font-size: calc(7px * var(--ui-font-scale)); text-overflow: ellipsis; white-space: nowrap; }
-.theme-preference-control i { width: 8px; height: 8px; border: 1px solid var(--theme-border); border-radius: 50%; }
-.theme-preference-control > button.selected i { border: 2px solid var(--theme-surface); background: var(--theme-accent); box-shadow: 0 0 0 1px var(--theme-accent); }
 .theme-preview { width: 31px; height: 31px; display: grid; place-items: center; border: 1px solid; border-radius: 7px; }
 .theme-preview-light { border-color: #ced3c8; background: #fafbf7; color: #596253; }
 .theme-preview-dark { border-color: #424242; background: #171717; color: #ececec; }

@@ -1,71 +1,53 @@
 import { useEffect, useState } from 'react'
-import { act, fireEvent, render, screen } from '@testing-library/react'
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen } from '@testing-library/react'
+import { beforeEach, expect, it, vi } from 'vitest'
 import type { Session } from '../../../../types'
+import { setLocalePreference } from '../../../../lib/workspace/localization'
 import { OperationalWorkbench } from './OperationalWorkbench'
-import { selectUtility } from './utilityNavigation'
 import { WorkspaceNavigation } from '../navigation/WorkspaceNavigation'
 
-vi.mock('../../../execution/history/ExecutionErrorsDrawer', () => ({ ExecutionErrorsDrawer: () => <div>Sem diagnósticos de código</div> }))
-vi.mock('./OperationalOutput', () => ({ OperationalOutput: () => <div>Histórico durável da sessão</div> }))
-afterEach(() => {
-  localStorage.removeItem('wharnex.workbench.bottom-tool.v1:/work')
-  localStorage.removeItem('wharnex.workbench.bottom-expanded.v1:/work')
-})
-const session: Session = { id: 'operational', project_path: '/work', state: 'ready', execution_mode: 'protected', automation_mode: 'manual', created_at: '', context: { id: 'context', manifest: { id: 'context', project_root: '/work', sha256: 'fixture', files: [], excluded: [], text_truncated: false } } }
+vi.mock('../../../execution/history/ExecutionErrorsDrawer', () => ({ ExecutionErrorsDrawer: ({ onSummary }: { onSummary: (count: number) => void }) => {
+  useEffect(() => onSummary(11), [onSummary]); return <div>Project diagnostics</div>
+} }))
+vi.mock('./OperationalOutput', () => ({ OperationalOutput: () => <div>Durable run output</div> }))
+beforeEach(() => { localStorage.clear(); setLocalePreference('pt') })
+const session = { id: 'operational', project_path: '/work', state: 'ready' } as Session
 
-describe('operational workbench lifecycle', () => {
-  it('preserves its terminal instance while changing tools and hiding the panel', async () => {
-    const mount = vi.fn(), close = vi.fn(), cleanup = vi.fn()
-    function Terminal({ active }: { active: boolean }) { useEffect(() => { mount(); return cleanup }, []); return <div data-testid="terminal" data-active={String(active)}/> }
-    const props = { session, chats: [], activeChatId: '', events: [], visible: true, height: 275, onHeight: vi.fn(), onOpen: vi.fn(), onClose: close, terminal: (active: boolean) => <Terminal active={active}/> }
-    const view = render(<OperationalWorkbench {...props}/>)
-    const resizeHandle = screen.getByRole('separator', { name: 'Ajustar altura do painel inferior' })
-    expect(resizeHandle.className).toContain('cursor-ns-resize')
-    expect(resizeHandle.className).not.toContain('whx-accent')
-    const terminal = screen.getByTestId('terminal')
-    act(() => selectUtility('problems'))
-    await screen.findByText('Sem diagnósticos de código')
-    expect(terminal.getAttribute('data-active')).toBe('false')
-    expect(mount).toHaveBeenCalledTimes(1)
-    expect(cleanup).not.toHaveBeenCalled()
-    expect(localStorage.getItem('wharnex.workbench.bottom-tool.v1:/work')).toBe('problems')
-    fireEvent.click(screen.getByRole('button', { name: 'Recolher ferramentas operacionais' }))
-    expect(close).toHaveBeenCalledTimes(1)
-    view.rerender(<OperationalWorkbench {...props} visible={false}/>)
-    expect(screen.getByTestId('terminal')).toBe(terminal)
-    expect(cleanup).not.toHaveBeenCalled()
-    view.rerender(<OperationalWorkbench {...props} runRequestId={1}/>)
-    expect(screen.getByRole('tabpanel', { name: 'Terminal' })).toBeTruthy()
-    expect(terminal.getAttribute('data-active')).toBe('true')
-    expect(mount).toHaveBeenCalledTimes(1)
-  })
-
-  it('opens the matching terminal, problems and output pane from the vertical tools', async () => {
-    function OperationalShell() {
-      const [visible, setVisible] = useState(false)
-      const terminal = (active: boolean) => <div data-testid="terminal" data-active={String(active)}/>
-      return <>
-        <WorkspaceNavigation side="left" tools={['terminal', 'problems', 'output']} pinnedTools={[]} drawer="" terminalOpen={visible} pendingCommitCount={0} savedChatCount={0} onToggle={() => undefined} onToggleTerminal={() => setVisible((current) => !current)}/>
-        <OperationalWorkbench session={session} chats={[]} activeChatId="" events={[]} visible={visible} height={275} onHeight={() => undefined} onOpen={() => setVisible(true)} onClose={() => setVisible(false)} terminal={terminal}/>
-      </>
-    }
-    render(<OperationalShell/>)
-
-    fireEvent.click(screen.getByRole('button', { name: 'Saída de execução' }))
-    expect(await screen.findByText('Histórico durável da sessão')).toBeTruthy()
-    expect(document.getElementById('operational-output-pane')?.className).toContain('block')
-    expect(document.getElementById('operational-terminal-pane')?.className).toContain('hidden')
-    expect(screen.getByRole('button', { name: 'Saída de execução' }).getAttribute('aria-pressed')).toBe('true')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Problemas' }))
-    expect(await screen.findByText('Sem diagnósticos de código')).toBeTruthy()
-    expect(document.getElementById('operational-problems-pane')?.className).toContain('flex')
-    expect(document.getElementById('operational-output-pane')?.className).toContain('hidden')
-
-    fireEvent.click(screen.getByRole('button', { name: 'Abrir terminal' }))
-    expect(document.getElementById('operational-terminal-pane')?.className).toContain('flex')
-    expect(document.getElementById('operational-problems-pane')?.className).toContain('hidden')
-    expect(screen.getByRole('button', { name: 'Fechar terminal' }).getAttribute('aria-pressed')).toBe('true')
-  })
+it('switches the compact bottom tools without remounting or clearing a terminal draft', async () => {
+  const mount = vi.fn(), cleanup = vi.fn()
+  function Terminal({ active }: { active: boolean }) {
+    useEffect(() => { mount(); return cleanup }, [])
+    return <input aria-label="Terminal draft" data-active={String(active)} defaultValue="unsent command"/>
+  }
+  function Shell() {
+    const [visible, setVisible] = useState(false)
+    return <>
+      <WorkspaceNavigation side="left" tools={['problems', 'output']} pinnedTools={['terminal']} drawer="" terminalOpen={visible} pendingCommitCount={0} savedChatCount={0} onToggle={vi.fn()} onToggleTerminal={() => setVisible(false)}/>
+      <OperationalWorkbench session={session} chats={[]} activeChatId="" events={[]} visible={visible} height={275} onHeight={vi.fn()} onOpen={() => setVisible(true)} onClose={() => setVisible(false)} terminal={active => <Terminal active={active}/>}/>
+    </>
+  }
+  render(<Shell/>)
+  const terminal = screen.getByLabelText('Terminal draft')
+  expect(document.querySelector('.workbench-operational-panel')?.getAttribute('style')).toContain('30px')
+  fireEvent.click(screen.getByRole('tab', { name: 'Terminal' }))
+  expect(terminal.getAttribute('data-active')).toBe('true')
+  fireEvent.change(terminal, { target: { value: 'keep this draft' } })
+  fireEvent.click(screen.getByRole('tab', { name: 'Problemas' }))
+  expect(await screen.findByText('Project diagnostics')).toBeTruthy()
+  expect((await screen.findByRole('tab', { name: 'Problemas 11' })).getAttribute('aria-selected')).toBe('true')
+  expect(terminal.getAttribute('data-active')).toBe('false')
+  expect(screen.queryByRole('button', { name: 'Saída de execução' })).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: 'Saída de execução' }))
+  expect(await screen.findByText('Durable run output')).toBeTruthy()
+  expect(screen.getByRole('tab', { name: 'Saída de execução' }).getAttribute('aria-selected')).toBe('true')
+  fireEvent.click(screen.getByRole('tab', { name: 'Terminal' }))
+  expect(screen.getByLabelText('Terminal draft')).toBe(terminal)
+  expect(terminal).toHaveProperty('value', 'keep this draft')
+  fireEvent.click(screen.getByRole('button', { name: 'Recolher ferramentas operacionais' }))
+  expect(terminal.getAttribute('data-active')).toBe('false')
+  fireEvent.click(screen.getByRole('button', { name: 'Expandir ferramentas operacionais' }))
+  expect(terminal.getAttribute('data-active')).toBe('true')
+  expect(mount).toHaveBeenCalledTimes(1)
+  expect(cleanup).not.toHaveBeenCalled()
+  expect(screen.getByRole('separator', { name: 'Ajustar altura do painel inferior' })).toBeTruthy()
 })

@@ -1,9 +1,10 @@
+import { workbenchPalette } from '../../../lib/workspace/preferences'
 export const MAX_PERSISTED_TERMINAL_HISTORY = 256 * 1024
 
 const terminalThemes = {
   dark: {
-    background: '#151715', foreground: '#D8DDD7', cursor: '#9FCB73', selectionBackground: '#3C473588',
-    black: '#111311', red: '#E27676', green: '#9FCB73', yellow: '#D8BB70', blue: '#7DA7D9',
+    background: '#101318', foreground: '#EDF1F7', cursor: '#AABFFF', selectionBackground: '#465B8E88',
+    black: '#13161B', red: '#E27676', green: '#9FCB73', yellow: '#D8BB70', blue: '#7DA7D9',
     magenta: '#B58AC9', cyan: '#71B7B0', white: '#D8DDD7', brightBlack: '#747B74',
     brightRed: '#EE9188', brightGreen: '#B5DD8B', brightYellow: '#E4CB91', brightBlue: '#9ABEE5',
     brightMagenta: '#CBA6DA', brightCyan: '#92CEC7', brightWhite: '#F0F2EE',
@@ -25,8 +26,11 @@ const terminalThemes = {
 }
 
 export function activeTerminalTheme() {
-  const scheme = document.documentElement.dataset.contentScheme
-  return terminalThemes[scheme === 'light' || scheme === 'high-contrast' ? scheme : 'dark']
+  const root = document.documentElement
+  const scheme = root.dataset.contentScheme
+  const base = terminalThemes[scheme === 'light' || scheme === 'high-contrast' ? scheme : 'dark']
+  const palette = workbenchPalette()
+  return palette && scheme !== 'high-contrast' ? { ...base, background: palette.background, foreground: palette.foreground, cursor: palette.accent, selectionBackground: `${palette.accent}55` } : base
 }
 
 export function splitTerminalInput(data: string) {

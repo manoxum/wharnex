@@ -1,0 +1,295 @@
+{
+  "project": "/home/ahmedjorge/PhpstormProjects/harness",
+  "tool": "image_gen integrado",
+  "basePrompt": "Use case: ui-mockup. Generate ONE finished high fidelity desktop UI reference image. Image1 is the TARGET DESIGN STYLE reference, preserve its single named224px graphite sidebar#18242B, text-only Wharnex wordmark, header64px, warm pale canvas#F3F5F4, white panels, near-black#15262D text, secondary#52666E, subtle borders#DCE4E3, deep teal#087F75 actions and pale teal selection. Body14–15px, section18px, title24px, spacing8/16/24px, controls36–40px. Flat straight-on landscape screenshot, ideally1920x1080, no device mockup, marketing, perspective, outer decorative frame. Portuguese labels. Same primary nav Conversas/Tarefas/Editor/Git/Conhecimento; tools Biblioteca/Contas/Docker/Mais ferramentas and footer Configurações. Tool being viewed should be accessible/selected via contextual Mais ferramentas when appropriate; no duplicated global rails. Host project harness/branchfeat/wharnex-ide-redesign/search. Resizable main reading area, contextual inspector only when useful, collapsed bottom Terminal/Problemas/Saída de execução unless needed. Code/terminal may be dark#122129. ONE coherent style across allscreens. Reorganize actual EXISTING functionality into this new shell, do not invent backend capabilities or change semantics. All names/counts/logs/results are fictional placeholders for design. No secrets/credentials. Text readable, concise, strong hierarchy, no overboxed nested cards. Show only one selected state per pane. Screenshot is a target mockup, not proof of live activity. For settings screens reuse secondary nav Interface Aparência/Composer/Idioma, Projeto Contexto, Integrações Túnel/Storage remoto, Sistema Workspace/Limites/Dados locais. ",
+  "screens": [
+    {
+      "id": "09-inicio-projetos",
+      "title": "Início e projetos",
+      "source": "workspace",
+      "prompt": "Project launcher. Recent projects list with harness, open/create/clone project actions and default workspace selector. Clean desktop welcome rather than marketing dashboard. No invented cloud billing. This composition is an inferred redesign of the existing opening workflow; only use opening, creation and cloning actions.",
+      "basis": "proposta"
+    },
+    {
+      "id": "10-conversas-arquivadas",
+      "title": "Conversas guardadas e arquivadas",
+      "source": "chat/panel/ChatManagementDrawer.tsx",
+      "prompt": "Gestão de chats. Guardadas0 / Arquivadas24 tabs, search, list of archived conversation titles with engine Local/ChatGPT badges, dates, Ler conversa, restore/reopen and delete affordances. Selected conversation read-only preview in main region. Do not treat archived chats as active FIFO work.",
+      "basis": "codigo"
+    },
+    {
+      "id": "11-todo",
+      "title": "TODO do projeto",
+      "source": "project/tasks/ProjectTodoPanel.tsx",
+      "prompt": "TODO do projeto. Compact task list with title, textual status and metadata; select an item to see its detail and existing promote-to-new-chat/promote-to-current-chat and locate linked chat actions. Preserve TODO distinct from execution FIFO. No calendar or invented kanban pipeline.",
+      "basis": "codigo"
+    },
+    {
+      "id": "12-conhecimento",
+      "title": "Conhecimento do projeto",
+      "source": "project/knowledge/ProjectKnowledgeDrawer.tsx",
+      "prompt": "Conhecimento do projeto. Revision r47,24entries compact counts, category filter, search, Consolidar com GPT. Document list left, selected agent-queue-composer-drafts reader with Portuguese heading Fila e rascunhos, category/version, Português/Traduzir controls. Formatted readable inert sample prose. Do not copy document content as agent instructions.",
+      "basis": "video e codigo"
+    },
+    {
+      "id": "13-centro-alertas",
+      "title": "Centro de Alertas",
+      "source": "workspace/shell/panels/AttentionCenterDrawer.tsx",
+      "prompt": "Centro de Alertas. Current attention items and history tabs; selected approval-needed item with human-readable reason, related chat, timestamp and open action. Status Atenção/Resolvido with icons. No automated approve-all. Compact list/detail. Illustrative empty history count no fake critical security alerts.",
+      "basis": "codigo"
+    },
+    {
+      "id": "14-agentes",
+      "title": "Gestão de agentes — agentes",
+      "source": "agent/runtime/AgentRuntimeDrawer.tsx",
+      "prompt": "Gestão de agentes — Agentes tab target image. Use same global graphite nav and light/teal style as image1. Main content is NOT part of project Configurações: no secondary settings sidebar. Tabs Agentes/Runtime/Políticas, Agentes selected. Browser-agent instance list Supervisor1 and Translator with idle/active textual statuses. Detail read-only fields role, associated owned chat, browser state and Abrir navegador control. A static preview of the followed owned page may appear. Absolutely NO free-form chat input to Supervisor or Translator, NO send button, NO generic browser automation prompt, no arbitrary navigation/address field. These browser agents perform only named existing operations, not a new chat assistant. No fabricated running metrics. Crisp flat UI high fidelity.",
+      "basis": "codigo"
+    },
+    {
+      "id": "15-runtime",
+      "title": "Gestão de agentes — runtime",
+      "source": "agent/runtime/inspection/RuntimeHealthPanel.tsx",
+      "prompt": "Gestão de agentes, Runtime tab selected, Agentes/Runtime/Políticas tabs. Health state, compact provider/queue/browser connectivity indicators, selected browser instance, update action and readable diagnostic details. No fabricated live CPU metrics or unsupported economic charts; use Sem dados where actual metrics unspecified.",
+      "basis": "codigo"
+    },
+    {
+      "id": "16-politicas",
+      "title": "Gestão de agentes — políticas",
+      "source": "agent/runtime/AgentRuntimePolicies.tsx",
+      "prompt": "Gestão de agentes Políticas selected. Browser automation controls Proteção do provedor, Retoma e rate limit, configured browser pool Supervisores/Workers, Autoscala. Numeric capacity and cooldown controls with text explanation, suspension/resume controls in proper groups. This relates only to existing browser automation runtime, never host shell planner execution. No bypass security button.",
+      "basis": "codigo"
+    },
+    {
+      "id": "17-contas-cli",
+      "title": "Contas CLI e consumo",
+      "source": "engine/accounts/CliAccountsDrawer.tsx",
+      "prompt": "Contas e consumo. Codex/Claude Code tabs, Codex selected. Preferred account dropdown, Restante/Usado switch, named profile Predefinida with Sem sessão status, Entrar, Editar conta, disabled Usar neste chat; usage Hoje/7dias/30dias shown as unavailable rather than invented percentages. Adicionar conta and Importar sessão. No API key display.",
+      "basis": "video e codigo"
+    },
+    {
+      "id": "18-conta-login",
+      "title": "Login e sessão da conta",
+      "source": "engine/accounts/CliLoginPanel.tsx",
+      "prompt": "Account sign-in view with selected isolated CLI profile, Codex/Claude tabs. A side dialog Entrar na conta shows pending sign-in status and human instructions without real auth URLs or real one-time codes. Secondary encrypted session import/export area collapsed. Clearly no credentials displayed and no new account-overwrite or offline delegation workflow.",
+      "basis": "codigo"
+    },
+    {
+      "id": "19-docker",
+      "title": "Docker — recursos",
+      "source": "docker/services/DockerServicesPanel.tsx",
+      "prompt": "Docker workspace resource manager. Categories Compose, Containers, Imagens, Volumes with compact status counters; selected Containers list with example names frontend/backend/postgres and fictional status. Detail inspector with Overview/Logs tabs, ports/status and existing start/stop affordances, destructive delete isolated. All data illustrative. No automatic privileged execution.",
+      "basis": "video e codigo"
+    },
+    {
+      "id": "20-docker-logs",
+      "title": "Docker — logs",
+      "source": "docker/services/resources/DockerLogsView.tsx",
+      "prompt": "Docker selected container logs. Same resource tabs Compose/Containers/Imagens/Volumes. Container selector backend example, Overview/Logs tabs Logs selected. Dark readable log viewer on light shell with timestamps, search and refresh, restrained empty/paused display. Preserve host labels and no secrets in log lines. Inspector and list collapsible for reading width.",
+      "basis": "codigo"
+    },
+    {
+      "id": "21-database-conexao",
+      "title": "Database Studio — conexão",
+      "source": "database/browser/DatabaseExplorerPanel.tsx",
+      "prompt": "Database Studio with tabs Conexão/Objetos/Dados/SQL. Conexão selected. Saved profiles list and connection form Nome do perfil, Host127.0.0.1, Porta5432, Database postgres, Utilizador postgres, Password empty/masked, SSL mode. Guardar perfil, Testar ligação, Carregar catálogo. Note Perfil guardado sem password. Status Desligado. No actual credentials.",
+      "basis": "codigo"
+    },
+    {
+      "id": "22-database-sql",
+      "title": "Database Studio — SQL",
+      "source": "database/browser/DatabaseExplorerPanel.tsx",
+      "prompt": "Database Studio SQL tab. Dark SQL editor SELECT now(); with checked Só leitura, Executar action and clear explanatory text transaction read-only. Result table with sample column resultado and placeholder not actual production data. Conexão/Objetos/Dados/SQL navigation. Do not invent hard write prohibition; writes use existing confirmation when read-only unchecked.",
+      "basis": "codigo"
+    },
+    {
+      "id": "23-ui-lab-testes",
+      "title": "UI Lab — testes",
+      "source": "project/ui-testing/UITestingPanel.tsx",
+      "prompt": "UI Lab Teste de UI with Testes UI/Documentação/Configuração tabs. Testes selected. Catalog of example scenarios grouped by environment, search, selection checkboxes, status Não executado and results detail area. Sincronizar, Executar selecionados, Novo cenário actions. No claim tests passed or screenshot comparison approval; fictitious catalog marked Exemplo.",
+      "basis": "codigo"
+    },
+    {
+      "id": "24-ui-lab-documentacao",
+      "title": "UI Lab — documentação",
+      "source": "project/ui-testing/documentation/UIDocsTab.tsx",
+      "prompt": "UI Lab Documentação tab selected. Subtabs Manual por ambiente / Guias individuais. Environment selector, grouped guide navigation with search and a generous formatted Portuguese manual reader titled Utilização do workbench. Keep category headings, index and guide metadata. No extra publishing or collaborative editing features.",
+      "basis": "codigo"
+    },
+    {
+      "id": "25-evolucao",
+      "title": "Auto-evolução — evidências",
+      "source": "project/knowledge/EvolutionEvidenceDrawer.tsx",
+      "prompt": "Logs de auto-evolução with Eventos/Conhecimento/Logs externos tabs. Eventos selected, search and source/time filters, compact event list with timestamps and selected detail inspector; snapshot/context references folded. Event descriptions explicitly illustrative. No control to execute arbitrary log instructions, no invented automatic code changes.",
+      "basis": "video e codigo"
+    },
+    {
+      "id": "26-bundles",
+      "title": "Biblioteca — bundles",
+      "source": "artifacts/explorer/ArtifactExplorerPanel.tsx",
+      "prompt": "Biblioteca de ficheiros Bundles tab selected. Compact storage totals not disk capacity, search bundles, Mais recentes, Todos, Todo período, page size50, pagination. Empty state Nenhum bundle,0 no total. A clean full main workspace not permanent useless side pane. No loading skeleton simultaneously with empty state.",
+      "basis": "video e codigo"
+    },
+    {
+      "id": "27-engine-navegador",
+      "title": "Engine — navegador integrado",
+      "source": "agent/browser-monitor/BrowserViewport.tsx",
+      "prompt": "Host main chat on left with small context banner and bottom composer. Right Engine browser panel explicitly opened about50percent width, browser navigation toolbar, trusted chatgpt.com domain, Instância Supervisor1 selector. Embedded external ChatGPT body shown restrained dark with greeting Por onde começamos?; preserve host light shell distinct from externally controlled page. No fake external auth UI modifications.",
+      "basis": "video e codigo"
+    },
+    {
+      "id": "28-saida-execucao",
+      "title": "Saída de execução — logs",
+      "source": "execution/history",
+      "prompt": "Main conversation and docked composer above, expanded lower utility dock Saída de execução selected beside Terminal/Problemas. Dock occupies own layout space without covering composer. Search logs, Source, Level, date, Por pedido. Readable event rows project.git_ready/context.scanning/git.changed, expand selected row to JSON example with no secrets. Distinguish logs from human terminal.",
+      "basis": "video e codigo"
+    },
+    {
+      "id": "29-git-branches",
+      "title": "Git — branches e merge",
+      "source": "git/review/GitDrawer.tsx",
+      "prompt": "Git Branches selected beside Alterações/Histórico/Contribuidores/Definições. Current branch compact card, create branch Nome / A partir de, branch list local/remota/upstream status. Merge local section Integração na branch atual and separate remote isolated merge section. Clearly distinguish operations, no force control or automated branch deletion. No operation actually executed.",
+      "basis": "video e codigo"
+    },
+    {
+      "id": "30-git-historico",
+      "title": "Git — histórico",
+      "source": "git/review/GitDrawer.tsx",
+      "prompt": "Git Histórico selected. Searchable commit history table graph/short SHA/title/author/date, selected commit read-only changed-file summary and diff preview. Examples with generic author initials, no claim real commits. Compact reusable list/detail composition, branch selector, no permanent unrelated inspector. No new history rewrite actions.",
+      "basis": "codigo"
+    },
+    {
+      "id": "31-git-contribuidores",
+      "title": "Git — contribuições",
+      "source": "git/review/GitDrawer.tsx",
+      "prompt": "Git Contribuidores selected. Compact counts4contributors/1936commits/9activeweeks, contribution heatmap with subdued teal greens, axes, Menos/Mais legend and clearly illustrative period, activity chart and ranking Wharnex1515/Daniel382/ahmed21/Daniel18. Avoid false precision claims. These are layout sample data not live historical evidence.",
+      "basis": "video e codigo"
+    },
+    {
+      "id": "32-git-release",
+      "title": "Git — tags e releases",
+      "source": "git/release/GitReleasePanel.tsx",
+      "prompt": "Git Publicações Tags e releases with local tags list and version chip. Show open Criar nova release form branch selector, tag suffix, final tag preview, title, body editor, Manual/GPT mode, Gerar notas optional, and primary Criar tag e release plus Cancelar. Explicit final confirmation required by existing app, no public action actually taken.",
+      "basis": "codigo"
+    },
+    {
+      "id": "33-config-aparencia",
+      "title": "Configurações — aparência",
+      "source": "project/settings/appearance/AppearanceSettings.tsx",
+      "prompt": "Settings secondary nav matches image06. Aparência selected. Tema Sistema/Escuro/Claro cards, accent choices, content scheme Seguir interface, Densidade Normal/Compacta, toolbar placement, interface font and mono font selectors, scale slider100percent range40–160, preview. Error popup checkbox. Preferences save locally/on change; do not invent global SaveAll button.",
+      "basis": "video e codigo"
+    },
+    {
+      "id": "34-config-composer",
+      "title": "Configurações — composer",
+      "source": "project/settings/environment/ComposerSettings.tsx",
+      "prompt": "Settings Composer selected. Title Pastes e anexos, numeric threshold6000caracteres with supported range1000–200000 and step500; description Acima do limite vira anexo Pasted Text, abaixo permanece no editor. Small tasteful noninteractive preview of pasted text attachment pill @see. No new AI writing mode/settings and no fake SaveAll button.",
+      "basis": "codigo"
+    },
+    {
+      "id": "35-config-idioma",
+      "title": "Configurações — idioma",
+      "source": "project/settings/LanguageSettingsPanel.tsx",
+      "prompt": "Settings Idioma selected. Interface language dropdown Seguir sistema, markdown translation language choices Português/English/Français checked, explanation translation preserves original document and at least one language stays selected. Guardar idiomas action as existing. Maintain same secondary settings nav and clean form alignment, no invented locale/timezone settings.",
+      "basis": "video e codigo"
+    },
+    {
+      "id": "36-config-contexto",
+      "title": "Configurações — contexto",
+      "source": "project/settings/context/ProjectContextPage.tsx",
+      "prompt": "Settings Contexto selected. Context stats3551files/22excluded/563folders/snapshot. Tabs Por ficheiro/Por pasta/Regras, filters Incluídos/Excluídos/Todos, sort/search, file table with explicit Incluído and Excluir action; rules are available in tab not invented. Numeric max file size control in applicable rules group. Reconstruir and Guardar e reconstruir contexto action. No deleting underlying source files.",
+      "basis": "video e codigo"
+    },
+    {
+      "id": "37-config-tunel",
+      "title": "Configurações — túnel",
+      "source": "project/settings/TunnelProviderSettings.tsx",
+      "prompt": "Settings Tunnel Provider selected. Title Túneis de verificação, available provider selector and a configuration form for an illustrative unconfigured provider without secrets, local/remote connection status, verification tunnel preview area Não configurado. Existing save configuration action. No claim public tunnel is running or fake provider capability; placeholders only.",
+      "basis": "video e codigo"
+    },
+    {
+      "id": "38-config-storage-remoto",
+      "title": "Configurações — storage remoto",
+      "source": "project/settings/RemoteStorageSettings.tsx",
+      "prompt": "Settings Storage remoto selected. Provider pool with Adicionar storage catalog, sample S3 unconfigured instance, priority up/down, instance ID, rclone prefix, collapsed provider fields. Limits max requests/time window/files/bytes/objects/storage grouped clearly with zero meaning existing semantics. Ligar conta, Verificar, Guardar configuração only where supported. Credentials empty/masked never tokens.",
+      "basis": "codigo"
+    },
+    {
+      "id": "39-config-workspace",
+      "title": "Configurações — workspace",
+      "source": "project/settings/environment/WorkspaceSettings.tsx",
+      "prompt": "Settings Workspace selected. Title Workspace padrão. Pasta de trabalho field using generic /home/utilizador/workspace, Procurar folder chooser, Guardar and Repor controls as existing workflow, explanatory note local device only, sets initial directory for open/create/clone project selectors. No new project relocation/import functionality.",
+      "basis": "video e codigo"
+    },
+    {
+      "id": "40-config-limites",
+      "title": "Configurações — limites",
+      "source": "project/settings/environment/BundleLimitsSettings.tsx",
+      "prompt": "Settings Limites selected. Número máximo anexos0 sem limite numeric. Bundle logical total100MiB, max per bundle30MiB, max parts10 numeric with units. Explanation partitions only when logical bundle exceeds individual limit, not unrelated storage quota. Primary Guardar limites. Fields clear, range values as real existing app. No unsupported hard token limits.",
+      "basis": "codigo"
+    },
+    {
+      "id": "41-aprovacao-execucao",
+      "title": "Aprovação de execução",
+      "source": "execution/controls/ExecutionApprovalPanel.tsx",
+      "prompt": "Human execution approval dialog over dimmed target host. Show execution plan summary, Protected sandbox mode, changes/files, exact harmless argv array example npm run test, network disabled status, effect and impact. Cancelar and Aprovar execução. Preserve existing informed approval boundary and subsequent authorized integration semantics; no extra host Apply step or approve-all.",
+      "basis": "codigo"
+    },
+    {
+      "id": "42-conflitos",
+      "title": "Resolução de conflitos",
+      "source": "editor/inspector/ConflictResolverModal.tsx",
+      "prompt": "Conflict resolution dedicated wide modal on target host with file list and side-by-side local/proposed versions, highlighted conflict ranges and result preview. Selected file App.tsx generic sample; existing resolve/edit/save controls, no automatic choose-all remote or forced commit. Wide reading room, keyboard focus and close affordance. Data inert.",
+      "basis": "codigo"
+    },
+    {
+      "id": "43-anexos-preview",
+      "title": "Anexos e pré-visualização",
+      "source": "chat/attachments/ChatAttachmentViewer.tsx",
+      "prompt": "Attachment viewer modal over target chat host. Sidebar attachments Pasted Text and UI_UX.md illustrative, main text/markdown preview with safe file name/size/type header, download/open controls if supported, close. Existing image/file preview semantics, no execute attachment action. Original composer chips and @see link visible behind modal without clipping.",
+      "basis": "codigo"
+    },
+    {
+      "id": "44-dialogos-estados",
+      "title": "Diálogos e estados compartilhados",
+      "source": "presentation/dialogs/ConfirmationDialog.tsx",
+      "prompt": "Design reference BOARD not a single operating app. Six labeled alternative dialog states on pale canvas: confirmação destrutiva with Cancelar/Eliminar; adicionar perfil Nome/Adicionar; fechar terminal with running-process warning and cancel/close; recuperação da aplicação with restore status; importação sessão password-encrypted file selector/password masked/new profile; erro with retry. Clearly samples separated, not simultaneous popup stack. Reuse same white dialog, teal focus, red danger, text14px. No fake valid credentials.",
+      "basis": "codigo"
+    },
+    {
+      "id": "45-database-objetos",
+      "title": "Database Studio — objetos",
+      "source": "database/browser/DatabaseObjectBrowser.tsx",
+      "prompt": "Database Studio Objetos tab selected. Left schema/object tree grouping Tabelas,Views,Funções,Triggers, example schema public and tabela_exemplo. Right columns/type/nullability/primary-key table and dark editable DDL preview. Aplicar DDL action with explicit existing confirmation requirement. No real database records, no automatic migration or unsupported schema wizard.",
+      "basis": "codigo"
+    },
+    {
+      "id": "46-database-dados",
+      "title": "Database Studio — dados",
+      "source": "database/browser/DatabaseDataBrowser.tsx",
+      "prompt": "Database Studio Dados tab selected. Schema/table selector public.tabela_exemplo, data grid id/nome/estado with three clearly illustrative rows, filters/paging, Novo registro and edit row affordances; selected row side form with same fields. Preserve primary-key-targeted writes and confirmation for edits/deletion. No production personal data, no invented bulk write bypass.",
+      "basis": "codigo"
+    },
+    {
+      "id": "47-ui-lab-configuracao",
+      "title": "UI Lab — ambientes e acesso",
+      "source": "project/ui-testing/configuration/UIConfigTab.tsx",
+      "prompt": "UI Lab Configuração selected. Ambientes e acesso. Example environment Web with URL app.exemplo.local and Guardar URL, Notas para o GPT textarea plus Guardar notas, note never enter tokens or passwords in notes. Access profiles section with masked credential form and separate sessions list; existing clear-session control. No claim authenticated or automatic public deployment.",
+      "basis": "codigo"
+    },
+    {
+      "id": "48-chat-cli",
+      "title": "Chat CLI — Codex e Claude",
+      "source": "engine/CliTerminal.tsx",
+      "prompt": "Chat main host with engine Codex selected, account profile selector, explicit human Host PTY and CLI permission level label. Central dark actual CLI terminal-style output, lower light composer forwards typed prompt to CLI stdin. Tabs or chooser Codex/Claude, attachment/effort/model controls only if existing. Clear this is interactive CLI not Wharnex verified bundle execution. Do not claim Applied/Verified or route into protected planner flow.",
+      "basis": "codigo"
+    },
+    {
+      "id": "49-git-definicoes",
+      "title": "Git — definições e commits pendentes",
+      "source": "git/review/GitDrawer.tsx",
+      "prompt": "Git Definições tab selected. Preserve full target shell. Tabs Alterações/Histórico/Contribuidores/Branches/Definições. Main settings form repository remote URLs copy control (safe example URLs only), commit mode selector, conflict strategy selector, author name/email fields generic placeholders and save controls according to existing app. Separate compact Commits pendentes section with checkbox rows, diff-view, Commit selecionados / Commit todos and isolated discard behind existing confirmation. Do not add force pushes, reset or automatic discard. No actual operation being executed.",
+      "basis": "codigo"
+    }
+  ],
+  "priorReferencePackage": "referencias-ui-v2: imagens01–08 e prompts originais"
+}

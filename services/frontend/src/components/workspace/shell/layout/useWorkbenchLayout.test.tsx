@@ -5,7 +5,7 @@ import { loadWorkbenchState, saveWorkbenchState } from '../../../../lib/workspac
 import { loadWorkspaceRailLayout, WORKBENCH_NAVIGATION_LAYOUT } from '../../../../lib/workspace/layout/workspaceRailLayout'
 
 describe('persistent workbench layout', () => {
-  beforeEach(() => localStorage.clear())
+  beforeEach(() => { localStorage.clear(); loadWorkspaceRailLayout() })
 
   it('concentrates without changing resource visibility preferences and restores the working layout', async () => {
     const { result } = renderHook(() => useWorkbenchLayout('/project', '/project'))
@@ -70,4 +70,19 @@ describe('persistent workbench layout', () => {
     expect(result.current.focusMode).toBe(false)
     expect(loadWorkbenchState('/project').left).toMatchObject({ tool: 'git', size: 380, open: true })
   })
+})
+
+it('restores and opens only one navigation destination at a time', async () => {
+  const saved = loadWorkbenchState('/single-destination')
+  saveWorkbenchState('/single-destination', { ...saved, left: { ...saved.left, open: true, tool: 'docker' }, right: { ...saved.right, open: true, tool: 'library' } })
+  const { result } = renderHook(() => useWorkbenchLayout('/single-destination', '/single-destination'))
+  await act(async () => {})
+  expect(result.current.sideDrawer).toBe('')
+  expect(result.current.rightDrawer).toBe('library')
+  act(() => result.current.toggleLeft())
+  expect(result.current.sideDrawer).toBe('docker')
+  expect(result.current.rightDrawer).toBe('')
+  act(() => result.current.toggleRight())
+  expect(result.current.sideDrawer).toBe('')
+  expect(result.current.rightDrawer).toBe('library')
 })

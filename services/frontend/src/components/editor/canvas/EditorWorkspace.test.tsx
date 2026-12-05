@@ -41,6 +41,16 @@ describe('EditorWorkspace git diff stability', () => {
   beforeEach(() => { vi.spyOn(api, 'gitOverview').mockResolvedValue(overview()) })
   afterEach(() => { fileRecordCalls.length = 0; codeEditorPropsCalls.length = 0; localStorage.clear(); vi.restoreAllMocks() })
 
+  it('ignores a rename notification from another project', async () => {
+    vi.spyOn(api, 'listFiles').mockResolvedValue({ files: [] })
+    vi.spyOn(api, 'readFile').mockResolvedValue({ path: 'a.ts', content: 'const a = 1', sha256: 'abc', size: 11 })
+    render(<EditorWorkspace session={session} onError={() => undefined} onRunInTerminal={() => undefined} openPath="a.ts" openNonce={1}/>)
+    await screen.findByLabelText('Editor de a.ts')
+    act(() => window.dispatchEvent(new CustomEvent('wharnex:workspace-files-changed', { detail: { kind: 'rename', from: 'a.ts', to: 'other.ts', projectPath: '/another/project' } })))
+    expect(screen.getByLabelText('Editor de a.ts')).toBeTruthy()
+    expect(screen.queryByLabelText('Editor de other.ts')).toBeNull()
+  })
+
   it('keeps the same file object across unrelated re-renders while a git diff is open', async () => {
     vi.spyOn(api, 'listFiles').mockResolvedValue({ files: [] })
     vi.spyOn(api, 'readFile').mockResolvedValue({ path: 'a.ts', content: 'const a = 1', sha256: 'abc123', size: 11 })

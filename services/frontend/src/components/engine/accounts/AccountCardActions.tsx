@@ -11,6 +11,7 @@ const action = '!w-full !min-w-0 !min-h-9 !justify-start !px-2.5 !text-whx-capti
 
 /** Fixed columns keep secondary actions aligned as account capabilities differ. */
 export function AccountCardActions({ label, online, inUse, canUse, onUse, onLogin, onLogout, onRemove, onEdit, onExport }: Props) {
+  const canUseProfile = canUse && online
   const [confirm, setConfirm] = useState<'logout' | 'remove' | ''>('')
   const ask = (kind: 'logout' | 'remove', run?: () => void) => {
     if (confirm !== kind) { setConfirm(kind); return }
@@ -23,7 +24,7 @@ export function AccountCardActions({ label, online, inUse, canUse, onUse, onLogi
       {onEdit && <Button className={action} icon="edit" onClick={onEdit}>Editar conta</Button>}
       {online && <Button className={action} icon="refresh" onClick={onLogin} title="Voltar a iniciar sessão com outro utilizador">Reentrar</Button>}
       {inUse ? <span role="status" className="flex min-h-9 min-w-0 items-center gap-2 rounded-md border border-whx-accent/30 bg-whx-accent/10 px-2.5 text-whx-caption font-medium text-whx-accent"><Icon name="check" size={15}/>Em uso</span>
-        : <Button className={action} tone="primary" icon="play" disabled={!canUse} onClick={onUse} title={canUse ? 'A CLI deste chat passa a usar esta conta no próximo arranque' : 'Abra um chat com este engine para escolher a conta'}>Usar neste chat</Button>}
+        : <Button className={action} tone="primary" icon="play" disabled={!canUseProfile} onClick={onUse} title={!online ? 'Inicie sessão para usar esta conta' : canUse ? 'A CLI deste chat passa a usar esta conta no próximo arranque' : 'Abra um chat com este engine para escolher a conta'}>Usar neste chat</Button>}
     </div>
     {(online && onLogout || onRemove) && <div className="grid min-w-0 grid-cols-2 gap-2 border-0 border-t border-solid border-whx-border-soft pt-2">
       {online && onLogout && <Button className={action} icon="reset" tone={confirm === 'logout' ? 'danger' : 'neutral'} onClick={() => ask('logout', onLogout)} title="Termina a sessão desta conta na CLI; a conta continua na lista">{confirm === 'logout' ? 'Confirmar saída' : 'Sair da conta'}</Button>}

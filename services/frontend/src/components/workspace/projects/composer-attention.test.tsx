@@ -24,7 +24,7 @@ it('emphasizes the active project when its embedded composer reports typing', as
       data: { type: 'wharness:composer-typing', projectPath: '/tmp/active-project' },
     }))
 
-    const activeProject = screen.getByTitle('/tmp/active-project · clique para ver projetos abertos')
+    const activeProject = screen.getByRole('button', { name: 'Switch project: active-project' })
     await waitFor(() => expect(activeProject.className).toContain('animate-[wharnex-project-composer-pulse_.9s_ease-in-out_infinite]'))
     expect(activeProject.className).toContain('motion-reduce:animate-none')
   })

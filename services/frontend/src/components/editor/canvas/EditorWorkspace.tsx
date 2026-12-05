@@ -1,22 +1,21 @@
+import { EditorSurface } from './presentation'
+import { appendDocument, mergeRestoredDocuments } from './files'
 import { useEditorNavigation } from './search/useEditorNavigation'
 import { EditorTabs } from './EditorTabs'
 import { useDocumentActions, useEditorDocumentReorder } from './tabs'
-import { GitFileState } from './EditorGitState'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, APIError } from '../../../lib/transport/http/api'
-import { editorDisplayLanguage } from '../../../lib/editor/runtime/editorLanguage'
 import { disposeEditorModel } from '../../../lib/editor/runtime/monaco'
 import { editorExecutableOptions, loadEditorRunHistory, parentDirectory, recentEditorRunOptions, rememberEditorRun, selectionCommand } from '../../../lib/editor/runtime/editorExecution'
 import { type WorkspaceSurfaceTransferPoint } from '../../../lib/workspace/layout/workspaceSurface'
 import { parseEditorGitChanges, type EditorGitChange } from '../../../lib/editor/runtime/editorGitChanges'
-import { useGitLiveRefresh } from '../../../lib/git/workflow/useGitLiveRefresh'
+import { loadEditorGitDiff } from '../../../lib/editor/git'
+import { useEditorWorkingTree } from './git'
+import { EditorDiffDialog } from '../dialogs'
 import { dockerComposeRuntimeMarkers } from '../../../lib/editor/runtime/editorRuntimeMarkers'
-import type { DockerOverview, FileEntry, GitFileDiff, GitWorkingFile, Session, TerminalRunInput, WorkspaceFile } from '../../../types'
+import type { DockerOverview, FileEntry, GitFileDiff, Session, TerminalRunInput, WorkspaceFile } from '../../../types'
 import { CodeEditor } from './CodeEditor'
-import { Icon } from '../../presentation/chrome/Icon'
-import { InternalWindow } from '../../workspace/window/InternalWindow'
 import { ArtifactPreview } from '../../artifacts/explorer/ArtifactPreview'
-import { ChangeDiffEditor } from './ChangeDiffEditor'
 import { EditorSearchPalette, type EditorSearchMode } from './EditorSearchPalette'
 import { EditorContextBar } from './context'
 import { EditorWelcomePanel } from './EditorWelcomePanel'
@@ -56,7 +55,7 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
   const failedAutosaveDraftsRef = useRef(new Map<string, string>())
   const [cursor, setCursor] = useState<Cursor>({ line: 1, column: 1 })
   const [previewPaths, setPreviewPaths] = useState<Set<string>>(new Set())
-  const [gitFiles, setGitFiles] = useState<GitWorkingFile[]>([])
+  const {gitFiles,refreshGitState} = useEditorWorkingTree(session.id,active)
   const [gitDiff, setGitDiff] = useState<GitFileDiff>()
   const [gitLineDiff, setGitLineDiff] = useState<GitFileDiff>()
   const [gitDiffScope, setGitDiffScope] = useState<string>()
@@ -103,24 +102,7 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
     catch (error) { onError(messageOf(error)) }
   }, [session.id, onError])
 
-  const refreshGitState = useCallback(async () => {
-    try {
-      const overview = await api.gitOverview(session.id)
-      setGitFiles(overview.available ? overview.working.files : [])
-    } catch {
-      setGitFiles([])
-    }
-  }, [session.id])
-
   useEffect(() => { void refreshFiles() }, [refreshFiles])
-  useEffect(() => {
-    void refreshGitState()
-    if (!active) return
-    const sync = () => { if (document.visibilityState === 'visible') void refreshGitState() }
-    window.addEventListener('wharnex:git-working-tree-changed', sync)
-    return () => window.removeEventListener('wharnex:git-working-tree-changed', sync)
-  }, [active, refreshGitState])
-  useGitLiveRefresh(active ? session.id : '', refreshGitState)
   useEffect(() => {
     const path = selectedPath
     if (!active || !path || !/\.ya?ml$/i.test(path)) {
@@ -146,7 +128,7 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
       return
     }
     let cancelled = false
-    void api.gitFileDiff(session.id, selectedPath)
+    void loadEditorGitDiff(session.id, selectedGit)
       .then((diff) => { if (!cancelled) setGitLineDiff(diff) })
       .catch(() => { if (!cancelled) setGitLineDiff(undefined) })
     return () => { cancelled = true }
@@ -159,7 +141,6 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
     setActivePath(undefined)
     setCursor({ line: 1, column: 1 })
     setPreviewPaths(new Set())
-    setGitFiles([])
     setGitDiff(undefined)
     setGitLineDiff(undefined)
     setGitDiffScope(undefined)
@@ -171,7 +152,7 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
     return () => {
       for (const timer of autosaveTimersRef.current.values()) window.clearTimeout(timer.id)
       autosaveTimersRef.current.clear()
-      for (const document of documentsRef.current) disposeEditorModel(document.path)
+      for (const document of documentsRef.current) disposeEditorModel(document.path, session.project_path)
     }
   }, [session.id, session.project_path])
   useEffect(() => {
@@ -192,10 +173,11 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
         } catch { /* files removed since shutdown are skipped */ }
       }
       if (cancelled) return
-      documentsRef.current = restored
-      setDocuments(restored)
+      const merged = mergeRestoredDocuments(restored,documentsRef.current)
+      documentsRef.current = merged
+      setDocuments(merged)
       setPreviewPaths(preview)
-      setActivePath(restored.some((item) => item.path === memory.activePath) ? memory.activePath : restored[0]?.path)
+      setActivePath(current => current && merged.some(item => item.path === current) ? current : merged.some(item => item.path === memory.activePath) ? memory.activePath : merged[0]?.path)
       setEditorMemoryReady(true)
     })()
     return () => { cancelled = true }
@@ -214,11 +196,11 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
 
   useEffect(() => {
     const onWorkspaceMutation = (event: Event) => {
-      const detail = (event as CustomEvent<WorkspaceMutation>).detail
-      if (!detail) return
+      const detail = (event as CustomEvent<WorkspaceMutation & { projectPath?: string }>).detail
+      if (!detail || detail.projectPath && detail.projectPath !== session.project_path) return
       if (detail.kind === 'rename') {
         const affected = documentsRef.current.filter((item) => item.path === detail.from || item.path.startsWith(`${detail.from}/`))
-        for (const document of affected) disposeEditorModel(document.path)
+        for (const document of affected) disposeEditorModel(document.path, session.project_path)
         const rename = (path: string) => path === detail.from ? detail.to : path.startsWith(`${detail.from}/`) ? `${detail.to}${path.slice(detail.from.length)}` : path
         setDocuments((items) => items.map((item) => ({ ...item, path: rename(item.path) })))
         setActivePath((current) => current ? rename(current) : current)
@@ -227,7 +209,7 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
         setGitLineDiff((current) => current && (current.path === detail.from || current.path.startsWith(`${detail.from}/`)) ? undefined : current)
       } else if (detail.kind === 'delete') {
         const removed = documentsRef.current.filter((item) => item.path === detail.path || item.path.startsWith(`${detail.path}/`))
-        for (const document of removed) disposeEditorModel(document.path)
+        for (const document of removed) disposeEditorModel(document.path, session.project_path)
         setDocuments((items) => items.filter((item) => item.path !== detail.path && !item.path.startsWith(`${detail.path}/`)))
         setActivePath((current) => current && (current === detail.path || current.startsWith(`${detail.path}/`)) ? undefined : current)
         setPreviewPaths((items) => new Set([...items].filter((path) => path !== detail.path && !path.startsWith(`${detail.path}/`))))
@@ -239,15 +221,17 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
     }
     window.addEventListener('wharnex:workspace-files-changed', onWorkspaceMutation)
     return () => window.removeEventListener('wharnex:workspace-files-changed', onWorkspaceMutation)
-  }, [refreshFiles, refreshGitState])
+  }, [refreshFiles, refreshGitState, session.project_path])
 
   async function openFile(path: string) {
-    if (documents.some((item) => item.path === path)) { setActivePath(path); return }
+    const openingSession = session.id
+    if (documentsRef.current.some((item) => item.path === path)) { setActivePath(path); return }
     try {
       const file = isBinaryPreview(path)
         ? { path, content: '', sha256: '', size: files.find((entry) => entry.path === path)?.size || 0 }
         : await api.readFile(session.id, path)
-      setDocuments((items) => [...items, { ...file, draft: file.content }])
+      if (sessionIDRef.current !== openingSession) return
+      setDocuments((items) => { const next = appendDocument(items,{...file,draft:file.content}); documentsRef.current = next; return next })
       if (isRichPreview(path)) setPreviewPaths((items) => new Set(items).add(path))
       setActivePath(path)
       setCursor({ line: 1, column: 1 })
@@ -340,7 +324,7 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
     }
     setGitDiffLoading(true)
     try {
-      const diff = await api.gitFileDiff(session.id, selected.path)
+      const diff = await loadEditorGitDiff(session.id, selectedGit || {path:selected.path,kind:'change',status:'modified'})
       setGitLineDiff(diff)
       setGitDiff(diff)
     } catch (error) { onError(messageOf(error)) }
@@ -373,29 +357,18 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
 
   const documentActions = useDocumentActions({ projectPath: session.project_path, sessionID: session.id, documentsRef, setDocuments, activePath, setActivePath, setPreviewPaths, hiddenPaths: hiddenPathSet, save, reopen: openFile })
 
-  return <section className="editor-workspace">
-    <div className="editor-main">
-      <div className="editor-area">
+  return <section className="editor-workspace !flex !h-full !min-h-0 !min-w-0 !flex-1 !bg-whx-bg">
+    <EditorSurface>
         {visibleDocuments.length > 0 && !minimalSurface && <EditorTabs documents={visibleDocuments} activePath={activePath} savingPaths={savingPaths} gitByPath={gitByPath} surfaceMode={surfaceMode} onSelect={setActivePath} onClose={documentActions.close} onCloseScope={documentActions.close} pinnedPaths={documentActions.pinned} onTogglePin={documentActions.togglePin} onReopen={documentActions.canReopen ? documentActions.reopen : undefined} projectPath={session.project_path} onLocate={onLocateFile} onError={onError} onSave={save} onDetach={onDetachFile} onSplit={onSplitFile} onReorder={reorderDocuments} />}
         {selected ? <>
-          {!minimalSurface && <EditorContextBar path={selected.path} projectPath={session.project_path} gitFile={selectedGit} gitDiffDisabled={!selectedGit || gitDiffLoading || isBinaryPreview(selected.path) || selectedGit.kind === 'submodule' || selectedGit.kind === 'embedded_repository'} gitDiffLoading={gitDiffLoading} directRunOption={directRunOption} recentRunOptions={recentRunOptions} showPreviewToggle={isRichPreview(selected.path) && !isBinaryPreview(selected.path)} previewing={previewPaths.has(selected.path)} onLocate={onLocateFile ? () => onLocateFile(selected.path) : undefined} onShowGitDiff={() => void showGitDiff()} onRun={runAction} onTogglePreview={() => setPreviewPaths((items) => { const next = new Set(items); if (next.has(selected.path)) next.delete(selected.path); else next.add(selected.path); return next })}/>}
+          {!minimalSurface && <EditorContextBar cursor={cursor} byteSize={new Blob([selected.draft]).size} saveState={savingPaths.has(selected.path) ? 'Saving…' : selectedSaved ? 'Saved' : 'Unsaved'} onError={onError} path={selected.path} projectPath={session.project_path} gitFile={selectedGit} gitDiffDisabled={!selectedGit || gitDiffLoading || isBinaryPreview(selected.path) || selectedGit.kind === 'submodule' || selectedGit.kind === 'embedded_repository'} gitDiffLoading={gitDiffLoading} directRunOption={directRunOption} recentRunOptions={recentRunOptions} showPreviewToggle={isRichPreview(selected.path) && !isBinaryPreview(selected.path)} previewing={previewPaths.has(selected.path)} onLocate={onLocateFile ? () => onLocateFile(selected.path) : undefined} onShowGitDiff={() => void showGitDiff()} onRun={runAction} onTogglePreview={() => setPreviewPaths((items) => { const next = new Set(items); if (next.has(selected.path)) next.delete(selected.path); else next.add(selected.path); return next })}/>}
           {previewPaths.has(selected.path) ? <div className="editor-rich-preview"><ArtifactPreview sessionId={session.id} path={selected.path} size={selected.size} url={api.filePreviewURL(session.id, selected.path)}/></div> : <CodeEditor path={selected.path} value={selected.draft} viewStateScope={session.project_path} onChange={updateDraft} onSave={() => void save(selected.path)} onCursorChange={setCursor} onRunSelection={runSelection} runActions={runOptions.map(({ id, label, line }) => ({ id, label, line }))} onRunAction={runAction} gitChanges={gitLineChanges} onGitChangeClick={showGitChange} runtimeMarkers={runtimeMarkers} revealLine={revealLocation?.path === selected.path ? revealLocation.line : undefined} revealColumn={revealLocation?.path === selected.path ? revealLocation.column : undefined} revealNonce={revealLocation?.path === selected.path ? revealLocation.nonce : 0} />}
-          {!minimalSurface && <div className="editor-statusbar">
-            <div className="editor-statusbar-primary">
-              <span className="editor-statusbar-path">{selected.path}</span>
-            </div>
-            <div className="editor-statusbar-meta">{selectedGit && <GitFileState file={selectedGit} compact/>}<span>Ln {cursor.line}, Col {cursor.column}</span><span>{editorDisplayLanguage(selected.path)}</span><span>UTF-8</span><span>{new Blob([selected.draft]).size.toLocaleString()} bytes</span></div>
-          </div>}
-        </> : <EditorWelcomePanel/>}
-      </div>
-    </div>
+
+        </> : <EditorWelcomePanel onFindFile={() => setSearchMode('files')} onSearch={() => setSearchMode('project')}/>}
+    </EditorSurface>
     {searchMode && <EditorSearchPalette mode={searchMode} sessionId={session.id} files={files} onClose={() => setSearchMode(undefined)} onOpen={(path, line, column) => void openFileAt(path, line, column)} />}
-    {gitDiff && <InternalWindow title={`Diff de ${gitDiff.path}`} onClose={() => setGitDiff(undefined)} layerClassName="diff-inspector-backdrop">
-      <section className="diff-inspector editor-git-diff" role="dialog" aria-modal="false" aria-label={`Diff de ${gitDiff.path}`}>
-        <header><div><strong>{gitDiff.path}</strong><span>{gitDiffScope || (selected?.draft !== selected?.content ? 'O diff reflete o ficheiro guardado; aguarde o salvamento automático ou use Ctrl+S para o incluir.' : gitDiff.truncated ? 'Diff truncado a 512 KiB.' : 'Diferença do worktree em relação ao HEAD.')}</span></div><button type="button" className="icon-button" onClick={() => setGitDiff(undefined)} aria-label="Fechar diff">×</button></header>
-        {gitDiffFile ? <ChangeDiffEditor sessionId={session.id} file={gitDiffFile} fragmentOnly={Boolean(gitDiffScope)} /> : <div className="editor-git-diff-empty"><Icon name="check" size={18}/><strong>Sem alterações Git neste ficheiro</strong><span>O conteúdo guardado coincide com HEAD ou o ficheiro ainda não faz parte de um diff rastreado.</span></div>}
-      </section>
-    </InternalWindow>}
+    {gitDiff && <EditorDiffDialog sessionID={session.id} path={gitDiff.path} file={gitDiffFile} fragmentOnly={Boolean(gitDiffScope)} description={gitDiffScope || (selected?.draft !== selected?.content ? 'The comparison shows the saved file. Save to include your current draft.' : gitDiff.truncated ? 'Diff limited to 512 KiB.' : 'Working tree compared with HEAD.')} onClose={() => setGitDiff(undefined)}/>}
+
   </section>
 }
 

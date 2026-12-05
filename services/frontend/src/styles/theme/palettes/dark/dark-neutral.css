@@ -3,27 +3,21 @@
 :root[data-theme='dark'] textarea { background: #171717; }
 :root[data-theme='dark'] .primary-button { border: 1px solid #565656; background: #f2f2f2; color: #171717; }
 :root[data-theme='dark'] .primary-button:hover { background: #d9d9d9; }
-:root[data-theme='dark'] .shell-mode-switch,
 :root[data-theme='dark'] .composer-mode-group,
 :root[data-theme='dark'] .terminal-target-switch { background: #171717; }
 :root[data-theme='dark'] .project-picker-icon { background: #303030; color: #d0d0d0; }
 :root[data-theme='dark'] .clone-note code { color: #d0d0d0; }
-
-:root[data-theme='dark'] .multi-project-bar,
-:root[data-theme='dark'] .workspace-topbar,
-:root[data-theme='dark'] .agent-commandbar { background: #171717; }
+:root[data-theme='dark'] .workspace-topbar { background: #171717; }
 :root[data-theme='dark'] .project-actions-popover{ background: #2f2f2f; }
-:root[data-theme='dark'] .topbar-indicator { border-color: #424242; background: #292929; color: #a1a1a1; }
-:root[data-theme='dark'] .topbar-indicator.actionable:hover:not(:disabled) { background: #333; color: #f2f2f2; }
-:root[data-theme='dark'] .topbar-indicator .indicator-dot { box-shadow: 0 0 0 2px #292929; }
+
+
+
 
 :root[data-theme='dark'] .workspace-root,
 :root[data-theme='dark'] .workspace-shell,
 :root[data-theme='dark'] .agent-workspace,
 :root[data-theme='dark'] .inspector-panel,
 :root[data-theme='dark'] .inspector-panel.embedded { background: #212121; }
-:root[data-theme='dark'] .chat-panel,
-:root[data-theme='dark'] .chat-panel.embedded,
 :root[data-theme='dark'] .agent-chat-switcher,
 :root[data-theme='dark'] .chat-switcher,
 :root[data-theme='dark'] .chat-archive-panel { background: #212121; }
@@ -35,10 +29,8 @@
 :root[data-theme='dark'] .panel-search-field input { border-color: transparent; background: transparent; color: #ececec; }
 :root[data-theme='dark'] .panel-search-field input::placeholder { color: #858585; }
 :root[data-theme='dark'] .panel-search-field button { color: #adadad; }
-:root[data-theme='dark'] .agent-drawer-icon,
-:root[data-theme='dark'] .agent-archive-item button { color: #adadad; }
-:root[data-theme='dark'] .agent-drawer-icon:hover:not(:disabled),
-:root[data-theme='dark'] .agent-archive-item button:hover:not(:disabled) { background: #303030; color: #ececec; }
+:root[data-theme='dark'] .agent-drawer-icon{ color: #adadad; }
+:root[data-theme='dark'] .agent-drawer-icon:hover:not(:disabled){ background: #303030; color: #ececec; }
 :root[data-theme='dark'] .agent-activity-bar button.active { background: #303030; }
 :root[data-theme='dark'] .agent-command-icon { border-color: #424242; background: #292929; color: #b4b4b4; }
 :root[data-theme='dark'] .agent-command-icon:hover:not(:disabled) { border-color: #666; background: #333; color: #ececec; }
@@ -82,11 +74,6 @@
 :root[data-theme='dark'] .todo-panel > header { background: #292929; }
 :root[data-theme='dark'] .queue-position,
 :root[data-theme='dark'] .todo-entry > span { background: #303030; color: #aaa; }
-
-:root[data-theme='dark'] .editor-workspace,
-:root[data-theme='dark'] .editor-main,
-:root[data-theme='dark'] .editor-area,
-:root[data-theme='dark'] .monaco-editor-host { background: #212121; }
 :root[data-theme='dark'] .file-explorer { border-color: #383838; background: #171717; color: #dedede; }
 :root[data-theme='dark'] .file-explorer > header { border-color: #383838; background: #212121; }
 :root[data-theme='dark'] .explorer-search { border-color: #424242; background: #212121; }
@@ -102,7 +89,6 @@
 :root[data-theme='dark'] .explorer-context-menu button { color: #c7c7c7; }
 :root[data-theme='dark'] .explorer-context-menu button:hover { background: #3a3a3a; color: #f2f2f2; }
 :root[data-theme='dark'] .menu-separator { background: #424242; }
-:root[data-theme='dark'] .editor-statusbar { border-color: #333; background: #171717; color: #999; }
 :root[data-theme='dark'] .terminal-resizer { background: #424242; }
 :root[data-theme='dark'] .ide-terminal { border-color: #424242; background: #171717; color: #dedede; }
 :root[data-theme='dark'] .ide-terminal > header { border-color: #333; background: #212121; }
@@ -117,8 +103,7 @@
 :root[data-theme='dark'] .inspector-content.desktop-content,
 :root[data-theme='dark'] .desktop-chatgpt-shell,
 :root[data-theme='dark'] .desktop-plan-import { background: #212121; }
-:root[data-theme='dark'] .desktop-chatgpt-toolbar { background: #292929; }
-:root[data-theme='dark'] .desktop-browser-address { background: #171717; }
+
 :root[data-theme='dark'] .desktop-chatgpt-actions { background: #171717; }
 :root[data-theme='dark'] .desktop-action-card { background: #292929; }
 :root[data-theme='dark'] .desktop-action-icon { border-color: #4a4a4a; background: #333; color: #d0d0d0; }
@@ -128,19 +113,7 @@
 :root[data-theme='dark'] .desktop-chatgpt-external-placeholder { background: #171717; }
 :root[data-theme='dark'] [data-workbench-settings] > header,
 :root[data-theme='dark'] [data-workbench-settings] > footer { background: #212121; }
-:root[data-theme='dark'] .context-summary,
-:root[data-theme='dark'] .context-rule-card { background: #292929; }
-:root[data-theme='dark'] .context-summary-grid,
-:root[data-theme='dark'] .context-inspector-bar,
-:root[data-theme='dark'] .context-final-toolbar,
-:root[data-theme='dark'] .context-section-intro { background: #212121; }
-:root[data-theme='dark'] .context-explorer-section,
-:root[data-theme='dark'] .context-search,
-:root[data-theme='dark'] .context-filter-switch,
-:root[data-theme='dark'] .context-patterns code { background: #171717; }
-:root[data-theme='dark'] .context-filter-switch button.active { background: #383838; color: #ececec; }
-:root[data-theme='dark'] .context-inventory-row:hover,
-:root[data-theme='dark'] .context-root-row:hover { background: #292929; }
+
 :root[data-theme='dark'] .typography-settings-grid select { background: #171717; }
 :root[data-theme='dark'] .app-dialog-card,
 :root[data-theme='dark'] .artifact-inspector,

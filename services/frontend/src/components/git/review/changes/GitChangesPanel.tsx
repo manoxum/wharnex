@@ -10,6 +10,7 @@ import { useGitChangesActions } from './useGitChangesActions'
 
 type Props = Parameters<typeof useGitChangesActions>[0] & {
   disabled: boolean
+  activeDiff?: string
   active: ComponentProps<typeof ChangesTabs>['active']
   onChange: ComponentProps<typeof ChangesTabs>['onChange']
   onMessageChange: (message: string) => void
@@ -35,7 +36,7 @@ export function GitChangesPanel(props: Props) {
     {entries.some((entry) => entry.error || !entry.repository.available) && <p className="m-0 shrink-0 text-xs text-whx-warning" role="status">Alguns repositórios estão indisponíveis. Consulte Branches para verificar o inventário completo.</p>}
     <ChangesTabs active={active} workingCount={workingCount} pendingCount={pendingCount} onChange={onChange}/>
     <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden">
-    {active === 'working' && <GitProjectWorktree entries={visible} disabled={disabled} selected={selected} message={message} onMessageChange={onMessageChange} onToggle={onToggle} onCommit={() => void actions.commitSelected()} onOpenDiff={onOpenDiff} collective={{
+    {active === 'working' && <GitProjectWorktree activeDiff={props.activeDiff} entries={visible} disabled={disabled} selected={selected} message={message} onMessageChange={onMessageChange} onToggle={onToggle} onCommit={() => void actions.commitSelected()} onOpenDiff={onOpenDiff} collective={{
       repositoryCount: actions.repositoryCount, commitReason: actions.commitReason, pushReason: actions.pushReason,
       onCommitAll: () => void actions.commitAll(), onCommitPush: () => void actions.commitPush(),
     }}/>}

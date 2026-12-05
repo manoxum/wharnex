@@ -3,37 +3,14 @@
 
   border-top: 1px solid var(--theme-border);
 }
-.terminal-surface-actions {
-  height: 30px;
-  padding: 0 5px 0 4px;
-  gap: 2px;
-  border-left: 1px solid var(--theme-border-soft);
-  background: var(--theme-surface);
-}
-.terminal-surface-actions button,
-.terminal-add-tab {
-  width: 26px;
-  min-width: 26px;
-  height: 26px;
-  min-height: 26px;
-  border-color: transparent;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--theme-text-muted);
-}
-.terminal-surface-actions button:hover:not(:disabled),
-.terminal-add-tab:hover:not(:disabled) { background: var(--theme-hover); color: var(--theme-text); }
-.terminal-active-status {
-  min-width: 0;
-  padding: 0 5px;
-  color: var(--theme-text-muted);
-  font-size: calc(7.5px * var(--ui-font-scale));
-  font-weight: 500;
-}
-.terminal-active-status i { width: 6px; height: 6px; }
+
+
+
+
+
 .ide-terminal {
   border: 0;
-  background: #151715;
+  background: var(--theme-workspace);
 }
 .terminal-xterm {
   padding: 8px 10px 5px;

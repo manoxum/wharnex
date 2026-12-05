@@ -40,6 +40,8 @@ export function drawerResizeCeiling(body: HTMLElement, panel: HTMLElement, minim
   for (const child of Array.from(row.children)) {
     if (child === panel || !(child instanceof HTMLElement)) continue
     if (child.matches(CENTRE_SELECTOR) || child.contains(panel)) continue
+    const style = getComputedStyle(child)
+    if (child.hidden || style.display === 'none' || style.position === 'absolute' || style.position === 'fixed') continue
     reserved += child.getBoundingClientRect().width
   }
   return Math.max(minimum, available - reserved - centreMin)

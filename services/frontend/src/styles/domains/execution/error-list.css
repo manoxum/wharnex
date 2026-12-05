@@ -32,50 +32,11 @@
   border-radius: var(--radius-control);
 }
 .workspace-side-drawer .agent-drawer-icon > svg { width: var(--icon-sm); height: var(--icon-sm); }
-.terminal-surface-actions button,
-.terminal-add-tab {
-  width: var(--toolbar-hit);
-  min-width: var(--toolbar-hit);
-  height: var(--toolbar-hit);
-  min-height: var(--toolbar-hit);
-}
-.terminal-surface-actions button > svg,
-.terminal-add-tab > svg { width: var(--icon-sm); height: var(--icon-sm); }
-.terminal-active-status { font-size: var(--ui-meta-size); }
-.terminal-overflow { position: relative; display: grid; place-items: center; }
-.terminal-overflow-menu {
-  min-width: 176px;
-  position: absolute;
-  z-index: 120;
-  top: calc(100% + 4px);
-  right: 0;
-  padding: 4px;
-  display: grid;
-  gap: 1px;
-  border: 1px solid var(--theme-border);
-  border-radius: var(--radius-popover);
-  background: var(--theme-elevated);
-  box-shadow: 0 12px 28px var(--theme-shadow);
-}
-.terminal-overflow-menu button {
-  width: 100%;
-  height: 30px;
-  padding: 0 8px;
-  display: flex;
-  justify-content: flex-start;
-  gap: 8px;
-  border: 0;
-  border-radius: 3px;
-  background: transparent;
-  color: var(--theme-text-soft);
-  font-size: var(--ui-text-size);
-  white-space: nowrap;
-}
-.terminal-overflow-menu button:hover { background: var(--theme-hover); color: var(--theme-text); }
-.terminal-overflow-menu button > svg { width: var(--icon-xs); height: var(--icon-xs); }/* Docker: module title carries hierarchy; controls remain compact and neutral. */
 
-.docker-logs-toolbar button { min-width: var(--toolbar-hit); height: var(--toolbar-hit); border-radius: var(--radius-control); }
-.docker-container-actions button { height: 29px; font-size: calc(8.3px * var(--docker-font-scale)); }
-.docker-container-actions button > svg { width: var(--icon-xs); height: var(--icon-xs); }
-.docker-resource-filter { min-height: 38px; padding-block: 4px; }
-.docker-resource-searchbox { height: 30px; border-radius: var(--radius-control); }
+
+
+
+
+
+
+/* Docker: module title carries hierarchy; controls remain compact and neutral. */

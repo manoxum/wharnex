@@ -4,6 +4,7 @@ test('CLI status preserves priority and keeps overflow actions usable', async ({
   await page.addInitScript(() => localStorage.setItem('wharnex.interface-language.v1', 'pt'))
   await page.setViewportSize({ width: 1440, height: 920 })
   await page.goto('/e2e/cli/fixture.html')
+  await page.getByRole('button', { name: 'Opções do painel Contas CLI' }).click()
   await page.getByRole('button', { name: 'Fechar painel' }).click()
   const row = page.locator('[data-cli-status-row]')
   const inlineIds = () => row.locator(':scope > [data-cli-status]').evaluateAll((items) => items.map((item) => item.getAttribute('data-cli-status')))

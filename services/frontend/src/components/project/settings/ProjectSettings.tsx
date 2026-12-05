@@ -1,11 +1,11 @@
 import { DataSettings } from './data'
 import { WorkspaceSettings, BundleLimitsSettings, ComposerSettings } from './environment'
-import { ContextSettings } from './context'
+import { ProjectContextPage } from './context'
 import { useEffect, useState } from 'react'
 import { api } from '../../../lib/transport/http/api'
 import { bytesToMiB, formatPatternLines, miBToBytes, parsePatternLines } from '../../../lib/project/context/projectConfig'
 import type { AppConfig, ArtifactSettings, BackendStorageUsage, ContextInspection, ContextMode, ProjectConfig, Session, TunnelProviderDocument } from '../../../types'
-import { ContextInspector, type ContextSelection } from '../../editor/inspector/ContextInspector'
+import type { ContextSelection } from '../../editor/inspector/ContextInspector'
 import { ContextSettingsState } from './presentation'
 import { InternalWindow } from '../../workspace/window/InternalWindow'
 import { desktopBridge, formatBytes } from '../../../lib/desktop/bridge/desktop'
@@ -274,11 +274,11 @@ export function ProjectSettings({ session, onClose, onSession, onError, onTunnel
         {activeSection === 'language' ? <LanguageSettingsPanel onError={onError}/> : null}
         {activeSection === 'composer' && <ComposerSettings threshold={uiPreferences.largePasteThresholdChars} onChange={(value) => setUIPreferences(saveUIPreferences({ ...uiPreferences, largePasteThresholdChars: value }))}/>}
         {activeSection === 'appearance' && <AppearanceSettings preferences={uiPreferences} onChange={(value) => setUIPreferences(saveUIPreferences({ ...uiPreferences, ...value }))}/>}
-        {activeSection === 'context' ? (!config ? <ContextSettingsState error={loadingError} onRetry={() => setReloadNonce((value) => value + 1)}/> : <><ContextSettings config={config} session={session} include={include} exclude={exclude} maxMiB={maxMiB} saving={saving} onConfig={setConfig} onInclude={setInclude} onExclude={setExclude} onMaxMiB={setMaxMiB} onMode={(mode) => void changeContextMode(mode)}/>
-
-        <section className="context-explorer-section">
-          {inspection ? <ContextInspector inspection={inspection} refreshing={refreshing} configuring={configuring} onRefresh={() => void refresh()} onSelection={(selection) => void applyContextSelection(selection)} /> : <ContextSettingsState error={inspectionError} snapshot onRetry={() => setReloadNonce((value) => value + 1)}/>}
-        </section></>) : null}
+        {activeSection === 'context' && (config ? <ProjectContextPage
+          settings={{ config, session, include, exclude, maxMiB, saving, onConfig: setConfig, onInclude: setInclude, onExclude: setExclude, onMaxMiB: setMaxMiB, onMode: (mode) => void changeContextMode(mode) }}
+          inventory={inspection && { inspection, refreshing, configuring, onRefresh: () => void refresh(), onSelection: (selection) => void applyContextSelection(selection) }}
+          error={inspectionError} onRetry={() => setReloadNonce((value) => value + 1)}/>
+          : <ContextSettingsState error={loadingError} onRetry={() => setReloadNonce((value) => value + 1)}/>)}
         {activeSection === 'workspace' && <WorkspaceSettings directory={workspaceDirectory} onDirectory={setWorkspaceDirectory} canBrowse={Boolean(desktopBridge()?.projects)} onBrowse={() => void browseWorkspace()} onSave={persistWorkspace} onClear={clearWorkspace}/>}
         {activeSection === 'tunnel-provider' ? <TunnelProviderSettings onError={onError} onSaved={onTunnelConfigSaved}/> : null}
         {activeSection === 'remote-storage' ? <RemoteStorageSettings onError={onError}/> : null}

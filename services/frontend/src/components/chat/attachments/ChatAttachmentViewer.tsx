@@ -6,7 +6,8 @@ import { desktopBridge, formatBytes } from '../../../lib/desktop/bridge/desktop'
 import { storedAttachmentFile } from '../../../lib/project/context/projectTodoForwarding'
 import { ArtifactPreview } from '../../artifacts/explorer/ArtifactPreview'
 import { Icon } from '../../presentation/chrome/Icon'
-import { InternalWindow } from '../../workspace/window/InternalWindow'
+import { ContentWindow } from '../../presentation/dialogs/ContentWindow'
+import { mediaWindowBody } from '../../artifacts/explorer/viewer/windowAppearance'
 
 type AttachmentViewerSource =
   | { file: File; attachment?: never }
@@ -51,18 +52,8 @@ export function ChatAttachmentViewer({ source, onClose }: { source: AttachmentVi
 
   const canRaw = definition.capabilities.includes('raw')
   const canWrap = definition.capabilities.includes('wrap')
-  const body = <InternalWindow title={`Anexo ${name}`} onClose={onClose} layerClassName="artifact-viewer-backdrop">
-    <section className="artifact-viewer attachment-viewer" role="dialog" aria-modal="false" aria-label={`Abrir ${name}`}>
-      <header>
-        <div className="artifact-viewer-heading">
-          <span className="artifact-viewer-kind"><Icon name="file" size={16}/></span>
-          <div><strong>{name}</strong><small><span>{formatBytes(size)}</span><span>{mime}</span><span>Visualização local</span></small></div>
-        </div>
-        <div className="artifact-viewer-actions">
-          {url && <a href={url} download={name} title={`Descarregar ${name}`}><Icon name="download" size={13}/>Descarregar</a>}
-          <button type="button" className="icon-button light" onClick={onClose} aria-label="Fechar anexo"><Icon name="close" size={13}/></button>
-        </div>
-      </header>
+  const body = <ContentWindow title={name} label={`Abrir ${name}`} subtitle={`${formatBytes(size)} · ${mime} · Visualização local`} onClose={onClose} closeLabel="Fechar anexo" bodyClassName={mediaWindowBody}
+    headerActions={url && <a className="inline-flex min-h-8 items-center gap-2 rounded-lg border border-whx-border px-2 text-whx-caption text-whx-soft hover:bg-whx-hover" href={url} download={name} title={`Descarregar ${name}`}><Icon name="download" size={13}/>Descarregar</a>}>
       <div className="artifact-viewer-toolbar">
         {canRaw && <div className="artifact-viewer-tool-group"><button type="button" aria-pressed={mode === 'raw'} onClick={() => setMode((value) => value === 'preview' ? 'raw' : 'preview')}>{mode === 'preview' ? 'Ver source' : 'Ver preview'}</button></div>}
         {canWrap && <div className="artifact-viewer-tool-group"><button type="button" aria-pressed={wrap} onClick={() => setWrap((value) => !value)}>Quebrar linhas</button></div>}
@@ -75,8 +66,7 @@ export function ChatAttachmentViewer({ source, onClose }: { source: AttachmentVi
             ? <div className="artifact-preview-empty"><span className="spinner"/>A abrir o anexo…</div>
             : <ArtifactPreview path={name} url={url} size={file.size} kind={kind} mode={mode} wrap={wrap}/>}
       </div>
-    </section>
-  </InternalWindow>
+  </ContentWindow>
 
   return createPortal(body, document.body)
 }

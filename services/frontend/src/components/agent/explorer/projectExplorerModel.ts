@@ -7,6 +7,7 @@ export type WorkspaceMutation = { kind: 'create'; path: string } | { kind: 'rena
 export function changedDirectoryCounts(files: GitWorkingFile[]) {
   const counts = new Map<string, number>()
   for (const file of files) {
+    if (file.kind === 'submodule' || file.kind === 'embedded_repository') continue
     const parts = file.path.split('/')
     parts.pop()
     let current = ''

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef, useState } from 'react'
 import type { Drawer } from '../../../../lib/workspace/layout/workspaceDrawer'
-import { allocateSupportingPanels, primaryWorkspaceReserve, supportingPanelBounds, supportingOverlayWidth } from './panelAllocation'
+import { allocateSupportingPanels, supportingPrimaryReserve, supportingPanelBounds, supportingOverlayWidth } from './panelAllocation'
 import { panelPriority } from './panelPriority'
 
 export function useSupportingPanel(side: 'left' | 'right', tool: Drawer, preferred: number, projectPath: string) {
@@ -14,7 +14,7 @@ export function useSupportingPanel(side: 'left' | 'right', tool: Drawer, preferr
       const width = row.clientWidth
       if (!width) return
       const panels = Array.from(row.querySelectorAll<HTMLElement>(':scope > .workspace-side-drawer:not([hidden])'))
-      const read = (candidate?: HTMLElement) => candidate ? { tool: candidate.dataset.panelTool as Drawer, preferred: Number(candidate.dataset.panelPreferredWidth) || 320 } : undefined
+      const read = (candidate?: HTMLElement) => candidate ? { tool: candidate.dataset.panelTool as Drawer, preferred: Number(candidate.dataset.panelShare) * width || Number(candidate.dataset.panelPreferredWidth) || 320 } : undefined
       const inline = panels.filter((candidate) => !(candidate.dataset.panelSide === 'right' ? width < 1000 : width < 700))
       let chrome = 0
       for (const child of Array.from(row.children)) {
@@ -27,10 +27,10 @@ export function useSupportingPanel(side: 'left' | 'right', tool: Drawer, preferr
       chrome += inline.length * 6
       const left = read(inline.find((item) => item.dataset.panelSide === 'left'))
       const right = read(inline.find((item) => item.dataset.panelSide === 'right'))
-      const leftOverlay = Boolean(left && supportingPanelBounds(left.tool).min > width - chrome - primaryWorkspaceReserve(width))
+      const leftOverlay = Boolean(left && supportingPanelBounds(left.tool).min > width - chrome - supportingPrimaryReserve(width, left?.tool, right?.tool))
       const allocation = allocateSupportingPanels(width, chrome, leftOverlay ? undefined : left, right, panelPriority(row, projectPath))
       const overlay = side === 'right' ? width < 1000 || allocation.rightOverlay : width < 700 || leftOverlay
-      const projected = overlay ? supportingOverlayWidth(width, preferred, tool) : allocation[side]
+      const projected = overlay ? supportingOverlayWidth(width, read(panel)?.preferred || preferred, tool) : allocation[side]
       const next = { width: Math.max(0, projected), overlay }
       setGeometry((current) => current.width === next.width && current.overlay === next.overlay ? current : next)
     }
@@ -38,9 +38,9 @@ export function useSupportingPanel(side: 'left' | 'right', tool: Drawer, preferr
     const resize = typeof ResizeObserver === 'undefined' ? undefined : new ResizeObserver(measure)
     resize?.observe(row)
     const mutation = new MutationObserver((records) => {
-      if (records.some(({ target }) => target === row || target instanceof HTMLElement && target.matches('.workspace-side-drawer'))) measure()
+      if (records.some(({ target }) => target === row || target instanceof HTMLElement && target.matches('.workspace-side-drawer, .workspace-side-rail'))) measure()
     })
-    mutation.observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'data-panel-tool', 'data-panel-preferred-width', 'data-panel-priority'] })
+    mutation.observe(row, { childList: true, subtree: true, attributes: true, attributeFilter: ['hidden', 'data-panel-tool', 'data-panel-preferred-width', 'data-panel-share', 'data-panel-priority', 'data-navigation-collapsed'] })
     window.addEventListener('resize', measure)
     return () => { resize?.disconnect(); mutation.disconnect(); window.removeEventListener('resize', measure) }
   }, [side, tool, preferred, projectPath])

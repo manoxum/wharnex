@@ -1,4 +1,11 @@
 export const messages: Record<string, string> = {
+  "Pré-visualização da aparência": "Appearance preview",
+  "Pré-visualização": "Preview",
+  "Tema, tipografia e densidade atuais.": "Current theme, typography and density.",
+  "Tarefa de exemplo": "Sample task",
+  "Texto secundário e estados do projeto": "Secondary text and project states",
+  "Digite uma mensagem…": "Type a message…",
+
   "1 execução": "1 run",
   "100% é o centro da escala; reduza até 40% ou amplie até 160%.": "Scale: 40%–160%, default 100%.",
   "A acompanhar": "Following",
@@ -61,6 +68,8 @@ export const messages: Record<string, string> = {
   "Consolidação em curso": "Consolidating",
   "Contexto completo do projeto não incluído.": "Full project context excluded.",
   "Contexto do pedido": "Request context",
+  "Contexto do projeto": "Project context",
+  "Consulte os ficheiros, pastas e regras do contexto enviado com os pedidos do projeto.": "Browse the files, folders and rules for the context sent with project requests.",
   "Contexto do projeto incluído.": "Project context included.",
   "Contexto para reenviar": "Retry context",
   "Conversa": "Conversation",

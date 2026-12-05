@@ -1,3 +1,4 @@
+import { WORKBENCH_NAVIGATION_LAYOUT } from '../../../../lib/workspace/layout/workspaceRailLayout'
 import { vi } from 'vitest'
 import type { Session } from '../../../../types'
 import { useEffect, useState, type ComponentProps } from 'react'
@@ -88,7 +89,7 @@ export function props(current = session(), human: { notice?: DesktopChatGPTHuman
     } satisfies Omit<WorkspaceSideRailProps, 'drawer' | 'onDrawer'>
     return <div className="workspace-body">
       <div className="workspace-main-row">
-        <WorkspaceSideRail {...sharedRailProps} drawer={drawer} onDrawer={setDrawer}/>
+        <WorkspaceSideRail tools={[...WORKBENCH_NAVIGATION_LAYOUT.left, ...(WORKBENCH_NAVIGATION_LAYOUT.more || [])]} {...sharedRailProps} drawer={drawer} onDrawer={setDrawer}/>
         <div className="workspace-center-column">
           <div className="workspace-mode-stack">
             <AgentWorkspace

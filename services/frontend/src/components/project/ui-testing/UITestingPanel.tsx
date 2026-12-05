@@ -20,12 +20,12 @@ export function UITestingPanel({ session, onError, onClose }: { session: Session
   if (!doc) return <PanelSkeleton/>
   return <section className="@container flex h-full min-h-0 flex-col bg-whx-bg">
     <PanelHeader title="Teste de UI" description="Cenários, resultados e guias de utilização." icon="flask" actions={onClose && <IconButton label="Fechar testes de UI" icon="close" onClick={onClose}/>}/>
-    <UIAutomationHolds onError={onError}/>
     <WorkbenchTabs label="Áreas do UI Lab" value={tab} onChange={setTab} items={[
       { id: 'tests', label: 'Testes UI', icon: 'flask', badge: doc.tests.length },
       { id: 'docs', label: 'Documentação', icon: 'knowledge', badge: doc.guides.length },
       { id: 'config', label: 'Configuração', icon: 'settings' },
     ]}/>
+    <UIAutomationHolds onError={onError}/>
     {tab === 'tests'
       ? <UITestsTab doc={doc} busy={busy} onSync={() => quietly(() => uiTestingApi.sync(session.id))} onRun={(ids) => quietly(() => uiTestingApi.run(session.id, ids))} onConfigure={() => setTab('config')} onNew={() => setComposing(true)} onDismissDesign={(taskId) => quietly(() => uiTestingApi.dismissDesign(session.id, taskId))}/>
       : tab === 'docs' ? <UIDocsTab sessionId={session.id} doc={doc}/>

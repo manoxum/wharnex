@@ -1,3 +1,6 @@
+import { createPortal } from 'react-dom'
+import { useTaskDetailOutlet } from '../../workspace/desk'
+import { TaskDetailSurface } from './inspection'
 import { ExecutionQueue, TaskOverview } from './operations'
 import { EmptyState, Button } from '../../presentation/workbench'
 import { ProjectTaskTabs } from './ProjectTaskTabs'
@@ -68,7 +71,7 @@ function emptyHistoryPages(): Record<HistoricalProjectTaskTab, DeferredTaskPage>
   return { completed: emptyDeferredTaskPage(), archived: emptyDeferredTaskPage() }
 }
 
-export function ProjectTasksDrawer({ projectPath, chats, savedChats, archivedChats, currentSession, activeChatId, activeEvents, executionFIFO = [], onClose, onError, onGoToChat }: {
+export function ProjectTasksDrawer({ projectPath, chats, savedChats, archivedChats, currentSession, activeChatId, activeEvents, executionFIFO = [], dockActive = false, onClose, onError, onGoToChat }: {
   projectPath: string
   chats: WorkspaceChat[]
   savedChats: WorkspaceChat[]
@@ -77,6 +80,7 @@ export function ProjectTasksDrawer({ projectPath, chats, savedChats, archivedCha
   activeChatId: string
   activeEvents: HarnessEvent[]
   executionFIFO?: ExecutionFIFOItem[]
+  dockActive?: boolean
   onClose: () => void
   onError?: (message: string) => void
   onGoToChat?: (chatId?: string, sessionId?: string) => void
@@ -86,6 +90,8 @@ export function ProjectTasksDrawer({ projectPath, chats, savedChats, archivedCha
   const [sessions, setSessions] = useState<Record<string, Session>>({ [currentSession.id]: currentSession })
   const [activeLoading, setActiveLoading] = useState(true)
   const [activeError, setActiveError] = useState('')
+  const outlet = useTaskDetailOutlet()
+  const [selectedTaskKey, setSelectedTaskKey] = useState('')
   const [tab, setTab] = useState<ProjectTaskTab>('queue')
   const [query, setQuery] = useState('')
   const [sourceFilter, setSourceFilter] = useState<'all' | ProjectTaskSource>('all')
@@ -100,7 +106,7 @@ export function ProjectTasksDrawer({ projectPath, chats, savedChats, archivedCha
     setHistoryPages(emptyHistoryPages())
     setActiveLoading(true)
     setActiveError('')
-    setTab('queue')
+    setTab('queue'); setSelectedTaskKey('')
   }, [projectPath])
 
   const loadActiveTasks = useCallback(async (foreground: boolean) => {
@@ -172,6 +178,7 @@ export function ProjectTasksDrawer({ projectPath, chats, savedChats, archivedCha
     if (!normalizedQuery) return true
     return [item.title, item.prompt, item.rootRequestId, item.taskType, sourceLabel(item.source)].some((value) => value.toLocaleLowerCase().includes(normalizedQuery))
   }), [normalizedQuery, sourceFilter, tab, tasksByTab])
+  const selectedTask = dockActive && outlet ? visible.find((item) => item.key === selectedTaskKey) : undefined
   const filtering = Boolean(normalizedQuery || sourceFilter !== 'all')
   const historyPage = tab === 'queue' ? undefined : historyPages[tab]
   const initialLoading = tab === 'queue' ? activeLoading && !queueTasks.length : Boolean(historyPage?.loading && !historyPage.loaded)
@@ -185,20 +192,26 @@ export function ProjectTasksDrawer({ projectPath, chats, savedChats, archivedCha
 
   return <section className="project-tasks-drawer !flex !min-h-0 !flex-1 !flex-col !overflow-hidden !bg-whx-bg" aria-label="Tarefas do projeto">
     <TaskOverview counts={counts} runningCount={runningCount} attentionCount={attentionCount} query={query} source={sourceFilter} onQuery={setQuery} onSource={(value) => setSourceFilter(value as typeof sourceFilter)} onClose={onClose}/>
-    <ProjectTaskTabs value={tab} onChange={setTab} counts={counts}/>
+    <ProjectTaskTabs value={tab} onChange={(next) => { setTab(next); setSelectedTaskKey('') }} counts={counts}/>
     <ProjectTaskListPanel>
       {tab === 'queue' ? <ExecutionQueue items={executionFIFO} onError={onError}/> : null}
-      {initialLoading ? <ContentSkeleton label={tab === 'queue' ? 'A carregar tarefas em curso' : `A carregar tarefas ${tab === 'completed' ? 'concluídas' : 'arquivadas'}`} rows={6}/> : visible.map((item) => <ProjectTaskCard key={item.key} item={item} currentSession={currentSession} activeChatId={activeChatId} activeEvents={activeEvents} onSessionLoaded={rememberSession} onGoToChat={onGoToChat}/>)}
+      {initialLoading ? <ContentSkeleton label={tab === 'queue' ? 'A carregar tarefas em curso' : `A carregar tarefas ${tab === 'completed' ? 'concluídas' : 'arquivadas'}`} rows={6}/> : visible.map((item) => <ProjectTaskCard key={item.key} item={item} currentSession={currentSession} activeChatId={activeChatId} activeEvents={activeEvents} onSessionLoaded={rememberSession} onGoToChat={onGoToChat} selected={selectedTask?.key === item.key} onInspect={outlet ? () => setSelectedTaskKey((current) => current === item.key ? '' : item.key) : undefined}/>)}
       {!initialLoading && !visible.length && !panelError ? <EmptyState icon={filtering ? 'search' : 'list'} title={filtering ? 'Nenhuma tarefa corresponde ao filtro nos itens carregados.' : historyPage?.hasMore ? `Ainda não há tarefas ${tab === 'completed' ? 'concluídas' : 'arquivadas'} nesta página.` : emptyTitle(tab)} description={filtering ? 'Altere a pesquisa ou a origem, ou carregue mais histórico quando disponível.' : historyPage?.hasMore ? 'Carregue a próxima página para continuar a procurar sem perder os itens já obtidos.' : emptyDetail(tab)} action={filtering ? <Button onClick={() => { setQuery(''); setSourceFilter('all') }}>Limpar filtros</Button> : onGoToChat ? <Button icon="chatgpt" onClick={() => onGoToChat(activeChatId, currentSession.id)}>Ir para a conversa</Button> : undefined}/> : null}
       {panelError ? <EmptyState icon="alert" title="Não foi possível atualizar esta vista." description={panelError} action={<Button icon="refresh" disabled={pageLoading} onClick={() => tab === 'queue' ? void loadActiveTasks(true) : retryHistory(tab)}>Tentar novamente</Button>}/> : null}
       {pageLoading ? <ContentSkeleton label="A carregar mais tarefas" rows={2} compact/> : null}
       {historyPage?.hasMore && !historyPage.loading ? <div className="agent-drawer-empty"><button type="button" className="secondary-button" onClick={() => void loadHistoryPage(tab as HistoricalProjectTaskTab, historyPage.nextCursor, true)}><Icon name="refresh" size={12}/> Carregar mais {tab === 'completed' ? 'concluídas' : 'arquivadas'}</button></div> : null}
     </ProjectTaskListPanel>
+    {outlet && selectedTask && createPortal(<TaskDetailSurface
+      title={selectedTask.title} description={presentationPrompt(selectedTask.prompt)} state={projectTaskState(selectedTask)}
+      attention={selectedTask.failed} request={selectedTask.rootRequestId} onClose={() => setSelectedTaskKey('')}>
+      <ProjectTaskDetail item={selectedTask} currentSession={currentSession} activeChatId={activeChatId}
+        activeEvents={activeEvents} onSessionLoaded={rememberSession}/>
+    </TaskDetailSurface>, outlet)}
   </section>
 }
 
-function ProjectTaskCard({ item, currentSession, activeChatId, activeEvents, onSessionLoaded, onGoToChat }: { item: ProjectTask; currentSession: Session; activeChatId: string; activeEvents: HarnessEvent[]; onSessionLoaded: (session: Session) => void; onGoToChat?: (chatId?: string, sessionId?: string) => void }) {
-  return <ProjectTaskCardShell disposition={item.disposition} failed={item.failed} source={item.source} sourceLabel={sourceLabel(item.source)} sourceIcon={sourceIcon(item.source)} stateLabel={projectTaskState(item)} title={item.title} updatedAt={item.updatedAt} updatedLabel={formatDate(item.updatedAt)} prompt={presentationPrompt(item.prompt) || standaloneFallback(item)} rootRequestId={item.rootRequestId}
+function ProjectTaskCard({ item, currentSession, activeChatId, activeEvents, onSessionLoaded, onGoToChat, selected, onInspect }: { item: ProjectTask; currentSession: Session; activeChatId: string; activeEvents: HarnessEvent[]; onSessionLoaded: (session: Session) => void; onGoToChat?: (chatId?: string, sessionId?: string) => void; selected?: boolean; onInspect?: () => void }) {
+  return <ProjectTaskCardShell selected={selected} onInspect={onInspect} disposition={item.disposition} failed={item.failed} source={item.source} sourceLabel={sourceLabel(item.source)} sourceIcon={sourceIcon(item.source)} stateLabel={projectTaskState(item)} title={item.title} updatedAt={item.updatedAt} updatedLabel={formatDate(item.updatedAt)} prompt={presentationPrompt(item.prompt) || standaloneFallback(item)} rootRequestId={item.rootRequestId}
     metadata={<>{item.kind === 'request' ? <span>{item.requests.length} {item.requests.length === 1 ? 'requisição GPT' : 'requisições GPT'}</span> : <span>{taskTypeLabel(item.taskType)}</span>}{item.tasks[0]?.assigned_worker ? <span>Worker: {item.tasks[0].assigned_worker}</span> : null}{item.failed ? <span className="danger">Requer atenção</span> : null}</>} onGoToChat={onGoToChat && item.chatId ? () => onGoToChat(item.chatId, item.sessionId) : undefined}
     renderDetails={() => <ProjectTaskDetail item={item} currentSession={currentSession} activeChatId={activeChatId} activeEvents={activeEvents} onSessionLoaded={onSessionLoaded}/>}/>
 }

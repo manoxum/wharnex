@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createRef } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { LocaleRoot, setLocalePreference } from '../../../../../lib/workspace/localization'
@@ -15,20 +15,24 @@ it('searches full paths, selects open projects with keyboard and clamps its wind
   const dialog = screen.getByRole('dialog')
   expect(Number.parseFloat(dialog.style.left)).toBeLessThan(window.innerWidth)
   fireEvent.change(input, { target: { value: '/work/two' } })
-  expect(screen.queryByTitle('/work/one')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'one · /work/one' })).toBeNull()
   fireEvent.keyDown(input, { key: 'Enter' })
   expect(view.onActivate).toHaveBeenCalledWith('/work/two')
 })
 it('persists favorites and separates close, recent removal, opening and other-window focus', () => {
   const view = setup()
+  fireEvent.click(screen.getByRole('button', { name: 'Project actions for two' }))
   fireEvent.click(screen.getByRole('button', { name: 'Fixar projeto two' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Back to projects' }))
   expect(JSON.parse(localStorage.getItem('wharnex.workspace.favorites.v1')!)).toEqual(['/work/two'])
+  fireEvent.click(screen.getByRole('button', { name: 'Project actions for one' }))
   fireEvent.click(screen.getByRole('button', { name: 'Desvincular one pelo menu de projetos' }))
   expect(view.onUnbind).toHaveBeenCalledWith('/work/one')
+  fireEvent.click(screen.getByRole('button', { name: 'Project actions for recent' }))
   fireEvent.click(screen.getByRole('button', { name: 'Remover recent dos recentes' }))
   expect(view.onForget).toHaveBeenCalledWith('/work/recent')
-  fireEvent.click(screen.getByTitle('/work/recent')); expect(view.onOpen).toHaveBeenCalledWith('/work/recent')
-  fireEvent.click(screen.getByTitle('/work/remote')); expect(view.onFocus).toHaveBeenCalledWith(view.otherWindows[0])
+  fireEvent.click(screen.getByRole('button', { name: 'recent · /work/recent' })); expect(view.onOpen).toHaveBeenCalledWith('/work/recent')
+  fireEvent.click(screen.getByRole('button', { name: /remote.*\/work\/remote/ })); expect(view.onFocus).toHaveBeenCalledWith(view.otherWindows[0])
   fireEvent.click(screen.getByRole('button', { name: 'Abrir outro projeto…' })); expect(view.onBrowse).toHaveBeenCalled()
 })
 
@@ -36,11 +40,24 @@ it('preserves search and the focused project while the interface language change
   setup()
   const search = screen.getByRole('textbox', { name: 'Pesquisar projetos' })
   fireEvent.change(search, { target: { value: '/work/two' } })
-  const project = screen.getByTitle('/work/two')
+  const project = screen.getByRole('button', { name: 'two · /work/two' })
   project.focus()
   act(() => setLocalePreference('en'))
   expect(screen.getByRole('textbox', { name: 'Search projects' })).toBe(search)
   expect((search as HTMLInputElement).value).toBe('/work/two')
   expect(document.activeElement).toBe(project)
   expect(project.isConnected).toBe(true)
+})
+
+it('copies the original full path from project actions without opening or closing a project',async()=>{
+  const old=navigator.clipboard;const writeText=vi.fn().mockResolvedValue(undefined)
+  Object.defineProperty(navigator,'clipboard',{configurable:true,value:{writeText}})
+  try{
+    const view=setup()
+    fireEvent.click(screen.getByRole('button',{name:'Project actions for one'}))
+    expect(screen.getByText('/work/one',{selector:'code'})).toBeTruthy()
+    fireEvent.click(screen.getByRole('button',{name:'Copy path for one'}))
+    await waitFor(()=>expect(writeText).toHaveBeenCalledWith('/work/one'))
+    expect(view.onOpen).not.toHaveBeenCalled();expect(view.onUnbind).not.toHaveBeenCalled()
+  }finally{Object.defineProperty(navigator,'clipboard',{configurable:true,value:old})}
 })

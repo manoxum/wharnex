@@ -27,7 +27,7 @@ describe('async loading styling architecture', () => {
   it('leaves Git tab width and vertical spacing to Tailwind utilities', () => {
     const spacing = read('styles/domains/git/git-panel-spacing.css')
     const content = read('components/git/review/presentation/GitTabContent.tsx')
-    expect(content).toContain('w-full px-0 py-2')
+    expect(content).toContain('w-full px-3 py-3')
     expect(spacing).not.toMatch(/\.git-tab-content\s*\{[^}]*padding(?:-[a-z]+)?\s*:/s)
   })
 })

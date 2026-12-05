@@ -7,7 +7,7 @@ import { panelRef, typeInComposer, session, chatActions } from './panelTestFixtu
 describe('ChatPanel', () => {
   afterEach(() => { clearEphemeralComposerDrafts(); delete window.wharnessDesktop; vi.restoreAllMocks(); vi.unstubAllGlobals(); if (document.querySelector('.app-dialog-backdrop')) fireEvent.keyDown(document, { key: 'Escape' }); Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }) })
 
-it('keeps execution visible and reveals every automation choice on demand', () => {
+it('keeps execution visible and every automation choice reachable in settings', () => {
     const onExecutionMode = vi.fn()
     const onAutomationMode = vi.fn()
     const view = render(
@@ -19,7 +19,8 @@ it('keeps execution visible and reveals every automation choice on demand', () =
     expect(execution.value).toBe('protected')
     fireEvent.change(execution, { target: { value: 'unprotected' } })
     fireEvent.change(execution, { target: { value: 'full' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Execução e transporte' }))
+    fireEvent.click(screen.getByRole('button', { name: 'WHX settings' }))
+    expect(screen.getByRole('combobox', { name: 'Automação de execução' }).closest('[hidden]')).toBeNull()
     const automation = screen.getByRole('combobox', { name: 'Automação de execução' }) as HTMLSelectElement
     expect(automation.value).toBe('manual')
     fireEvent.change(automation, { target: { value: 'auto' } })
@@ -35,11 +36,12 @@ it('keeps provider reasoning separate from the autonomous attempt budget', () =>
     render(
       <ChatPanel session={{ ...session, effort_level: 'ultra', reasoning_effort: 'medium' }} items={[]} chats={[]} activeChatId="" busy={false} onSend={async () => undefined} onReasoningEffort={onReasoningEffort} {...chatActions} />,
     )
+    fireEvent.click(screen.getByRole('button', { name: 'WHX settings' }))
     const picker = screen.getByLabelText('Esforço de raciocínio') as HTMLSelectElement
     expect(picker.value).toBe('medium')
     fireEvent.change(picker, { target: { value: 'instant' } })
     expect(onReasoningEffort).toHaveBeenCalledWith('instant')
-    fireEvent.click(screen.getByRole('button', { name: 'Execução e transporte' }))
+    expect(screen.getByRole('combobox', { name: 'Automação de execução' }).closest('[hidden]')).toBeNull()
     expect((screen.getByLabelText('Nível de esforço') as HTMLSelectElement).value).toBe('ultra')
   })
 
@@ -57,7 +59,8 @@ it('keeps Unprotected disabled in the composer during self-evolution', () => {
     )
     expect((screen.getByRole('option', { name: 'Unprotected · host direto' }) as HTMLOptionElement).disabled).toBe(true)
     expect((screen.getByRole('option', { name: 'Full · host direto' }) as HTMLOptionElement).disabled).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: 'Execução e transporte' }))
+    fireEvent.click(screen.getByRole('button', { name: 'WHX settings' }))
+    expect(screen.getByRole('combobox', { name: 'Automação de execução' }).closest('[hidden]')).toBeNull()
     expect((screen.getByRole('combobox', { name: 'Automação de execução' }) as HTMLSelectElement).value).toBe('auto_approve')
   })
 

@@ -14,6 +14,7 @@ for (const theme of ['light', 'dark']) {
     await page.setViewportSize({ width: 600, height: 850 })
     await page.goto('/e2e/cli/fixture.html')
     await page.evaluate((theme) => { document.documentElement.dataset.theme = theme }, theme)
+    await page.getByRole('button', { name: 'Opções do painel Contas CLI' }).click()
     await page.getByRole('button', { name: 'Fechar painel' }).click()
     const cache = page.getByLabel('Cache do prompt', { exact: true })
     await expect(cache).toBeVisible()
