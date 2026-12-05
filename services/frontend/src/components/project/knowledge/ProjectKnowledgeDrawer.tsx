@@ -1,6 +1,6 @@
-import { KnowledgeFilters } from './catalog'
-import { translate as uiText, interfaceLocale, formatMessage } from '../../../lib/workspace/localization'
-import { Button, IconButton, PanelHeader, EmptyState } from '../../presentation/workbench'
+import { KnowledgeFilters, KnowledgeSummary } from './catalog'
+import { translate as uiText, interfaceLocale } from '../../../lib/workspace/localization'
+import { Button, EmptyState } from '../../presentation/workbench'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { api } from '../../../lib/transport/http/api'
 import { knowledgeConsolidationPending } from '../../../lib/agent/runtime/requestActivity'
@@ -63,17 +63,9 @@ export function ProjectKnowledgeDrawer({ session, busy = false, onConsolidate, o
   }
 
   return <section className="project-knowledge-drawer @container flex h-full min-h-0 flex-col bg-whx-bg text-whx-text" aria-label={uiText("Conhecimento do projeto")}>
-    <PanelHeader title={uiText("Conhecimento do projeto")} icon="knowledge" actions={<><IconButton label={uiText("Atualizar conhecimentos")} icon="refresh" disabled={loading} onClick={() => void refresh()}/><IconButton label={uiText("Fechar conhecimentos")} icon="close" onClick={onClose}/></>}/>
-
-    {catalog && <div className="flex min-w-0 flex-wrap items-center justify-between gap-2 border-b border-whx-border-soft bg-whx-surface px-3 py-2 @max-[520px]:gap-2">
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
-        <span className="inline-flex min-h-7 items-center gap-1.5 rounded-md border border-whx-border-soft bg-whx-muted px-2 font-mono text-whx-support text-whx-soft"><Icon name="knowledge" size={13}/>r{catalog.revision}</span>
-        <span className="inline-flex min-h-7 items-center rounded-md border border-whx-border-soft bg-whx-muted px-2 text-whx-support text-whx-soft">{formatMessage(catalog.entries.length === 1 ? "{count} registo" : "{count} registos", { count: catalog.entries.length })}</span>
-        <span className="inline-flex min-h-7 items-center rounded-md border border-whx-border-soft bg-whx-muted px-2 text-whx-support text-whx-soft">{operationalCount} {' '}{uiText("para auto-evolução")}</span>
-      </div>
-
-    </div>}
-    {loading && !catalog ? <ContentSkeleton label={uiText("A carregar conhecimentos adquiridos")} rows={5}/> : error && !catalog ? <div role="alert"><EmptyState icon="alert" title={error} action={<Button icon="refresh" onClick={() => void refresh()}>{uiText("Tentar novamente")}</Button>}/></div> : !catalog || !catalog.entries.length ? <EmptyState icon="knowledge" title={uiText("Sem conhecimentos")} compact action={<Button icon="refresh" onClick={() => void refresh()}>{uiText("Atualizar conhecimentos")}</Button>}/> : <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(220px,min(30%,340px))_minmax(0,1fr)] border-t border-whx-border-soft @max-[680px]:grid-cols-1 @max-[680px]:grid-rows-[minmax(240px,40%)_minmax(0,1fr)]">
+    <KnowledgeSummary counts={catalog ? { revision: catalog.revision, entries: catalog.entries.length, operational: operationalCount } : undefined}
+      loading={loading} onRefresh={() => void refresh()} onClose={onClose}/>
+    {loading && !catalog ? <ContentSkeleton label={uiText("A carregar conhecimentos adquiridos")} rows={5}/> : error && !catalog ? <div role="alert"><EmptyState icon="alert" title={error} action={<Button icon="refresh" onClick={() => void refresh()}>{uiText("Tentar novamente")}</Button>}/></div> : !catalog || !catalog.entries.length ? <EmptyState icon="knowledge" title={uiText("Sem conhecimentos")} compact action={<Button icon="refresh" onClick={() => void refresh()}>{uiText("Atualizar conhecimentos")}</Button>}/> : <div className="grid min-h-0 min-w-0 flex-1 grid-cols-[minmax(220px,min(30%,340px))_minmax(0,1fr)] @max-[680px]:grid-cols-1 @max-[680px]:grid-rows-[minmax(240px,40%)_minmax(0,1fr)]">
       <nav className="flex min-h-0 min-w-0 flex-col overflow-hidden border-r border-whx-border-soft bg-whx-side @max-[680px]:border-b @max-[680px]:border-r-0" aria-label={uiText("Registos de conhecimento")}>
         <KnowledgeFilters query={query} onQuery={setQuery} category={category} onCategory={setCategory} categories={categories} labels={categoryLabel} consolidate={onConsolidate ? () => void consolidate() : undefined} disabled={busy || consolidating || consolidationInFlight || catalog.entries.length < 2} pending={consolidationInFlight} preparing={consolidating}/>
         <div className="min-h-0 flex-1 overflow-y-auto p-2">

@@ -30,3 +30,12 @@ it('hides only presentation in Zen and restores exact saved geometry on Escape',
   expect(result.current.sideDrawer).toBe('docker')
   expect(loadWorkbenchState('/atlas')).toEqual(before)
 })
+
+
+it('aligns embedded project navigation with the outer Electron titlebar without a second frame inset', () => {
+  const embedded = workbenchPresentation(false, false, true)
+  expect(embedded).toContain('!p-0')
+  expect(embedded).not.toContain('!px-0.5')
+  expect(embedded).not.toContain('!pt-0.5')
+  expect(workbenchPresentation(false)).toContain('!px-0.5')
+})

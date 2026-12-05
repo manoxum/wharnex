@@ -2,4 +2,4 @@ export { Bootstrap, WorkspaceSideRail, type Drawer, WorkspaceTopbar, WorkbenchSt
 export { useWorkbenchLayout, workbenchPresentation } from './shell'
 export { WorkbenchCommandCenter } from './shell'
 export { OperationalWorkbench } from './shell'
-export { WorkbenchDesk, selectDeskMode, selectDeskTool, useDeskNavigation } from './desk'
+export { WorkbenchDesk, selectDeskMode, selectDeskTool, useDeskNavigation, useWorkbenchAssistant } from './desk'

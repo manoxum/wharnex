@@ -12,7 +12,7 @@ import { useRememberedChatEngine, prepareNewChat, persistNewWorkspaceChat, sendT
 import { api, APIError, type LiveEventStream, type EventStreamCoalescer } from '../../lib/transport'
 import { exportTraceChatItem, resolveExportTraceMetadata, BundleRoutingError, bundleFailureKind, isNonTerminalBundleRoutingError, expectedResponseBundleName } from '../../lib/artifacts'
 import { isAutomaticAutomationMode, isAutoApproveAutomationMode, knowledgeConsolidationPending, requestChainActive, activePendingRequestId, pendingRequestRecoveryPrompt, sessionHasPendingRequest, sessionOwnsRequest, hasRecordedRequest, pendingDeliveryResumeOutcome } from '../../lib/agent'
-import { Bootstrap, WorkspaceSideRail, type Drawer, WorkspaceTopbar, WorkbenchStatusBar, WorkspaceShell, WorkbenchDesk, useDeskNavigation, useWorkbenchLayout, workbenchPresentation, WorkbenchCommandCenter, OperationalWorkbench } from '../../components/workspace'
+import { Bootstrap, WorkspaceSideRail, type Drawer, WorkspaceTopbar, WorkbenchStatusBar, WorkspaceShell, WorkbenchDesk, useDeskNavigation, useWorkbenchAssistant, useWorkbenchLayout, workbenchPresentation, WorkbenchCommandCenter, OperationalWorkbench } from '../../components/workspace'
 import { AgentWorkspace } from '../../components/agent'
 import { ChatPanel } from '../../components/chat'
 import { TerminalWorkspace } from '../../components/terminal'
@@ -89,7 +89,6 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   const [attentionHistoryState, setAttentionHistoryState] = useState<{ projectPath: string; items: AttentionItem[] }>({ projectPath: '', items: [] })
   const workbench = useWorkbenchLayout(session?.project_path || '', embeddedProject, surfaceRequest?.kind === 'terminal', Boolean(surfaceRequest))
   const { initialWorkbench, sideDrawer, setSideDrawer, rightDrawer, setRightDrawer, leftDrawerWidth, setLeftDrawerWidth, rightDrawerWidth, setRightDrawerWidth, railLayout, setRailLayout, terminalOpen, setTerminalOpen, terminalHeight, setTerminalHeight, setFocusMode } = workbench
-  const [editorAssistant, setEditorAssistant] = useState(true)
   const { railNavigation, primaryDestination, taskCanvas, showWorkbenchMode, showWorkbenchTool, leaveTaskCanvas } = useDeskNavigation({
     mode, left: sideDrawer, right: rightDrawer, onMode: setMode, onLeft: setSideDrawer, onRight: setRightDrawer,
     onRevealTools: () => { workbench.setZenMode(false); workbench.setFocusMode(false) },
@@ -112,6 +111,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   const [editorOpenNonce, setEditorOpenNonce] = useState(surfaceRequest?.kind === 'editor' && surfaceRequest.path ? 1 : 0)
   const [explorerReveal, setExplorerReveal] = useState<{ path?: string; nonce: number }>({ nonce: 0 })
   const [splitSurface, setSplitSurface] = useState<{ direction: WorkspaceSplitDirection; target: WorkspaceSurfaceTarget; ratio: number }>()
+  const assistant = useWorkbenchAssistant(mode, sideDrawer, rightDrawer, workbench.focusMode, workbench.zenMode, Boolean(splitSurface))
   const [surfaceTabs, setSurfaceTabs] = useState<WorkspaceSurfaceTarget[]>(() => initialSurfaceTarget ? [initialSurfaceTarget] : [])
   const [activeSurfaceKey, setActiveSurfaceKey] = useState(() => initialSurfaceTarget ? workspaceSurfaceKey(initialSurfaceTarget) : '')
   const [hiddenSurfaceKeys, setHiddenSurfaceKeys] = useState<string[]>([])
@@ -3001,7 +3001,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     onRunInTerminal: runInTerminal,
   } satisfies Partial<ComponentProps<typeof WorkspaceSideRail>>
 
-  return <main className={workbenchPresentation(workbench.focusMode, workbench.zenMode)}>
+  return <main className={workbenchPresentation(workbench.focusMode, workbench.zenMode, Boolean(embeddedProject))}>
     <WorkbenchCommandCenter zenMode={workbench.zenMode} onZen={() => workbench.setZenMode((value) => !value)} session={session} onMode={showWorkbenchMode} onTool={(drawer) => { if (drawer) showWorkbenchTool(drawer, railLayout.right.includes(drawer as WorkspaceTool) || railLayout.pinned.right.includes(drawer as WorkspaceTool) ? 'right' : 'left') }} onOpenFile={openFileFromChat} onSettings={() => setProjectSettingsOpen(true)} onTerminal={workbench.toggleTerminal} onFocus={() => workbench.setFocusMode((focus) => !focus)} onRestore={workbench.restoreLayout}/>
     {!embeddedProject && <WorkspaceTopbar recent={recent} onOpenProject={focusProject} config={config} session={session} mode={mode} executionMode={executionMode} automationMode={automationMode} attention={attentionSummary} restartPending={restartPending} restartBlocked={requestChainActive(session)} busy={busy} onMode={showWorkbenchMode} onAttention={() => setAttentionPreviewOpen((open) => !open)} onRestartPending={() => void openRestartConfirmation(activeChatId)} onSettings={() => setProjectSettingsOpen(true)} onClose={closeWorkspace} onSession={setSession} />}
     {attentionPreviewOpen && <AttentionPopover
@@ -3026,8 +3026,8 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     />}
     <ErrorToast open={Boolean(error)} message={error} onDismiss={() => setError(undefined)} onShowInChat={errorChatRef?.message === error ? () => void showErrorInChat() : undefined} />
     <div className={`workspace-body ${sideDrawer || rightDrawer ? 'drawer-open' : ''}`} style={{ ['--terminal-height' as string]: terminalOpen ? `${terminalHeight}px` : '0px' } as React.CSSProperties}>
-      <WorkbenchDesk mode={mode} primaryDestination={primaryDestination} taskCanvas={taskCanvas} toolsVisible={!workbench.focusMode && !workbench.zenMode} assistant={editorAssistant} allowAssistant={!rightDrawer && sideDrawer !== 'git' && !workbench.focusMode && !workbench.zenMode}
-        onToggleAssistant={() => setEditorAssistant((visible) => !visible)}
+      <WorkbenchDesk mode={mode} primaryDestination={primaryDestination} taskCanvas={taskCanvas} toolsVisible={!workbench.focusMode && !workbench.zenMode} assistant={assistant.visible} activeTool={assistant.tool} allowAssistant={assistant.allowed}
+        onToggleAssistant={assistant.toggle}
         left={<WorkspaceSideRail
         session={session}
         busy={activeBusy}
@@ -3071,19 +3071,19 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
           attentionItems={attentionItems}
           chatgptAttentionNonce={chatgptAttentionNonce}
           inspectorAttention={inspectorAttention}
-          singlePane={Boolean(mode === 'editor' || !workbench.focusMode && (rightDrawer === 'library' || sideDrawer && rightDrawer || sideDrawer === 'knowledge' || sideDrawer === 'cli-accounts'))}
+          singlePane={Boolean(assistant.compact || !workbench.focusMode && (rightDrawer === 'library' || sideDrawer && rightDrawer || sideDrawer === 'knowledge' || sideDrawer === 'cli-accounts'))}
           deskChrome
           onOpenAttention={openAttentionItem}
           onAttentionAction={runAttentionItemAction}
           onOpenAttentionDrawer={() => openLeftDrawer('attention')}
-          railVisible={mode === 'agent' || editorAssistant}
+          railVisible={mode === 'agent' || assistant.visible}
           onExportChat={exportActiveChat}
           onReorderChat={reorderChat}
           onDetachChat={(chatId, point) => point ? moveSurfaceByDrag(surfaceTarget('chat', { chatId }), point) : detachSurface(surfaceTarget('chat', { chatId }))}
           onSplitChat={(chatId, direction) => splitWorkspaceSurface(surfaceTarget('chat', { chatId }), direction)}
           chatProps={{ ...sharedChatProps, chats: mainVisibleChats }}
           inspectorProps={{
-		  config, session, events, manualPrompt, busy: activeBusy, chat: activeChat, chats, chatgptSuspended: suspendWorkbenchEngine(shellActive, mode, activeChat?.engine, projectSettingsOpen || restartModalOpen),
+		  config, session, events, manualPrompt, busy: activeBusy, chat: activeChat, chats, chatgptSuspended: suspendWorkbenchEngine(shellActive, assistant.engineMode, activeChat?.engine, projectSettingsOpen || restartModalOpen),
 		  onChatGPTURL: bindChatGPTURL, onChatGPTActivity: handleChatGPTActivity, onContextSent: markContextSent, onExecute: execute, onApproveDebug: approveDebug, onRetryDependencyNetwork: retryDependencyNetwork, onRetryHostDependencyRepair: retryHostDependencyRepair, onRejectExecutionPlan: rejectExecutionPlan, onRejectPendingChanges: rejectPendingChanges, onControlExecutionPlan: controlExecutionPlan, onPrepareExecutionPlanReversal: prepareExecutionPlanReversal,
             onManualPlan: submitManualPlan, onPlanFile: submitPlanFile, onBundleFile: submitBundleFile, onTransportFailure: failRemoteInput, onCancelPendingRequest: cancelPendingRequest, onResendPendingRequest: retryPreparedPromptDelivery, onSession: setSession, onResolveConflictWithGPT: resolveConflictWithGPT,
             onChatPatch: (patch) => updateWorkspaceChat(activeChatId, session.project_path, patch),

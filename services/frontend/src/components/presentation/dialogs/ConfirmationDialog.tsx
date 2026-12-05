@@ -5,8 +5,8 @@ import { createPortal } from 'react-dom'
 import { Icon, type IconName } from '../chrome/Icon'
 import { Button } from '../workbench'
 export type ConfirmationAction = { label: string; description?: string; icon?: IconName; tone?: 'neutral' | 'primary' | 'danger'; run: () => void }
-export function ConfirmationDialog({ title, description, icon = 'info', busy = false, error, actions, children, onCancel, initialAction = 0 }: {
-  title: string; description: string; icon?: IconName; busy?: boolean; error?: string; actions: ConfirmationAction[]; children?: ReactNode; onCancel: () => void; initialAction?: number
+export function ConfirmationDialog({ title, description, icon = 'info', busy = false, error, actions, children, onCancel, initialAction = 0, compact = false }: {
+  title: string; description: string; icon?: IconName; busy?: boolean; error?: string; actions: ConfirmationAction[]; children?: ReactNode; onCancel: () => void; initialAction?: number; compact?: boolean
 }) {
   const t = useTranslation()
   const root = useRef<HTMLElement>(null)
@@ -33,7 +33,7 @@ export function ConfirmationDialog({ title, description, icon = 'info', busy = f
   }, [busy])
   const choices = actions.some((action) => action.description)
   return createPortal(<div className="fixed inset-0 z-[10060] grid place-items-center bg-[var(--theme-overlay)] p-4 backdrop-blur-sm" data-confirmation-overlay>
-    <section ref={root} data-wharnex-confirmation tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`} aria-busy={busy} className="grid max-h-[calc(100vh-32px)] w-[min(420px,calc(100vw-32px))] gap-3 overflow-y-auto rounded-lg border border-whx-border bg-whx-surface p-5 text-whx-label text-whx-text shadow-[0_16px_48px_var(--theme-shadow)]">
+    <section ref={root} data-wharnex-confirmation tabIndex={-1} role="alertdialog" aria-modal="true" aria-labelledby={`${id}-title`} aria-describedby={`${id}-description`} aria-busy={busy} className={`grid max-h-[calc(100vh-32px)] overflow-y-auto rounded-xl border border-whx-border bg-whx-surface text-whx-label text-whx-text shadow-[0_16px_48px_var(--theme-shadow)] ${compact ? 'w-[min(360px,calc(100vw-32px))] gap-2.5 p-4 [&_button]:!min-h-8 [&_button]:!py-1' : 'w-[min(420px,calc(100vw-32px))] gap-3 p-5'}`}>
       <header className="flex items-center gap-3"><span className="grid size-6 shrink-0 place-items-center rounded-md bg-whx-muted text-whx-faint"><Icon name={icon} size={18}/></span><h2 id={`${id}-title`} className="!m-0 !text-[calc(15px*var(--ui-font-scale))] !font-semibold !leading-snug !text-whx-text">{title}</h2></header>
       <p id={`${id}-description`} className="!m-0 !text-whx-label !leading-relaxed !text-whx-soft">{description}</p>
       {children}

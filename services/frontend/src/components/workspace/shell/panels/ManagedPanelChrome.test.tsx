@@ -2,6 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { setLocalePreference } from '../../../../lib/workspace/localization'
 import { ManagedPanelChrome } from './ManagedPanelChrome'
+import { WorkbenchTabs } from '../../../presentation/tabs'
 import { PanelOptions } from './PanelOptions'
 import { IconButton, PanelHeader } from '../../../presentation/workbench'
 
@@ -25,4 +26,22 @@ it('keeps refresh in the shared bar and moves only the header close action into 
   fireEvent.click(screen.getByRole('button', { name: /Fechar painel|Close panel/ }))
   expect(close).toHaveBeenCalledOnce()
   expect(screen.queryByRole('dialog')).toBeNull()
+})
+
+it('removes destination title rows and keeps actions in the component tabs', () => {
+  const refresh = vi.fn()
+  const view = render(<ManagedPanelChrome label="UI Lab" options={<button>Panel options</button>}>
+    <section><PanelHeader title="UI Lab" actions={<button onClick={refresh}>Refresh tests</button>}/>
+      <WorkbenchTabs label="UI Lab areas" value="tests" onChange={vi.fn()} items={[{id:'tests', label:'Tests', icon:'flask'}]}/>
+    </section>
+  </ManagedPanelChrome>)
+  const slot = view.container.querySelector('[data-panel-toolbar-slot]') as HTMLElement
+  expect(within(slot).getByRole('button', {name:'Panel options'})).toBeTruthy()
+  fireEvent.click(within(slot).getByRole('button', {name:'Refresh tests'}))
+  expect(refresh).toHaveBeenCalledOnce()
+  expect(view.container.querySelector('[data-panel-chrome] span')).toBeNull()
+  expect(view.container.querySelector('[data-panel-inline-fallback]')).toHaveProperty('hidden',true)
+  view.rerender(<ManagedPanelChrome preserveTitle label="Project explorer" options={<button>Explorer options</button>}><section>Files</section></ManagedPanelChrome>)
+  expect(screen.getByText('Project explorer')).toBeTruthy()
+  expect(screen.getByRole('toolbar').contains(screen.getByText('Project explorer'))).toBe(true)
 })

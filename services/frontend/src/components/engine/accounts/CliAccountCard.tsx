@@ -27,7 +27,7 @@ export function CliAccountCard({ expanded, usageAvailable = true, engine, accoun
   const initials = account.label.trim().slice(0, 2).toUpperCase() || '?'
   return <div data-account={account.id} className={`group/account grid gap-2 rounded-xl border border-solid bg-whx-surface px-3 py-2.5 ${inUse ? 'border-whx-accent/50' : 'border-whx-border-soft hover:border-whx-border'}`}>
     <div className="flex flex-wrap items-center gap-3">
-      <button type="button" className={`${rowButton} !opacity-100 disabled:!cursor-default`} onClick={() => { if (expanded === undefined) setOpen((state) => !state) }} aria-expanded={open} disabled={expanded !== undefined} aria-label={`${account.label}: detalhes`}>
+      <button type="button" className={`${rowButton} !opacity-100 disabled:!cursor-default`} onClick={() => { if (expanded === undefined) setOpen((state) => !state) }} aria-expanded={open} disabled={expanded !== undefined} aria-label={`${account.label}: ${expanded === undefined ? 'detalhes' : 'account'}`}>
         <span className={`relative grid size-9 shrink-0 place-items-center rounded-xl text-whx-label font-semibold text-whx-text ${engine === 'codex' ? 'bg-whx-accent/20' : 'bg-whx-warning/20'}`} aria-hidden="true">
           {initials}
           <span className={`absolute -bottom-px -right-px size-2 rounded-full border border-solid border-whx-surface ${usage ? (online ? 'bg-whx-success' : 'bg-whx-warning') : 'bg-whx-border'}`}/>

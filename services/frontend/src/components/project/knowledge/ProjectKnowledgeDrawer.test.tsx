@@ -1,7 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../../lib/transport/http/api'
 import type { Session } from '../../../types'
+import { ManagedPanelChrome } from '../../workspace/shell/panels/ManagedPanelChrome'
+import { PanelOptions } from '../../workspace/shell/panels/PanelOptions'
 import { ProjectKnowledgeDrawer } from './ProjectKnowledgeDrawer'
 
 const session = {
@@ -26,10 +28,11 @@ describe('ProjectKnowledgeDrawer', () => {
 
     const toolchain = await screen.findByRole('button', { name: /toolchain-node/ })
     expect(toolchain.getAttribute('aria-current')).toBe('page')
-    expect(screen.getByText('r8')).toBeTruthy()
+    const summary = within(screen.getByLabelText('Resumo do conhecimento'))
+    expect(summary.getByText('Revisão').nextElementSibling?.textContent).toBe('r8')
     expect(screen.queryByRole('button', { name: /Consolidar com GPT/i })).toBeNull()
-    expect(screen.getByText('2 registos')).toBeTruthy()
-    expect(screen.getByText('1 para auto-evolução')).toBeTruthy()
+    expect(summary.getByText('Registos').nextElementSibling?.textContent).toBe('2')
+    expect(summary.getByText('auto-evolução').nextElementSibling?.textContent).toBe('1')
     expect(screen.getByText('When building Desktop, use Node 22.')).toBeTruthy()
     const article = document.querySelector('.translatable-markdown')?.parentElement?.className || ''
     expect(article).toContain('[&_.markdown-content]:!text-whx-readable')
@@ -38,6 +41,34 @@ describe('ProjectKnowledgeDrawer', () => {
     fireEvent.change(screen.getByRole('combobox', { name: 'Filtrar categoria de conhecimento' }), { target: { value: 'product_domain' } })
     expect(screen.getByRole('button', { name: /billing-rules/ }).getAttribute('aria-current')).toBe('page')
     expect(screen.queryByRole('button', { name: /toolchain-node/ })).toBeNull()
+  })
+
+  it('keeps the managed actions in the knowledge summary while the catalogue loads and refreshes', async () => {
+    let resolveCatalog!: (data: { catalog: typeof catalog }) => void
+    const refresh = vi.spyOn(api, 'projectKnowledgeCatalog')
+      .mockReturnValueOnce(new Promise((resolve) => { resolveCatalog = resolve }))
+      .mockResolvedValue({ catalog })
+    const close = vi.fn()
+    const { container } = render(<ManagedPanelChrome label="Conhecimento do projeto"
+      options={<PanelOptions label="Conhecimento do projeto" scale={1} onScale={vi.fn()} onClose={close}/>}>
+      <ProjectKnowledgeDrawer session={session} onClose={close}/>
+    </ManagedPanelChrome>)
+
+    const toolbar = within(await screen.findByRole('toolbar', { name: 'Ferramentas do painel Conhecimento do projeto' }))
+    const refreshButton = toolbar.getByRole('button', { name: 'Atualizar conhecimentos' })
+    expect(refreshButton).toHaveProperty('disabled', true)
+    expect(container.querySelector('[data-panel-inline-fallback]')).toHaveProperty('hidden', true)
+
+    resolveCatalog({ catalog })
+    const summary = await screen.findByLabelText('Resumo do conhecimento')
+    expect(summary.closest('[data-knowledge-summary]')).toBe(refreshButton.closest('[data-knowledge-summary]'))
+    expect(summary.closest('[data-knowledge-summary]')).not.toBeNull()
+    fireEvent.click(refreshButton)
+    await waitFor(() => expect(refresh).toHaveBeenCalledTimes(2))
+
+    fireEvent.click(toolbar.getByRole('button', { name: 'Opções do painel Conhecimento do projeto' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Fechar painel' }))
+    expect(close).toHaveBeenCalledOnce()
   })
 
   it('starts GPT consolidation from the knowledge panel', async () => {

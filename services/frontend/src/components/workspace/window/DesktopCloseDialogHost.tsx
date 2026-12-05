@@ -63,14 +63,14 @@ export function DesktopCloseDialogHost({ terminals = [] }: { terminals?: Termina
   if (!prompt) return null
   const subject = prompt.hasProject ? prompt.projectName : 'esta janela'
   const running = runningTerminalProcesses(terminals)
-  return <ConfirmationDialog title="Close Wharnex?" description={`Last window · ${subject}. Choose how Wharnex should continue.`} icon="workspace" busy={busy} error={error} onCancel={() => { void choose('cancel') }} actions={[
+  return <ConfirmationDialog compact title="Close Wharnex?" description={`Last window · ${subject}`} icon="workspace" busy={busy} error={error} onCancel={() => { void choose('cancel') }} actions={[
     { label: 'Cancel', run: () => { void choose('cancel') } },
     { label: closeChoices.find(item => item.id === choice)!.label, tone: choice === 'close-all' ? 'danger' : 'primary', run: () => { void choose(choice) } },
   ]}>
     <CloseWindowChoices value={choice} busy={busy} onChange={setChoice}/>
-    {running.length > 0 && <label className="mt-3 flex cursor-pointer items-start gap-2 text-whx-label text-whx-soft">
-      <input type="checkbox" className="mt-0.5" checked={terminate} disabled={busy} onChange={(event) => setTerminate(event.target.checked)}/>
-      <span>{running.length === 1 ? 'Há 1 processo em execução num terminal.' : `Há ${running.length} processos em execução nos terminais.`} Encerrar também ao fechar? Se não, continuam a correr e voltam ao reabrir o Wharnex.</span>
+    {running.length > 0 && <label className="flex cursor-pointer items-start gap-2 rounded-lg bg-whx-muted px-2.5 py-2 text-whx-label text-whx-soft">
+      <input type="checkbox" className="!m-0 mt-0.5 !size-3.5 !min-h-0 !min-w-0 shrink-0 !p-0 accent-whx-primary" checked={terminate} disabled={busy} onChange={(event) => setTerminate(event.target.checked)}/>
+      <span>{running.length === 1 ? 'Há 1 processo em execução num terminal.' : `Há ${running.length} processos em execução nos terminais.`} Encerrar ao sair.</span>
     </label>}
   </ConfirmationDialog>
 }

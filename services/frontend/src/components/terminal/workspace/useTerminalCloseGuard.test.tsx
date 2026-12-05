@@ -41,6 +41,7 @@ describe('useTerminalCloseGuard', () => {
     render(<Harness closeProject={closeProject} />)
     publishRunningTerminal()
     fireEvent.click(screen.getByRole('button', { name: 'Fechar projeto' }))
+    fireEvent.click(screen.getByRole('radio', { name: /Encerrar processos de terminal/ }))
     fireEvent.click(screen.getByRole('button', { name: /Encerrar processos de terminal/ }))
     await waitFor(() => expect(closeTerminal).toHaveBeenCalledWith('ses-one', 'pty_one'))
     await waitFor(() => expect(closeProject).toHaveBeenCalledWith(projectPath))
