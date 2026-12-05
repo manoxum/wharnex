@@ -19,16 +19,12 @@
 }
 
 .git-worktree-card,
-.git-branch-hero,
-.git-merge-card,
 .git-pending-list li,
 .git-remote-list li {
   border-radius: var(--radius-control);
   box-shadow: none;
 }
-.git-worktree-card,
-.git-branch-hero,
-.git-merge-card {
+.git-worktree-card {
   border-color: var(--theme-border-soft);
   background: var(--theme-surface);
 }

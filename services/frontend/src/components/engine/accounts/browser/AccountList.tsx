@@ -1,0 +1,35 @@
+import type { CliAccountProfile, CliUsage } from '../../../../lib/engine'
+import { planLabel } from '../../../../lib/engine'
+import { Icon } from '../../../presentation/chrome/Icon'
+import { translate as uiText } from '../../../../lib/workspace/localization'
+
+type Props = {
+  accounts: CliAccountProfile[]; usage: Record<string, CliUsage | undefined>
+  errors: Record<string, string | undefined>; activeId?: string
+  onSelect: (id: string) => void
+}
+
+export function AccountList({ accounts, usage, errors, activeId, onSelect }: Props) {
+  return <ul aria-label="Accounts" className="m-0 grid list-none gap-2 p-0">
+    {accounts.map(account => {
+      const reading = usage[account.id]
+      return <li key={account.id}>
+        <button type="button" aria-label={`${account.label}: detalhes`} onClick={() => onSelect(account.id)}
+          className="!flex !w-full !min-w-0 !cursor-pointer !items-center !gap-3 !rounded-xl !border !border-solid !border-whx-border-soft !bg-whx-surface !px-4 !py-3 !text-left !shadow-none hover:!border-whx-accent/50 hover:!bg-whx-muted focus-visible:!outline focus-visible:!outline-whx-accent">
+          <span aria-hidden="true" className="grid size-10 shrink-0 place-items-center rounded-xl bg-whx-accent/10 text-whx-body font-semibold text-whx-accent">{account.label.slice(0, 2).toUpperCase()}</span>
+          <span className="min-w-0 flex-1">
+            <span className="flex min-w-0 flex-wrap items-center gap-2 text-whx-body font-semibold text-whx-text">
+              <span className="truncate">{account.label}</span>
+              {activeId === account.id && <small className="rounded-full bg-whx-accent/15 px-2 py-0.5 text-whx-caption font-medium text-whx-accent">{uiText('Em uso')}</small>}
+            </span>
+            <span className={`block truncate text-whx-label ${errors[account.id] ? 'text-whx-danger' : 'text-whx-faint'}`}>
+              {errors[account.id] ? 'Needs attention' : reading ? (reading.loggedIn ? 'Signed in' : 'Not signed in') : uiText('A verificar…')}
+            </span>
+          </span>
+          {reading?.plan && <span data-plan className="shrink-0 rounded-full border border-whx-border-soft px-2 py-1 text-whx-caption text-whx-soft">{planLabel(reading.plan)}</span>}
+          <span className="shrink-0 text-whx-faint"><Icon name="chevron" size={16}/></span>
+        </button>
+      </li>
+    })}
+  </ul>
+}

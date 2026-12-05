@@ -2,8 +2,7 @@
 
 
 .git-section,
-.git-worktree-card,
-.git-branch-hero {
+.git-worktree-card {
   border-color: color-mix(in srgb, var(--theme-border) 76%, transparent);
   border-radius: 13px;
   background: color-mix(in srgb, var(--theme-surface) 96%, var(--theme-elevated));

@@ -1,3 +1,4 @@
+import { projectHomeWindowOptions } from './project-home.mjs'
 import { installLocalEditorContextMenu } from './editor-menu.mjs'
 import { requestLastDesktopWindowClose } from '../last-window.mjs'
 
@@ -28,6 +29,7 @@ export function createDesktopWindowCreator({
       // The renderer still owes a decision on this session.
       pending: Boolean(launch.recovery.pending),
     } : undefined
+    const homeOptions = projectHomeWindowOptions({ recovery, surface, browserMonitor })
     const initialWindowPlacement = surface ? { width: 1280, height: 820, maximized: false } : loadWindowPlacement(id)
     if (browserMonitor) Object.assign(initialWindowPlacement, { width: 1440, height: 860, maximized: false })
     const win = new BrowserWindow({
@@ -36,6 +38,7 @@ export function createDesktopWindowCreator({
       ...(Number.isFinite(initialWindowPlacement.x) && Number.isFinite(initialWindowPlacement.y) ? { x: initialWindowPlacement.x, y: initialWindowPlacement.y } : {}),
       minWidth: surface || browserMonitor ? 760 : MIN_DESKTOP_WINDOW_SIZE.width,
       minHeight: surface || browserMonitor ? 520 : MIN_DESKTOP_WINDOW_SIZE.height,
+      ...homeOptions,
       title: browserMonitor ? 'Navegadores · Wharnex' : desktopWindowTitle('', DESKTOP_INSTANCE),
       icon: DESKTOP_ICON,
       name: `wharness-${id}`,
@@ -58,7 +61,7 @@ export function createDesktopWindowCreator({
     }
     desktopWindows.set(id, state)
     if (!browserMonitor) setMainWindow(win)
-    if (!surface && initialWindowPlacement.maximized) win.maximize()
+    if (!surface && !homeOptions && initialWindowPlacement.maximized) win.maximize()
 
     const target = new URL(FRONTEND_URL)
     target.searchParams.set('wharnessWindow', id)

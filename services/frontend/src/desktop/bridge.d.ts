@@ -153,11 +153,8 @@ interface WharnessDesktopBridge {
     open(request: { storageRef: string }): Promise<{ ok: boolean }>
     removeChat(request: { cacheKey: string }): Promise<{ ok: boolean }>
   }
-  clipboard: {
-    copyContextZip(request: { sessionId: string }): Promise<ContextClipboardResult>
-    readText(): Promise<string>
-    writeText(text: string): Promise<{ ok: boolean }>
-  }
+  clipboard: DesktopClipboardBridge
+
   /** Opens a UI Lab guide in the Wharnex-owned browser; the URL is derived in the main process. */
   uiTesting?: {
     openGuide(request: { sessionId: string; runId: string; format: 'html' | 'pdf' | 'md' }): Promise<{ ok: boolean }>

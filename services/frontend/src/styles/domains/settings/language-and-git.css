@@ -76,29 +76,13 @@
 .git-worktree-card p { margin: 0; color: var(--theme-text-muted); font-size: calc(7.6px * var(--ui-font-scale)); line-height: 1.4; }
 .git-worktree-badge { padding: 3px 7px; border: 1px solid var(--theme-border-soft); border-radius: 999px; background: var(--theme-muted); color: var(--theme-text-muted); font-size: calc(7.2px * var(--ui-font-scale)); white-space: nowrap; }
 .git-pending-actions { padding-bottom: 1px; }
-.git-pending-list, .git-branch-list, .git-commit-list, .git-remote-list { margin: 0; padding: 0; list-style: none; }
+.git-pending-list, .git-commit-list, .git-remote-list { margin: 0; padding: 0; list-style: none; }
 .git-pending-list { display: grid; gap: 7px; }
 .git-pending-list li { padding: 9px; display: grid; gap: 6px; border: 1px solid var(--theme-border-soft); border-radius: 8px; background: var(--theme-bg); }
 .git-pending-head { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
 .git-pending-subject { min-width: 0; color: var(--theme-text); font-size: calc(8.6px * var(--ui-font-scale)); line-height: 1.4; }
 .git-pending-paths { margin: 0; color: var(--theme-text-muted); font-size: calc(7.4px * var(--ui-font-scale)); word-break: break-all; }
-.git-branch-hero { padding: 10px; display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 9px; border: 1px solid var(--theme-border-soft); border-radius: 9px; background: var(--theme-bg); }
-.git-branch-icon { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 9px; background: var(--theme-muted); color: var(--theme-text-soft); }
-.git-branch-hero > div, .git-merge-card > div:first-child { min-width: 0; display: grid; gap: 2px; }
-.git-branch-hero > div > span, .git-merge-card > div:first-child > span { color: var(--theme-text-muted);  letter-spacing: .05em; text-transform: uppercase; }
-.git-branch-hero strong, .git-merge-card strong { overflow: hidden; color: var(--theme-text);  text-overflow: ellipsis; white-space: nowrap; }
-.git-branch-hero small { color: var(--theme-text-muted);  }
-.git-merge-card { padding: 10px; display: grid; gap: 8px; border: 1px solid var(--theme-border-soft); border-radius: 9px; background: var(--theme-bg); }
-.git-branch-group { display: grid; gap: 5px; }
-.git-branch-list { display: grid; gap: 2px; }
-.git-branch-list li { min-height: 30px; padding: 4px 7px; display: grid; grid-template-columns: 18px minmax(90px, auto) minmax(0, 1fr); align-items: center; gap: 6px; border-radius: 6px; color: var(--theme-text-soft); }
-.git-branch-list li:hover { background: var(--theme-hover); }
-.git-branch-list li.current { background: var(--theme-accent-soft); color: var(--theme-text); }
-.git-branch-list li.remote { color: var(--theme-text-muted); }
-.git-branch-marker { display: grid; place-items: center; color: var(--theme-text-muted); }
-.git-branch-list li.current .git-branch-marker { color: var(--theme-accent); }
 .git-branch-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap;  font-weight: 650; }
-.git-branch-subject { overflow: hidden; color: var(--theme-text-muted);  text-overflow: ellipsis; white-space: nowrap; }
 
 
 .git-commit-list { display: grid; }
@@ -136,8 +120,8 @@
 .git-message-preview summary { color: var(--theme-text-muted); font-size: calc(8px * var(--ui-font-scale)); cursor: pointer; }
 .git-message-preview pre { margin: 5px 0 0; padding: 7px; border-radius: 6px; background: var(--theme-bg); color: var(--theme-text-soft); font-family: var(--mono-font-family, monospace); font-size: calc(8px * var(--ui-font-scale)); white-space: pre-wrap; }
 @media (max-width: 720px) {
-  .git-worktree-card, .git-branch-hero { grid-template-columns: 34px minmax(0, 1fr); }
-  .git-worktree-badge, .git-branch-hero > .git-action { grid-column: 2; justify-self: start; }
+  .git-worktree-card { grid-template-columns: 34px minmax(0, 1fr); }
+  .git-worktree-badge { grid-column: 2; justify-self: start; }
   .git-drawer .git-history-row { grid-template-columns: auto minmax(0, 1fr); }
   .git-drawer .git-commit-graph { grid-row: 1 / span 2; }
   .git-drawer .git-history-tail { grid-column: 2; justify-content: space-between; padding: 0 0 5px; }

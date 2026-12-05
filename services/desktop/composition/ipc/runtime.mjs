@@ -140,7 +140,7 @@ export function createDesktopIPCRegistrar(d) {
         decodeChatAttachmentSet, chatAttachmentRoot, createPersistentAttachmentPreview,
       },
       clipboard: {
-        registerClipboardIPC, clipboard, ClipboardItem, app, fetchContextZip,
+        registerClipboardIPC, clipboard, ClipboardItem, app, fetchContextZip, shell,
       },
       uitesting: {
         registerUITestingGuideIPC, shell, backendURL: BACKEND_URL,

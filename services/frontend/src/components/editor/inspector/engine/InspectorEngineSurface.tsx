@@ -1,3 +1,4 @@
+import { useEditorAssistant, useEditorAssistantOutlet } from '../../../presentation/workbench/assistant'
 import { isCliEngine } from '../../../../lib/engine'
 import { CliTerminalPool } from '../../../engine/CliTerminalPool'
 import type { Session, ChatGPTActivity } from '../../../../types'
@@ -30,8 +31,11 @@ export function InspectorEngineSurface({ visible, globallySuspended, allowEmbedd
   onPlanFile: (json: string, requestId: string) => Promise<string>
   onBundleFile: (contentBase64: string, requestId: string, filename: string) => Promise<string>
 }) {
+  const companion = useEditorAssistant()
+  const outlet = useEditorAssistantOutlet()
+  const cliVisible = visible && !globallySuspended && (!companion || Boolean(outlet))
   return <>
-    <CliTerminalPool activeChat={activeChat} chats={chats} session={session} visible={visible && !globallySuspended} sessionBound={sessionBound} onChatPatch={onChatPatch}/>
+    <CliTerminalPool activeChat={activeChat} chats={chats} session={session} visible={cliVisible} sessionBound={sessionBound} onChatPatch={onChatPatch}/>
     {allowEmbeddedBrowser && activeChat && sessionBound && !isCliEngine(activeChat.engine) && <div className="desktop-chatgpt-pool" hidden={!visible}>
     <div className="desktop-chatgpt-pool-item active">
       <ChatGPTDesktopPane

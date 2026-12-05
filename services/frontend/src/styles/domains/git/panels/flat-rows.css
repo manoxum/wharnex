@@ -2,8 +2,7 @@
 
 
 .git-section,
-.git-worktree-card,
-.git-branch-hero {
+.git-worktree-card {
   border: 1px solid var(--theme-border-soft);
   border-right: 0;
   border-bottom: 0;
@@ -13,8 +12,7 @@
   box-shadow: none;
 }
 .git-section { padding: 12px 0; gap: 10px; }
-.git-worktree-card,
-.git-branch-hero { padding: 10px 0; }
+.git-worktree-card { padding: 10px 0; }
 .git-worktree-status { width: 30px; height: 30px; border-radius: var(--radius-control); }
 .git-action { border-radius: var(--radius-control); box-shadow: none; }
 .git-notice { border-radius: 0; }

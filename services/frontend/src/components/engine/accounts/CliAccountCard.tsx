@@ -9,6 +9,7 @@ import { quotaWindowLabel, weeklyQuota, usageFreshness, displayPercent, formatTo
 import { RingMeter, UsageSpark } from './RingMeter'
 
 type Props = {
+  expanded?: boolean
   usageAvailable?: boolean
   engine: CliEngine; account: CliAccountProfile; usage?: CliUsage; error?: string; inUse: boolean; canUse: boolean; view?: UsageView; onActivateQuota?: () => void
   onExport?: () => void; onEdit?: () => void; onUse: () => void; onLogin: () => void; onLogout?: () => void; onRemove?: () => void
@@ -17,15 +18,16 @@ const rowButton = '!flex !min-w-0 !flex-1 !cursor-pointer !items-center !gap-2.5
 
 /** One account as a compact row; details and actions open on demand. */
 
-export function CliAccountCard({ usageAvailable = true, engine, account, usage, error, inUse, canUse, view = 'remaining', onUse, onLogin, onLogout, onRemove, onEdit, onExport, onActivateQuota }: Props) {
-  const [open, setOpen] = useState(false)
+export function CliAccountCard({ expanded, usageAvailable = true, engine, account, usage, error, inUse, canUse, view = 'remaining', onUse, onLogin, onLogout, onRemove, onEdit, onExport, onActivateQuota }: Props) {
+  const [localOpen, setOpen] = useState(false)
+  const open = expanded ?? localOpen
   const online = usage?.loggedIn === true
   const weekly = weeklyQuota(usage?.limits)
   const weeklyTone = !weekly ? '' : weekly.usedPercent >= 90 ? 'text-whx-danger' : weekly.usedPercent >= 70 ? 'text-whx-warning' : 'text-whx-soft'
   const initials = account.label.trim().slice(0, 2).toUpperCase() || '?'
   return <div data-account={account.id} className={`group/account grid gap-2 rounded-xl border border-solid bg-whx-surface px-3 py-2.5 ${inUse ? 'border-whx-accent/50' : 'border-whx-border-soft hover:border-whx-border'}`}>
     <div className="flex flex-wrap items-center gap-3">
-      <button type="button" className={rowButton} onClick={() => setOpen((state) => !state)} aria-expanded={open} aria-label={`${account.label}: detalhes`}>
+      <button type="button" className={`${rowButton} !opacity-100 disabled:!cursor-default`} onClick={() => { if (expanded === undefined) setOpen((state) => !state) }} aria-expanded={open} disabled={expanded !== undefined} aria-label={`${account.label}: detalhes`}>
         <span className={`relative grid size-9 shrink-0 place-items-center rounded-xl text-whx-label font-semibold text-whx-text ${engine === 'codex' ? 'bg-whx-accent/20' : 'bg-whx-warning/20'}`} aria-hidden="true">
           {initials}
           <span className={`absolute -bottom-px -right-px size-2 rounded-full border border-solid border-whx-surface ${usage ? (online ? 'bg-whx-success' : 'bg-whx-warning') : 'bg-whx-border'}`}/>
@@ -38,7 +40,7 @@ export function CliAccountCard({ usageAvailable = true, engine, account, usage, 
           <small className="block truncate text-whx-label text-whx-faint">{usage ? (online ? (usage.today ? `Hoje ${formatTokens(usage.today)}` : uiText('Sem uso hoje')) : uiText('Sem sessão')) : usageAvailable ? uiText('A verificar…') : uiText('Consumo indisponível')}{inUse ? ` · ${uiText('Em uso')}` : ''}</small>
         </span>
         {weekly && <span className={`shrink-0 text-whx-label font-medium ${weeklyTone}`} title={`${usage ? usageFreshness(usage) : ''} · Janela semanal · ${view === 'remaining' ? 'restante' : 'usado'}`}>{usage?.limitsSource === 'recorded' ? '~' : ''}{displayPercent(weekly.usedPercent, view)}%</span>}
-        <span className={`text-whx-faint transition-transform ${open ? 'rotate-90' : ''}`}><Icon name="chevron" size={14}/></span>
+        {expanded === undefined && <span className={`text-whx-faint transition-transform ${open ? 'rotate-90' : ''}`}><Icon name="chevron" size={14}/></span>}
       </button>
       <AccountPrimaryActions online={online} inUse={inUse} canUse={canUse} onLogin={onLogin} onUse={onUse} onEdit={onEdit}/>
     </div>

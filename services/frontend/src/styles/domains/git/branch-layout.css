@@ -1,25 +1,3 @@
-@media (max-width: 760px) {
-  .git-branch-hero { grid-template-columns: 34px minmax(0, 1fr); }
-  .git-branch-icon { width: 34px; height: 34px; }
-  .git-branch-hero-actions { grid-column: 1 / -1; justify-content: flex-start; padding-left: 45px; }
-  .git-branch-operations-heading, .git-branch-directory-heading { align-items: start; }
-  .git-branch-operations-heading > small { display: none; }
-  .git-branch-directory-heading > span { max-width: 45%; }
-  .git-remote-merge-footer { align-items: stretch; flex-direction: column; }
-  .git-remote-merge-footer .git-action { align-self: flex-start; }
-  .git-branches-section .git-branch-list li { grid-template-columns: minmax(0, 1fr); gap: 6px; }
-  .git-branch-row-meta { justify-content: flex-start; padding-left: 25px; flex-wrap: wrap; }
-}
-
-@media (max-width: 520px) {
-  .git-branches-section { gap: 11px; }
-  .git-branch-hero-actions { padding-left: 0; }
-  .git-branch-hero-actions { grid-template-columns: repeat(3, 30px); }
-  .git-branch-operations-heading, .git-branch-directory-heading { min-height: 30px; }
-  .git-branch-directory-heading > span { display: none; }
-  .git-branch-sync { flex-wrap: wrap; }
-}
-
 /* Full-window diff review, matching the editor-oriented interaction used by
    file and commit inspection rather than nesting the diff inside the drawer. */
 .git-diff-backdrop {
@@ -137,5 +115,3 @@
 
 .git-history-open:hover .git-commit-subject { color: var(--theme-accent); }
 .git-history-sentinel { min-height: 24px; display: grid; place-items: center; color: var(--theme-text-muted); font-size: calc(7px * var(--ui-font-scale)); }
-@media (max-width: 560px) {
- }

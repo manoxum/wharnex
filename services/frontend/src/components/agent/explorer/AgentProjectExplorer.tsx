@@ -3,6 +3,7 @@ import { api, APIError } from '../../../lib/transport/http/api'
 import { translate as uiText, formatMessage } from '../../../lib/workspace/localization'
 import { useGitLiveRefresh } from '../../../lib/git/workflow/useGitLiveRefresh'
 import { loadEditorGitState, loadEditorGitDiff, type EditorGitFile } from '../../../lib/editor/git'
+import { useExplorerSelection } from './selection'
 import { useExplorerActions } from './actions'
 import { EditorDiffDialog } from '../../editor/dialogs'
 import type { FileEntry, GitFileDiff, Session } from '../../../types'
@@ -61,6 +62,7 @@ export function AgentProjectExplorer({ session, onOpen, onError, onClose, reveal
   const refreshQuietly = useCallback(() => refresh(false), [refresh])
 
   useEffect(() => { void refresh() }, [refresh])
+  useEffect(() => { setFocusedPath(undefined) }, [session.project_path])
   useEffect(() => {
     const sync = () => { if (document.visibilityState === 'visible') void refreshQuietly() }
     window.addEventListener('wharnex:git-working-tree-changed', sync)
@@ -89,7 +91,8 @@ export function AgentProjectExplorer({ session, onOpen, onError, onClose, reveal
     })
   }
 
-  const actions = useExplorerActions({ session, entries, focused, refresh, onOpen, onError, onFocus:path => {setFocusedPath(path);setQuery('');setChangesOnly(false)}, onExpand:setExpanded })
+  const selection = useExplorerSelection(session.project_path, allTree, treeRef, setFocusedPath)
+  const actions = useExplorerActions({ session, entries, focused, selected:selection.nodes, refresh, onOpen, onError, onFocus:path => {if (path) selection.select(path); else setFocusedPath(undefined);setQuery('');setChangesOnly(false)}, onExpand:setExpanded })
 
   async function openGitDiff(path: string) {
     setGitDiffLoadingPath(path)
@@ -100,7 +103,7 @@ export function AgentProjectExplorer({ session, onOpen, onError, onClose, reveal
 
   function contextMenu(event: MouseEvent, node: TreeNode) {
     event.preventDefault(); event.stopPropagation()
-    setFocusedPath(node.path)
+    selection.context(node.path)
     setMenu({ x: event.clientX, y: event.clientY, node })
   }
 
@@ -110,16 +113,27 @@ export function AgentProjectExplorer({ session, onOpen, onError, onClose, reveal
       <span className="inline-flex items-center gap-1.5" title={uiText('Ficheiros visíveis no projeto')}><Icon name="file" size={12}/>{entries.filter((entry) => entry.kind === 'file').length}</span>
       <span className="ml-auto inline-flex items-center gap-1.5" role="group" aria-label={uiText('Resumo das alterações Git')} title={formatMessage('{count} ficheiros alterados', { count: gitFiles.filter(file => file.kind !== 'submodule' && file.kind !== 'embedded_repository').length })}><Icon name="git" size={12}/><strong className="font-mono font-medium text-whx-soft">{gitFiles.filter(file => file.kind !== 'submodule' && file.kind !== 'embedded_repository').length}<span className="sr-only"> alterados</span></strong>{gitFiles.length > 0 && <><span className="font-mono text-whx-success">+{gitTotals.additions}</span><span className="font-mono text-whx-danger">−{gitTotals.deletions}</span></>}</span>
     </div>
-    <ProjectExplorerTree tree={tree} hiddenGitFiles={hiddenGitFiles.filter(file => file.path.toLowerCase().includes(query.toLowerCase()))} expanded={query || changesOnly ? allDirectories(tree) : expanded} focusedPath={focusedPath} gitByPath={gitByPath} gitDirectoryCounts={gitDirectoryCounts} loading={loading} gitDiffLoadingPath={gitDiffLoadingPath} treeRef={treeRef} onKeyDown={(event) => {
+    <div className="flex min-h-0 flex-1 flex-col" onFocusCapture={event => { const path = (event.target as HTMLElement).closest<HTMLElement>('[data-workspace-path]')?.dataset.workspacePath; if (path) setFocusedPath(path) }} onClickCapture={event => {
+      const row = (event.target as HTMLElement).closest<HTMLElement>('[data-workspace-path]')
+      if (!row?.dataset.workspacePath) return
+      selection.select(row.dataset.workspacePath,event)
+      if (event.ctrlKey || event.metaKey || event.shiftKey) { event.preventDefault(); event.stopPropagation(); row.focus() }
+    }}>
+    <ProjectExplorerTree selectedPaths={selection.paths} tree={tree} hiddenGitFiles={hiddenGitFiles.filter(file => file.path.toLowerCase().includes(query.toLowerCase()))} expanded={query || changesOnly ? allDirectories(tree) : expanded} focusedPath={focusedPath} gitByPath={gitByPath} gitDirectoryCounts={gitDirectoryCounts} loading={loading} gitDiffLoadingPath={gitDiffLoadingPath} treeRef={treeRef} onKeyDown={(event) => {
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'a') { event.preventDefault(); selection.all() }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'x') { event.preventDefault(); void actions.copy(undefined,true) }
       if (event.key === 'F2' && focused) { event.preventDefault(); void actions.rename() }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'c') { event.preventDefault(); if (event.shiftKey) void actions.copyPath(); else actions.copy() }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'v') { event.preventDefault(); void actions.paste() }
       if (event.key === 'Delete' && focused) { event.preventDefault(); void actions.remove() }
     }} onToggle={toggle} onOpen={onOpen} onFocus={setFocusedPath} onContextMenu={contextMenu} onOpenGitDiff={(path) => void openGitDiff(path)}/>
+    </div>
     {menu && <WorkbenchContextMenu x={menu.x} y={menu.y} label={formatMessage('Ações de {path}', { path: menu.node.path })} onClose={dismissMenu} actions={[
       ...(menu.node.kind === 'file' ? [{ id: 'open', label: uiText('Abrir no Editor'), icon: 'file' as const, run: () => onOpen(menu.node.path) }] : []),
       ...(canOpenGitDiff(gitByPath.get(menu.node.path)) ? [{ id: 'git', label: uiText('Ver alterações Git'), icon: 'git' as const, run: () => { void openGitDiff(menu.node.path) } }] : []),
       { id:'copy-item',label:'Copy',icon:'copy',disabled:actions.busy,run:()=>actions.copy(menu.node) },
+      { id:'cut-item',label:'Cut',icon:'copy',disabled:actions.busy,run:()=>{void actions.copy(menu.node,true)} },
+      { id:'reveal-system',label:'Show in system file manager',icon:'folder',disabled:!actions.canReveal,run:()=>{void actions.revealInSystem(menu.node)} },
       { id:'paste',label:'Paste here',icon:'clipboard',disabled:actions.busy || !actions.canPaste,run:()=>{void actions.paste(menu.node)} },
       { id:'duplicate',label:'Duplicate',icon:'copy',disabled:actions.busy,run:()=>{void actions.duplicate(menu.node)} },
       { id:'copy-path',label:'Copy full path',icon:'copy',separator:true,run:()=>{void actions.copyPath(menu.node)} },
