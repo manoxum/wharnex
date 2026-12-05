@@ -110,3 +110,11 @@ describe('Project entry flows', () => {
   })
 
 })
+
+it('keeps loaded projects visible when a subsequent open or create operation is busy', () => {
+  const input=props(); const view=render(<Bootstrap {...input}/>)
+  view.rerender(<Bootstrap {...input} busy restoring/>)
+  expect(screen.getByRole('complementary',{name:'Recent projects'})).toBeTruthy()
+  expect(screen.queryByLabelText('A carregar projetos')).toBeNull()
+  expect(screen.getByText('Preparing project…')).toBeTruthy()
+})

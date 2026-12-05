@@ -25,6 +25,7 @@ export function RingMeter({ label, limit, view = 'remaining' }: { label: string;
 /** Daily token bars for the last two weeks; today is highlighted. */
 export function UsageSpark({ days }: { days: Array<{ date: string; tokens: number }> }) {
   const recent = days.slice(-14)
+  if (recent.length < 2) return null
   const peak = Math.max(1, ...recent.map((entry) => entry.tokens))
   return <div className="flex h-10 items-end gap-[3px]" aria-hidden="true">
     {recent.map((entry, index) => <div key={entry.date} title={`${entry.date} · ${entry.tokens}`}

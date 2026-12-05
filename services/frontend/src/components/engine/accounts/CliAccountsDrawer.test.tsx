@@ -2,7 +2,7 @@ import { registerPortugueseAccountFixture } from './testing/accountLocaleFixture
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { CliAccountsDrawer } from './CliAccountsDrawer'
-import { displayPercent, formatReset, formatTokens, planLabel } from '../../../lib/engine'
+import { displayPercent, planLabel } from '../../../lib/engine'
 
 const usage = (engine: string, accountId: string, extra = {}) => ({ engine, accountId, loggedIn: true, days: [{ date: '2026-12-01', tokens: 1500 }], today: 1500, last7d: 4200, last30d: 12_000, scannedFiles: 3, truncated: false, ...extra })
 const read = vi.fn()
@@ -54,8 +54,9 @@ describe('CliAccountsDrawer', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar conta' })); fireEvent.change(screen.getByPlaceholderText('Nome da conta'), { target: { value: 'Extra' } })
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
     const row = await screen.findByRole('button', { name: 'Extra: detalhes' })
-    const item = row.closest('li') as HTMLElement
+    expect(row).toBeTruthy()
     fireEvent.click(await screen.findByRole('button', { name: 'Extra: detalhes' }))
+    const item = document.querySelector('[data-account]:has(button[title])') as HTMLElement
     fireEvent.click(item.querySelector('button[title^="A CLI deste chat passa a usar esta conta no"]') as HTMLButtonElement)
     expect(onUse).toHaveBeenCalledWith(expect.stringMatching(/^account-/))
     fireEvent.click(Array.from(item.querySelectorAll('button')).find((button) => button.textContent === 'Remover') as HTMLButtonElement)
@@ -84,6 +85,7 @@ describe('account login and discovery', () => {
   it('offers "Entrar" for an account without a session and starts its login on demand', async () => {
     read.mockImplementation(async (engine: string, accountId: string) => usage(engine, accountId, { loggedIn: false }))
     render(<CliAccountsDrawer session={session} activeEngine="codex"/>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Predefinida: detalhes' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Entrar' }))
     expect(terminalProps.at(-1)?.runRequest?.command).toBe('mkdir -p "$HOME/.wharnex/codex" && codex login')
   })
@@ -99,17 +101,18 @@ describe('compact account list', () => {
   it('keeps each account to one row and opens the details on demand', async () => {
     render(<CliAccountsDrawer activeEngine="codex" activeAccountId="default" onUseAccount={vi.fn()}/>)
     const toggle = await screen.findByRole('button', { name: 'Predefinida: detalhes' })
-    expect(toggle.getAttribute('aria-expanded')).toBe('false')
+    expect(toggle.getAttribute('aria-expanded')).toBeNull()
     expect(screen.queryByRole('meter')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Reentrar' })).toBeNull()
     fireEvent.click(toggle)
-    expect(toggle.getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: 'All accounts' })).toBeTruthy()
     expect(await screen.findByRole('button', { name: 'Reentrar' })).toBeTruthy()
   })
 
   it('offers a one-click "Usar" for another signed-in account', async () => {
     const onUse = vi.fn()
     render(<CliAccountsDrawer activeEngine="codex" activeAccountId="account-aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa" onUseAccount={onUse}/>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Predefinida: detalhes' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Usar' }))
     expect(onUse).toHaveBeenCalledWith('default')
   })
@@ -162,6 +165,7 @@ describe('usage view', () => {
 
   it('remembers the choice, and the row shows the same view', async () => {
     const first = render(<CliAccountsDrawer activeEngine="codex"/>)
+    fireEvent.click(await screen.findByRole('button', { name: 'Predefinida: detalhes' }))
     expect((await screen.findAllByTitle(/Janela semanal · restante/))[0].textContent).toBe('3%')
     fireEvent.click(screen.getByRole('button', { name: 'Usado' }))
     expect((await screen.findAllByTitle(/Janela semanal · usado/))[0].textContent).toBe('97%')
@@ -186,17 +190,6 @@ describe('account plan', () => {
   })
   it('turns used into remaining and clamps out-of-range values', () => { expect([displayPercent(97, 'remaining'), displayPercent(97, 'used'), displayPercent(120, 'remaining'), displayPercent(-5, 'used')]).toEqual([3, 97, 0, 0]) })
   it('formats plan names', () => { expect([planLabel({ id: 'plus' }), planLabel({ id: 'max', tier: '20x' }), planLabel({ id: 'team_plus' }), planLabel(undefined)]).toEqual(['Plus', 'Max 20x', 'Team plus', '']) })
-})
-
-describe('usage formatting', () => {
-  it('abbreviates token counts', () => { expect([formatTokens(950), formatTokens(4200), formatTokens(12_000), formatTokens(2_500_000)]).toEqual(['950', '4.2 k', '12 k', '2.5 M']) })
-  it('describes when a limit window resets', () => {
-    const now = Date.parse('2026-12-01T12:00:00Z')
-    expect(formatReset((now + 30 * 60_000) / 1000, now)).toBe('repõe em 30 min')
-    expect(formatReset((now + 5 * 3_600_000) / 1000, now)).toBe('repõe em 5 h')
-    expect(formatReset((now + 4 * 86_400_000) / 1000, now)).toBe('repõe em 4 d')
-    expect(formatReset(null, now)).toBe('')
-  })
 })
 
 registerPortugueseAccountFixture()

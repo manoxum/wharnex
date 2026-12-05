@@ -1,14 +1,13 @@
 import { useState } from 'react'
 import { api } from '../../../../lib/transport/http/api'
-import { request } from '../../../../lib/transport/http/apiRequest'
-import { absoluteWorkspacePath, copyEditorText } from '../../../../lib/editor/files'
+import { useFileClipboard } from './useFileClipboard'
+import { absoluteWorkspacePath, copyEditorText, canRevealNativeFile, revealNativeFile } from '../../../../lib/editor/files'
 import type { FileEntry, Session } from '../../../../types'
 import { parentPath, withAncestors, type TreeNode, type WorkspaceMutation } from '../projectExplorerModel'
 import { useExplorerDialogs } from './useExplorerDialogs'
 
-type Props = { session: Session; entries: FileEntry[]; focused?: TreeNode; refresh: () => Promise<void>; onOpen: (path: string) => void; onError: (message: string) => void; onFocus: (path: string | undefined) => void; onExpand: (updater: (current: Set<string>) => Set<string>) => void }
-export function useExplorerActions({ session, entries, focused, refresh, onOpen, onError, onFocus, onExpand }: Props) {
-  const [copied, setCopied] = useState<{project:string;node:TreeNode}>()
+type Props = { session: Session; entries: FileEntry[]; focused?: TreeNode; selected?: TreeNode[]; refresh: () => Promise<void>; onOpen: (path: string) => void; onError: (message: string) => void; onFocus: (path: string | undefined) => void; onExpand: (updater: (current: Set<string>) => Set<string>) => void }
+export function useExplorerActions({ session, entries, focused, selected = [], refresh, onOpen, onError, onFocus, onExpand }: Props) {
   const [notice, setNotice] = useState('')
   const [busy, setBusy] = useState(false)
   const { ask, dialog } = useExplorerDialogs(session.project_path)
@@ -16,7 +15,7 @@ export function useExplorerActions({ session, entries, focused, refresh, onOpen,
   async function perform(run: () => Promise<void>) {
     if (busy) return
     setBusy(true); setNotice('')
-    try { await run(); await refresh() } catch (error) { onError(error instanceof Error ? error.message : 'File operation failed') } finally { setBusy(false) }
+    try { await run() } catch (error) { onError(error instanceof Error ? error.message : 'File operation failed') } finally { await refresh(); setBusy(false) }
   }
   function publish(detail: WorkspaceMutation) { window.dispatchEvent(new CustomEvent('wharnex:workspace-files-changed', { detail: { ...detail, projectPath: session.project_path } })) }
   function reveal(path: string) { onFocus(path); onExpand(current => withAncestors(current, path)) }
@@ -32,38 +31,28 @@ export function useExplorerActions({ session, entries, focused, refresh, onOpen,
     if (busy) return
     if (!node) return
     const parent = parentPath(node.path)
-    const name = await ask({ title:'Rename', parent, initial:node.name, confirm:'Rename' })
-    if (!name || name === node.name) return
-    const to = parent ? `${parent}/${name}` : name
-    await perform(async () => { await api.renameWorkspacePath(session.id,node.path,to); publish({kind:'rename',from:node.path,to}); reveal(to) })
+    await ask({ title:'Rename', parent, initial:node.name, confirm:'Rename', submit:async name => {
+      if (name === node.name) return
+      const to = parent ? `${parent}/${name}` : name
+      await api.renameWorkspacePath(session.id,node.path,to)
+      publish({kind:'rename',from:node.path,to}); reveal(to)
+      await refresh()
+    } })
   }
   async function remove(node = focused) {
     if (busy) return
     if (!node || !await ask({ title:'Delete item?', parent:node.path, initial:'', confirm:'Delete permanently', deleting:true, directory:node.kind==='directory' })) return
     await perform(async () => { await api.deleteWorkspacePath(session.id,node.path); publish({kind:'delete',path:node.path}); onFocus(parentPath(node.path) || undefined) })
   }
-  function copy(node = focused) { if (node) { setCopied({project:session.project_path,node}); setNotice(`Copied ${node.name}. Choose a destination folder and paste.`) } }
-  function suggested(node: TreeNode, parent = parentPath(node.path)) {
-    const dot = node.kind === 'file' ? node.name.lastIndexOf('.') : -1
-    const stem = dot > 0 ? node.name.slice(0,dot) : node.name
-    const extension = dot > 0 ? node.name.slice(dot) : ''
-    let candidate = `${stem} copy${extension}`; let index = 2
-    const names = new Set(entries.filter(entry => parentPath(entry.path) === parent).map(entry => entry.name))
-    while (names.has(candidate)) candidate = `${stem} copy ${index++}${extension}`
-    return candidate
-  }
-  async function paste(node = focused, source = copied?.project === session.project_path ? copied.node : undefined, duplicate = false) {
-    if (!source || busy) return
-    const parent = duplicate ? parentPath(source.path) : folder(node)
-    const initial = duplicate || entries.some(entry => entry.path === (parent ? `${parent}/${source.name}` : source.name)) ? suggested(source,parent) : source.name
-    const name = await ask({ title: duplicate ? 'Duplicate item' : 'Paste item', parent, initial, confirm: duplicate ? 'Duplicate' : 'Paste', description:'Copies saved contents. The original item is kept.' })
-    if (!name) return
-    const to = parent ? `${parent}/${name}` : name
-    await perform(async () => { await request(`/api/sessions/${session.id}/files/copy`,{method:'POST',body:JSON.stringify({from:source.path,to})}); publish({kind:'create',path:to}); reveal(to); setNotice(`${source.kind === 'directory' ? 'Folder' : 'File'} copied to ${to}`) })
+  const clipboard = useFileClipboard({ session, entries, focused, selected, busy, ask, perform, publish, reveal, notice:setNotice, fail:onError })
+  async function revealInSystem(node = focused) {
+    if (!node) return
+    try { await revealNativeFile(session.project_path,node.path) }
+    catch (error) { onError(error instanceof Error ? error.message : 'Could not open the system file manager') }
   }
   async function copyPath(node = focused, absolute = true) {
     if (!node) return
     try { await copyEditorText(absolute ? absoluteWorkspacePath(session.project_path,node.path) : node.path); setNotice(absolute ? 'Full path copied' : 'Relative path copied') } catch (error) { onError(error instanceof Error ? error.message : 'Could not copy path') }
   }
-  return { create, rename, remove, copy, paste, duplicate:(node = focused) => paste(undefined,node,true), copyPath, canPaste:Boolean(copied?.project === session.project_path), busy, notice, dialog }
+  return { create, rename, remove, ...clipboard, copyPath, revealInSystem, canReveal:canRevealNativeFile(), busy, notice, dialog }
 }

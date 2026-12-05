@@ -26,7 +26,10 @@ export function OperationalWorkbench({ session, chats, activeChatId, events, vis
   const panel = useUtilityPanel({ projectPath: session.project_path, visible, tab, problemCount, height, onHeight, onOpen, onClose })
   useEffect(() => subscribeUtilitySelection(next => { select(next); panel.expand() }), [select, panel.expand])
   useEffect(() => { publishUtilityState({ tool: tab, visible: panel.expanded, problems: problemCount || 0 }) }, [tab, panel.expanded, problemCount])
-  const choose = (next: OperationalTab) => { select(next); panel.expand() }
+  const choose = (next: OperationalTab) => {
+    if (next === tab && panel.expanded) panel.collapse()
+    else { select(next); panel.expand() }
+  }
   return <section ref={panel.root} aria-label="Ferramentas operacionais" data-expanded={panel.expanded} className="workbench-operational-panel relative flex min-h-0 min-w-0 shrink-0 flex-col-reverse overflow-hidden bg-whx-surface" style={{ height: panel.expanded ? panel.panelHeight : 30 }}>
     {panel.expanded && <div role="separator" tabIndex={0} aria-orientation="horizontal" aria-label="Ajustar altura do painel inferior" aria-valuemin={panel.minimum} aria-valuemax={panel.maximum} aria-valuenow={Math.round(panel.panelHeight)}
       className="absolute inset-x-0 top-0 z-10 h-1 cursor-ns-resize touch-none bg-transparent focus-visible:outline-1 focus-visible:outline-whx-border-soft"

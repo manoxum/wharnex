@@ -48,21 +48,4 @@ export function PanelSkeleton() {
   </div>
 }
 
-// Previews the shape of the workbench itself (rail + side drawer + chat +
-// inspector) while the very first session/workspace restore is still in
-// flight, instead of a bare loading sentence on an otherwise empty screen.
-export function WorkspaceSkeleton() {
-  return <div className="workspace-skeleton" aria-busy="true" aria-label="A restaurar o workspace">
-    <div className="workspace-skeleton-rail">{Array.from({ length: 5 }, (_, index) => <SkeletonBlock key={index} width={22} height={22}/>)}</div>
-    <div className="workspace-skeleton-chat">
-      <SkeletonBlock height={34} width="40%"/>
-      <SkeletonBlock height={72}/>
-      <SkeletonBlock height={72} width="88%"/>
-      <SkeletonBlock height={72} width="72%"/>
-    </div>
-    <div className="workspace-skeleton-inspector">
-      <SkeletonBlock height={22} width="60%"/>
-      <SkeletonBlock height={140}/>
-    </div>
-  </div>
-}
+export { WorkspaceSkeleton, ProjectHomeSkeleton } from './loading'

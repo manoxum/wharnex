@@ -52,6 +52,14 @@ function fixture() {
   return { createWindow, events, desktopWindows, setQuitting: (value) => { quitting = value }, getMainWindow: () => mainWindow }
 }
 
+test('project windows retain saved maximized placement', () => {
+  const { createWindow, events } = fixture()
+  const state = createWindow('project-window', true, { recovery: { projects: ['/work/app'], activeProject: '/work/app' } })
+  assert.ok(events.includes('maximize'))
+  assert.notEqual(state.window.options.resizable, false)
+  assert.equal(state.window.options.minWidth, 800)
+})
+
 test('created window loads the scoped local frontend after guards and persists its placement', () => {
   const { createWindow, events, desktopWindows, getMainWindow } = fixture()
   const state = createWindow('primary')
@@ -60,7 +68,9 @@ test('created window loads the scoped local frontend after guards and persists i
   assert.equal(getMainWindow(), state.window)
   assert.equal(state.window.options.frame, false)
   assert.equal(state.window.options.webPreferences.preload, '/desktop/preload.cjs')
-  assert.deepEqual(events, ['construct', 'maximize', 'guard', 'load', 'persist-layout'])
+  assert.deepEqual(events, ['construct', 'guard', 'load', 'persist-layout'])
+  assert.equal(state.window.options.width, 720)
+  assert.equal(state.window.options.resizable, false)
   const url = new URL(state.window.url)
   assert.equal(url.searchParams.get('wharnessWindow'), 'primary')
   assert.equal(url.searchParams.get('wharnessRuntime'), 'runtime')

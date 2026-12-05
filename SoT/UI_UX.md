@@ -784,3 +784,52 @@ usage, followed by the remaining actions. Move controls from the end into the
 three-dot **Mais controlos da CLI** popover, preserving their actions and values.
 When the composer is narrow, its action controls may sit above the status line.
 The send button remains anchored at the right of the composer.
+
+### Account navigation and operational panel selection (2026-12-05)
+Accounts opens on a bounded list of profiles for the selected CLI engine. Selecting
+a profile replaces the list with that account's consumption, login and management
+actions; All accounts returns to the list. Details are never expanded for every
+profile at once. Account creation opens the created profile and preserves its login
+flow. Switching engine clears the selected profile.
+Clicking the selected Terminal, Problems or Run output tab collapses an expanded
+bottom panel; clicking again reopens it without remounting terminals. Programmatic
+requests still select and expand their destination.
+
+### Explorer file management and native desktop files (2026-12-05)
+The project Explorer supports Ctrl/Cmd-click and Shift-click selection, Ctrl/Cmd+A,
+Copy, Cut and Paste. Selecting a folder and a descendant operates on the folder
+once. Cut changes no file until Paste; each completed move is removed from the
+pending cut selection, preserving remaining items on a partial failure. Copies
+receive a distinct name on collision and never replace existing paths. F2 follows
+the focused row. Rename keeps the dialog and entered name on server failure.
+In Electron, explicit Copy/Cut writes native file references to the OS clipboard,
+not path text; Linux includes GNOME/KDE move markers. Pasting in another app is
+subject to that app's file-paste support. Web-only mode offers internal clipboard
+operations and says that native file clipboard support requires Desktop.
+Show in system file manager is available from Explorer and document-tab menus.
+These native capabilities accept bounded relative paths only in a project owned
+by the requesting trusted window, rejecting traversal, symlinks and special files;
+they never accept renderer-supplied MIME payloads or execute application content.
+
+### Small project chooser (2026-12-05 operator revision)
+The native project chooser is fixed at 720 × 520, independent of saved workspace
+geometry, with resizing/maximization/fullscreen disabled. Its 40px titlebar shows
+only product identity and native minimize/close controls, without workspace
+menus, notifications or runtime actions. Recent projects, create and clone are
+mutually exclusive content views in the same bounded area. Long lists and forms
+scroll internally. Theme and global settings remain accessible at the bottom.
+Opening a project still focuses/opens its owner and closes the chooser on success.
+
+### Branch directory and bounded CLI review (2026-12-05)
+Branches use a searchable list with All/Local/Remote filters, current-checkout
+identity, divergence counts and local/remote counterpart indicators. A branch
+without an upstream must not be described as up to date. Existing create, switch,
+delete, fetch/pull/push, merge and release flows retain their execution and review
+boundaries. Creation and merge controls use the same themed field primitives.
+CLI completion identifies a finished response and explicitly reports pending
+tasks, rather than claiming all work is complete. Review changes opens one
+fixed-size dialog, at most 920 × 600 and always within the viewport. Summary and
+Changes have separate internally scrolling views. Worktree file diffs and commit
+comparisons replace the dialog body without changing window size or opening a
+larger nested modal. Pre-existing dirty files, missing baselines, truncated
+content and possible concurrent edits remain disclosed.

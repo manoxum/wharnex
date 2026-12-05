@@ -19,7 +19,7 @@ it('shares browser header geometry, reacts to frame storage changes and honors t
   act(() => window.dispatchEvent(new StorageEvent('storage', { key: 'whx.navigation.collapsed' })))
   expect(header.getAttribute('data-navigation-collapsed')).toBe('true')
   expect(header.className).toContain('!grid-cols-[48px_auto_minmax(0,1fr)_auto_auto]')
-  expect(view.container.querySelector('[data-studio-brand]')?.className).toContain('!w-12')
+  expect(view.container.querySelector('[data-studio-brand]')?.className).toContain('!w-[48px]')
   applyUIPreferences({ theme: 'jetbrains-darcula' })
   expect(document.documentElement.dataset.uiTheme).toBe('jetbrains-darcula')
   expect(header.className).toContain('!bg-whx-surface')
@@ -69,4 +69,13 @@ it('keeps project notifications and runtime state in the common action strip', (
   fireEvent.click(attention)
   expect(p.onAttention).toHaveBeenCalledOnce()
   expect(screen.getByText('2 projetos no contexto')).toBeTruthy()
+})
+
+it('keeps the project chooser titlebar independent of workspace menus and navigation width', () => {
+  const view = render(<ShellChrome {...props()} projects={[]} activeProject=""/>)
+  expect(view.container.querySelector('[data-project-home-titlebar]')).toBeTruthy()
+  expect(view.container.querySelector('.workspace-topbar')).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Workspace actions' })).toBeNull()
+  expect(screen.queryByRole('button', { name: 'Maximizar ou restaurar janela' })).toBeNull()
+  expect(screen.getByRole('button', { name: 'Fechar janela' })).toBeTruthy()
 })

@@ -7,7 +7,7 @@ import { announceHeaderPopover, subscribeOtherHeaderPopover } from '../../../../
 import { ProjectGitBadge } from '../../../git/history/ProjectGitBadge'
 import { DesktopCloseDialogHost } from '../../window/DesktopCloseDialogHost'
 import { TunnelOverviewModal } from '../../../project/settings/TunnelOverviewModal'
-import { WorkbenchHeader } from './frame/WorkbenchHeader'
+import { ProjectHomeTitlebar, WorkbenchHeader } from './frame'
 import { DesktopProjectPicker } from './desktop/DesktopProjectPicker'
 import { DesktopHeaderActions } from './desktop/DesktopHeaderActions'
 import { DesktopWindowControls } from './desktop/DesktopWindowControls'
@@ -33,10 +33,10 @@ export function ShellChrome({ projects, recent = [], activeProject, composerTypi
   }, [projects, activeProject, onActivate])
   const openTunnels = () => { announceHeaderPopover('tunnels'); setTunnelsOpen(true) }
   return <>
-    <WorkbenchHeader desktop identity={<DesktopProjectPicker projects={projects} recent={recent} activeProject={activeProject} composerTypingProject={composerTypingProject} busy={busy} onActivate={onActivate} onUnbind={onUnbind} onOpen={onOpenProject} onLink={onLinkProject} onForget={onForgetProject} onBrowse={onBrowseOpen} onBrowseLink={onBrowseLink} onNewWindow={onNewWindow}/>}
+    {!projects.length ? <ProjectHomeTitlebar/> : <WorkbenchHeader desktop identity={<DesktopProjectPicker projects={projects} recent={recent} activeProject={activeProject} composerTypingProject={composerTypingProject} busy={busy} onActivate={onActivate} onUnbind={onUnbind} onOpen={onOpenProject} onLink={onLinkProject} onForget={onForgetProject} onBrowse={onBrowseOpen} onBrowseLink={onBrowseLink} onNewWindow={onNewWindow}/>}
       branch={activeProject && <ProjectGitBadge sessionID={activeSessionID} busy={busy} onSync={onGitSync}/>}
       actions={<DesktopHeaderActions active={Boolean(activeProject)} busy={busy} mode={mode} runtime={activeRuntime} attention={activeAttention} onCommands={onCommands} onMode={onMode} onAttention={onAttention} onSettings={onSettings} onTunnels={openTunnels} onNewWindow={onNewWindow} onBrowse={onBrowseOpen} onBrowseLink={onBrowseLink}/>}
-      controls={<DesktopWindowControls/>}/>
+      controls={<DesktopWindowControls/>}/> }
     <DesktopCloseDialogHost terminals={terminalProcesses || []}/>
     {tunnelsOpen && <TunnelOverviewModal onClose={() => setTunnelsOpen(false)}/>}
     {projects.length > 1 && <span className="sr-only">{projects.length} projetos no contexto</span>}

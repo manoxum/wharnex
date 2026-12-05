@@ -1,3 +1,4 @@
+import { suspendWorkbenchEngine } from '../../components/agent/workspace/chrome'
 import type { WorkspaceTool } from '../../lib/workspace/layout/workspaceRailLayout'
 import { railToolMover } from './navigation/railToolMover'
 import { projectFocusAction } from './projects/projectFocus'
@@ -3082,7 +3083,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
           onSplitChat={(chatId, direction) => splitWorkspaceSurface(surfaceTarget('chat', { chatId }), direction)}
           chatProps={{ ...sharedChatProps, chats: mainVisibleChats }}
           inspectorProps={{
-		  config, session, events, manualPrompt, busy: activeBusy, chat: activeChat, chats, chatgptSuspended: !shellActive || mode !== 'agent' || projectSettingsOpen || restartModalOpen,
+		  config, session, events, manualPrompt, busy: activeBusy, chat: activeChat, chats, chatgptSuspended: suspendWorkbenchEngine(shellActive, mode, activeChat?.engine, projectSettingsOpen || restartModalOpen),
 		  onChatGPTURL: bindChatGPTURL, onChatGPTActivity: handleChatGPTActivity, onContextSent: markContextSent, onExecute: execute, onApproveDebug: approveDebug, onRetryDependencyNetwork: retryDependencyNetwork, onRetryHostDependencyRepair: retryHostDependencyRepair, onRejectExecutionPlan: rejectExecutionPlan, onRejectPendingChanges: rejectPendingChanges, onControlExecutionPlan: controlExecutionPlan, onPrepareExecutionPlanReversal: prepareExecutionPlanReversal,
             onManualPlan: submitManualPlan, onPlanFile: submitPlanFile, onBundleFile: submitBundleFile, onTransportFailure: failRemoteInput, onCancelPendingRequest: cancelPendingRequest, onResendPendingRequest: retryPreparedPromptDelivery, onSession: setSession, onResolveConflictWithGPT: resolveConflictWithGPT,
             onChatPatch: (patch) => updateWorkspaceChat(activeChatId, session.project_path, patch),

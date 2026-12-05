@@ -20,11 +20,11 @@ export function AgentWorkSurfaces({ cli, singlePane, surface, inspectorTab, onFo
   const compact = useEditorAssistant()
   const chat = <AgentChatSurface chatProps={cli ? { ...chatProps, composerOnly: true } : chatProps} inspectorProps={inspectorProps} panelRef={panelRef as Ref<ChatPanelHandle>} viewportStore={viewportStore} onExportChat={onExportChat}/>
   return <>
-    <div className={`agent-chat-stage${singlePane && surface !== 'chat' ? ' surface-hidden' : ''}`} onPointerDownCapture={() => onFocus('chat')} onFocusCapture={() => onFocus('chat')}>
+    <div className={`agent-chat-stage${!cli && singlePane && surface !== 'chat' ? ' surface-hidden' : ''}`} onPointerDownCapture={() => onFocus('chat')} onFocusCapture={() => onFocus('chat')}>
       {cli ? <ComposerTerminal session={inspectorProps.session}>{chat}</ComposerTerminal> : chat}
     </div>
     {!singlePane && !cli && <AgentWorkspaceSplitter onPointerDown={onResize}/>}
-    <div className={`agent-inspector-stage${singlePane && surface === 'chat' ? ' surface-hidden' : ''}`} onPointerDownCapture={() => onFocus('inspector')} onFocusCapture={() => onFocus('inspector')}>
+    <div className={`agent-inspector-stage${!cli && singlePane && surface === 'chat' ? ' surface-hidden' : ''}`} onPointerDownCapture={() => onFocus('inspector')} onFocusCapture={() => onFocus('inspector')}>
       <Inspector {...inspectorProps} embedded activeTab={cli ? 'chatgpt' : compact && inspectorTab === 'terminal' ? 'files' : inspectorTab} onTabChange={onInspector} onAdjustExecutionPlan={() => { if (inspectorProps.session.plan) panelRef.current?.prepareExecutionPlanAdjustment(inspectorProps.session.plan) }}/>
     </div>
   </>

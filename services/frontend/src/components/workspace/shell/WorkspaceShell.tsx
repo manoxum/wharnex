@@ -1,3 +1,4 @@
+import { openProjectFromHome } from './home'
 import { ShellChrome } from './chrome'
 export { ShellChrome } from './chrome'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -184,6 +185,11 @@ export function WorkspaceShell() {
     setBusy(true); setError(undefined)
     try {
       const bridge = desktopBridge()
+      if (bridge && !projects.length) {
+        await openProjectFromHome(requested, bridge.windows)
+        rememberRecent(requested); setRecent(loadRecentWorkspaces()); void rememberOpenedProject(requested).catch(() => undefined)
+        return true
+      }
       const lock = bridge ? await bridge.projects.acquire(requested) as ProjectLockResult : { ok: true, path: requested }
       if (!lock.ok) throw new Error(lock.message || 'Este projeto já está aberto noutra janela do Wharnex.')
       const canonical = lock.path || requested
@@ -306,7 +312,7 @@ export function WorkspaceShell() {
     {chrome}
     {terminalClose.dialog}
     {recoveryModal}
-    <Bootstrap config={config} busy={busy} error={error} recent={recent} restoring={busy} onStart={async (projectPath) => { await bindProject(projectPath) }} onCreate={async (parentPath, name) => { await createProject(parentPath, name) }} onClone={async (repositoryURL, parentPath, directory) => { await cloneProject(repositoryURL, parentPath, directory) }} onBootstrap={bootstrapProject} onRecentChanged={() => setRecent(loadRecentWorkspaces())} />
+    <Bootstrap config={config} busy={busy} error={error} recent={recent} restoring={busy && !initialized} onStart={async (projectPath) => { await bindProject(projectPath) }} onCreate={async (parentPath, name) => { await createProject(parentPath, name) }} onClone={async (repositoryURL, parentPath, directory) => { await cloneProject(repositoryURL, parentPath, directory) }} onBootstrap={bootstrapProject} onRecentChanged={() => setRecent(loadRecentWorkspaces())} />
   </div>
 
   return <main className="desktop-shell-root">
@@ -324,7 +330,7 @@ export function WorkspaceShell() {
       />)}
       {/* The active project holds its own space with the shared skeleton while
           its frame boots, instead of showing a blank panel. */}
-      {activeProject && !readyProjects.includes(activeProject) && <div className="bound-project-loading" aria-hidden="true"><WorkspaceSkeleton/></div>}
+      {activeProject && !readyProjects.includes(activeProject) && <div className="bound-project-loading"><WorkspaceSkeleton/></div>}
     </section>
     {recoveryModal}
   </main>

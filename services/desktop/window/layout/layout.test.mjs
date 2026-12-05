@@ -69,6 +69,6 @@ test('window creation still uses the layout module and persists live movement', 
   assert.match(create, /height: initialWindowPlacement\.height/)
   assert.match(create, /win\.on\('resize', scheduleWindowLayoutPersistence\)/)
   assert.match(create, /win\.on\('move', scheduleWindowLayoutPersistence\)/)
-  assert.match(create, /if \(!surface && initialWindowPlacement\.maximized\) win\.maximize\(\)/)
+  assert.match(create, /if \(!surface && !homeOptions && initialWindowPlacement\.maximized\) win\.maximize\(\)/)
   assert.doesNotMatch(create, /windowStatePersistence/)
 })

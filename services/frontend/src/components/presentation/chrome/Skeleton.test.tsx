@@ -17,11 +17,11 @@ describe('Skeleton placeholders', () => {
     expect(editor.container.querySelector('[aria-label="A carregar editor"]')).toBeTruthy()
   })
 
-  it('renders a workspace skeleton previewing rail, chat and inspector regions', () => {
+  it('renders one accessible workbench loading canvas', () => {
     const { container } = render(<WorkspaceSkeleton/>)
-    expect(container.querySelector('.workspace-skeleton-rail')).toBeTruthy()
-    expect(container.querySelector('.workspace-skeleton-chat')).toBeTruthy()
-    expect(container.querySelector('.workspace-skeleton-inspector')).toBeTruthy()
+    expect(container.querySelector('[role=status][aria-busy=true]')).toBeTruthy()
+    expect(container.querySelector('aside')).toBeTruthy()
+    expect(container.querySelector('section')).toBeTruthy()
   })
 
   it('renders individual line and block primitives at the requested size', () => {
