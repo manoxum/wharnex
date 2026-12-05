@@ -1,7 +1,12 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
-### Chat 1865e468-6c05-4a46-b4f9-c1fa56b468f1 (2026-12-05)
+### Chat f78126e5-35d4-4f94-93c9-8e948205db24 (2026-12-05)
 
 _(reserved — no entries yet)_
+
+
+### Chat 1865e468-6c05-4a46-b4f9-c1fa56b468f1 (2026-12-05)
+
+- O backend consome bem menos CPU na superfície Git: o histórico deixa de refazer `git log --numstat` (≈0,5–1,6 s por repositório, a cada leitura do overview) e passa a medir cada commit uma única vez; leituras do overview feitas em simultâneo ou em rajada partilham uma só computação (cache de 1,5 s, invalidado por mutações e por `git.changed`).
 
 
 ### Chat 4068cead-06f3-4fd3-a1c5-d8881abceb81 (2026-12-04)
