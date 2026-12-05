@@ -1,12 +1,18 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
-### Chat 4068cead-06f3-4fd3-a1c5-d8881abceb81 (2026-12-04)
+### Chat 1865e468-6c05-4a46-b4f9-c1fa56b468f1 (2026-12-05)
 
 _(reserved — no entries yet)_
+
+
+### Chat 4068cead-06f3-4fd3-a1c5-d8881abceb81 (2026-12-04)
+
+- Criar um chat deixa de falhar por falta de cota na última engine CLI usada: tenta primeiro a outra CLI disponível (Codex/Claude) e, se nenhuma tiver conta elegível, abre em WHX. A mensagem que bloqueava a criação foi removida.
 
 
 ### Chat c5f6865d-5b61-4702-8fb8-74e8e62a646e (2026-12-04)
 
-_(reserved — no entries yet)_
+- O chat composer recebe um breve realce discreto no contorno ao ganhar foco, sem repetir ao mover entre os seus controlos. Respeita movimento reduzido e substitui o splash de janela e o voo do nome do projeto.
+- O chat composer deixa o placeholder genérico e mostra apenas a marca de água «Trabalhando em <projeto>…», mais destacada e dimensionada à largura e altura atuais do composer.
 
 
 ### Chat 87bb8e3c-532f-4499-94ca-3a11ef761dae (2026-12-04)
