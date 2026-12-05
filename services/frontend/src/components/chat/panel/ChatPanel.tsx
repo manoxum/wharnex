@@ -855,7 +855,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
           ref={richEditorRef} value={message} caret={pendingCaret} onChange={updateMessage}
           onClickDirective={openDirectivePopover} onConfigureDirective={configureDirective} onRemoveDirective={removeDirectiveChip}
           onPasteFiles={pasteFiles} onPasteText={pasteText} disabled={Boolean(preparedAttachmentCount)} lang="pt-PT"
-          placeholder={composerPlaceholder || "Pergunte, analise, diagnostique ou descreva uma alteração…"}
+          placeholder={composerPlaceholder} ariaLabel={composerPlaceholder ? undefined : 'Mensagem do chat'}
           onKeyDownCapture={(event) => {
             if ((fileSuggestions.length || kindSuggestions.length || fileQuery?.kind === 'attach') && event.key === 'Escape') { event.preventDefault(); event.stopPropagation(); setFileQuery(undefined); setKindQuery(undefined); return }
             if (activeSuggestionCount && (event.key === 'ArrowUp' || event.key === 'ArrowDown' || event.key === 'Home' || event.key === 'End')) {

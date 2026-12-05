@@ -2,3 +2,4 @@ export { embeddedProjectInitiallyActive, embeddedProjectPath } from './projectBi
 export { persistOperationalEvidence } from './evolutionEvidenceImport'
 export { storedAttachmentFile, withProjectTodoPrePlan } from './projectTodoForwarding'
 export { stableProjectHue } from './appearance'
+export { projectDisplayName } from './projectDisplayName'
