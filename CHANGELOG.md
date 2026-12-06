@@ -1,7 +1,13 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
-### Chat f78126e5-35d4-4f94-93c9-8e948205db24 (2026-12-05)
+### Chat 074a70eb-0453-4634-bef2-e3ef5ef035af (2026-12-06)
 
 _(reserved — no entries yet)_
+
+
+### Chat f78126e5-35d4-4f94-93c9-8e948205db24 (2026-12-05)
+
+- Submeter no chat composer deixa de deixar o prompt parado na caixa de entrada da CLI (Claude e Codex): o composer espera a CLI ficar pronta e, se ela continuar ociosa depois do Enter, volta a pressionar Enter (no máximo duas vezes), sem reescrever o texto.
+- Abrir um projeto que já tem chat deixa de ficar vários segundos no esqueleto: o arranque retoma a sessão do chat existente em vez de criar primeiro uma sessão nova (que obrigava o backend a revarrer o projeto inteiro e a devolver ~1 MB de contexto, logo descartado).
 
 
 ### Chat 1865e468-6c05-4a46-b4f9-c1fa56b468f1 (2026-12-05)
