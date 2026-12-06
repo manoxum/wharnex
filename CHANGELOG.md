@@ -1,9 +1,4 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
-### Chat 71b2cd19-337f-452c-a93c-a5787413132c (2026-12-06)
-
-_(reserved — no entries yet)_
-
-
 ### Chat 1fa589d2-c680-4e21-a7e3-b9e352364312 (2026-12-04)
 
 - Integra o redesign Wharnex Studio v2, com navegação por destinos, assistente do Editor, ferramentas de projeto e uma barra inferior unificada para Terminal, Problemas e Saída.
