@@ -5,6 +5,7 @@ import type { WorkspaceChat } from '../../chat'
 import { cliDirectiveText } from './cliDirectives'
 import { sendCliAttachmentPrompt, stageCliAttachments } from './cliAttachmentPaste'
 import { isCliEngine } from '../resolve'
+import type { CliSubmitConfirmation } from './cliSubmitConfirmation'
 
 type ProjectReference = { name: string; project_path: string }
 type ProjectTask = { id: string; body: string }
@@ -26,6 +27,8 @@ type Submission = {
   setError: (message: string) => void
   onAccepted?: () => void
   trackWork?: boolean
+  /** Live lifecycle of the chat's CLI; when observable, an idle CLI must be seen accepting the prompt. */
+  observe?: (chatId: string) => CliSubmitConfirmation | undefined
 }
 
 /** Sends attachments through the selected CLI's native paste contract. */
@@ -87,7 +90,7 @@ export async function submitCliComposerMessage(input: Submission) {
     })
     const projectPaths = input.projectFiles.map((file) => `${input.session.project_path.replace(/\/$/, '')}/${file}`)
     dispatchStarted = true
-    sent = await sendCliAttachmentPrompt((data) => input.writeTerminal(terminalId, data), tracking ? cliWorkPrompt(text, tracking.fresh, registryPath) : text, projectPaths, attachments, input.chat.engine)
+    sent = await sendCliAttachmentPrompt((data) => input.writeTerminal(terminalId, data), tracking ? cliWorkPrompt(text, tracking.fresh, registryPath) : text, projectPaths, attachments, input.chat.engine, input.observe?.(input.chat.id))
     if (!sent) tracking?.rollback()
   } catch (failure) {
     tracking?.rollback()

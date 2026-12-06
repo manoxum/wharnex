@@ -1,5 +1,6 @@
 import { lazy, Suspense, useRef, useState } from 'react'
 import { isCliEngine } from '../../lib/engine'
+import { limitHoldFromNotice } from '../../lib/engine/holds'
 import type { WorkspaceChat } from '../../lib/chat/history/workspaceMemory'
 import type { Session } from '../../types'
 
@@ -55,8 +56,8 @@ export function CliTerminalPool({ activeChat, chats, session, visible, sessionBo
         onUsageLimit={(limit) => {
           const current = liveChats.current?.find((item) => item.id === chat.id)
           if (!current || identity(current) !== entry.key) return
-          if (chat.cliHold?.kind === 'limit' && chat.cliHold.message === limit.message) return
-          entry.patch?.({ cliHold: { kind: 'limit', engine, accountId: chat.cliAccount || 'default', since: Date.now(), message: limit.message, resetAt: limit.resetAt } })
+          const notice = limitHoldFromNotice(limit, chat)
+          if (notice) entry.patch?.({ cliLimitNotice: notice, cliHold: { kind: 'limit', engine, accountId: chat.cliAccount || 'default', since: Date.now(), ...notice } })
         }} onError={(message) => console.error(message)}/></Suspense>
     </div>
   })}</>

@@ -8,7 +8,7 @@ import { createChatSessionActions } from '../settings'
 import { createRestartActions, useEventStreamConnection, canRetryDependencyNetwork, canRepairFailureWithGPT, recoveryHumanAction } from '../execution'
 import { useWorkspaceAttention, useCompletionNotifications } from '../attention'
 import { createBundleInboxDelivery, deferBundleRouting } from '../transport'
-import { useRememberedChatEngine, prepareNewChat, persistNewWorkspaceChat, sendTaskComment, createTranscriptMutator, createTranscriptAppender, createActiveChatLifecycleActions, createChatCatalogActions, createQueueActions, createPlanProposalActions, hydrateChatTranscript, hydrateWorkspaceMemory, selectedArtifactKinds, continuationArtifactSelection, contextArtifact, sessionContextSHA, pendingBundleRequestIDs, iterationRef, turnMeta, welcomeItem, truncateRepairCause, chatGPTProjectName } from '../chat'
+import { useRememberedChatEngine, prepareNewChat, persistNewWorkspaceChat, sendTaskComment, createTranscriptMutator, createTranscriptAppender, createActiveChatLifecycleActions, createChatCatalogActions, createQueueActions, createPlanProposalActions, hydrateChatTranscript, hydrateWorkspaceMemory, resumableChat, resumeProjectSession, selectedArtifactKinds, continuationArtifactSelection, contextArtifact, sessionContextSHA, pendingBundleRequestIDs, iterationRef, turnMeta, welcomeItem, truncateRepairCause, chatGPTProjectName } from '../chat'
 import { api, APIError, type LiveEventStream, type EventStreamCoalescer } from '../../lib/transport'
 import { exportTraceChatItem, resolveExportTraceMetadata, BundleRoutingError, bundleFailureKind, isNonTerminalBundleRoutingError, expectedResponseBundleName } from '../../lib/artifacts'
 import { isAutomaticAutomationMode, isAutoApproveAutomationMode, knowledgeConsolidationPending, requestChainActive, activePendingRequestId, pendingRequestRecoveryPrompt, sessionHasPendingRequest, sessionOwnsRequest, hasRecordedRequest, pendingDeliveryResumeOutcome } from '../../lib/agent'
@@ -477,15 +477,17 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
       const pendingLaunch = loadPendingProjectLaunch(projectPath)
       const projectAutomationMode: AutomationMode = pendingLaunch?.automationMode || loadAutomationMode(projectPath)
       const projectEffortLevel: EffortLevel = pendingLaunch?.effortLevel || loadEffortLevel(projectPath)
-      const created = await api.createSession(projectPath, projectExecutionMode, projectAutomationMode, undefined, projectEffortLevel, pendingLaunch?.reasoningEffort || 'high')
+      // Opening a project resumes its chat's session; only a project with nothing to resume pays for a new one.
+      const { memory: remembered, session: resumed } = await resumeProjectSession(projectPath, surfaceRequest)
+      const created = resumed || await api.createSession(projectPath, projectExecutionMode, projectAutomationMode, undefined, projectEffortLevel, pendingLaunch?.reasoningEffort || 'high')
       rememberRecent(created.project_path); setRecent(loadRecentWorkspaces())
-      const hydrated = await hydrateWorkspaceMemory(created.project_path)
+      const hydrated = created.project_path === projectPath ? remembered : await hydrateWorkspaceMemory(created.project_path)
       let nextChats = hydrated.active
-      let selected = (surfaceRequest?.kind === 'chat' && surfaceRequest.chatId ? nextChats.find((chat) => chat.id === surfaceRequest.chatId) : undefined) || nextChats[0]
+      let selected = resumableChat(nextChats, surfaceRequest)
       let selectedSession = created
       if (selected) {
         try {
-          selectedSession = await api.getSession(selected.sessionId)
+          if (selected.sessionId !== created.id) selectedSession = await api.getSession(selected.sessionId)
           selectedSession = await syncSessionModes(selectedSession, projectExecutionMode, projectAutomationMode, projectEffortLevel)
         }
         catch (error) {

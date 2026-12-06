@@ -17,3 +17,9 @@ it('does not claim a legacy unscoped hold belongs to the selected account withou
   const pause = { kind: 'paused' as const, since: 1 }
   expect(cliHoldForAccount(pause, 'codex', 'new')).toBe(pause)
 })
+it('accepts Claude allowance evidence for as long as its once-a-minute status line can take to report', () => {
+  const claude = { ...hold, engine: 'claude' as const }
+  const usage = { engine: 'claude', accountId: 'old', limitsSource: 'live', limitsObservedAt: Date.now() - 70_000, limits: { primary: null, secondary: { usedPercent: 62, resetsAt: null } } } as CliUsage
+  expect(cliHoldForAccount(claude, 'claude', 'old', usage)).toBeUndefined()
+  expect(cliHoldForAccount(hold, 'codex', 'old', { ...usage, engine: 'codex' })).toBe(hold)
+})

@@ -1,5 +1,6 @@
 import type { CliEngine } from '../contracts'
 import { cliPromptBody, CLI_SUBMIT_DELAY_MS } from '../runtime'
+import { awaitCliReady, confirmCliSubmit, reportsPromptLifecycle, type CliSubmitConfirmation } from './cliSubmitConfirmation'
 
 type StagedAttachment = { name: string; path: string; native: boolean; paste?: string }
 const imagePath = /\.(?:png|jpe?g|webp|gif|bmp|tiff?|ico|avif)$/i
@@ -13,7 +14,7 @@ export async function stageCliAttachments(engine: CliEngine, files: DesktopUserA
 }
 
 /** Each bracketed image paste must contain just its quoted path for Codex to recognise an attachment. */
-export async function sendCliAttachmentPrompt(write: (data: string) => Promise<unknown>, text: string, projectPaths: string[], attachments: StagedAttachment[], engine: CliEngine) {
+export async function sendCliAttachmentPrompt(write: (data: string) => Promise<unknown>, text: string, projectPaths: string[], attachments: StagedAttachment[], engine: CliEngine, confirmation?: CliSubmitConfirmation) {
   const pastes = attachments.flatMap((file) => file.paste === undefined ? [] : [file.paste])
   const references = attachments.filter((file) => !file.native).map((file) => file.path)
   for (const path of projectPaths) {
@@ -22,10 +23,12 @@ export async function sendCliAttachmentPrompt(write: (data: string) => Promise<u
   }
   const body = cliPromptBody(text, references)
   if (!body && !pastes.length) return false
+  const idle = confirmation ? await awaitCliReady(confirmation) : false
   for (const paste of pastes) await boundedWrite(write, `\x1b[200~${paste}\x1b[201~`)
   if (body) await boundedWrite(write, body)
   await new Promise((resolve) => setTimeout(resolve, CLI_SUBMIT_DELAY_MS))
   await write('\r')
+  if (confirmation && idle && reportsPromptLifecycle(text)) await confirmCliSubmit(write, confirmation)
   return true
 }
 

@@ -1,7 +1,8 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
 ### Chat 074a70eb-0453-4634-bef2-e3ef5ef035af (2026-12-06)
 
-_(reserved — no entries yet)_
+- O aviso «Limite de uso atingido» deixa de reaparecer depois de a conta recuperar: a CLI redesenha o seu histórico e o aviso antigo era lido como um limite novo, com a hora de reposição já passada empurrada para o dia seguinte. O chat guarda agora o último aviso e a primeira leitura dessa hora; depois de ela passar, a mesma linha já não levanta o aviso.
+- As medições de consumo do Claude deixam de oscilar com várias sessões abertas: o registo guardava só oito sessões, e as paradas reentravam como novidade com números antigos. Cada janela (5 horas, semanal) vem agora da sessão cujos números mudaram por último, e o Desktop segura o valor mais alto de uma janela contra leituras mais baixas passageiras. Sessões já abertas mantêm a status line anterior até serem relançadas.
 
 
 ### Chat f78126e5-35d4-4f94-93c9-8e948205db24 (2026-12-05)

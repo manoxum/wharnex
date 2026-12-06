@@ -2,6 +2,19 @@ import { constants } from 'node:fs'
 import { noLinks } from './session-transfer/paths.mjs'
 import { open } from 'node:fs/promises'
 import path from 'node:path'
+import { steadyClaudeLimit } from './consumption/claude-limit-stability.mjs'
+
+const WINDOWS = [['primary', 'five_hour', 300], ['secondary', 'seven_day', 10080]]
+const current = (value, now) => Number.isFinite(value?.used_percentage) && value.used_percentage >= 0 && value.used_percentage <= 100
+  && Number.isFinite(value.resets_at) && value.resets_at * 1000 > now
+
+/** The window as reported by the session whose numbers moved last; the record's own summary when it lists no sessions. */
+function reported(data, key, now) {
+  const sessions = data.sessions && typeof data.sessions === 'object' ? Object.values(data.sessions) : []
+  const holders = sessions.filter((entry) => Number.isFinite(entry?.changedAt) && current(entry.windows?.[key], now))
+  if (holders.length) return holders.reduce((latest, entry) => entry.changedAt > latest.changedAt ? entry : latest).windows[key]
+  return current(data.windows?.[key], now) ? data.windows[key] : null
+}
 
 export async function readClaudeLimits(home, now = Date.now()) {
   let handle
@@ -14,12 +27,11 @@ export async function readClaudeLimits(home, now = Date.now()) {
     if (bytesRead > 4096) return
     const data = JSON.parse(bytes.subarray(0, bytesRead).toString())
     if (!Number.isFinite(data.observedAt) || data.observedAt > now) return
-    const window = (key, minutes) => {
-      const value = data.windows?.[key]
-      if (!Number.isFinite(value?.used_percentage) || value.used_percentage < 0 || value.used_percentage > 100 || !Number.isFinite(value.resets_at) || value.resets_at * 1000 <= now) return null
-      return { usedPercent: value.used_percentage, windowMinutes: minutes, resetsAt: value.resets_at }
+    const limits = {}
+    for (const [slot, key, minutes] of WINDOWS) {
+      const value = reported(data, key, now)
+      limits[slot] = steadyClaudeLimit(`${home}:${key}`, value && { usedPercent: value.used_percentage, windowMinutes: minutes, resetsAt: value.resets_at }, now)
     }
-    const limits = { primary: window('five_hour', 300), secondary: window('seven_day', 10080) }
     if (limits.primary || limits.secondary) return { ...limits, observedAt: data.observedAt }
   } catch { /* Missing metadata is an unknown quota. */ }
   finally { await handle?.close() }

@@ -1,5 +1,6 @@
 export { createQueueActions } from './queueActions'
 export { hydrateChatTranscript, hydrateWorkspaceMemory } from './workspaceHydration'
+export { resumableChat, resumeProjectSession } from './projectResume'
 export { selectedArtifactKinds, continuationArtifactSelection, contextArtifact, sessionContextSHA, pendingBundleRequestIDs } from './contextArtifacts'
 export { iterationRef, turnMeta, welcomeItem, truncateRepairCause, chatGPTProjectName } from './transcriptMetadata'
 export { createChatCatalogActions } from './catalogActions'

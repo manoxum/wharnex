@@ -1,4 +1,4 @@
-import type { CliHold } from './holds/contracts'
+import type { CliHold, CliLimitNotice } from './holds/contracts'
 /** Chat engines (adr/ADR-0100): `whx` planner, `manual` transport, and terminal CLIs. */
 export type CliEngine = 'codex' | 'claude'
 export type PlannerEngine = 'whx' | 'manual' | CliEngine
@@ -19,6 +19,8 @@ export type PlannerChatConfiguration = {
   /** Model chosen in the composer, passed to the CLI at launch (empty = the CLI's own default). */
   /** Set while the CLI is paused or stopped by a usage limit; shown in the composer with its resume actions. */
   cliHold?: CliHold
+  /** Last usage-limit notice read from this chat's terminal; outlives the hold (see `holds/notice.ts`). */
+  cliLimitNotice?: CliLimitNotice
   /** Resume by itself once the usage allowance is back (persisted per chat). */
   cliAutoResume?: boolean
   cliModel?: string

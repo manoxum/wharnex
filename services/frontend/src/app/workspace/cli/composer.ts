@@ -1,9 +1,10 @@
 import { submitCliComposerMessage } from '../../../lib/engine'
+import { observeCliActivity } from '../../../lib/engine/activity'
 import { api } from '../../../lib/transport'
 import { desktopBridge } from '../../../lib/desktop'
 
 type Input = Omit<Parameters<typeof submitCliComposerMessage>[0],
-  'saveAttachment' | 'persistAttachments' | 'writeTerminal' | 'knownProjects' | 'projectTasks'>
+  'saveAttachment' | 'persistAttachments' | 'writeTerminal' | 'knownProjects' | 'projectTasks' | 'observe'>
 
 /** Compose the human CLI submission with project transport and durable attachments. */
 export function submitWorkspaceCliPrompt(input: Input) {
@@ -11,6 +12,7 @@ export function submitWorkspaceCliPrompt(input: Input) {
   return submitCliComposerMessage({
     ...input,
     trackWork: true,
+    observe: observeCliActivity,
     saveAttachment: async (chatId, file) => (await api.cliAttachment(sessionId, chatId, file)).path,
     persistAttachments: async (cacheKey, messageId, attachments) => {
       const bridge = desktopBridge()

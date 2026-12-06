@@ -155,6 +155,11 @@ are intentionally closed. Updating frontend/Desktop alone never retires the daem
   reset instant when the CLI states one, and the composer shows a banner with "Retomar agora" and a
   per-chat "Retomar automaticamente" option (`cliAutoResume`). Automatic resume fires at the reset
   instant plus one minute, or every 20 minutes when no instant was given, and only while Wharnex is open.
+  A CLI redraws its transcript, so a notice reappears long after it was printed. The chat keeps the last
+  notice and the first reading of its reset instant (`cliLimitNotice`, outliving the hold): the same line
+  read again keeps that instant, and once it has passed the line is history and raises no hold. A notice
+  whose reset already passed never raises one. Live allowance evidence that releases a hold may be as
+  old as the source's own cadence allows: 30 s for Codex, 90 s for Claude's once-a-minute status line.
 - **Prompt-cache countdown and context usage.** `GET /api/sessions/{id}/cli-usage` reads the tail of the
   CLI's session file: Claude Code's last `usage` (context = input + cache read + cache creation;
   window 200k, or 1M once a session has gone past 200k) and Codex's `token_count` (last input,
@@ -192,6 +197,22 @@ efforts come from the selected account's visible `model/list` catalog through it
 The composer offers only the advertised Codex efforts, including `max` when the selected model supports
 it; when the catalog is unavailable, it keeps conservative effort choices and accepts a manually entered
 model id.
+
+### Confirmed prompt submission
+
+A composer prompt is typed into the CLI and submitted by a separate, delayed
+Enter. A CLI that is still starting, or still absorbing the typed text, takes
+that Enter as a new line or drops it, leaving the prompt unsent in its input
+box. For both Codex and Claude the composer therefore uses the chat's terminal
+lifecycle state: a CLI whose terminal was attached in the last few seconds
+and has not reported any state yet is given a bounded moment (about 5 s) to
+become ready before typing; when the CLI was idle, it
+must leave idle within about 3 s of Enter, otherwise Enter is pressed again,
+at most twice. Enter is never repeated when acceptance cannot be observed
+(no terminal is observing the chat, the CLI was already working or blocked,
+never reported a state, or the prompt is a CLI shortcut starting with `/`,
+`!` or `#`); in those cases the prompt is typed and submitted at once. The prompt text itself is
+never typed twice.
 
 ### Pasted files and large text
 
@@ -481,6 +502,16 @@ bounded CLI status metadata on stdin and persists only numeric five-hour and
 seven-day allowance windows and the observation time in its own profile.
 Credentials and response prose are excluded. This is an explicit metadata-only
 exception to static hooks consuming no stdin. Quota evidence older than five minutes remains visible as a dated local record until each window resets. Automatic selection still rejects stale evidence.
+Every running Claude session re-emits its own last-seen numbers, so the record tracks sessions by
+hashed id and takes each window from the session whose reported numbers moved most recently. A window
+that merely lapsed is not a change, sessions are retired by when they last reported (at most eighteen,
+within the Desktop's 4 KiB read bound), and each window is selected on its own, so an idle session can
+neither pass for news nor hide a window it does not report. The Desktop applies the same per-window
+selection and holds a window's highest reading against lower ones for three minutes, because usage
+inside one window only grows; a persistent lower reading (a plan change) or a new window is accepted.
+The status line is installed at launch, so sessions started earlier keep the previous behaviour until
+relaunched; the Desktop-side hold covers them. The record's shape is unchanged apart from an additive
+per-session `seenAt`; no migration is required.
 Priority order is stored in the workbench's per-engine local settings. Existing
 preferred-account settings seed the initial order.
 

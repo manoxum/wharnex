@@ -67,6 +67,7 @@ Editor file saves and Explorer create/rename/delete actions are explicit human m
 
 - Opening a project MUST ensure the project root owns a `.git` repository; when absent, Wharness initializes it with `git init` before context capture.
 - Wharness MUST NOT create an automatic host commit during bootstrap.
+- Project preparation (Git, `VERSION`, `CHANGELOG.md`, project configuration) and the context scan run when a session is created. Reopening a project that already has a chat MUST resume that chat's existing session and MUST NOT create a throwaway session first: creation rescans the whole project and costs seconds on a large tree. A session is created only when the project has no chat to resume, the chat's session no longer exists, or it belongs to another project path.
 - Protected host apply and Unprotected/Full direct execution MUST re-check Git readiness before patching.
 - Every isolated sandbox copy MUST initialize its own Git repository and baseline commit after filtering excluded/secrets. Host `.git` metadata is never copied into the sandbox.
 - Read-only verification such as `git diff --check` therefore runs against the sandbox baseline in Protected mode and against the project's own repository in Unprotected or Full mode.
