@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import { createChatInputPreparation } from './input.mjs'
+import { createChatGPTRequestComposer } from './composer.mjs'
 
 function fixture({ composerFilled = true } = {}) {
   const events = []
@@ -36,12 +37,18 @@ function fixture({ composerFilled = true } = {}) {
     randomUUID: () => 'uuid',
     withRequestPreparationDeadline: async (_signal, operation) => operation(undefined),
     localChatInputBootstrap: () => 'bootstrap',
-    chatGPTFillComposerScript: () => 'script',
-    pasteChatGPTFile: async () => events.push('paste'),
-    wait: async () => events.push('settle'),
-    chatInputSettleDelay: () => 1,
+    stageChatGPTRequestComposer: createChatGPTRequestComposer({
+      throwIfChatGPTTransportAborted: () => {},
+      executeChatGPTDOMScript: async () => composerFilled,
+      evaluateChatGPTDOMWithDeadline: async () => { events.push('restore'); return true },
+      requireOwnedChatGPTEntry: (_key, entry) => ({ wc: entry.view.webContents }),
+      chatGPTFillComposerScript: () => 'script',
+      pasteChatGPTFile: async () => events.push('paste'),
+      wait: async () => events.push('settle'),
+      chatInputSettleDelay: () => 1,
+    }),
   })
-  const entry = { view: { webContents: { executeJavaScript: async () => composerFilled } } }
+  const entry = { view: { webContents: { getURL: () => 'https://chatgpt.com/c/owned' } } }
   return { operations, events, saved, entry }
 }
 
@@ -50,6 +57,13 @@ test('protocol input persists each ZIP part before returning it to the composer'
   const result = await operations.materializeProtocolChatInput('chat-1', 'session-1', 'req-1', 'prompt')
   assert.equal(result.archiveEntryCount, 1)
   assert.deepEqual(saved.map((args) => [args[2], args[3], args[4]]), [['input', 'bundle', 'archive.zip']])
+})
+
+test('protocol input restores the composer after upload and cleans up the local ZIP', async () => {
+  const { operations, events, entry } = fixture()
+  const bundled = await operations.fillBundledChatGPTComposer('chat-1', entry, 'session-1', 'req-1', 'prompt', 'response.zip')
+  assert.deepEqual(events.slice(-4), ['paste', 'settle', 'restore', 'rm:/tmp/input'])
+  bundled.assertComposerCurrent(entry)
 })
 
 test('composer failure deletes transient ZIPs without uploading a file', async () => {

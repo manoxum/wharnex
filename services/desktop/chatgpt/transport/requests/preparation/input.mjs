@@ -6,7 +6,7 @@ export function createChatInputPreparation({
   fetchSelectedContextZip, writeChatInputTransportArchives,
   boundedChatInputPartBytes, persistChatArtifact, readFile, randomUUID,
   withRequestPreparationDeadline, localChatInputBootstrap,
-  chatGPTFillComposerScript, pasteChatGPTFile, wait, chatInputSettleDelay,
+  stageChatGPTRequestComposer,
 }) {
   async function materializeChatInput(cacheKey, sessionId, requestId, values, artifactValues, promptText, includeContext, projectFiles = [], requestMetadata = {}, signal, bundleChatID = cacheKey) {
     chatAgentWorkerActivity.set('preparing')
@@ -72,12 +72,8 @@ export function createChatInputPreparation({
     const bootstrap = localChatInputBootstrap(requestId, input.archiveName, expectedFilename, input.requestMetadata, input.multipart)
     try {
       throwIfChatGPTTransportAborted(signal)
-      const filled = await entry.view.webContents.executeJavaScript(chatGPTFillComposerScript(bootstrap), true)
-      if (!filled) throw new Error('ChatGPT composer DOM could not be populated with bundled protocol input')
-      for (let index = 0; index < input.uploadPaths.length; index += 1) await pasteChatGPTFile(entry, input.uploadPaths[index], index + 1, input.uploadPaths.length)
-      await wait(chatInputSettleDelay(input.bytes, input.uploadPaths.length))
-      throwIfChatGPTTransportAborted(signal)
-      return { ...input, bootstrap }
+      const assertComposerCurrent = await stageChatGPTRequestComposer(key, entry, input, bootstrap)
+      return { ...input, bootstrap, assertComposerCurrent }
     } finally {
       await rm(path.dirname(input.archivePath), { recursive: true, force: true }).catch(() => undefined)
     }

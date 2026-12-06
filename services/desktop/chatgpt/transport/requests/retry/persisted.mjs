@@ -22,10 +22,7 @@ export function createPersistedPromptRetry(context) {
     normalizeChatGPTReasoningEffort,
     localChatInputBootstrap,
     executeChatGPTDOMScript,
-    chatGPTFillComposerScript,
-    pasteChatGPTFile,
-    wait,
-    chatInputSettleDelay,
+    stageChatGPTRequestComposer,
     chatGPTAssistantTurnCount,
     armExpectedChatGPTBundle,
     submitChatGPTDraft,
@@ -121,15 +118,15 @@ export function createPersistedPromptRetry(context) {
       if (adopted) return { ...adopted, requestId, durable: true }
     }
     await verifyChatGPTDraft(key, target)
-    const filled = await executeChatGPTDOMScript(key, target.entry, 'fill-durable-retry', chatGPTFillComposerScript(bootstrap))
-    if (!filled) throw new Error('ChatGPT composer DOM could not be populated with the persisted request')
-    for (let index = 0; index < files.length; index += 1) await pasteChatGPTFile(target.entry, files[index].path, index + 1, files.length)
-    await wait(chatInputSettleDelay(totalBytes, files.length))
+    const assertComposerCurrent = await stageChatGPTRequestComposer(key, target.entry, {
+      uploadPaths: files.map((file) => file.path), bytes: totalBytes,
+    }, bootstrap)
     const assistantBaseline = await chatGPTAssistantTurnCount(target.wc)
+    assertComposerCurrent(target.entry)
     armExpectedChatGPTBundle(key, requestId, assistantBaseline, bootstrap, [], String(request?.recoveryPrompt || ''), sessionId, expectedFilename)
     let conversationUrl = targetURL
     try {
-      await submitChatGPTDraft(key, target.entry, target.conversationUrl, target)
+      await submitChatGPTDraft(key, target.entry, target.conversationUrl, target, { beforeDispatch: () => assertComposerCurrent(target.entry) })
       if (!canonicalChatGPTConversationURL(targetURL)) {
         conversationUrl = canonicalChatGPTConversationURL(await waitForSubmittedChatGPTConversation(key, target.entry, target.conversationUrl))
         if (!conversationUrl) throw new Error('O envio não confirmou uma conversa ChatGPT vinculada.')
