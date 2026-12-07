@@ -152,6 +152,10 @@ func (s *Service) promoteLegacyPatchBranches(ctx context.Context, sessionID stri
 			_ = s.runner.Cleanup(workspace)
 			return pending, false, fmt.Errorf("prepare immutable request base for legacy pending plan %s", upgraded[index].Plan.PlanID)
 		}
+		if err := checkNestedCandidateBaseline(ctx, workspace.Path, &upgraded[index].Plan); err != nil {
+			_ = s.runner.Cleanup(workspace)
+			return pending, false, err
+		}
 		result := domain.ExecutionResult{PlanID: upgraded[index].Plan.PlanID}
 		replayErr := materializeLegacyCandidate(workspace.Path, upgraded[index], func() error {
 			return s.replayPlanPatches(ctx, s.runner, workspace, upgraded[index], &result)

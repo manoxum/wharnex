@@ -13,6 +13,11 @@ export function statusMeta(event: HarnessEvent) {
     case 'execution.duplicate_blocked': return { title: 'Reexecução bloqueada', detail: `Plano ${String(event.data.plan_id || '')} já concluído`, badge: 'DONE', tone: 'warning' as const }
     case 'host.apply_started': return { title: 'Aplicação no host iniciada', detail: `${String(event.data.patch_count || 0)} patch(es)`, badge: 'HOST', tone: 'warning' as const, lifecycleState: 'active' as const }
     case 'host.apply_failed': return { title: 'Aplicação no host falhou', detail: String(event.data.error || ''), badge: 'FAIL', tone: 'fail' as const, lifecycleState: 'failure' as const }
+    case 'host.apply_blocked': {
+      const paths = Array.isArray(event.data.paths) ? event.data.paths.map(String).join(', ') : ''
+      const detail = [event.data.detail, paths, event.data.remedy].filter(Boolean).join(' · ')
+      return { title: 'Aplicação no host bloqueada', detail, badge: 'HOST', tone: 'warning' as const, lifecycleState: 'waiting' as const }
+    }
     case 'host.apply_settled':
     case 'host.applied': return { title: 'Alterações aplicadas no host', detail: '', badge: 'HOST', tone: 'ok' as const, lifecycleState: 'success' as const }
     case 'host.pending_rejected': return { title: 'Alterações pendentes rejeitadas', detail: `${String(event.data.plan_count || 0)} plano(s) descartado(s)`, badge: 'REJECT', tone: 'warning' as const }

@@ -19,6 +19,19 @@ Wharnex MUST answer the second question by running the same command against the 
 
 That last rule is load bearing rather than cosmetic. Handed an undifferentiated suite log, a planner has no way to tell its own breakage from the repository's, and the cheapest way to make a gate green is to change the thing being verified: relax the assertion, delete the test, revert the symbol it expects. That destroys work that was already accepted, and it passes every structural check on the way through.
 
+During Git-native Apply, Wharnex captures a pre-merge result for a directly
+invoked, check-only local TypeScript compiler and compares it with the same
+command in the same host workspace after the merge. Evidence is scoped to the
+exact pre-merge commit used for rollback. It must contain complete compiler
+diagnostics, including detail lines, with the same nonzero exit status. If the
+merge adds no diagnostics, Apply continues and publishes
+`integration.verification_baseline_unchanged` with `target: host`. New or
+uncomparable results still block Apply. A repair uses the failing candidate's
+plan and the actual host command instead of an unrelated workflow result.
+When SWC's own loader reports that it cannot load its native binding, Apply
+keeps the candidate for local dependency recovery using the project's
+lockfile. This failure does not dispatch another planner request.
+
 ## A gate the host verification environment cannot run yields no verdict
 
 Post-merge verification re-runs a plan's own gates against the real merged host
@@ -94,8 +107,9 @@ For execution failures, `failure_kind` is one canonical attribution for the roun
 | `offline_go_module_cache` | Neither the Wharnex-owned private Go cache for this project nor the Wharnex runtime's own compatibility cache can satisfy the build list under `GOPROXY=off`. That private cache is keyed on the canonical project and MUST stay so even when the run executes an extracted immutable base (`adr/ADR-0045`); the compatibility fallback reads the Wharnex runtime's GOMODCACHE, which is the operator's machine only in development mode. | Human-approved, narrowly scoped network grant for the eligible Go commands (`RetryDependencyNetwork`; see `SANDBOX_MODEL.md`). |
 | `sandbox_preparation_timeout` | A Protected command exhausted its declared budget while Wharnex was still preparing the isolated run (for example copying execution-only `node_modules`, hydrating Go dependencies, or checking Docker) before the requested process started. | Inspect local filesystem/dependency preparation and retry with the environment corrected or a suitable command budget. Never start a GPT source-repair round: the requested source process has not run. |
 | `host_dependency_state` | Host-only npm/node dependency defect discovered after Protected verification already passed (e.g. the npm optional-dependency bug, npm/cli#4828). | Fixed, human-approved reinstall recipe run directly on host (`RetryHostDependencyRepair`; see `SANDBOX_MODEL.md`). |
-| `host_build_dependency_network` | A host build failed while a package manager was fetching dependencies over the network — a DNS answer that never came, a refused or reset connection, a registry timeout. Derived from real command output and only when that output also shows a fetch in progress, so a project's own network test failing is never misread as this. | Wharnex retries the Apply itself, bounded, with backoff, publishing `integration.network_retry`. The candidate is not implicated: the identical bytes build once the network answers, so this MUST NOT spend a planner round. If the retries are exhausted the candidate is retained and the operator retries Apply after the network recovers. |
+| `host_build_dependency_network` | A host build failed fetching a dependency, as shown by the failed command itself. This includes Prisma's official engine downloader reporting a failed request for a platform engine or its checksum, even when the client leaves `reason:` empty. Prisma startup and an exact engine-download error are required; an app's network test remains a verification failure. | Wharnex retries Apply with bounded backoff after successful rollback, publishing `integration.network_retry`. Every retry reruns host verification. If retries are exhausted, the verified candidate is retained with a local Apply action. This failure MUST NOT spend a planner round. |
 | `host_build_toolchain_mismatch` | Host's own toolchain (e.g. Node running a self-evolution build) can't satisfy a pinned dependency's engine requirement. | None — no source patch changes the host's installed runtime. Manual host upgrade only. |
+| `self_evolution_artifacts_blocked` | Before merging a verified candidate, Wharnex found a generated output path that the runtime user could not safely replace during build or rollback. | Restore access at the named path and retry Apply with the retained candidate. An existing pending batch keeps its membership and activation state. |
 | `self_evolution_transaction_busy` | A self-evolution transaction owns the activation lock. Either another batch is genuinely running, or one is parked in a fail-closed phase (for example `rollback_failed`, where rollback found live bytes that genuinely diverge from its captured source backup) and holds the lock until a human acts. A host preservation commit containing the exact captured existence, mode and bytes is not divergence and MUST roll back automatically. The failure is infrastructure state, never a defect in the generated change. | Retry Apply once a running batch clears. Apply keeps the candidate `verified`; for a Protected session with automatic approval (every Orchestrator task run) the Engine's integration recovery retries it once per lock state and host HEAD, and never while a fail-closed transaction holds the lock. A genuinely divergent fail-closed transaction does not clear on its own: the refusal names the phase, the transaction, the plan that left it and the recorded cause, and `GET /api/self-evolution/block` reports the same. After performing the recovery it describes, the operator releases it explicitly by naming it (`POST /api/self-evolution/block/release`); the transaction directory is kept as evidence. |
 | `stale_host_baseline` | A retained legacy candidate could not be safely replayed/reverified on the current host baseline. | Explicit human retry/review of the retained candidate. |
 | `host_integration_race` | Repeated compare-and-swap races committing an already-verified candidate. | Retry Apply — this is host concurrency, not a model/source defect. |
@@ -135,6 +149,12 @@ the local reason `submodule_sync_incomplete` (ADR-0096). This is not a successfu
 Apply with skipped files. Host verification does not start; the verified
 candidate remains recoverable and no source-repair round is charged. A failed
 transaction rollback is included in the same actionable diagnostic.
+
+When a Git-backed Protected copy already contains uncommitted edits to a
+nested patch path, execution uses `host_working_state_blocked` before modifying
+the copy. The operator can preserve the local changes and retry execution
+against the applicable baseline. An Apply refusal appears in the execution
+history with the affected paths and remedy, and settles that Apply attempt.
 
 ## Auxiliary-payload failures MUST NOT invalidate an executable payload
 

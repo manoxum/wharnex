@@ -55,6 +55,24 @@ geometry but MUST NOT switch the provider into its compact composer during
 that operation. Nested holds release only after the last owner finishes, and
 the last release restores the latest human pane geometry.
 
+An attachment upload can reset the composer text. After the last confirmed
+part and the bounded settle delay, the transport MUST restore the bootstrap on
+the same owned document before a draft is ready or eligible for submission.
+It MUST stop if the document changed or the bootstrap could not be restored.
+This restoration only writes the bootstrap and does not select files again.
+
+The automatic effort preflight checks the owned composer before the first
+upload. A missing composer or effort control may settle during a short bounded
+series of passive observations on the same document. Only an exact supported
+mode is accepted. A confirmed ChatGPT Extra High or Pro mode satisfies a
+Wharnex High request without changing the selected provider mode (ADR-0058).
+
+After confirmed upload, a temporarily unavailable Send control may be checked
+again for a bounded interval in the same owned composer document. The send
+operation reports when it did not click so only that outcome allows a repeated
+check. Ownership, document identity and worker suspension are checked again
+before every attempt. A click or an ambiguous dispatch result ends the checks.
+
 Completion observation MUST support both author-role wrappers and the current
 provider's `data-chatgpt-agent-turn-start` marker, using structural turn order
 to exclude an unanswered latest user turn. A stop/streaming control prevents
@@ -111,7 +129,7 @@ A `harness.conflict/v1` BASE/CURRENT/RESULT capsule is a fixed-path request arti
 
 Consumer ChatGPT Web always uses one direct local input archive because its file runtime cannot reliably fetch arbitrary public binary URLs. The archive contains every prompt, context, attachment, artifact and explicit project-file selection needed by that submission. The composer remote-context control lists the configured tunnel instances individually; the user may enable or disable each channel, while the ZIP remains non-optional. Only enabled tunnel instances are published for that request. Each selected provider publishes the same persisted secret live channel for the request chain, with independently retrievable prompt, state/hash, immutable context, generation-specific attachments, `diff-check.json`, bundle contract and read-only SSE resources. The consumer tries a tunnel only after validating its exact status endpoint and advances to the next on DNS, connection or 5xx failure. Whenever tunnels are enabled, immediately before bundle delivery it MUST repeat this ordered selection, read the freshest diff check/state/file map, derive touched paths from the actual patch, and verify the patches against current touched files. If every final tunnel check fails, it uses the attached archive without blocking when one exists. A tunnel never supersedes the archive as the fallback baseline. Permanent providers retain one configured DNS origin and rehydrate active channels after restart; all Harness chats share only the origin, never request state. Workflow/correction/repair prompts update that same request channel; unrelated main requests never reuse it.
 
-After transport-confirmed uploads, Auto focuses the composer and submits with a layout-independent native `Enter` input after a bounded settle delay. Submission is successful only after the trusted ChatGPT conversation endpoint starts its POST request; absence of that signal triggers bounded focus-and-submit retries, and exhaustion leaves the request unsubmitted. That confirmed POST is the delivery commit point: failures that occur afterward while persisting the conversation remote state or scheduling response supervision are supervision/infrastructure failures and MUST NOT cause the accepted prompt to be submitted again. The Desktop records those failures best-effort and, when durable `AWAIT_RESPONSE` scheduling cannot be established, escalates the already-submitted request to attention rather than creating another write. This confirms transport, not model completion: Wharnex reads only allowlisted structural controls and exact account-management labels, never response prose. The execution pipeline resumes only after a matching bundle download is initiated and intercepted by the validated download seam. Fully deterministic unattended planning uses the supported provider adapter instead of consumer-web automation.
+After transport-confirmed uploads, Auto dispatches through the Send control of the owned composer. The trusted ChatGPT conversation endpoint starting its POST confirms delivery. If the click was dispatched and the POST cannot be observed, delivery is ambiguous and Desktop MUST supervise the exact expected response without replaying the prompt. Expiry of the short POST observation alone is an informational transport record about missing confirmation. It MUST NOT report provider rejection or count as a failed send. Failures while persisting the conversation remote state or scheduling response supervision are infrastructure failures and MUST NOT cause replay after dispatch. The Desktop records those failures best-effort and, when durable `AWAIT_RESPONSE` scheduling cannot be established, escalates the already-submitted request to attention rather than creating another write. This confirms transport, not model completion: Wharnex reads only allowlisted structural controls and exact account-management labels, never response prose. The execution pipeline resumes only after a matching bundle download is initiated and intercepted by the validated download seam. Fully deterministic unattended planning uses the supported provider adapter instead of consumer-web automation.
 
 Every request-bound consumer-Web mutation (initial preparation, retry/resume, continuation and task comment) MUST be serialized by the owning chat/view and revalidate that the same request is still active immediately before submission. A manual resume MUST target the chat's stored concrete conversation affinity and fail closed when none exists; it MUST NOT send into whichever unrelated conversation happens to be visible. The request archive is persisted before remote composer discovery, and same-request retry MUST be recoverable from that durable artifact after a renderer or Desktop restart rather than depending on an in-memory retry cache. When a durable pending request outlives the backend process that created its temporary context files, direct and optional live-channel preparation MUST rebuild those files before reading or publishing them; an empty/stale process-local path MUST NOT degrade the restored request.
 

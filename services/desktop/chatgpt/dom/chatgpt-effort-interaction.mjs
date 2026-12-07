@@ -1,4 +1,4 @@
-import { CHATGPT_REASONING_EFFORTS } from './chatgpt-effort.mjs'
+import { CHATGPT_OBSERVED_EFFORTS, CHATGPT_REASONING_EFFORTS } from './chatgpt-effort.mjs'
 import { reasoningEffortAdjustScript, reasoningEffortStateScript } from '../../agent/automation/chat-agent-scripts.mjs'
 
 import { withOwnedChatGPTPageInput as withWorkerPageInput } from '../account/control/index.mjs'
@@ -9,7 +9,9 @@ export async function stepChatGPTEffort({ key, entry, wanted, behavior, executeD
   const current = await executeDOM(key, entry, 'reasoning-effort-state', reasoningEffortStateScript(behavior))
   if (!current?.ok) throw new Error(`ChatGPT reasoning effort is unavailable (${String(current?.state || 'unknown')})`)
   if (current.effort === wanted) return
-  const direction = CHATGPT_REASONING_EFFORTS.indexOf(current.effort) < wantedIndex ? 'Right' : 'Left'
+  const currentIndex = CHATGPT_OBSERVED_EFFORTS.indexOf(current.effort)
+  if (currentIndex < 0 || current.effort === 'pro') throw new Error('ChatGPT did not expose an adjustable thinking level for the selected model')
+  const direction = currentIndex < wantedIndex ? 'Right' : 'Left'
   const { wc } = requireOwned(key, entry)
 
   await withWorkerPageInput(entry, wc, async () => {

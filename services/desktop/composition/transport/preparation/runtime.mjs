@@ -1,6 +1,6 @@
 import { createChatGPTRequestContextClient } from '../../../chatgpt/transport/requests/request-context.mjs'
 import { createChatGPTAttachmentTools } from '../../../chatgpt/transport/attachments/attachments.mjs'
-import { createChatInputPreparation } from '../../../chatgpt/transport/requests/preparation/input.mjs'
+import { createChatGPTRequestComposer, createChatInputPreparation } from '../../../chatgpt/transport/requests/preparation/index.mjs'
 import { createChatGPTRendererStability } from '../../../chatgpt/session/views/renderer-stability.mjs'
 
 export function createDesktopRequestPreparation(d) {
@@ -27,6 +27,15 @@ export function createDesktopRequestPreparation(d) {
     nativeImage: d.nativeImage,
     getFileIcon: (...args) => d.app.getFileIcon(...args),
   })
+  const renderer = createChatGPTRendererStability({
+    sanitizeChatCacheKey: d.sanitizeChatCacheKey,
+    requireOwnedChatGPTEntry: d.requireOwnedChatGPTEntry,
+    evaluateChatGPTDOMWithDeadline: d.evaluateChatGPTDOMWithDeadline,
+    wait: d.wait, waitForChatGPTReady: d.waitForChatGPTReady,
+    isTrustedChatGPTOrigin: d.isTrustedChatGPTOrigin,
+    recoverChatGPTConversationLoadFailure: (...args) => d.recoverChatGPTConversationLoadFailure(...args),
+  })
+  const stageChatGPTRequestComposer = createChatGPTRequestComposer({ ...d, ...renderer })
   const input = createChatInputPreparation({
     chatAgentWorkerActivity: d.chatAgentWorkerActivity,
     requestPreparationTimer: d.requestPreparationTimer,
@@ -44,17 +53,7 @@ export function createDesktopRequestPreparation(d) {
     persistChatArtifact, readFile: d.readFile, randomUUID: d.randomUUID,
     withRequestPreparationDeadline: d.withRequestPreparationDeadline,
     localChatInputBootstrap: d.localChatInputBootstrap,
-    chatGPTFillComposerScript: d.chatGPTFillComposerScript,
-    pasteChatGPTFile: (...args) => d.pasteChatGPTFile(...args),
-    wait: d.wait, chatInputSettleDelay: d.chatInputSettleDelay,
+    stageChatGPTRequestComposer,
   })
-  const renderer = createChatGPTRendererStability({
-    sanitizeChatCacheKey: d.sanitizeChatCacheKey,
-    requireOwnedChatGPTEntry: d.requireOwnedChatGPTEntry,
-    evaluateChatGPTDOMWithDeadline: d.evaluateChatGPTDOMWithDeadline,
-    wait: d.wait, waitForChatGPTReady: d.waitForChatGPTReady,
-    isTrustedChatGPTOrigin: d.isTrustedChatGPTOrigin,
-    recoverChatGPTConversationLoadFailure: (...args) => d.recoverChatGPTConversationLoadFailure(...args),
-  })
-  return { ...context, persistChatArtifact, requireAutoSession, ...attachments, ...input, ...renderer }
+  return { ...context, persistChatArtifact, requireAutoSession, ...attachments, ...input, ...renderer, stageChatGPTRequestComposer }
 }

@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest'
 import { buildExecutionTimeline, executionTimelineOverview, groupExecutionSubtasks } from './executionTimeline'
+import { filterExecutionAuditEvents } from './executionAudit'
 import type { HarnessEvent } from '../../../types'
 
 it('groups one command with all of its streamed output and duration', () => {
@@ -151,6 +152,20 @@ it('uses the latest terminal lifecycle result instead of any historical failure'
     event('1', 'execution.failed'),
     event('2', 'execution.started'),
   ]))).toBe('active')
+})
+
+it('settles a blocked Apply into operator attention with the affected paths', () => {
+  const event = (id: string, type: string, data: Record<string, unknown>): HarnessEvent => ({ id, session_id: 's', type, timestamp: '2026-12-06T19:56:22Z', data })
+  const entries = buildExecutionTimeline(filterExecutionAuditEvents([
+    event('1', 'host.apply_started', { patch_count: 1 }),
+    event('2', 'host.apply_blocked', { paths: ['services/app', 'services/server'], remedy: 'Preserve as alterações locais e repita a aplicação.' }),
+  ]))
+  expect(entries.at(-1)).toMatchObject({
+    title: 'Aplicação no host bloqueada',
+    detail: 'services/app, services/server · Preserve as alterações locais e repita a aplicação.',
+    lifecycleState: 'waiting',
+  })
+  expect(executionTimelineOverview(entries)).toBe('waiting')
 })
 
 it('renders auto-approval as explicit audit evidence', () => {

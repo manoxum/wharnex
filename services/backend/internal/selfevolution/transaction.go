@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"os"
-	"os/exec"
 	"path/filepath"
 	"sort"
 	"strconv"
@@ -124,37 +123,6 @@ func (tx Transaction) readSourceBackups() ([]sourceBackup, error) {
 		return nil, fmt.Errorf("read self-evolution source backup metadata: %w", err)
 	}
 	return backups, nil
-}
-
-func (tx Transaction) captureRuntime() error {
-	runtimeDir := filepath.Join(tx.Dir, "runtime")
-	if err := os.MkdirAll(runtimeDir, 0o700); err != nil {
-		return err
-	}
-	for _, item := range []struct{ source, destination string }{
-		{filepath.Join(tx.Root, "dist"), filepath.Join(runtimeDir, "root-dist")},
-		{filepath.Join(tx.Root, "services", "frontend", "dist"), filepath.Join(runtimeDir, "frontend-dist")},
-		{filepath.Join(tx.Root, "services", "webapp", "dist"), filepath.Join(runtimeDir, "webapp-dist")},
-	} {
-		if stat, err := os.Stat(item.source); err == nil && stat.IsDir() {
-			if output, err := exec.Command("cp", "-a", item.source, item.destination).CombinedOutput(); err != nil {
-				return fmt.Errorf("backup runtime artifacts: %w: %s", err, strings.TrimSpace(string(output)))
-			}
-		}
-	}
-	stamp := filepath.Join(tx.Root, ".harness", "build-success")
-	if info, err := os.Stat(stamp); err == nil && info.Mode().IsRegular() {
-		if err := copyFile(stamp, filepath.Join(runtimeDir, "build-success"), info.Mode()); err != nil {
-			return err
-		}
-	}
-	fingerprint := filepath.Join(tx.Root, ".harness", "source-success.sha256")
-	if info, err := os.Stat(fingerprint); err == nil && info.Mode().IsRegular() {
-		if err := copyFile(fingerprint, filepath.Join(runtimeDir, "source-success.sha256"), info.Mode()); err != nil {
-			return err
-		}
-	}
-	return nil
 }
 
 func (tx Transaction) captureLifecycleScripts() error {

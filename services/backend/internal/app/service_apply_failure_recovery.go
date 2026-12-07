@@ -5,6 +5,7 @@ import (
 	"errors"
 
 	"kernl.local/harness/backend/internal/domain"
+	"kernl.local/harness/backend/internal/selfevolution/buildhost"
 )
 
 // plannerRepairableApplyError is the closed authority marker that permits a
@@ -63,7 +64,7 @@ func (s *Service) TriggerApplyFailureRepair(ctx context.Context, sessionID strin
 		return item, err
 	}
 	if !isPlannerRepairableApplyFailure(cause) {
-		kind := classifyExecutionFailure(cause)
+		kind := classifyApplyRecoveryFailure(cause)
 		if kind != "" {
 			item, err = s.store.Update(sessionID, func(current *domain.Session) error {
 				current.FailureKind = kind
@@ -83,14 +84,40 @@ func (s *Service) TriggerApplyFailureRepair(ctx context.Context, sessionID strin
 		})
 		return item, nil
 	}
-	if item.LastExecution != nil {
-		repaired, repairErr := s.prepareRepairRequest(ctx, sessionID, *item.LastExecution, cause)
+	if execution := applyRepairExecution(item.LastExecution, cause); execution != nil {
+		repaired, repairErr := s.prepareRepairRequest(ctx, sessionID, *execution, cause)
 		if repairErr == nil {
 			return repaired, nil
 		}
 		s.bus.Publish(sessionID, "repair.prepare_failed", map[string]any{"error": repairErr.Error()})
 	}
 	return item, nil
+}
+
+func classifyApplyRecoveryFailure(cause error) string {
+	if errors.Is(cause, errHostVerificationDependencyNetwork) {
+		return domain.FailureKindHostBuildDependencyNetwork
+	}
+	var artifacts *buildhost.ArtifactAccessError
+	if errors.As(cause, &artifacts) {
+		return domain.FailureKindSelfEvolutionArtifacts
+	}
+	return classifyExecutionFailure(cause)
+}
+
+// recordHostApplyFailure records the remedy while preserving the candidate and its state.
+func (s *Service) recordHostApplyFailure(sessionID, planID string, failure error, rolledBackPatches int) (domain.Session, error) {
+	kind := classifyApplyRecoveryFailure(failure)
+	updated, err := s.store.Update(sessionID, func(current *domain.Session) error {
+		current.LastRepairError = failure.Error()
+		current.FailureKind = kind
+		return nil
+	})
+	s.bus.Publish(sessionID, "host.apply_failed", map[string]any{
+		"plan_id": planID, "error": failure.Error(),
+		"rolled_back_patch_count": rolledBackPatches, "failure_kind": kind,
+	})
+	return updated, err
 }
 
 func (s *Service) projectAutomaticApplyFailure(ctx context.Context, sessionID string, result *BundleSubmission, cause error) {
@@ -158,7 +185,7 @@ func strandedHostApply(item domain.Session) bool {
 	if item.ExecutionMode != domain.ExecutionModeProtected {
 		return false
 	}
-	if item.State != "verified" || item.InterruptedExecution != nil {
+	if item.State != "verified" || item.InterruptedExecution != nil || item.FailureKind == domain.FailureKindHostBuildDependencyNetwork {
 		return false
 	}
 	if item.Plan != nil && planExecutionHeld(item, item.Plan.PlanID) {

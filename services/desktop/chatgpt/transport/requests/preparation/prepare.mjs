@@ -25,11 +25,7 @@ export function createPromptPreparation(context) {
     CHATGPT_URL,
     targetChatGPTComposer,
     syncChatGPTAffinityURL,
-    executeChatGPTDOMScript,
-    chatGPTFillComposerScript,
-    pasteChatGPTFile,
-    wait,
-    chatInputSettleDelay,
+    stageChatGPTRequestComposer,
     chatGPTAssistantTurnCount,
     armExpectedChatGPTBundle,
     submitChatGPTDraft,
@@ -115,23 +111,20 @@ export function createPromptPreparation(context) {
     }
     if (autoSubmit) await verifyChatGPTDraft(key, target, true)
     if (!linkedConversation) syncChatGPTAffinityURL(key, target.entry)
-    const filled = await executeChatGPTDOMScript(key, target.entry, 'fill-composer', chatGPTFillComposerScript(bootstrap))
-    throwIfChatGPTTransportAborted(signal)
-    if (!filled) throw new Error('ChatGPT composer DOM could not be populated with local input bootstrap')
-    timer.phase('composer')
-    for (let index = 0; index < input.uploadPaths.length; index += 1) await pasteChatGPTFile(target.entry, input.uploadPaths[index], index + 1, input.uploadPaths.length, { pacedWorker })
-    throwIfChatGPTTransportAborted(signal)
+    preparedChatGPTDrafts.delete(key)
+    const assertComposerCurrent = await stageChatGPTRequestComposer(key, target.entry, input, bootstrap, {
+      pacedWorker, onFilled: () => timer.phase('composer'),
+    })
     timer.phase('upload')
     let conversationUrl = target.conversationUrl
     if (autoSubmit) {
-      await wait(chatInputSettleDelay(input.bytes, input.uploadPaths.length))
-      throwIfChatGPTTransportAborted(signal)
       const assistantBaseline = await chatGPTAssistantTurnCount(target.wc)
-      throwIfChatGPTTransportAborted(signal)
+      assertComposerCurrent(target.entry)
       armExpectedChatGPTBundle(key, requestId, assistantBaseline, bootstrap, [], directPrompt, request?.sessionId, expectedFilename, input.requestMetadata)
       try {
-        throwIfChatGPTTransportAborted(signal)
-        await submitChatGPTDraft(key, target.entry, target.conversationUrl, target, { rateLimitExempt: !pacedWorker, requireReasoningEffort: true })
+        await submitChatGPTDraft(key, target.entry, target.conversationUrl, target, {
+          rateLimitExempt: !pacedWorker, requireReasoningEffort: true, beforeDispatch: () => assertComposerCurrent(target.entry),
+        })
       } catch (error) {
         disarmExpectedChatGPTBundle(key, requestId)
         throw error
@@ -167,9 +160,14 @@ export function createPromptPreparation(context) {
         console.error(`[chatgpt-supervision] submitted request ${requestId} but durable follow-up scheduling failed after retries: ${error instanceof Error ? error.message : String(error)}`)
         throw new Error(`Não foi possível registar de forma durável o pedido ${requestId}: ${error instanceof Error ? error.message : String(error)}`)
       }
-      preparedChatGPTDrafts.delete(key)
     } else {
-      preparedChatGPTDrafts.set(key, { preparedAt: Date.now(), attachmentCount: input.uploadPaths.length, requestId, sessionId: request?.sessionId, recoveryBootstrap: bootstrap, liveTunnels: [], originalPrompt: directPrompt, expectedFilename, projectName: request?.projectName, projectPath: request?.projectPath || '', chatTitle: requestedTitle, conversationUrl: target.conversationUrl, workspaceChatId, requestMetadata: input.requestMetadata, reasoningEffort })
+      preparedChatGPTDrafts.set(key, {
+        preparedAt: Date.now(), attachmentCount: input.uploadPaths.length, requestId, sessionId: request?.sessionId,
+        recoveryBootstrap: bootstrap, liveTunnels: [], originalPrompt: directPrompt, expectedFilename,
+        projectName: request?.projectName, projectPath: request?.projectPath || '', chatTitle: requestedTitle,
+        conversationUrl: target.conversationUrl, workspaceChatId, requestMetadata: input.requestMetadata,
+        reasoningEffort, assertComposerCurrent,
+      })
     }
     touchChatGPTEntry(target.entry)
     console.log(`[chatgpt-draft] prepared key=${key} attachments=${input.uploadPaths.length} archiveEntries=${input.archiveEntryCount} userAttachments=${input.userAttachmentCount} systemArtifacts=${input.artifactCount} includeContext=${includeContext} bytes=${input.bytes} chars=${text.length} autoSubmit=${autoSubmit}`)

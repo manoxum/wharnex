@@ -2,6 +2,7 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 
 	"kernl.local/harness/backend/internal/domain"
@@ -148,4 +149,50 @@ func (s *Service) undoBatchMerges(ctx context.Context, sessionID, planID, projec
 		return
 	}
 	s.bus.Publish(sessionID, "integration.batch_reverted", map[string]any{"plan_id": planID, "pre_merge_sha": preMergeSHA, "merged_branches": len(merged)})
+}
+
+func (s *Service) validateHostSubmoduleCandidates(ctx context.Context, item domain.Session, pending []domain.PendingHostChange, abort func(error) error) (domain.Session, error) {
+	for _, candidate := range pending {
+		err := sandbox.ValidateRepositoryIntegrations(ctx, item.ProjectPath, candidate.SubmoduleIntegrations)
+		var blocked *hostrepo.BlockedError
+		if errors.As(err, &blocked) {
+			return s.failHostStateBlocked(item.ID, item, candidate.Plan.PlanID, blocked, abort)
+		}
+		if err != nil {
+			return item, abort(fmt.Errorf("validate submodule candidates: %w", err))
+		}
+	}
+	return item, nil
+}
+
+// failHostStateBlocked retains the verified candidate, classifies the refusal
+// so the UI can offer the operator's own remedy instead of a repair prompt,
+// and returns the actionable message.
+func (s *Service) failHostStateBlocked(
+	sessionID string,
+	item domain.Session,
+	planID string,
+	blocked *hostrepo.BlockedError,
+	abort func(error) error,
+) (domain.Session, error) {
+	detail := hostStateBlockedDetail(blocked)
+	updated, err := s.store.Update(sessionID, func(current *domain.Session) error {
+		// PendingHostChanges is deliberately untouched: the candidate is
+		// verified and still applies, so Apply must remain available the
+		// moment the operator clears the condition.
+		current.LastRepairError = detail
+		current.FailureKind = domain.FailureKindHostWorkingStateBlocked
+		return nil
+	})
+	if err != nil {
+		return item, abort(fmt.Errorf("%s; retain host apply refusal for correction: %w", detail, err))
+	}
+	s.bus.Publish(sessionID, "host.apply_blocked", map[string]any{
+		"plan_id": planID,
+		"reason":  string(blocked.Reason),
+		"paths":   blocked.Paths,
+		"remedy":  blocked.Remedy,
+		"detail":  blocked.Detail,
+	})
+	return updated, abort(fmt.Errorf("%w: %s", ErrHostWorkingStateBlocked, detail))
 }

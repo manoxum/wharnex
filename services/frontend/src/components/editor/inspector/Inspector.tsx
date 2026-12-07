@@ -1,4 +1,6 @@
-import { isCliEngine } from '../../../lib/engine'
+import { SimplifiedResourceContext } from '../../presentation/workbench/resources/resourceContext'
+import { resourceAppearance } from '../../presentation/workbench/resources/resourceAppearance'
+import { isCliEngine, resolveEngine } from '../../../lib/engine'
 import { PlanView } from './plan'
 export { PlanView } from './plan'
 import { InspectorTabs } from './InspectorTabs'
@@ -61,6 +63,7 @@ export function Inspector({ config, session, events, manualPrompt, busy, chat, c
 }) {
   const [tab, setTab] = useState<InspectorTab>(config?.planner === 'manual' ? 'chatgpt' : 'plan')
   const selectedTab = activeTab ?? tab
+  const simplifiedResource = resolveEngine(chat || {}, session.chat_transport_mode) === 'whx' && ['files', 'plan', 'terminal'].includes(selectedTab)
   const selectTab = (next: InspectorTab) => { if (activeTab === undefined) setTab(next); onTabChange?.(next) }
   const [manualJSON, setManualJSON] = useState('')
   const [conflictResolverOpen, setConflictResolverOpen] = useState(false)
@@ -98,7 +101,7 @@ export function Inspector({ config, session, events, manualPrompt, busy, chat, c
 
       {!embedded && <InspectorTabs value={selectedTab} onChange={selectTab} executions={terminalEvents.length}/>}
 
-      <div className={`inspector-content ${(selectedTab === 'chatgpt' || selectedTab === 'direct-chatgpt') && (desktop || cliEngine) ? 'desktop-content' : ''} ${selectedTab === 'files' ? 'files-content' : ''} ${selectedTab === 'chatgpt' && !desktop ? '!bg-whx-bg !p-0' : ''}`}>
+      <SimplifiedResourceContext.Provider value={simplifiedResource}><div data-whx-resource={simplifiedResource ? selectedTab : undefined} className={`inspector-content ${simplifiedResource ? resourceAppearance : ''} ${(selectedTab === 'chatgpt' || selectedTab === 'direct-chatgpt') && (desktop || cliEngine) ? 'desktop-content' : ''} ${selectedTab === 'files' ? 'files-content' : ''} ${selectedTab === 'chatgpt' && !desktop ? '!bg-whx-bg !p-0' : ''}`}>
         {selectedTab === 'files' && <ChatArtifactLibrary sessionId={session.id} artifacts={session.artifacts} requestLineages={session.request_lineages}/>}
         {selectedTab === 'plan' && <PlanHistorySurface session={session} chat={chat} events={auditEvents} loading={historyLoading} error={historyError} renderHistoricalPlan={(historySession) => <PlanView session={historySession} readOnly/>} currentPlan={<PlanView session={session} busy={busy} canExecute={canExecute} needsApproval={needsApproval} canRejectPending={canReject} onExecute={onExecute} onApproveDebug={onApproveDebug} onAdjustExecutionPlan={onAdjustExecutionPlan} onRejectExecutionPlan={onRejectExecutionPlan} onRejectPendingChanges={onRejectPendingChanges} onControlExecutionPlan={onControlExecutionPlan} onPrepareExecutionPlanReversal={onPrepareExecutionPlanReversal} conflictGuidance={conflictGuidance} onConflictGuidance={setConflictGuidance} onResolveManually={() => setConflictResolverOpen(true)} onResolveWithGPT={() => void (async () => { const updated = await api.delegateConflictToGPT(session.id, [], conflictGuidance); onSession(updated); await onResolveConflictWithGPT?.(updated) })()} />}/>}
         {selectedTab === 'terminal' && <ExecutionHistorySurface session={session} events={auditEvents} loading={historyLoading} error={historyError}/>}
@@ -122,7 +125,7 @@ export function Inspector({ config, session, events, manualPrompt, busy, chat, c
           onChatPatch={onChatPatch}
         />}
         {selectedTab === 'direct-chatgpt' && (desktop ? <DirectChatGPTPane projectPath={session.project_path} suspended={chatgptSuspended || selectedTab !== 'direct-chatgpt'}/> : <div className="provider-card warning-card">O ChatGPT livre incorporado requer Wharnex Desktop.</div>)}
-      </div>
+      </div></SimplifiedResourceContext.Provider>
       {conflictResolverOpen && session.integration_conflict && <ConflictResolverModal session={session} busy={busy} onClose={() => setConflictResolverOpen(false)} onSession={onSession} onDelegateToGPT={async (updated) => { await onResolveConflictWithGPT?.(updated) }} />}
     </section>
   )

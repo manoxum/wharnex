@@ -25,7 +25,7 @@ test('a prepared upload is submitted atomically without retargeting or reloading
   const prepare = source.slice(prepareStart, prepareEnd)
   assert.match(submit, /preparedTarget/)
   assert.match(submit, /preparedTarget \|\| await targetChatGPTComposer/)
-  assert.match(prepare, /submitChatGPTDraft\(key, target\.entry, target\.conversationUrl, target, \{ rateLimitExempt: !pacedWorker, requireReasoningEffort: true \}\)/)
+  assert.match(prepare, /submitChatGPTDraft\(key, target\.entry, target\.conversationUrl, target, \{\s+rateLimitExempt: !pacedWorker, requireReasoningEffort: true, beforeDispatch: \(\) => assertComposerCurrent\(target\.entry\),\s+\}\)/)
 })
 
 test('manual retry through a Supervisor is never deferred by the Worker rate-limit cooldown', async () => {
@@ -122,6 +122,7 @@ test('manual toolbar send actions submit only after their upload is confirmed', 
 
 test('Desktop sends one logical request and uses configured multipart transport only when needed', async () => {
   const source = await readPromptTransportSource()
+  const composer = await readFile(new URL('../../chatgpt/transport/requests/preparation/composer.mjs', import.meta.url), 'utf8')
   const attachments = await readFile(new URL('../../chatgpt/transport/attachments/attachments.mjs', import.meta.url), 'utf8')
   assert.match(attachments, /async function fetchChatTransportLimits\(signal\)/)
   const start = source.indexOf('async function preparePromptForChatGPT(request, entryOverride = undefined, { pacedWorker = false } = {})')
@@ -129,7 +130,9 @@ test('Desktop sends one logical request and uses configured multipart transport 
   const prepare = source.slice(start, end)
   assert.match(prepare, /materializeChatInput\([^\n]+directPrompt/)
   assert.match(prepare, /localChatInputBootstrap\(requestId, input\.archiveName, expectedFilename, input\.requestMetadata, input\.multipart\)/)
-  assert.match(prepare, /for \(let index = 0; index < input\.uploadPaths\.length; index \+= 1\) await pasteChatGPTFile/)
+  assert.match(prepare, /stageChatGPTRequestComposer\(key, target\.entry, input, bootstrap/)
+  assert.match(composer, /for \(const \[index, file\] of input\.uploadPaths\.entries\(\)\)/)
+  assert.match(composer, /await pasteChatGPTFile\(entry, file, index \+ 1, count, \{ pacedWorker \}\)/)
   assert.match(prepare, /attachmentCount: input\.uploadPaths\.length/)
 })
 

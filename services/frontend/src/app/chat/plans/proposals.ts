@@ -12,6 +12,7 @@ type PlanProposalContext = {
   activeChatIdRef: { current: string }
   setBusy: (value: boolean) => void
   setError: (value: string | undefined) => void
+  beforeImplementation?: (session: Session, chat: WorkspaceChat) => Promise<boolean>
   acceptSessionForChat: (chat: WorkspaceChat, session: Session) => void
   setManualPrompt: (value: string) => void
   mutateChatItems: (chat: WorkspaceChat, projectPath: string, mutate: (items: ChatItem[]) => ChatItem[]) => void
@@ -23,7 +24,7 @@ type PlanProposalContext = {
 export function createPlanProposalActions({
   planAPI, session, chats, activeChatId, activeChatIdRef, setBusy, setError,
   acceptSessionForChat, setManualPrompt, mutateChatItems, updateChat,
-  transportPlannerContinuation, appendChatItem,
+  transportPlannerContinuation, appendChatItem, beforeImplementation,
 }: PlanProposalContext) {
   async function approvePlanProposal(item: ChatItem) {
     if (!session || !item.approval || item.approval.status !== 'pending') return
@@ -33,6 +34,7 @@ export function createPlanProposalActions({
     setBusy(true); setError(undefined)
     let approvalCreated = false
     try {
+      if (beforeImplementation && !await beforeImplementation(targetSession, active)) return
       const response = await planAPI.approvePlan(targetSession.id, item.approval.requestId)
       approvalCreated = true
       acceptSessionForChat(active, response.session)

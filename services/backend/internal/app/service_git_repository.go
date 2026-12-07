@@ -5,8 +5,10 @@ import (
 	"fmt"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"kernl.local/harness/backend/internal/hostrepo"
+	"kernl.local/harness/backend/internal/hostrepo/publicationstate"
 )
 
 type gitRepositoryContextKey struct{}
@@ -17,6 +19,16 @@ type gitRepositoryContextKey struct{}
 // caller cannot use this surface as an arbitrary filesystem selector.
 func WithGitRepository(ctx context.Context, repository string) context.Context {
 	return context.WithValue(ctx, gitRepositoryContextKey{}, normalizeGitRepositoryPath(repository))
+}
+
+func (s *Service) GitPublicationCheck(ctx context.Context, sessionID string) (publicationstate.Check, error) {
+	item, err := s.store.Get(sessionID)
+	if err != nil {
+		return publicationstate.Check{}, err
+	}
+	bounded, cancel := context.WithTimeout(ctx, 1500*time.Millisecond)
+	defer cancel()
+	return publicationstate.Inspect(bounded, item.ProjectPath), nil
 }
 
 // GitRepository describes one repository selectable by the Git UI. Paths are

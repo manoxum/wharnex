@@ -2,13 +2,14 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import path from 'node:path'
 import { createPersistedPromptRetry } from './persisted.mjs'
+import { createChatGPTRequestComposer } from '../preparation/composer.mjs'
 
 function fixture({ bound = false, candidates = [], tasks = [], pending = true, owner = 'chat-1', unavailable = false, conversation = 'https://chatgpt.com/c/first-conversation' } = {}) {
   const events = []
   const key = 'chat-1', requestId = 'req-1', sessionId = 'ses-1'
   const name = 'whx_bundle_req_chat-1_req-1.zip'
   const archived = Buffer.from('unchanged persisted archive')
-  const entry = {}, wc = {}
+  const entry = {}, wc = { getURL: () => 'https://chatgpt.com/' }
   const context = {
     sanitizeChatCacheKey: (value) => value, sanitizeSessionId: (value) => value,
     requireAutoSession: async () => {}, BACKEND_URL: 'http://127.0.0.1:8080',
@@ -29,8 +30,16 @@ function fixture({ bound = false, candidates = [], tasks = [], pending = true, o
     targetChatGPTComposer: async (_key, url) => { events.push(['target', url]); return { entry, wc, conversationUrl: url.includes('/c/') ? url : '' } },
     normalizeChatGPTReasoningEffort: () => 'high', localChatInputBootstrap: () => 'bounded bootstrap',
     verifyChatGPTDraft: async () => {},
-    executeChatGPTDOMScript: async () => true, chatGPTFillComposerScript: () => 'fill',
-    pasteChatGPTFile: async () => events.push(['upload']), wait: async () => {}, chatInputSettleDelay: () => 0,
+    executeChatGPTDOMScript: async () => true,
+    stageChatGPTRequestComposer: createChatGPTRequestComposer({
+      throwIfChatGPTTransportAborted: () => {},
+      requireOwnedChatGPTEntry: () => ({ wc }),
+      executeChatGPTDOMScript: async () => true,
+      evaluateChatGPTDOMWithDeadline: async () => { events.push(['restore']); return true },
+      chatGPTFillComposerScript: () => 'fill',
+      pasteChatGPTFile: async () => events.push(['upload']),
+      wait: async () => {}, chatInputSettleDelay: () => 0,
+    }),
     chatGPTAssistantTurnCount: async () => 0, armExpectedChatGPTBundle: () => {},
     submitChatGPTDraft: async () => events.push(['submit']), disarmExpectedChatGPTBundle: () => {},
     clearChatGPTHumanAction: () => {},
@@ -45,7 +54,7 @@ test('explicit retry submits the persisted first request after restart even befo
   const f = fixture()
   const result = await f.retryPersistedChatGPTPrompt(f.request)
   assert.equal(result.conversationUrl, 'https://chatgpt.com/c/first-conversation')
-  assert.deepEqual(f.events, [['target', 'https://chatgpt.com/'], ['upload'], ['submit'], ['bind', result.conversationUrl], ['supervise']])
+  assert.deepEqual(f.events, [['target', 'https://chatgpt.com/'], ['upload'], ['restore'], ['submit'], ['bind', result.conversationUrl], ['supervise']])
 })
 
 for (const [name, options] of [
@@ -89,5 +98,5 @@ test('a bound persisted retry adopts exact submitted input without file selectio
 test('submission without concrete affinity cannot acquire durable supervision', async () => {
   const f = fixture({ conversation: '' })
   await assert.rejects(f.retryPersistedChatGPTPrompt(f.request), /conversa ChatGPT vinculada/)
-  assert.deepEqual(f.events, [['target', 'https://chatgpt.com/'], ['upload'], ['submit']])
+  assert.deepEqual(f.events, [['target', 'https://chatgpt.com/'], ['upload'], ['restore'], ['submit']])
 })

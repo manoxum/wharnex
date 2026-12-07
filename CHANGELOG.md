@@ -1,4 +1,9 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Chat 17255399-c513-4509-9f0a-af17a9a48584 (2026-12-06)
+
+_(reserved — no entries yet)_
+
+
 ### Chat 074a70eb-0453-4634-bef2-e3ef5ef035af (2026-12-06)
 
 - A janela de pré-visualização de um anexo passa a ter «Copiar imagem» e «Copiar ficheiro», que colocam o anexo na área de transferência (a imagem como imagem; o ficheiro como ficheiro colável num gestor de ficheiros ou numa aplicação de conversa).

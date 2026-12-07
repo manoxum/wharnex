@@ -106,7 +106,7 @@ func (s *Service) RetryHostDependencyRepair(ctx context.Context, sessionID strin
 			// Reporting it here as "the reinstall did not fix the build" would
 			// blame the remediation for a toolchain gap it never touched.
 			if gate, unsupported := classifyUnsupportedHostGate(run.command, result); runErr == nil && unsupported {
-				s.bus.Publish(sessionID, "integration.verification_unsupported", gate.event(""))
+				s.bus.Publish(sessionID, "integration.verification_unsupported", gate.Event(""))
 				continue
 			}
 			// The reinstall ran clean but did not actually fix the build:
