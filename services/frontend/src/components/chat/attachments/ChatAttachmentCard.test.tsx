@@ -48,4 +48,24 @@ describe('chat attachment internal viewer', () => {
     expect(screen.getByRole('dialog', { name: 'Abrir evidence.png' })).toBeTruthy()
     expect(open).not.toHaveBeenCalled()
   })
+
+  it('offers to copy the previewed image or file to the clipboard when Desktop supports it', async () => {
+    const writeImage = vi.fn().mockResolvedValue({ ok: true }), writeAttachmentFile = vi.fn().mockResolvedValue({ ok: true, name: 'screen.png' })
+    Object.defineProperty(window, 'wharnessDesktop', { configurable: true, value: { clipboard: { writeImage, writeAttachmentFile } } })
+    const file = new File([new Uint8Array([1, 2, 3])], 'screen.png', { type: 'image/png' })
+    render(<ComposerAttachmentChip file={file} onRemove={vi.fn()}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir screen.png no Wharnex' }))
+    fireEvent.click(screen.getByRole('button', { name: /Copiar imagem/ }))
+    await waitFor(() => expect(writeImage).toHaveBeenCalledWith({ mime: 'image/png', bytes: new Uint8Array([1, 2, 3]) }))
+    expect(await screen.findByRole('button', { name: /Imagem copiada/ })).toBeTruthy()
+    fireEvent.click(screen.getByRole('button', { name: /Copiar ficheiro/ }))
+    await waitFor(() => expect(writeAttachmentFile).toHaveBeenCalledWith({ name: 'screen.png', bytes: new Uint8Array([1, 2, 3]) }))
+  })
+
+  it('shows no copy actions in the browser, where there is no native file clipboard', () => {
+    const file = new File([new Uint8Array([1])], 'notes.txt', { type: 'text/plain' })
+    render(<ComposerAttachmentChip file={file} onRemove={vi.fn()}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Abrir notes.txt no Wharnex' }))
+    expect(screen.queryByRole('button', { name: /Copiar/ })).toBeNull()
+  })
 })

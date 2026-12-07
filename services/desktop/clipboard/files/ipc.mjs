@@ -1,5 +1,6 @@
 import { pathToFileURL } from 'node:url'
 import { workspaceFilePaths } from './paths.mjs'
+import { fileClipboardPayload } from './payload.mjs'
 
 export function registerWorkspaceFileIPC({ ipcMain, trustedSender, clipboard, ClipboardItem, shell, platform = process.platform }) {
   ipcMain.handle('wharnex:workspace:copy-files', async (event, request) => {
@@ -7,12 +8,7 @@ export function registerWorkspaceFileIPC({ ipcMain, trustedSender, clipboard, Cl
     if (!['copy', 'cut'].includes(request?.operation)) throw new Error('Invalid clipboard operation')
     const paths = await workspaceFilePaths(owner, request)
     const urls = paths.map(file => pathToFileURL(file).href)
-    const payload = { 'text/uri-list': urls.join('\r\n') + '\r\n' }
-    if (platform === 'linux') {
-      payload['electron application/osclipboard;format="x-special/gnome-copied-files"'] = request.operation + '\n' + urls.join('\n')
-      payload['electron application/osclipboard;format="application/x-kde-cutselection"'] = request.operation === 'cut' ? '1' : '0'
-    }
-    if (platform === 'win32') payload['electron application/osclipboard;format="Preferred DropEffect"'] = new Blob([Uint8Array.from([request.operation === 'cut' ? 2 : 1, 0, 0, 0])])
+    const payload = fileClipboardPayload(urls, request.operation, platform)
     await clipboard.write([new ClipboardItem(payload)])
     return { ok: true, count: paths.length }
   })

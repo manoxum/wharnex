@@ -336,5 +336,7 @@ contextBridge.exposeInMainWorld('wharnessDesktop', Object.freeze({
     copyContextZip: (request) => invoke('wharness:clipboard:copy-context-zip', request),
     readText: () => invoke('wharness:clipboard:read-text'),
     writeText: (text) => invoke('wharness:clipboard:write-text', String(text)),
+    writeImage: (request) => invoke('wharnex:clipboard:write-image', { mime: String(request?.mime || ''), bytes: request?.bytes }),
+    writeAttachmentFile: (request) => invoke('wharnex:clipboard:write-attachment-file', { name: String(request?.name || ''), bytes: request?.bytes }),
   }),
 }))

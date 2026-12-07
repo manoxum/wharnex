@@ -160,6 +160,11 @@ are intentionally closed. Updating frontend/Desktop alone never retires the daem
   read again keeps that instant, and once it has passed the line is history and raises no hold. A notice
   whose reset already passed never raises one. Live allowance evidence that releases a hold may be as
   old as the source's own cadence allows: 30 s for Codex, 90 s for Claude's once-a-minute status line.
+  Terminal text can only raise a hold; the account's own numbers decide whether it stands. A conversation
+  may merely quote a limit message (a chat about limits, a log, a diff), so a notice is not believed while
+  a numeric reading from the last ten minutes shows allowance left in every open window, and a standing
+  hold is released by any reading taken after it began that shows allowance left (Codex live read, or
+  Claude's dated status-line record). Only readings taken before the hold, or exhausted windows, keep it.
 - **Prompt-cache countdown and context usage.** `GET /api/sessions/{id}/cli-usage` reads the tail of the
   CLI's session file: Claude Code's last `usage` (context = input + cache read + cache creation;
   window 200k, or 1M once a session has gone past 200k) and Codex's `token_count` (last input,
@@ -181,6 +186,18 @@ are intentionally closed. Updating frontend/Desktop alone never retires the daem
 
 Cache behavior follows the native clients: [Claude Code prompt caching](https://code.claude.com/docs/en/prompt-caching)
 and [Codex agent-loop caching](https://openai.com/index/unrolling-the-codex-agent-loop/).
+
+### Copying a previewed attachment
+
+The attachment preview window offers human copy actions to the system clipboard: **Copiar imagem**
+(image attachments; pixels, PNG/JPEG natively and any other browser-decodable image re-encoded as PNG in the
+renderer) and **Copiar ficheiro** (a file reference, pasteable in a file manager or chat app). In Desktop the
+renderer sends the bytes to narrow IPC operations (`wharnex:clipboard:write-image`,
+`wharnex:clipboard:write-attachment-file`) that accept only the trusted frontend, bound the payload to 32 MiB,
+decode images through `nativeImage`, and place file references only for a private (0700/0600) temporary copy
+under `wharnex-attachment-copies/` with a sanitized bare file name; the eight newest copies are kept so a
+pasted reference stays valid. Bytes are never executed or logged, and the project and the CLI are not involved.
+Outside Desktop only the image action exists (async clipboard, PNG).
 
 ### Mode, model and effort from the composer
 

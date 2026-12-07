@@ -6,6 +6,8 @@ _(reserved — no entries yet)_
 
 ### Chat 074a70eb-0453-4634-bef2-e3ef5ef035af (2026-12-06)
 
+- A janela de pré-visualização de um anexo passa a ter «Copiar imagem» e «Copiar ficheiro», que colocam o anexo na área de transferência (a imagem como imagem; o ficheiro como ficheiro colável num gestor de ficheiros ou numa aplicação de conversa).
+- O aviso «Limite de uso atingido» deixa de aparecer quando a conta tem saldo: um aviso lido no terminal (por exemplo, texto sobre limites citado na própria conversa) já não é acreditado enquanto as medições da conta mostrarem margem, e um aviso existente é libertado por qualquer leitura posterior que mostre margem.
 - O aviso «Limite de uso atingido» deixa de reaparecer depois de a conta recuperar: a CLI redesenha o seu histórico e o aviso antigo era lido como um limite novo, com a hora de reposição já passada empurrada para o dia seguinte. O chat guarda agora o último aviso e a primeira leitura dessa hora; depois de ela passar, a mesma linha já não levanta o aviso.
 - As medições de consumo do Claude deixam de oscilar com várias sessões abertas: o registo guardava só oito sessões, e as paradas reentravam como novidade com números antigos. Cada janela (5 horas, semanal) vem agora da sessão cujos números mudaram por último, e o Desktop segura o valor mais alto de uma janela contra leituras mais baixas passageiras. Sessões já abertas mantêm a status line anterior até serem relançadas.
 

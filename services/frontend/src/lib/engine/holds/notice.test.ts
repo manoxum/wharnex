@@ -26,3 +26,11 @@ it('ignores a notice the active hold already shows and keeps notices without an 
   expect(limitHoldFromNotice({ message: 'quota' }, { cliHold: { kind: 'limit', since: 1, message: 'quota' } })).toBeUndefined()
   expect(limitHoldFromNotice({ message: 'quota' }, { cliLimitNotice: { message: 'quota' } })).toEqual({ message: 'quota', resetAt: undefined })
 })
+
+it('ignores a notice the conversation merely quotes while the account still shows allowance', () => {
+  const now = at(18)
+  const usage = { engine: 'claude', accountId: 'default', limitsSource: 'recorded', limitsObservedAt: now - 30_000,
+    limits: { primary: { usedPercent: 45, windowMinutes: 300, resetsAt: null }, secondary: null } } as never
+  expect(limitHoldFromNotice({ message: 'Usage limit reached' }, { engine: 'claude' }, now, usage)).toBeUndefined()
+  expect(limitHoldFromNotice({ message: 'Usage limit reached' }, { engine: 'claude' }, now)).toEqual({ message: 'Usage limit reached', resetAt: undefined })
+})

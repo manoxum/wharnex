@@ -1,4 +1,5 @@
 import { registerWorkspaceFileIPC } from './files/index.mjs'
+import { registerAttachmentClipboardIPC } from './attachments/ipc.mjs'
 import { mkdir, writeFile } from 'node:fs/promises'
 import path from 'node:path'
 import { pathToFileURL } from 'node:url'
@@ -8,6 +9,7 @@ const MAX_CLIPBOARD_TEXT_BYTES = 4 * 1024 * 1024
 export function registerClipboardIPC(dependencies) {
   const { ipcMain, trustedSender, clipboard, ClipboardItem, app, fetchContextZip } = dependencies
   registerWorkspaceFileIPC(dependencies)
+  registerAttachmentClipboardIPC(dependencies)
   ipcMain.handle('wharness:clipboard:read-text', (event) => {
     trustedSender(event)
     return clipboard.readText()
