@@ -2,8 +2,29 @@ package app
 
 import (
 	"errors"
+	"fmt"
 	"strings"
+
+	"kernl.local/harness/backend/internal/domain"
+	"kernl.local/harness/backend/internal/selfevolution"
 )
+
+func (s *Service) prepareSelfEvolutionApply(item domain.Session, planID string, patches []string) (selfevolution.Transaction, domain.Session, error) {
+	tx, err := s.selfEvolution.Prepare(item.ID, planID, patches)
+	if err != nil {
+		failure := fmt.Errorf("prepare Wharnex self-evolution transaction: %w", err)
+		if classifyApplyRecoveryFailure(failure) == domain.FailureKindSelfEvolutionArtifacts {
+			updated, updateErr := s.recordHostApplyFailure(item.ID, planID, failure, 0)
+			if updateErr != nil {
+				return tx, item, fmt.Errorf("%w; record blocked Apply: %v", failure, updateErr)
+			}
+			item = updated
+		}
+		return tx, item, failure
+	}
+	s.bus.Publish(item.ID, "self_evolution.transaction_started", map[string]any{"plan_id": planID, "transaction_id": tx.ID})
+	return tx, item, nil
+}
 
 // SelfEvolutionBlock describes a self-evolution transaction parked in a
 // fail-closed phase, which holds the global batch lock until an operator

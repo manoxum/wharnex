@@ -59,7 +59,7 @@ function contextIdentityHash(session: Session) {
   return session.context.workspace_sha256 || session.context.manifest.sha256
 }
 export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function ChatPanel(props: ChatPanelProps, forwardedRef: ForwardedRef<ChatPanelHandle>) {
-  const { session, items, chats, archivedChats, activeChatId, busy, embedded = false, hideSwitcher = false, composerOnly = false, compactComposer = false, composerPlaceholder, composerSendLabel, composerHint, executionApproval, historyViewportStore, executionMode, chatTransportMode, engine: storedEngine, resolvedEngine, cliAccount, cliHold, cliAutoResume, onCliResume, onCliAutoResume, attachmentsEnabled, preparedAttachmentCount, failedPromptDelivery, artifactSelection, artifactRequired, artifactContent, requestMode = 'direct', taskInFlight = false, queuedRequests = [], transportProgress = '', transportRequestId = '', onExecutionMode, onDebugMode, onKnowledgeSharing, onToggleArtifact, onRequestMode, onComposerTyping, onSend, onAdjustExecutionPlan, onPreviewBundle, onComment, onQueueEdit, onQueueMove, onQueueRemove, onQueueMerge, onQueuePromote, onApprovePlan, onCorrectPlan, onRejectPlan, onConfirmPrepared, onDismissPrepared, onRetryPreparedDelivery, onOpenFile, onRevertChange, onReprocessPolicyBlock, canReprocessPolicyBlock = false, onRepairWithGPT, canRepairWithGPT = false, onRetryDependencyNetwork, canRetryDependencyNetwork = false, onRetryTransportFailure, onResendPendingRequest, onCancelPendingRequest, onExportChat, onNewChat, onSelectChat, onSaveChat, onArchiveChat, onRestoreChat, onDeleteArchivedChat } = props
+  const { session, items, chats, archivedChats, activeChatId, busy, embedded = false, hideSwitcher = false, composerOnly = false, compactComposer = false, composerPlaceholder, composerSendLabel, composerHint, executionApproval, historyViewportStore, executionMode, chatTransportMode, engine: storedEngine, resolvedEngine, cliAccount, cliHold, cliAutoResume, onCliResume, onCliAutoResume, attachmentsEnabled, preparedAttachmentCount, failedPromptDelivery, artifactSelection, artifactRequired, artifactContent, requestMode = 'direct', taskInFlight = false, queuedRequests = [], transportProgress = '', transportRequestId = '', onExecutionMode, onDebugMode, onKnowledgeSharing, onToggleArtifact, onRequestMode, onComposerTyping, onBeforeSend, onSend, onAdjustExecutionPlan, onPreviewBundle, onComment, onQueueEdit, onQueueMove, onQueueRemove, onQueueMerge, onQueuePromote, onApprovePlan, onCorrectPlan, onRejectPlan, onConfirmPrepared, onDismissPrepared, onRetryPreparedDelivery, onOpenFile, onRevertChange, onReprocessPolicyBlock, canReprocessPolicyBlock = false, onRepairWithGPT, canRepairWithGPT = false, onRetryDependencyNetwork, canRetryDependencyNetwork = false, onRetryTransportFailure, onResendPendingRequest, onCancelPendingRequest, onExportChat, onNewChat, onSelectChat, onSaveChat, onArchiveChat, onRestoreChat, onDeleteArchivedChat } = props
   const engine = resolvedEngine ?? resolveEngine({ engine: storedEngine }, chatTransportMode ?? session.chat_transport_mode)
   const cliEngine = isCliEngine(engine) ? engine : undefined
   const [initialDraft] = useState(() => loadComposerDraft(session.project_path, activeChatId))
@@ -127,6 +127,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
   const composerTypingTimerRef = useRef<number | null>(null)
   const richEditorRef = useRef<ComposerRichEditorHandle>(null)
   const composerMessageRef = useRef(initialDraft.message)
+  const mainSubmissionPending = useRef(false)
 
   const composerCaretRef = useRef(initialDraft.message.length)
   const editorShellRef = useRef<HTMLDivElement>(null)
@@ -495,23 +496,31 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
     event?.preventDefault()
     const typed = composerMessageRef.current.trim()
     const text = typed || (attachments.length && !planAdjustment ? 'Analise os ficheiros anexados.' : '')
-    if (!text || preparedAttachmentCount || commentBusy) return
-    let selected: File[]
-    try { selected = await resolveIndexedArtifactFiles(text, attachments) } catch (error) { setAttachmentError(error instanceof Error ? error.message : 'Não foi possível indexar o ficheiro referido.'); return }
-    const selectedProjectFiles = projectFiles
-    if (planAdjustment) {
-      if (!onAdjustExecutionPlan) return
+    if (!text || preparedAttachmentCount || commentBusy || mainSubmissionPending.current) return
+    mainSubmissionPending.current = true
+    try {
+      if (!planAdjustment && onBeforeSend && !await onBeforeSend(requestMode)) return
+      let selected: File[]
       try {
-        await onAdjustExecutionPlan(text, selected, selectedProjectFiles, selectedArtifacts)
-        promptHistory.remember({ text, files: selected, projectFiles: selectedProjectFiles, caret: text.length })
+        selected = await resolveIndexedArtifactFiles(text, attachments)
+      } catch (error) {
+        setAttachmentError(error instanceof Error ? error.message : 'Não foi possível indexar o ficheiro referido.')
+        return
+      }
+      if (planAdjustment) {
+        if (!onAdjustExecutionPlan) return
+        await onAdjustExecutionPlan(text, selected, projectFiles, selectedArtifacts)
+        promptHistory.remember({ text, files: selected, projectFiles, caret: text.length })
         clearComposer()
         setPlanAdjustment(undefined)
-      } catch { /* parent reports the actionable error; keep the adjustment draft */ }
-      return
+        return
+      }
+      promptHistory.remember({ text, files: selected, projectFiles, caret: text.length })
+      if (composerMessageRef.current.trim() === typed) clearComposer()
+      await onSend(text, selected, projectFiles, selectedArtifacts, requestMode)
+    } catch { /* parent reports the actionable error */ } finally {
+      mainSubmissionPending.current = false
     }
-    promptHistory.remember({ text, files: selected, projectFiles: selectedProjectFiles, caret: text.length })
-    clearComposer()
-    try { await onSend(text, selected, selectedProjectFiles, selectedArtifacts, requestMode) } catch { /* parent reports the actionable error */ }
   }
 
   async function previewMainBundle() {
@@ -827,7 +836,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
     {item.iteration?.phase === 'result' && item.turnKind !== 'workflow' && <ChatItemBoundary label="Os artefactos desta iteração não puderam ser apresentados"><ReturnedArtifactGallery sessionId={session.id} artifacts={session.artifacts} requestId={item.iteration.requestId}/></ChatItemBoundary>}
   </Fragment>
 
-  return <ChatPanelSurface embedded={embedded} composerOnly={composerOnly} compactComposer={compactComposer}>
+  return <ChatPanelSurface whx={engine === 'whx'} embedded={embedded} composerOnly={composerOnly} compactComposer={compactComposer}>
     <ChatNavigation session={session} embedded={embedded} hideSwitcher={hideSwitcher} composerOnly={composerOnly} busy={busy} chats={chats} archivedChats={archivedChats} activeChatId={activeChatId} onExportChat={onExportChat} onNewChat={onNewChat} onRestoreChat={onRestoreChat} onSelectChat={onSelectChat} onSaveChat={onSaveChat} onArchiveChat={onArchiveChat} onDeleteArchivedChat={onDeleteArchivedChat} contextLabel={contextLabel} contextStateTone={contextStateTone} contextIdentityCopied={contextIdentityCopied} copyContextIdentity={copyContextIdentity} archiveOpen={archiveOpen} setArchiveOpen={setArchiveOpen} />
     <ChatTranscript projectPath={session.project_path} composerOnly={composerOnly} busy={busy} taskInFlight={taskInFlight} whxNoticeRuns={whxNoticeRuns} expandedWhxNoticeRunId={expandedWhxNoticeRunId} setExpandedWhxNoticeRunId={setExpandedWhxNoticeRunId} renderChatEntry={renderChatEntry} afterHeight={afterHeight} beforeHeight={beforeHeight} endRef={endRef} hasOlder={hasOlder} hasNewer={hasNewer} hiddenItemCount={hiddenItemCount} hiddenNewerItemCount={hiddenNewerItemCount} loadOlder={loadOlder} loadNewer={loadNewer} onScroll={onHistoryScroll} streamRef={streamRef} visibleItems={visibleItems} />
 

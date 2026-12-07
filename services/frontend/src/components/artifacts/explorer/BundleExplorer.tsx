@@ -1,3 +1,6 @@
+import { ChatFilesHeader } from './library/ChatFilesHeader'
+import { useChatFilesView } from './library/useChatFilesView'
+import { ResourceDetails } from '../../presentation/workbench/resources/ResourceDetails'
 import { memo, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { ArtifactEntry, ArtifactPresentationGallery, ArtifactRecord, ChatFileRecord, Session } from '../../../types'
@@ -82,7 +85,6 @@ export const ReturnedArtifactGallery = memo(function ReturnedArtifactGallery({ s
 })
 
 
-type ChatFileView = 'cards' | 'table'
 type ChatFileSortKey = 'name' | 'source' | 'size' | 'date'
 type ChatFileSort = { key: ChatFileSortKey; direction: 'asc' | 'desc' }
 
@@ -90,7 +92,7 @@ export function ChatArtifactLibrary({ sessionId, artifacts = EMPTY_ARTIFACTS, re
   const bundles = useMemo(() => artifacts.filter(isTransportBundleArtifact).sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime()), [artifacts])
   const [files, setFiles] = useState<ChatFileRecord[]>([])
   const [query, setQuery] = useState('')
-  const [view, setView] = useState<ChatFileView>('cards')
+  const [view, setView] = useChatFilesView()
   const [sort, setSort] = useState<ChatFileSort>({ key: 'date', direction: 'desc' })
   const [selectedBundle, setSelectedBundle] = useState<ArtifactRecord>()
   const [viewer, setViewer] = useState<ChatFileRecord>()
@@ -145,7 +147,7 @@ export function ChatArtifactLibrary({ sessionId, artifacts = EMPTY_ARTIFACTS, re
   }
 
   return <section className="chat-artifact-library" aria-label="Ficheiros do chat">
-    <header className="chat-artifact-library-header"><div><span><Icon name="folder" size={14}/></span><div><strong>Ficheiros do chat</strong><small>Anexos enviados e ficheiros devolvidos pelo GPT numa única área. Os bundles do protocolo continuam disponíveis separadamente.</small></div></div><div className="chat-artifact-library-counts"><b>{visible.length}</b><span>ficheiros</span><b>{visibleBundles.length}</b><span>bundles</span></div></header>
+    <ChatFilesHeader files={visible.length} bundles={visibleBundles.length}/>
     <div className="chat-file-toolbar"><label className="panel-search-field"><Icon name="search" size={14}/><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Pesquisar ficheiros deste chat…" aria-label="Pesquisar ficheiros deste chat"/></label><div className="file-view-switch" role="group" aria-label="Modo de visualização"><button type="button" className={view === 'cards' ? 'active' : ''} onClick={() => setView('cards')} title="Cards"><Icon name="package" size={13}/></button><button type="button" className={view === 'table' ? 'active' : ''} onClick={() => setView('table')} title="Tabela"><Icon name="list" size={13}/></button></div></div>
     {error && <div className="composer-error">{error}</div>}
     {notice && <div className="artifact-action-notice" role="status">{notice}</div>}
@@ -154,7 +156,7 @@ export function ChatArtifactLibrary({ sessionId, artifacts = EMPTY_ARTIFACTS, re
     {view === 'cards' ? <div className="chat-file-grid">{visible.map((file) => <article className="chat-file-card" key={chatFileKey(file)}><button type="button" className="chat-file-preview" onClick={() => setViewer(file)} aria-label={`Abrir ${file.name}`}><ChatFileThumbnail sessionId={sessionId} file={file}/></button><div className="chat-file-copy"><strong title={file.name}>{file.name}</strong><small>{chatFileSourceLabel(file)} · {formatBytes(file.size)}</small></div><div className="chat-file-actions"><button type="button" onClick={() => insertChatReference(file)} title="Inserir @chat no composer"><Icon name="link" size={12}/> @chat</button><button type="button" onClick={() => void saveToLibrary(file)} disabled={saving === chatFileKey(file)} title="Guardar na biblioteca"><Icon name="save" size={12}/></button><a href={chatFileDownloadURL(sessionId, file)} download={file.name} title="Descarregar"><Icon name="download" size={12}/></a></div></article>)}</div>
       : <div className="chat-file-table" role="table" aria-label="Tabela de ficheiros do chat"><div className="chat-file-table-head" role="row"><ChatFileSortButton label="Ficheiro" sortKey="name" sort={sort} onSort={changeSort}/><ChatFileSortButton label="Origem" sortKey="source" sort={sort} onSort={changeSort}/><ChatFileSortButton label="Tamanho" sortKey="size" sort={sort} onSort={changeSort}/><ChatFileSortButton label="Data" sortKey="date" sort={sort} onSort={changeSort}/><span role="columnheader">Ações</span></div>{visible.map((file) => <div className="chat-file-table-row" role="row" key={chatFileKey(file)}><button type="button" className="chat-file-table-name" onClick={() => setViewer(file)}><span className="chat-file-table-thumb"><ChatFileThumbnail sessionId={sessionId} file={file} compact/></span><span>{file.name}</span></button><span>{chatFileSourceLabel(file)}</span><span>{formatBytes(file.size)}</span><span>{formatDateTime(file.created_at)}</span><span><button type="button" onClick={() => insertChatReference(file)}>@chat</button><button type="button" onClick={() => void saveToLibrary(file)} disabled={saving === chatFileKey(file)}>Biblioteca</button><a href={chatFileDownloadURL(sessionId, file)} download={file.name}>Descarregar</a></span></div>)}</div>}
     {!loading && !visible.length && <div className="artifact-preview-empty"><Icon name="file" size={28}/><strong>Nenhum ficheiro neste chat</strong><span>Os anexos enviados e os ficheiros devolvidos pelo GPT aparecerão aqui.</span></div>}
-    {visibleBundles.length > 0 && <section className="chat-bundle-strip" aria-label="Bundles do protocolo"><header><strong>Bundles do protocolo</strong><small>Pedidos e respostas integrais para auditoria.</small></header><div>{visibleBundles.map((bundle) => { const presentation = bundlePresentation(bundle, requestLineages); return <button key={bundle.id} type="button" className={`bundle-card bundle-tone-${presentation.tone}`} onClick={() => setSelectedBundle(bundle)}><span className="bundle-kind-mark">{bundle.direction === 'input' ? '↑' : '↓'}</span><span><em>{presentation.label}</em><b>{bundle.name}</b><small>{formatBytes(bundle.size)} · {bundle.entry_count || 0} itens</small></span><Icon name="chevron" size={10}/></button> })}</div></section>}
+    {visibleBundles.length > 0 && <ResourceDetails title="Protocol bundles" detail={String(visibleBundles.length)}><section className="chat-bundle-strip" aria-label="Bundles do protocolo"><header><strong>Bundles do protocolo</strong><small>Pedidos e respostas integrais para auditoria.</small></header><div>{visibleBundles.map((bundle) => { const presentation = bundlePresentation(bundle, requestLineages); return <button key={bundle.id} type="button" className={`bundle-card bundle-tone-${presentation.tone}`} onClick={() => setSelectedBundle(bundle)}><span className="bundle-kind-mark">{bundle.direction === 'input' ? '↑' : '↓'}</span><span><em>{presentation.label}</em><b>{bundle.name}</b><small>{formatBytes(bundle.size)} · {bundle.entry_count || 0} itens</small></span><Icon name="chevron" size={10}/></button> })}</div></section></ResourceDetails>}
     {selectedBundle && <BundleExplorer sessionId={sessionId} bundle={selectedBundle} bundles={bundles} requestLineages={requestLineages} onBundle={setSelectedBundle} onClose={() => setSelectedBundle(undefined)}/>}
     {viewer && (viewer.direct
       ? <ArtifactViewerModal sessionId={sessionId} artifactId={viewer.artifact_id} items={[{ path: viewer.name, size: viewer.size, content_type: viewer.content_type }]} initialIndex={0} onClose={() => setViewer(undefined)}/>

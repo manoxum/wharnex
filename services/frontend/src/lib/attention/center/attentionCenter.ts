@@ -2,7 +2,7 @@ import type { Session } from '../../../types'
 import type { WorkspaceChat } from '../../chat/history/workspaceMemory'
 import { executionNeedsAttention, sessionCanExecutePlan, sessionNeedsExecutionConsent } from '../../execution/recovery/executionRecovery'
 import { PLANNER_GUIDANCE_REQUIRED, plannerDeclaredNonRetryable } from '../../execution/recovery/plannerRecovery'
-import { hostApplyAttention } from './hostApplyAttention'
+import { hostRecoveryAttention } from './hostApplyAttention'
 import { compareAttentionItems, mergeAttentionItems } from './attentionItems'
 
 export type AttentionTone = 'danger' | 'warning' | 'success'
@@ -112,7 +112,6 @@ export function attentionItemsForChat(chat: WorkspaceChat, session?: Session, hu
   }
   if (!session) return items
 
-  const pendingCount = session.pending_host_changes?.length || 0
   const canExecute = sessionCanExecutePlan(session)
   let failureAlertAdded = false
 
@@ -175,11 +174,9 @@ export function attentionItemsForChat(chat: WorkspaceChat, session?: Session, hu
       }
       break
     default: {
-      // Every host-Apply failure that keeps a verified candidate shares one
-      // card and one action; only the wording differs (hostApplyAttention).
-      const retry = pendingCount ? hostApplyAttention(session) : undefined
-      if (retry) {
-        items.push(item(chat, 'host-apply-retry', 'warning', retry.title, retry.detail, 'plan', 'retry-host-apply'))
+      const recovery = hostRecoveryAttention(session)
+      if (recovery) {
+        items.push(item(chat, recovery.id, 'warning', recovery.title, recovery.detail, 'plan', recovery.action))
         failureAlertAdded = true
       }
     }

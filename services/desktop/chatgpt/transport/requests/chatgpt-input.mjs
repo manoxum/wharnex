@@ -124,7 +124,7 @@ export class ChatGPTSubmitCoordinator {
           else resolve({ accepted: true, requestId: String(requestId) })
         },
       }
-      state.timer = setTimeout(() => state.finish(new Error('ChatGPT did not accept the submit command before timeout')), startTimeoutMs)
+      state.timer = setTimeout(() => state.finish(new Error('No ChatGPT conversation POST was observed before the deadline')), startTimeoutMs)
       this.pending.set(webContentsId, state)
     })
   }

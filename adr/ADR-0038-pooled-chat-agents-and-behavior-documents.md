@@ -238,14 +238,16 @@ ChatGPT — and the gate pins the rate-limit level at its ceiling so navigation 
 submission spacing resume staged rather than at the healthy floor. A rate-limit gate
 clears on its own and therefore never becomes a human-action kind.
 
-`BOT_WRITE`/`RECOVERY_WRITE` acquire the per-conversation write lease and create
-exactly one `AWAIT_RESPONSE` only after the conversation POST is confirmed and a
-stable `conversation_id` exists. That POST confirmation is the write commit point:
-remote-state persistence and await scheduling failures after it are supervision
-failures, never permission to issue the write again. Persistence is best-effort; if
-the await task cannot be durably scheduled, the submitted request moves to
-`ATTENTION` instead of spawning a duplicate `RECOVERY_WRITE`. User comments remain
-Supervisor operations and do not create a second await lineage.
+`BOT_WRITE`/`RECOVERY_WRITE` acquire the per-conversation write lease. Once the
+owned Send control has dispatched and a stable `conversation_id` exists, they
+schedule one `AWAIT_RESPONSE` for the exact already-armed response. An observed
+conversation POST confirms delivery. Expiry of the short POST probe is recorded
+as missing confirmation at informational level, and supervision continues as
+described in `SoT/AUTOMATION_BUNDLE.md`. Remote-state persistence and await
+scheduling failures after dispatch are supervision failures. Persistence is
+best-effort. When the await task cannot be durably scheduled, the request moves
+to `ATTENTION` without replaying the write. User comments remain Supervisor
+operations and do not create a second await lineage.
 
 ### Conversation organization and lifecycle are idempotent jobs
 

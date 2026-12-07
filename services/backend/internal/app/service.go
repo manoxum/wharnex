@@ -2097,12 +2097,9 @@ func (s *Service) executeRecordedForPlan(ctx context.Context, sessionID string, 
 	}
 	var nodeDependencyBaseline protectedNodeDependencySnapshot
 	if !hostDirect {
-		if replayErr := s.replayPendingChangeSets(ctx, sessionID, item.ProjectPath, runner, workspace, pendingForExecution, item.Plan.PlanID, !reconcileFromArchive, &result); replayErr != nil {
-			return s.failExecution(ctx, sessionID, result, replayErr)
-		}
-		nodeDependencyBaseline, err = snapshotProtectedNodeDependencyState(workspace.Path)
+		nodeDependencyBaseline, err = s.prepareProtectedCandidateBaseline(ctx, item, runner, workspace, pendingForExecution, reconcileFromArchive, &result)
 		if err != nil {
-			return s.failExecution(ctx, sessionID, result, fmt.Errorf("snapshot protected node dependencies: %w", err))
+			return s.failExecution(ctx, sessionID, result, err)
 		}
 	}
 	var changeBaseRoot string
@@ -2473,6 +2470,15 @@ func (s *Service) failExecution(ctx context.Context, sessionID string, result do
 	s.setProjectTodosByRequestLineage(updated, updated.LastRequestID, domain.ProjectTodoExecutionFailed, cause.Error())
 	if domain.ExecutionModeTargetsHost(updated.ExecutionMode) {
 		s.resetDevspace(sessionID)
+	}
+	if failureKind == domain.FailureKindHostWorkingStateBlocked {
+		data := requestEventLineage(updated, updated.LastRequestID)
+		data["plan_id"] = result.PlanID
+		data["error"] = cause.Error()
+		data["failure_kind"] = failureKind
+		data["repair_pending"] = false
+		s.bus.Publish(sessionID, "execution.failed", data)
+		return result, updated, cause
 	}
 	if failureKind == domain.FailureKindOfflineGoModuleCache {
 		s.bus.Publish(sessionID, "sandbox.dependency_network_approval_required", map[string]any{"plan_id": result.PlanID, "error": cause.Error(), "scope": "go_dependency_commands"})
@@ -3135,11 +3141,10 @@ func (s *Service) applyToHostLocked(ctx context.Context, sessionID string) (doma
 	}
 	var transaction selfevolution.Transaction
 	if selfEvolution {
-		transaction, err = s.selfEvolution.Prepare(sessionID, latestPlanID, patches)
+		transaction, item, err = s.prepareSelfEvolutionApply(item, latestPlanID, patches)
 		if err != nil {
-			return item, fmt.Errorf("prepare Wharnex self-evolution transaction: %w", err)
+			return item, err
 		}
-		s.bus.Publish(sessionID, "self_evolution.transaction_started", map[string]any{"plan_id": latestPlanID, "transaction_id": transaction.ID})
 	}
 	abortPreparedTransaction := func(cause error) error {
 		if !selfEvolution {
@@ -3240,11 +3245,13 @@ func (s *Service) applyToHostLocked(ctx context.Context, sessionID string) (doma
 		_, _ = s.recordHostApplyFailure(sessionID, latestPlanID, failure, len(appliedPatches))
 		return failure
 	}
+	var hostBaseline hostTypecheckBaseline
 	if useIntegrationBranches {
-		for _, change := range pending {
-			if validateErr := sandbox.ValidateRepositoryIntegrations(ctx, item.ProjectPath, change.SubmoduleIntegrations); validateErr != nil {
-				return item, abortPreparedTransaction(fmt.Errorf("validate submodule candidates: %w", validateErr))
-			}
+		if blockedItem, validateErr := s.validateHostSubmoduleCandidates(ctx, item, pending, abortPreparedTransaction); validateErr != nil {
+			return blockedItem, validateErr
+		}
+		if !selfEvolution {
+			hostBaseline = s.captureHostTypecheckBaseline(ctx, sessionID, workspace, pending)
 		}
 		var mergeErr error
 		var failedPlanID string
@@ -3329,7 +3336,7 @@ func (s *Service) applyToHostLocked(ctx context.Context, sessionID string) (doma
 		// Self-evolution skips this and goes straight to BuildHost below,
 		// which is a strictly broader check over the same merged result —
 		// running both would just double the wait for no extra safety.
-		verified, unsupported, verifyErr := s.verifyMergedHost(ctx, sessionID, workspace, pending)
+		verified, unsupported, verifyErr := s.verifyMergedHost(ctx, sessionID, workspace, pending, hostBaseline.at(preMergeIntegrationSHA))
 		if verifyErr != nil {
 			return item, failApply(verifyErr)
 		}

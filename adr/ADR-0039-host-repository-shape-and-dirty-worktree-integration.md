@@ -238,6 +238,11 @@ that must not reach it. `.git` is now excluded whichever it is.
 - A refused host state is classified `host_working_state_blocked`: the verified
   candidate is retained, no repair round is consumed, and the UI offers the
   operator's own remedy rather than a GPT repair.
+- Repository-tree verification checks the patch paths against the copied
+  submodules' uncommitted state before applying patches. The check prevents
+  staging an operator's edits in a nested candidate. Apply checks owned
+  submodule worktrees before merging the batch and retains candidates on a
+  local refusal.
 - Submodule checkouts follow the superproject through both merge and revert, so
   post-merge verification runs against the tree it is verifying.
 - A patch inside an initialized submodule produces a nested verified candidate;

@@ -75,6 +75,17 @@ inventory of that container is now load-bearing for verification, not only for
 Wharnex's own lifecycle, and MUST be kept wide enough for the gates the projects
 it hosts declare.
 
+### Dependency-download interruptions
+
+A host gate that starts and reports a failed dependency download follows the
+bounded Apply retry path in `SoT/ERROR_MODEL.md`. The build must produce a
+successful host verdict before integration is accepted. A failed rollback
+prevents an automatic retry. Prisma's official engine downloader can report an
+empty `reason:` even when the engine request itself failed. The diagnostic must
+show Prisma starting and identify an engine artifact on the official download
+host. This failure uses the existing `host_build_dependency_network` kind and
+requires no protocol or storage migration.
+
 ## Consequences
 
 - A verified candidate is no longer destroyed by a gap in Wharnex's own

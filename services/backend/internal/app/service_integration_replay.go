@@ -7,6 +7,7 @@ import (
 	"strings"
 
 	"kernl.local/harness/backend/internal/domain"
+	"kernl.local/harness/backend/internal/hostrepo"
 	"kernl.local/harness/backend/internal/protocol"
 	"kernl.local/harness/backend/internal/sandbox"
 )
@@ -93,4 +94,32 @@ func (s *Service) replayPlanPatches(ctx context.Context, runner sandbox.Runner, 
 		}
 	}
 	return nil
+}
+
+func (s *Service) prepareProtectedCandidateBaseline(ctx context.Context, item domain.Session, runner sandbox.Runner, workspace sandbox.Workspace, pending []domain.PendingHostChange, fromArchive bool, result *domain.ExecutionResult) (protectedNodeDependencySnapshot, error) {
+	if err := s.replayPendingChangeSets(ctx, item.ID, item.ProjectPath, runner, workspace, pending, item.Plan.PlanID, !fromArchive, result); err != nil {
+		return nil, err
+	}
+	if !fromArchive {
+		if err := checkNestedCandidateBaseline(ctx, workspace.Path, item.Plan); err != nil {
+			return nil, err
+		}
+	}
+	baseline, err := snapshotProtectedNodeDependencyState(workspace.Path)
+	if err != nil {
+		return nil, fmt.Errorf("snapshot protected node dependencies: %w", err)
+	}
+	return baseline, nil
+}
+
+func checkNestedCandidateBaseline(ctx context.Context, workspace string, plan *domain.ExecutionPlan) error {
+	err := sandbox.CheckNestedPatchBaseline(ctx, workspace, actualPatchFiles(plan))
+	if err == nil {
+		return nil
+	}
+	var blocked *hostrepo.BlockedError
+	if errors.As(err, &blocked) {
+		return fmt.Errorf("%w: %s", ErrHostWorkingStateBlocked, hostStateBlockedDetail(blocked))
+	}
+	return fmt.Errorf("%w: inspect Protected submodule baseline: %w", ErrHostWorkingStateBlocked, err)
 }

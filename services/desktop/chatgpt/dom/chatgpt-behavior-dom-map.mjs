@@ -1,6 +1,6 @@
 // Live-maintained ChatGPT DOM map. This is separate from behavior validation
 // so a provider rollout touches one small, reviewable module.
-export const CHATGPT_DOM_BEHAVIOR_REVISION = '2026-10-08.1'
+export const CHATGPT_DOM_BEHAVIOR_REVISION = '2026-12-06.1'
 
 export const CHATGPT_REQUIRED_SELECTORS = Object.freeze({
   composer: ['#prompt-textarea', 'div[contenteditable="true"][role="textbox"]', 'textarea[name="prompt-textarea"]'],
@@ -40,5 +40,7 @@ export const CHATGPT_OPTIONAL_SELECTORS = Object.freeze({
 export const CHATGPT_EFFORT_LEVELS = Object.freeze([
   { id: 'instant', labels: ['instantâneo', 'instantaneo', 'instant'] },
   { id: 'medium', labels: ['médio', 'medio', 'medium', 'standard'] },
-  { id: 'high', labels: ['elevada', 'elevado', 'high', 'alta'] },
+  { id: 'high', labels: ['elevada', 'elevado', 'high', 'alta', 'alto', 'extended'] },
+  { id: 'extra-high', labels: ['extra high', 'extra alto', 'extra alta'] },
+  { id: 'pro', labels: ['pro', 'pro standard', 'pro extended'] },
 ])

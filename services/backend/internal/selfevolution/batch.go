@@ -4,9 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"kernl.local/harness/backend/internal/sandbox"
 	"os"
 	"path/filepath"
+
+	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/selfevolution/buildhost"
 )
 
 func (m *Manager) prepareNewBatch(base, lockPath, stageLockPath, sessionID, planID string, patches []string) (Transaction, error) {
@@ -17,6 +19,9 @@ func (m *Manager) prepareNewBatch(base, lockPath, stageLockPath, sessionID, plan
 			_ = os.Remove(lockPath)
 		}
 	}()
+	if err := buildhost.CheckArtifacts(m.root); err != nil {
+		return Transaction{}, err
+	}
 	id := transactionID()
 	dir := filepath.Join(base, "txn-"+id)
 	if err := os.Mkdir(dir, 0o700); err != nil {
@@ -76,6 +81,9 @@ func (m *Manager) extendPendingBatch(base, lockPath, stageLockPath, sessionID, p
 	if err != nil || !extendablePendingPhase(latest.Phase) || latest.Transaction != status.Transaction {
 		return Transaction{}, ErrBusy
 	}
+	if err := buildhost.CheckArtifacts(m.root); err != nil {
+		return Transaction{}, err
+	}
 	tx, err := m.transactionFromStatus(latest)
 	if errors.Is(err, ErrTransactionMetadataMismatch) {
 		metadata, repairErr := m.repairTransactionMetadata(latest, tx)
@@ -120,4 +128,23 @@ func (m *Manager) extendPendingBatch(base, lockPath, stageLockPath, sessionID, p
 	}
 	releaseStage = false
 	return tx, nil
+}
+
+func (tx Transaction) captureRuntime() error {
+	runtimeDir := filepath.Join(tx.Dir, "runtime")
+	if err := os.MkdirAll(runtimeDir, 0o700); err != nil {
+		return err
+	}
+	if err := buildhost.CaptureArtifacts(tx.Root, runtimeDir); err != nil {
+		return err
+	}
+	for _, name := range []string{"build-success", "source-success.sha256"} {
+		path := filepath.Join(tx.Root, ".harness", name)
+		if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
+			if err := copyFile(path, filepath.Join(runtimeDir, name), info.Mode()); err != nil {
+				return err
+			}
+		}
+	}
+	return nil
 }
