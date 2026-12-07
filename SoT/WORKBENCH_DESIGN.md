@@ -437,7 +437,7 @@ Resize ceilings count only in-flow visible siblings; operational footer and task
 
 ### Desktop chooser, startup and editor CLI — operator refinement 2026-12-05
 
-Project chooser windows use fixed 720 × 520 geometry, independent of saved workspace bounds. Opening or creating a project transfers to an existing/new project window before closing the chooser; a failed transfer keeps the chooser and error visible. Project workspaces retain their resizable geometry. The desktop title bar uses single-square maximize and overlapping-square restore controls. Each control reads its own native window state on mount and follows native changes, including window-manager actions. Detached workspace windows share the same controls. Header branding and navigation use matching 224/48 pixel border-box widths. Only initial project-home loading replaces the initial catalogue; busy operations keep loaded content visible. Workspace loading holds the missing canvas with a subdued themed placeholder. Codex and Claude retain the owned engine terminal alongside the compact editor composer; editor mode alone cannot suspend a CLI. Inactive projects, hidden companions and modal overlays remain gated; a separate Host shell is not introduced.
+Project chooser windows use fixed 720 × 520 geometry, independent of saved workspace bounds. Opening or creating a project transfers to an existing/new project window before closing the chooser; a failed transfer keeps the chooser and error visible. Project workspaces retain their resizable geometry. The desktop title bar uses single-square maximize and overlapping-square restore controls. Each control reads its own native window state on mount and follows native changes, including window-manager actions. Detached workspace windows share the same controls. Header branding and navigation use matching 224/48 pixel border-box widths and a shared theme-derived right border that delimits the main menu through the brand header. Only initial project-home loading replaces the initial catalogue; busy operations keep loaded content visible. Workspace loading holds the missing canvas with a subdued themed placeholder. Codex and Claude retain the owned engine terminal alongside the compact editor composer; editor mode alone cannot suspend a CLI. Inactive projects, hidden companions and modal overlays remain gated; a separate Host shell is not introduced.
 
 
 ### Desktop startup and frontend assets — 2026-12-07
@@ -449,3 +449,22 @@ The Desktop frontend serves content-hashed build assets with immutable browser c
 ### System accent — 2026-12-07
 
 The Theme accent follows the operating system accent exposed by Electron in every theme preset, including high contrast and subsequent system changes. When the platform supplies no valid accent, the selected preset supplies the fallback. Explicit accent choices use their configured colors.
+
+### Workbench pane boundaries and interface locales — 2026-12-07
+
+The main navigation owns its continuous right boundary. Adjacent supporting drawers use a single trailing divider, with flat account list/detail panes and a flat editor canvas. The companion assistant owns the divider beside its content.
+
+The interface offers English and Portuguese, with English as the default and unsupported saved interface locales resolving to English. Each authored label follows the selected interface locale. Account names and document bodies retain their authored content. Markdown translation targets remain independently configured.
+
+## Explorer generated-file visibility — 2026-12-07
+
+The Project Explorer panel options offer one per-project “Show hidden files” toggle for generated
+folders (`dist`, `build`, `coverage`, `.next`, `.vite`) and their files. These
+folders remain hidden by default; the toggle reveals them together, without a
+per-folder selector. Preferences persist locally per project,
+without changing Git ignores, context exports or sandbox inclusion. Revealed
+entries are bounded to 5,000 per listing, with an explicit truncation notice.
+The human Editor may open and save eligible generated text files through its
+normal containment, symlink, UTF-8, size and optimistic-hash checks. Protected
+metadata, secret names, archives and explicit project ignore rules remain
+excluded. File-management operations retain their existing exclusions.

@@ -1,0 +1,30 @@
+export const sessionTransfer: Record<string, string> = {
+  'Imported account': 'Conta importada',
+  'Use a password of at least 12 characters and at most 1024 bytes.': 'Use uma palavra-passe de pelo menos 12 caracteres e até 1024 bytes.',
+  'Passwords do not match.': 'As palavras-passe não coincidem.',
+  'Choose a valid name with at most 80 characters.': 'Escolha um nome válido com até 80 caracteres.',
+  'Could not transfer the account session.': 'Não foi possível transferir a sessão da conta.',
+  'Export account session': 'Exportar sessão da conta',
+  'Import account session': 'Importar sessão da conta',
+  'Export file': 'Exportar ficheiro',
+  'Choose file and import': 'Escolher ficheiro e importar',
+  'Account name': 'Nome da conta',
+  'File password': 'Palavra-passe do ficheiro',
+  'Confirm password': 'Confirmar palavra-passe',
+  'This password protects the file; it is not the provider password. Permanent sharing has no expiry or token limit.': 'Esta palavra-passe protege o ficheiro; não é a palavra-passe do fornecedor. A partilha definitiva não impõe prazo nem limite de tokens.',
+  'Permanently share access to {name}. The file is encrypted; anyone with the file and password can use the account. Conversations, hooks and settings are excluded.': 'Partilha definitiva do acesso de {name}. O ficheiro é cifrado; quem tiver o ficheiro e a palavra-passe poderá usar a conta. Não inclui conversas, hooks ou configurações.',
+  'Import a {engine} .whxa file. A new profile will be created; existing accounts are preserved.': 'Importe um ficheiro .whxa de {engine}. Será criado um perfil novo; nenhuma conta existente será substituída.',
+  'Session exported to {filename}. Share the password separately.': 'Sessão exportada para {filename}. Partilhe a palavra-passe por outro meio.',
+  'encrypted file': 'ficheiro cifrado',
+}
+
+export const explorerActions: Record<string, string> = {
+  'Copy': 'Copiar',
+  'Cut': 'Cortar',
+  'Show in system file manager': 'Mostrar no gestor de ficheiros do sistema',
+  'Paste here': 'Colar aqui',
+  'Duplicate': 'Duplicar',
+  'Copy relative path': 'Copiar caminho relativo',
+  'Git unavailable in {count} repositories': 'Git indisponível em {count} repositórios',
+  'changed': 'alterados',
+}

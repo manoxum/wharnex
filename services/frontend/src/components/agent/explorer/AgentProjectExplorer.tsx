@@ -3,6 +3,7 @@ import { api, APIError } from '../../../lib/transport/http/api'
 import { translate as uiText, formatMessage } from '../../../lib/workspace/localization'
 import { useGitLiveRefresh } from '../../../lib/git/workflow/useGitLiveRefresh'
 import { loadEditorGitState, loadEditorGitDiff, type EditorGitFile } from '../../../lib/editor/git'
+import { useExplorerVisibility } from './visibility'
 import { useExplorerSelection } from './selection'
 import { useExplorerActions } from './actions'
 import { EditorDiffDialog } from '../../editor/dialogs'
@@ -22,6 +23,8 @@ export function AgentProjectExplorer({ session, onOpen, onError, onClose, reveal
   revealPath?: string
   revealNonce?: number
 }) {
+  const { signature: visibility } = useExplorerVisibility(session.project_path)
+  const [truncated, setTruncated] = useState(false)
   const [entries, setEntries] = useState<FileEntry[]>([])
   const [gitFiles, setGitFiles] = useState<EditorGitFile[]>([])
   const [gitDiff, setGitDiff] = useState<GitFileDiff>()
@@ -33,6 +36,7 @@ export function AgentProjectExplorer({ session, onOpen, onError, onClose, reveal
   const [changesOnly, setChangesOnly] = useState(false)
   const [gitWarnings, setGitWarnings] = useState<string[]>([])
   const [loading, setLoading] = useState(false)
+  const refreshGeneration = useRef(0)
   const treeRef = useRef<HTMLDivElement>(null)
   const allTree = useMemo(() => buildTree(entries), [entries])
   const tree = useMemo(() => filterTree(allTree, query, changesOnly, gitFiles), [allTree, query, changesOnly, gitFiles])
@@ -47,18 +51,25 @@ export function AgentProjectExplorer({ session, onOpen, onError, onClose, reveal
   const focused = useMemo(() => focusedPath ? findNode(allTree, focusedPath) : undefined, [allTree, focusedPath])
 
   const refresh = useCallback(async (showLoading = true) => {
+    const generation = ++refreshGeneration.current
     if (showLoading) setLoading(true)
-    try { setEntries((await api.listFiles(session.id)).files) }
-    catch (error) { onError(messageOf(error)) }
+    try {
+      const result = await api.listFiles(session.id, visibility ? visibility.split(',') : [])
+      if (generation !== refreshGeneration.current) return
+      setEntries(result.files); setTruncated(Boolean(result.truncated))
+    }
+    catch (error) { if (generation === refreshGeneration.current) onError(messageOf(error)) }
+    if (generation !== refreshGeneration.current) return
     try {
       const snapshot = await loadEditorGitState(session.id)
+      if (generation !== refreshGeneration.current) return
       setGitFiles(snapshot.files); setGitWarnings(snapshot.unavailable)
     } catch {
-      setGitFiles([])
+      if (generation === refreshGeneration.current) setGitFiles([])
     } finally {
-      if (showLoading) setLoading(false)
+      if (generation === refreshGeneration.current) setLoading(false)
     }
-  }, [session.id, onError])
+  }, [session.id, visibility, onError])
   const refreshQuietly = useCallback(() => refresh(false), [refresh])
 
   useEffect(() => { void refresh() }, [refresh])
@@ -108,10 +119,11 @@ export function AgentProjectExplorer({ session, onOpen, onError, onClose, reveal
   }
 
   return <section className="agent-project-explorer flex h-full min-h-0 flex-col bg-whx-bg text-whx-soft" aria-label={uiText('Explorador do projeto')}>
+    {truncated && <p role="status" className="m-0 border-b border-whx-border-soft px-3 py-1 text-whx-caption text-whx-faint">{uiText('Generated files limited to 5,000 items. Hide some folders to see others.')}</p>}
     <ProjectExplorerHeader projectPath={session.project_path} expanded={Boolean(expanded.size)} loading={loading} onCreateFile={() => void actions.create('file')} onCreateFolder={() => void actions.create('directory')} onCollapse={() => setExpanded(new Set())} onRefresh={() => void refresh()} onClose={onClose} canPaste={actions.canPaste} onPasteRoot={() => void actions.paste({name:'',path:'',kind:'directory',children:[]})} query={query} onQuery={setQuery} changesOnly={changesOnly} onChangesOnly={() => setChangesOnly(value => !value)}/>
     <div className="flex h-7 shrink-0 items-center gap-3 border-b border-whx-border-soft px-3 text-[calc(10px*var(--ui-font-scale))] text-whx-faint">
       <span className="inline-flex items-center gap-1.5" title={uiText('Ficheiros visíveis no projeto')}><Icon name="file" size={12}/>{entries.filter((entry) => entry.kind === 'file').length}</span>
-      <span className="ml-auto inline-flex items-center gap-1.5" role="group" aria-label={uiText('Resumo das alterações Git')} title={formatMessage('{count} ficheiros alterados', { count: gitFiles.filter(file => file.kind !== 'submodule' && file.kind !== 'embedded_repository').length })}><Icon name="git" size={12}/><strong className="font-mono font-medium text-whx-soft">{gitFiles.filter(file => file.kind !== 'submodule' && file.kind !== 'embedded_repository').length}<span className="sr-only"> alterados</span></strong>{gitFiles.length > 0 && <><span className="font-mono text-whx-success">+{gitTotals.additions}</span><span className="font-mono text-whx-danger">−{gitTotals.deletions}</span></>}</span>
+      <span className="ml-auto inline-flex items-center gap-1.5" role="group" aria-label={uiText('Resumo das alterações Git')} title={formatMessage('{count} ficheiros alterados', { count: gitFiles.filter(file => file.kind !== 'submodule' && file.kind !== 'embedded_repository').length })}><Icon name="git" size={12}/><strong className="font-mono font-medium text-whx-soft">{gitFiles.filter(file => file.kind !== 'submodule' && file.kind !== 'embedded_repository').length}<span className="sr-only"> {uiText('alterados')}</span></strong>{gitFiles.length > 0 && <><span className="font-mono text-whx-success">+{gitTotals.additions}</span><span className="font-mono text-whx-danger">−{gitTotals.deletions}</span></>}</span>
     </div>
     <div className="flex min-h-0 flex-1 flex-col" onFocusCapture={event => { const path = (event.target as HTMLElement).closest<HTMLElement>('[data-workspace-path]')?.dataset.workspacePath; if (path) setFocusedPath(path) }} onClickCapture={event => {
       const row = (event.target as HTMLElement).closest<HTMLElement>('[data-workspace-path]')
@@ -131,18 +143,18 @@ export function AgentProjectExplorer({ session, onOpen, onError, onClose, reveal
     {menu && <WorkbenchContextMenu x={menu.x} y={menu.y} label={formatMessage('Ações de {path}', { path: menu.node.path })} onClose={dismissMenu} actions={[
       ...(menu.node.kind === 'file' ? [{ id: 'open', label: uiText('Abrir no Editor'), icon: 'file' as const, run: () => onOpen(menu.node.path) }] : []),
       ...(canOpenGitDiff(gitByPath.get(menu.node.path)) ? [{ id: 'git', label: uiText('Ver alterações Git'), icon: 'git' as const, run: () => { void openGitDiff(menu.node.path) } }] : []),
-      { id:'copy-item',label:'Copy',icon:'copy',disabled:actions.busy,run:()=>actions.copy(menu.node) },
-      { id:'cut-item',label:'Cut',icon:'copy',disabled:actions.busy,run:()=>{void actions.copy(menu.node,true)} },
-      { id:'reveal-system',label:'Show in system file manager',icon:'folder',disabled:!actions.canReveal,run:()=>{void actions.revealInSystem(menu.node)} },
-      { id:'paste',label:'Paste here',icon:'clipboard',disabled:actions.busy || !actions.canPaste,run:()=>{void actions.paste(menu.node)} },
-      { id:'duplicate',label:'Duplicate',icon:'copy',disabled:actions.busy,run:()=>{void actions.duplicate(menu.node)} },
-      { id:'copy-path',label:'Copy full path',icon:'copy',separator:true,run:()=>{void actions.copyPath(menu.node)} },
-      { id:'copy-relative',label:'Copy relative path',run:()=>{void actions.copyPath(menu.node,false)} },
+      { id:'copy-item',label:uiText('Copy'),icon:'copy',disabled:actions.busy,run:()=>actions.copy(menu.node) },
+      { id:'cut-item',label:uiText('Cut'),icon:'copy',disabled:actions.busy,run:()=>{void actions.copy(menu.node,true)} },
+      { id:'reveal-system',label:uiText('Show in system file manager'),icon:'folder',disabled:!actions.canReveal,run:()=>{void actions.revealInSystem(menu.node)} },
+      { id:'paste',label:uiText('Paste here'),icon:'clipboard',disabled:actions.busy || !actions.canPaste,run:()=>{void actions.paste(menu.node)} },
+      { id:'duplicate',label:uiText('Duplicate'),icon:'copy',disabled:actions.busy,run:()=>{void actions.duplicate(menu.node)} },
+      { id:'copy-path',label:uiText('Copy full path'),icon:'copy',separator:true,run:()=>{void actions.copyPath(menu.node)} },
+      { id:'copy-relative',label:uiText('Copy relative path'),run:()=>{void actions.copyPath(menu.node,false)} },
       { id: 'rename', label: uiText('Renomear'), icon: 'rename', disabled:actions.busy, run: () => { void actions.rename(menu.node) } },
       { id: 'delete', label: uiText('Eliminar'), icon: 'trash', disabled:actions.busy, separator: true, danger: true, run: () => { void actions.remove(menu.node) } },
     ]}/>}
     {actions.notice && <div role="status" className="shrink-0 border-t border-whx-border-soft px-3 py-2 text-whx-caption text-whx-faint">{actions.notice}</div>}
-    {gitWarnings.length > 0 && <div role="status" className="shrink-0 px-3 py-2 text-whx-caption text-whx-warning" title={gitWarnings.join(', ')}>Git unavailable in {gitWarnings.length} repositories</div>}
+    {gitWarnings.length > 0 && <div role="status" className="shrink-0 px-3 py-2 text-whx-caption text-whx-warning" title={gitWarnings.join(', ')}>{formatMessage('Git unavailable in {count} repositories', { count: gitWarnings.length })}</div>}
     {actions.dialog}
     {gitDiff && <EditorDiffDialog sessionID={session.id} path={gitDiff.path} file={gitDiffFile} description={gitByPath.get(gitDiff.path)?.repository || 'Working tree compared with HEAD'} onClose={() => setGitDiff(undefined)}/>}
 

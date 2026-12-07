@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { setLocalePreference } from '../../../lib/workspace/localization'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import { DirectiveChipBlot } from './chip'
 import { ReferenceCard } from './ReferenceCard'
@@ -28,4 +29,26 @@ it('keeps preview and removal actions on the reference card without changing the
   render(<ReferenceCard directive={{...value,start:0,end:30}} onOpen={open} onRemove={remove}/>)
   fireEvent.click(screen.getByRole('button',{name:/Visualizar referência @ref/}));expect(open).toHaveBeenCalledOnce();expect(remove).not.toHaveBeenCalled()
   fireEvent.click(screen.getByRole('button',{name:/Remover referência @ref/}));expect(remove).toHaveBeenCalledOnce()
+})
+
+it('renders attach as a folder icon without overlapping the source label', () => {
+  const value = { kind: 'attach' as const, value: '/home/user/Pictures', project: '', path: '/home/user/Pictures' }
+  const chip = DirectiveChipBlot.create(value)
+  const badge = chip.querySelector('.composer-directive-chip-badge')!
+  expect(badge.querySelector('svg')).toBeTruthy()
+  expect(badge.textContent).toBe('')
+  expect(chip.querySelector('.composer-directive-chip-label')?.textContent).toBe('Pictures')
+  expect(DirectiveChipBlot.value(chip)).toMatchObject(value)
+})
+
+it('switches chip action labels without replacing the inline directive', () => {
+  const value = '@{[attach]/home/user/Pictures}'
+  const view = render(<ComposerRichEditor value={value} onChange={vi.fn()} onClickDirective={vi.fn()} onConfigureDirective={vi.fn()} onRemoveDirective={vi.fn()}/>)
+  const chip = view.container.querySelector<HTMLElement>('[data-directive-chip]')!
+  expect(screen.getByRole('button', { name: 'Configurar referência' })).toBeTruthy()
+  act(() => setLocalePreference('en'))
+  expect(screen.getByRole('button', { name: 'Configure reference' })).toBeTruthy()
+  expect(screen.getByRole('button', { name: /^Remove$/ })).toBeTruthy()
+  expect(view.container.querySelector('[data-directive-chip]')).toBe(chip)
+  expect(DirectiveChipBlot.value(chip).path).toBe('/home/user/Pictures')
 })

@@ -1,4 +1,4 @@
-import { DirectiveChipBlot, handleReferenceActionKey } from '../references/chip'
+import { DirectiveChipBlot, handleReferenceActionKey, useReferenceLocale } from '../references/chip'
 import ReactQuill from 'react-quill-new'
 import QuillDelta from 'quill-delta'
 import 'react-quill-new/dist/quill.bubble.css'
@@ -73,6 +73,7 @@ export const ComposerRichEditor = forwardRef<ComposerRichEditorHandle, {
   const quillRef = useRef<ReactQuill | null>(null)
   const lastEmittedRef = useRef<string | undefined>(undefined)
   const shellRef = useRef<HTMLDivElement>(null)
+  useReferenceLocale(shellRef)
   const currentValueRef = useRef(value)
   const caretRequestRef = useRef(caret)
   currentValueRef.current = value

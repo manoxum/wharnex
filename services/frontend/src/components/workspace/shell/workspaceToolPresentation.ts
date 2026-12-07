@@ -23,7 +23,7 @@ export function workspaceToolMeta(tool: WorkspaceTool, context: MetaContext): Wo
   if (tool === 'knowledge') return { label: uiText("Conhecimento do projeto"), title: uiText("Conhecimento adquirido"), icon: 'knowledge', drawer: 'knowledge' }
   if (tool === 'git') return { label: uiText("Git do projeto"), title: uiText("Git do projeto"), icon: 'git', drawer: 'git', badge: context.pendingCommitCount }
   if (tool === 'agents') return { label: uiText("Gestão de agentes"), title: uiText("Supervisor e Workers"), icon: 'agent', drawer: 'agents' }
-  if (tool === 'cli-accounts') return { label: 'Contas CLI', title: uiText("Contas Codex e Claude Code · consumo e limites"), icon: 'accounts', drawer: 'cli-accounts' }
+  if (tool === 'cli-accounts') return { label: uiText('Contas CLI'), title: uiText("Contas Codex e Claude Code · consumo e limites"), icon: 'accounts', drawer: 'cli-accounts' }
   if (tool === 'tasks') return { label: uiText("Tarefas do projeto"), title: uiText("Chats, workers, traduções, orquestração e execuções"), icon: 'task-check', drawer: 'tasks' }
   if (tool === 'errors') return { label: uiText("Erros de execução"), title: uiText("Ocorrências, causas, logs e soluções"), icon: 'alert', drawer: 'errors' }
   if (tool === 'evolution') return { label: uiText("Logs de auto-evolução"), title: uiText("Logs e análise de auto-evolução"), icon: 'refresh', drawer: 'evolution' }

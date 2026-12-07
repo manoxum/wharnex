@@ -7,12 +7,28 @@ import (
 	"sort"
 )
 
+type Listing struct {
+	Files     []Entry `json:"files"`
+	Truncated bool    `json:"truncated,omitempty"`
+}
+
 func List(root string) ([]Entry, error) {
+	listing, err := ListVisible(root, nil)
+	return listing.Files, err
+}
+
+// ListVisible reveals only allowlisted generated directories, bounded separately
+// from the ordinary project tree. It never modifies the context export policy.
+func ListVisible(root string, visible []string) (Listing, error) {
 	root, err := filepath.Abs(root)
 	if err != nil {
-		return nil, err
+		return Listing{}, err
 	}
 	policy := newEditorPolicy(root)
+	revealedPolicy := newEditorPolicy(root)
+	revealedPolicy.generated = visible
+	revealed := 0
+	truncated := false
 	entries := make([]Entry, 0, 256)
 	err = filepath.WalkDir(root, func(path string, entry fs.DirEntry, walkErr error) error {
 		if walkErr != nil {
@@ -26,7 +42,12 @@ func List(root string) ([]Entry, error) {
 			return err
 		}
 		rel = filepath.ToSlash(rel)
-		if policy.excluded(rel, entry.IsDir(), true) {
+		hidden := policy.excluded(rel, entry.IsDir(), true)
+		allowed := !hidden || !revealedPolicy.excluded(rel, entry.IsDir(), true)
+		if !allowed || hidden && revealed >= 5000 {
+			if allowed {
+				truncated = true
+			}
 			if entry.IsDir() {
 				return filepath.SkipDir
 			}
@@ -37,6 +58,9 @@ func List(root string) ([]Entry, error) {
 				return filepath.SkipDir
 			}
 			return nil
+		}
+		if hidden {
+			revealed++
 		}
 		info, err := entry.Info()
 		if err != nil {
@@ -50,7 +74,7 @@ func List(root string) ([]Entry, error) {
 		return nil
 	})
 	if err != nil {
-		return nil, err
+		return Listing{}, err
 	}
 	sort.Slice(entries, func(i, j int) bool {
 		if entries[i].Kind != entries[j].Kind {
@@ -58,5 +82,5 @@ func List(root string) ([]Entry, error) {
 		}
 		return entries[i].Path < entries[j].Path
 	})
-	return entries, nil
+	return Listing{Files: entries, Truncated: truncated}, nil
 }

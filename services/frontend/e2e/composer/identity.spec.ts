@@ -1,5 +1,9 @@
 import { expect, test } from '@playwright/test'
 
+test.beforeEach(async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('wharnex.interface-language.v1', 'pt'))
+})
+
 for (const theme of ['light', 'dark']) {
   test(`project identity stays inside the composer in ${theme} at narrow widths`, async ({ page }) => {
     await page.setViewportSize({ width: 390, height: 650 })
@@ -42,13 +46,15 @@ test('shows the WHX project watermark in a smaller size in the quick chat', asyn
   await expect(watermark).toBeVisible()
   await expect(label).toHaveText('Trabalhando em Wharnex…')
   const mainSize = await fontSize()
-  expect(mainSize).toBeGreaterThanOrEqual(30)
+  expect(mainSize).toBeGreaterThanOrEqual(12)
+  expect(mainSize).toBeLessThanOrEqual(24)
 
   await page.setViewportSize({ width: 420, height: 720 })
   await page.goto('/e2e/composer/identity.html?engine=whx&assistant')
   await expect(watermark).toBeVisible()
   await expect(label).toHaveText('Trabalhando em Wharnex…')
   expect(await fontSize()).toBeLessThan(mainSize)
+  expect(await fontSize()).toBeLessThanOrEqual(18)
   await expect(editor).toHaveText('')
   const labelBounds = (await label.boundingBox())!
   const editorBounds = (await editor.boundingBox())!

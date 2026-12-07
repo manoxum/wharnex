@@ -80,13 +80,13 @@ export function CliAccountsDrawer({ session, activeEngine, activeAccountId = 'de
   const chatUsesEngine = activeEngine === engine
   const selected = accounts.find(account => account.id === selectedId)
 
-  return <section className="@container flex h-full min-h-0 flex-col gap-0 overflow-hidden bg-whx-bg p-0" aria-label="Contas CLI">
-    {(panelOptions || onClose) && <PanelHeader title="Contas e consumo" icon="cli-agent" actions={<>{panelOptions}{onClose && <IconButton icon="close" label="Fechar painel" onClick={onClose}/>}</>}/>}
-    <WorkbenchTabs label="Engine da CLI" value={engine} onChange={setEngine} className="!w-full !max-w-full !border-0 !bg-whx-surface !px-2 [&>[data-workbench-tab]]:!min-w-28"
+  return <section className="@container flex h-full min-h-0 flex-col gap-0 overflow-hidden bg-whx-bg p-0" aria-label={uiText("Contas CLI")}>
+    {(panelOptions || onClose) && <PanelHeader title={uiText("Contas e consumo")} icon="cli-agent" actions={<>{panelOptions}{onClose && <IconButton icon="close" label={uiText("Fechar painel")} onClick={onClose}/>}</>}/>}
+    <WorkbenchTabs label={uiText("Engine da CLI")} value={engine} onChange={setEngine} className="!w-full !max-w-full !border-0 !bg-whx-surface !px-2 [&>[data-workbench-tab]]:!min-w-28"
       items={(['codex', 'claude'] as const).map((id) => ({ id, label: CLI_ENGINES[id].label, icon: <EngineIcon engine={id} size={15}/> }))}/>
     {!available && <p role="status" className="m-0 shrink-0 border-b border-whx-border-soft px-3 py-2 text-whx-caption text-whx-faint">{uiText('O consumo das contas requer o Wharnex Desktop. Pode, mesmo assim, gerir os nomes das contas.')}</p>}
     <AccountBrowser accounts={accounts} usage={usage} errors={errors} selectedId={selected?.id} activeId={chatUsesEngine ? activeAccountId : undefined} available={available} onSelect={id => {setSelectedId(id);setLoginFor('')}}
-      actions={<><Button tone="primary" icon="plus" onClick={() => setEditing('new')}>{uiText('Adicionar conta')}</Button><Button icon="download" disabled={!available || accounts.length >= 8} onClick={() => setSharing('import')}>{uiText('Importar sessão')}</Button><IconButton icon="refresh" label="Atualizar consumo" disabled={!available || loading} onClick={() => void refresh()}/></>}
+      actions={<><Button tone="primary" icon="plus" onClick={() => setEditing('new')}>{uiText('Adicionar conta')}</Button><Button icon="download" disabled={!available || accounts.length >= 8} onClick={() => setSharing('import')}>{uiText('Importar sessão')}</Button><IconButton icon="refresh" label={uiText("Atualizar consumo")} disabled={!available || loading} onClick={() => void refresh()}/></>}
       preferences={<DefaultAccountSelect key={engine} engine={engine}/>}
       viewControls={<UsageViewControl view={view} onChange={chooseView}/>}>
     <ul className="m-0 grid list-none items-start gap-2 p-0">

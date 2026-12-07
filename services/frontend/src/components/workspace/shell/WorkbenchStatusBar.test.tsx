@@ -8,7 +8,7 @@ describe('workspace status presentation', () => {
   it('announces active work and clears the live status when it finishes', () => {
     const { rerender } = render(<WorkbenchStatusBar mode="editor" executionMode="protected" automationMode="manual" terminalOpen={false} activeExecutions={2}/>)
     expect(screen.getByRole('status').textContent).toBe('2 em execução')
-    expect(screen.getByText('Protected')).toBeTruthy()
+    expect(screen.getByText('Protegido')).toBeTruthy()
     rerender(<WorkbenchStatusBar mode="editor" executionMode="protected" automationMode="manual" terminalOpen={false} activeExecutions={0}/>)
     expect(screen.queryByRole('status')).toBeNull()
   })

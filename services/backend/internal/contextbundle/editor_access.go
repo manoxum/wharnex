@@ -57,3 +57,35 @@ func ShouldIgnoreEditorRepositoryPath(rel string, isDir bool, patterns []string,
 	}
 	return ShouldIgnoreWithPatterns(safe, isDir, nil)
 }
+
+// ShouldIgnoreEditorGeneratedPath admits only generated directories in a human
+// projection. Explicit ignores and all other context exclusions still win.
+func ShouldIgnoreEditorGeneratedPath(rel string, isDir bool, patterns, visible []string) bool {
+	clean := strings.TrimPrefix(filepathSlash(rel), "./")
+	for current := clean; current != "." && current != "/"; current = path.Dir(current) {
+		if matchesIgnorePatterns(current, patterns) {
+			return true
+		}
+	}
+	parts := strings.Split(clean, "/")
+	for i, part := range parts {
+		if i == len(parts)-1 && !isDir {
+			break
+		}
+		for _, name := range visible {
+			switch name {
+			case "dist", "build", "coverage", ".next", ".vite":
+				if strings.EqualFold(part, name) {
+					parts[i] = "wharnex-generated-output"
+				}
+			}
+		}
+	}
+	safe := strings.Join(parts, "/")
+	for parent := path.Dir(safe); parent != "." && parent != "/"; parent = path.Dir(parent) {
+		if ShouldIgnoreWithPatterns(parent, true, nil) {
+			return true
+		}
+	}
+	return ShouldIgnoreEditorPath(safe, isDir, nil)
+}

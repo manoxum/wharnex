@@ -93,7 +93,7 @@ it('opens a dedicated project-file viewer from a reference thumbnail', () => {
       <ChatPanel ref={ref} session={referencedSession} items={[]} chats={[]} activeChatId="thumbnail-viewer-test" busy={false} onSend={async () => undefined} {...chatActions} />,
     )
     typeInComposer(ref, 'Revê @{[file]src/App.tsx} agora', 30)
-    fireEvent.click(screen.getByRole('button', { name: 'Show reference previews' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Mostrar referências' }))
     fireEvent.click(screen.getByRole('button', { name: 'Visualizar referência @file App.tsx' }))
     expect(screen.queryByRole('dialog', { name: 'Visualizar referência @file App.tsx' })).toBeTruthy()
     expect(screen.getByRole('dialog', { name: 'Visualizar referência @file App.tsx' })).toBeTruthy()

@@ -8,7 +8,7 @@ import { translate, formatMessage } from './translation'
 it('resolves operating system locales, regions and unsupported languages', () => {
   expect(resolveLocale('system', ['pt-AO'])).toBe('pt')
   expect(resolveLocale('system', ['en-GB'])).toBe('en')
-  expect(resolveLocale('system', ['fr_CA'])).toBe('fr')
+  expect(resolveLocale('system', ['fr_CA'])).toBe('en')
   expect(resolveLocale('system', ['de-DE', 'en'])).toBe('en')
   expect(resolveLocale('system', [])).toBe('en')
   expect(resolveLocale('en', ['pt-PT'])).toBe('en')
@@ -48,4 +48,10 @@ it('never interprets arbitrary user content as translation input', () => {
 it('formats authored messages without translating or recursively interpreting variables', () => {
   expect(formatMessage('Ações de {path}', { path: 'Guardar/{count}.tsx' }, 'en')).toBe('Actions for Guardar/{count}.tsx')
   expect(formatMessage('{toString}', {}, 'en')).toBe('{toString}')
+})
+
+it('migrates unsupported saved interface locales to the English default', () => {
+  localStorage.setItem('wharnex.interface-language.v1', 'fr')
+  expect(readLocalePreference()).toBe('en')
+  expect(interfaceLocale()).toBe('en')
 })

@@ -72,6 +72,7 @@ test('notifications are deduplicated and click routes back to the project', () =
   assert.equal(control.publishNotification(notice).duplicate, false)
   assert.equal(control.publishNotification(notice).duplicate, true)
   assert.equal(FakeNotification.shown.length, 1)
+  assert.equal(FakeNotification.shown[0].options.silent, true)
   FakeNotification.shown[0].handlers.click()
   assert.deepEqual(opens, [['/work/alpha', 'n1']])
 })

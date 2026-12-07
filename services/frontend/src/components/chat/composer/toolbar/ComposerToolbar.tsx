@@ -34,6 +34,6 @@ export function ComposerToolbar(props: ComposerToolbarProps) {
       {status ? <div className={`flex min-w-0 flex-1 items-center justify-end ${GHOST}`} role="group" aria-label={uiText("Consumo e estado")}>{status}</div> : <div className="flex-1"/>}
       <div className="shrink-0" data-composer-send-slot=""><div className="[&>button]:!static [&>button]:!m-0 [&>button]:!grid [&>button]:!size-9 [&>button]:!min-w-9 [&>button]:!place-items-center [&>button]:!rounded-lg [&>button]:!border-0 [&>button]:!bg-whx-primary [&>button]:!p-0 [&>button]:!text-whx-on-primary [&>button]:!shadow-[0_4px_12px_color-mix(in_srgb,var(--theme-primary)_40%,transparent)] [&>button]:transition-transform [&>button]:hover:!scale-105 motion-reduce:[&>button]:transition-none [&>button]:focus-visible:!outline-whx-accent [&>button]:disabled:!opacity-40">{send}</div></div>
     </div>
-    {!disclosure?.collapsed && <div className="text-whx-caption leading-relaxed text-whx-faint">{hint}</div>}
+    {!disclosure?.collapsed && <div className="text-whx-caption leading-relaxed text-whx-faint">{typeof hint === 'string' ? uiText(hint) : hint}</div>}
   </div>
 }

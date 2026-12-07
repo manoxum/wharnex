@@ -105,7 +105,7 @@ describe('compact account list', () => {
     expect(screen.queryByRole('meter')).toBeNull()
     expect(screen.queryByRole('button', { name: 'Reentrar' })).toBeNull()
     fireEvent.click(toggle)
-    expect(screen.getByRole('button', { name: 'All accounts' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Todas as contas' })).toBeTruthy()
     expect(await screen.findByRole('button', { name: 'Reentrar' })).toBeTruthy()
   })
 

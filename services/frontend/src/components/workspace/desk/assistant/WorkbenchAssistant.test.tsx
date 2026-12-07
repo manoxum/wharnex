@@ -28,10 +28,10 @@ it('keeps one conversation, draft and terminal mounted while navigating tools, h
     expect(screen.getByTestId('assistant-scope').textContent).toBe('true')
     expect(screen.getByLabelText('Terminal draft')).toBe(terminal)
   }
-  fireEvent.click(screen.getByRole('button',{name:'Hide assistant'}))
-  expect(screen.getByRole('button',{name:'Show assistant'})).toBeTruthy()
+  fireEvent.click(screen.getByRole('button',{name:'Ocultar assistente'}))
+  expect(screen.getByRole('button',{name:'Mostrar assistente'})).toBeTruthy()
   view.rerender(<Desk tool="library" side="right"/>)
-  fireEvent.click(screen.getByRole('button',{name:'Show assistant'}))
+  fireEvent.click(screen.getByRole('button',{name:'Mostrar assistente'}))
   expect(screen.getByRole('textbox',{name:'Shared draft'})).toBe(draft)
   expect(draft).toHaveProperty('value','Keep this prompt')
   view.rerender(<Desk tool="project" mode="editor"/>)

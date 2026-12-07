@@ -231,7 +231,7 @@ func New(service *app.Service, store *session.Store, bus *audit.Bus, cfg config.
 	mux.HandleFunc("PUT /api/sessions/{id}/related-projects", a.relatedProjects)
 	mux.HandleFunc("GET /api/sessions/{id}/project-config", a.projectConfig)
 	mux.HandleFunc("PUT /api/sessions/{id}/project-config", a.updateProjectConfig)
-	mux.HandleFunc("GET /api/sessions/{id}/files", a.files)
+	workspaceediting.MountListing(mux, a.store)
 	workspaceediting.Mount(mux, service)
 	mux.HandleFunc("GET /api/sessions/{id}/file", a.readFile)
 	mux.HandleFunc("POST /api/sessions/{id}/search", a.searchWorkspace)
@@ -1602,15 +1602,6 @@ func (a *API) updateProjectConfig(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, map[string]any{"config": stored, "session": item})
-}
-
-func (a *API) files(w http.ResponseWriter, r *http.Request) {
-	entries, err := a.service.ListFiles(r.PathValue("id"))
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "file_list_failed", err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, map[string]any{"files": entries})
 }
 
 func (a *API) readFile(w http.ResponseWriter, r *http.Request) {

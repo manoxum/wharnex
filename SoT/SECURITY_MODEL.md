@@ -293,3 +293,13 @@ environment and credentials remain forbidden. Git review uses exact SHA referenc
 and disables external diff/textconv execution. The feature adds no plan authority,
 Apply status, remote refresh or raw-PTY persistence. See ADR-0104 for bounds and
 migration details.
+
+### Human generated-file inspection — 2026-12-07
+
+Human Explorer listing can explicitly reveal the allowlisted generated folders
+`dist`, `build`, `coverage`, `.next`, `.vite`. Human Editor reads/saves may access
+regular text within these folders. This projection never changes model context
+or sandbox exports. Explicit ignore patterns, protected names/extensions, Git
+metadata, secret directories, traversal, symlink and size guards still apply
+through every ancestor. Generated directory traversal is opt-in and bounded;
+create/rename/delete/copy retain the existing stricter policy.

@@ -1,3 +1,4 @@
+import { translate as uiText, formatMessage } from '../../../lib/workspace/localization'
 import { useEffect, useRef } from 'react'
 import { api } from '../../../lib/transport/http/api'
 import { InteractiveTerminal } from '../../terminal/workspace/InteractiveTerminal'
@@ -12,8 +13,8 @@ export function CliLoginPanel({ session, engine, accountId, label, loggedIn, onD
   useEffect(() => () => { if (terminalId.current) void api.closeTerminal(session.id, terminalId.current).catch(() => undefined) }, [session.id])
   return <div className="grid gap-2 rounded-xl border border-solid border-whx-border-soft bg-whx-muted/40 p-2" role="group" aria-label={`Login ${label}`}>
     <div className="flex items-center gap-2 px-1 text-whx-caption text-whx-faint">
-      <span className="min-w-0 flex-1">{loggedIn ? 'Sessão iniciada. Já pode fechar este terminal.' : `Conclua o login da ${CLI_ENGINES[engine].label} (${label}) na página do fornecedor que se abre.`}</span>
-      <button type="button" onClick={onDone} className="!h-7 !cursor-pointer !rounded-full !border !border-solid !border-whx-border-soft !bg-transparent px-3 text-whx-caption !text-whx-soft ![box-shadow:none]">{loggedIn ? 'Concluir' : 'Fechar'}</button>
+      <span className="min-w-0 flex-1">{loggedIn ? uiText('Sessão iniciada. Já pode fechar este terminal.') : formatMessage('Conclua o login da {engine} ({name}) na página do fornecedor que se abre.', { engine: CLI_ENGINES[engine].label, name: label })}</span>
+      <button type="button" onClick={onDone} className="!h-7 !cursor-pointer !rounded-full !border !border-solid !border-whx-border-soft !bg-transparent px-3 text-whx-caption !text-whx-soft ![box-shadow:none]">{uiText(loggedIn ? 'Concluir' : 'Fechar')}</button>
     </div>
     <div className="overflow-hidden rounded-lg"><InteractiveTerminal session={session} height={190} visible onError={() => undefined} runRequest={run} onTerminalIDChange={(id) => { terminalId.current = id }}/></div>
   </div>

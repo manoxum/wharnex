@@ -1,3 +1,4 @@
+import { translate as uiText } from '../../../lib/workspace/localization'
 import { ChatTabs } from '../navigation'
 import type { Dispatch, SetStateAction, ComponentProps } from 'react'
 import type { ChatPanelProps } from './panelTypes'
@@ -19,10 +20,10 @@ type NavigationProps = Pick<ChatPanelProps, 'session' | 'embedded' | 'hideSwitch
 export function ChatNavigation({ session, embedded, hideSwitcher, composerOnly, busy, chats, archivedChats, activeChatId, onExportChat, onNewChat, onRestoreChat, onSelectChat, onSaveChat, onArchiveChat, onDeleteArchivedChat, contextLabel, contextStateTone, contextIdentityCopied, copyContextIdentity, archiveOpen, setArchiveOpen }: NavigationProps) {
   return <>
     {!composerOnly && <header className={`panel-header chat-header ${embedded ? 'embedded' : ''}`}>
-      <div className="chat-header-context" aria-label={contextLabel}>
+      <div className="chat-header-context" aria-label={uiText(contextLabel)}>
         <span className="chat-header-context-icon"><Icon name="shield" size={13}/></span>
-        <strong title={contextLabel}>{contextLabel}</strong>
-        <StatusPill tone={contextStateTone}>{stateLabel(session.state)}</StatusPill>
+        <strong title={uiText(contextLabel)}>{uiText(contextLabel)}</strong>
+        <StatusPill tone={contextStateTone}>{uiText(stateLabel(session.state))}</StatusPill>
         <div className="chat-header-context-actions">
           <button type="button" className="chat-header-context-copy-button" onClick={() => void copyContextIdentity()} aria-label="Copiar hash e ID do chat" title={contextIdentityCopied ? 'Hash e ID copiados' : 'Copiar hash completo e ID do chat'}><Icon name={contextIdentityCopied ? 'check' : 'copy'} size={12}/></button>
           {onExportChat && <button type="button" className="chat-export-button" disabled={busy} onClick={() => void onExportChat()} aria-label="Exportar ZIP" title="Exportar chat completo, execuções e bundles em ZIP"><Icon name="download" size={13}/></button>}

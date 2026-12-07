@@ -38,7 +38,7 @@ export function createDesktopTrayControl(deps) {
     refresh()
     if (deps.Notification.isSupported()) {
       try {
-        const native = new deps.Notification({ title: record.title, body: record.body, silent: false })
+        const native = new deps.Notification({ title: record.title, body: record.body, silent: true })
         native.on('click', () => openNotification(notifications.get(record.id)))
         native.show()
       } catch (error) { deps.warn?.('[notifications] native notification failed', error) }

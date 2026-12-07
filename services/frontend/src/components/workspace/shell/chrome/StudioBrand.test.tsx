@@ -14,3 +14,10 @@ it('identifies Wharnex in the leading navigation column and keeps project switch
   expect(switcher.textContent).toContain('gamma')
   expect(switcher.getAttribute('aria-expanded')).toBe('false')
 })
+
+it('delimits the brand column with the shared navigation border', () => {
+  const { container } = render(<ShellChrome projects={['/tmp/alpha']} activeProject="/tmp/alpha" mode="agent" busy={false} onActivate={vi.fn()} onMode={vi.fn()} onSettings={vi.fn()} onUnbind={vi.fn()} onNewWindow={vi.fn()}/>)
+  const brand = container.querySelector('[data-studio-brand]')!
+  expect(brand.classList.contains('!border-r')).toBe(true)
+  expect(brand.classList.contains('!border-whx-border')).toBe(true)
+})

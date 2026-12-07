@@ -1,3 +1,4 @@
+import { applyReferenceActionLabels } from './referenceActionLabels'
 import ReactQuill from 'react-quill-new'
 import { canonicalDirective, directiveChipLabel } from '../../../lib/chat/composer/composerDirectives'
 import { directiveChipBadge, type DirectiveChipValue } from '../../../lib/chat/composer/composerRichText'
@@ -29,8 +30,13 @@ export class DirectiveChipBlot extends Embed {
     badge.className = 'composer-directive-chip-badge !inline-grid !size-4 !shrink-0 !mr-1 !rounded-sm !place-items-center !bg-transparent !font-sans !text-[15px] !font-semibold !leading-none !text-whx-primary'
     badge.setAttribute('title', directiveChipBadge(value.kind))
     if (value.kind === 'see') badge.append(createEyeIcon())
+    else if (value.kind === 'attach') badge.append(createFolderIcon())
     else if (value.kind === 'file') badge.append(createFileIcon())
-    else badge.textContent = value.kind === 'ref' ? '@' : directiveChipBadge(value.kind)
+    else if (value.kind === 'ref') badge.textContent = '@'
+    else {
+      badge.className = badge.className.replace('!size-4', '!h-4 !min-w-4 !px-0.5').replace('!text-[15px]', '!text-[9px]')
+      badge.textContent = directiveChipBadge(value.kind)
+    }
     node.append(badge)
 
     const label = document.createElement('span')
@@ -62,6 +68,7 @@ export class DirectiveChipBlot extends Embed {
     actions.append(actionRow)
     node.append(actions)
 
+    applyReferenceActionLabels(node)
     return node
   }
 
@@ -120,4 +127,8 @@ function createEyeIcon() {
   pupil.setAttribute('r', '2.5')
   svg.append(pupil)
   return svg
+}
+
+function createFolderIcon() {
+  return createIcon(14, ['M3 7V5a2 2 0 0 1 2-2h5l2 3h7a2 2 0 0 1 2 2v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V7Z'])
 }

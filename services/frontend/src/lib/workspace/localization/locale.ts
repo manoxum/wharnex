@@ -1,18 +1,18 @@
-export type InterfaceLocale = 'en' | 'pt' | 'fr'
+export type InterfaceLocale = 'en' | 'pt'
 export type LocalePreference = InterfaceLocale | 'system'
 const KEY = 'wharnex.interface-language.v1'
 const EVENT = 'wharnex:interface-language'
 let volatilePreference: LocalePreference | undefined
 let nativeLanguages: readonly string[] | undefined
 export function readLocalePreference(): LocalePreference {
-  try { const value = localStorage.getItem(KEY); if (value === 'en' || value === 'pt' || value === 'fr' || value === 'system') return value; return 'en' } catch { /* Storage may be unavailable. */ }
+  try { const value = localStorage.getItem(KEY); if (value === 'en' || value === 'pt' || value === 'system') return value; return 'en' } catch { /* Storage may be unavailable. */ }
   return volatilePreference ?? 'en'
 }
 export function resolveLocale(preference: LocalePreference, languages: readonly string[] = nativeLanguages ?? navigator.languages): InterfaceLocale {
   if (preference !== 'system') return preference
   for (const language of languages) {
     const code = language.toLowerCase().split(/[-_]/)[0]
-    if (code === 'en' || code === 'pt' || code === 'fr') return code
+    if (code === 'en' || code === 'pt') return code
   }
   return 'en'
 }

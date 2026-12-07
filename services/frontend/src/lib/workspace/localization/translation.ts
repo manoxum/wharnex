@@ -1,8 +1,8 @@
 import { interfaceLocale, type InterfaceLocale } from './locale'
-import { english } from './catalogs'
+import { english, portuguese } from './catalogs'
 /** Only explicitly authored interface messages belong here. Never translate documents, paths or provider output. */
 export function translate(source: string, locale: InterfaceLocale = interfaceLocale()): string {
-  if (locale === 'pt') return source
+  if (locale === 'pt') return portuguese[source] ?? source
   return english[source] ?? source
 }
 

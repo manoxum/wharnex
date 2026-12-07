@@ -13,12 +13,16 @@ type editorPolicy struct {
 	root                   string
 	patterns, repositories []string
 	loaded                 bool
+	generated              []string
 }
 
 func newEditorPolicy(root string) *editorPolicy {
 	return &editorPolicy{root: root, patterns: contextbundle.LoadIgnorePatterns(root)}
 }
 func (p *editorPolicy) excluded(rel string, directory, environment bool) bool {
+	if len(p.generated) > 0 && hasGeneratedDirectory(rel, directory, p.generated) {
+		return contextbundle.ShouldIgnoreEditorGeneratedPath(rel, directory, p.patterns, p.generated)
+	}
 	blocked := contextbundle.ShouldIgnoreWithPatterns(rel, directory, p.patterns)
 	if environment {
 		blocked = contextbundle.ShouldIgnoreEditorPath(rel, directory, p.patterns)
@@ -54,4 +58,19 @@ func (p *editorPolicy) excluded(rel string, directory, environment bool) bool {
 		}
 	}
 	return true
+}
+
+func hasGeneratedDirectory(rel string, directory bool, visible []string) bool {
+	parts := strings.Split(rel, "/")
+	if !directory {
+		parts = parts[:len(parts)-1]
+	}
+	for _, part := range parts {
+		for _, name := range visible {
+			if strings.EqualFold(part, name) {
+				return true
+			}
+		}
+	}
+	return false
 }

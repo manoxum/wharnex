@@ -13,7 +13,10 @@ const files: FileEntry[] = [
 const overview = { project_path: projectPath, repository: '', repositories: [], project_version: 'v1.0.0', available: true, commit_mode: 'manual', current_branch: 'feature/workbench', detached: false, has_identity: true, branches: [{ name: 'feature/workbench', current: true, commit_sha: 'fixture', ahead: 0, behind: 0, has_upstream: false, gone: false }], remotes: [], commits: [], pending: [], working: { clean: true, stageable_count: 0, files: [] } } as GitOverview
 export function installWorkbenchData() {
   Object.assign(api, {
-    listFiles: async () => ({ files }), gitOverview: async () => overview,
+    listFiles: async (_id: string, visible: string[] = []) => ({ files: visible.includes('dist') ? [...files,
+      { name: 'dist', path: 'dist', kind: 'directory', size: 0 },
+      { name: 'index.js', path: 'dist/index.js', kind: 'file', size: 20 },
+    ] : files }), gitOverview: async () => overview,
     readFile: async (...[, path]: [string, string]) => ({ path, content: path.endsWith('.md') ? '# Atlas\n\nUm workspace de demonstração local.' : code, sha256: 'fixture-sha', size: code.length }),
     projectConfig: async () => ({ version: 1, project: { name: 'atlas' }, context: { auto_exclude: true, max_file_bytes: 2097152, include: [], exclude: [] } }),
     contextInspection: async () => ({ snapshot_id: 'fixture', sha256: 'fixture', project_root: projectPath, included_files: 3, excluded_items: 0, included_bytes: 200, roots: [], entries: [], rules: [] }),

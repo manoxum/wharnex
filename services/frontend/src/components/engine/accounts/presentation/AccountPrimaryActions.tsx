@@ -7,6 +7,6 @@ export function AccountPrimaryActions({ online, inUse, canUse, onLogin, onUse, o
   return <div className="flex shrink-0 flex-wrap items-center gap-2">
     {!online && <Button tone="primary" icon="external" onClick={onLogin}>{uiText('Entrar')}</Button>}
     {onEdit && <Button icon="edit" onClick={onEdit}>{uiText('Editar conta')}</Button>}
-    {online && !inUse && canUse && <Button icon="send" onClick={onUse} title="A CLI deste chat passa a usar esta conta">{uiText('Usar')}</Button>}
+    {online && !inUse && canUse && <Button icon="send" onClick={onUse} title={uiText("A CLI deste chat passa a usar esta conta")}>{uiText('Usar')}</Button>}
   </div>
 }

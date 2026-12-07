@@ -1,3 +1,4 @@
+import { accountDisplayName } from '../../../lib/engine/profiles'
 import { translate as uiText } from '../../../lib/workspace/localization'
 import { useState } from 'react'
 import { cliUsageAvailable, type CliEngine } from '../../../lib/engine'
@@ -17,7 +18,7 @@ function BrowserDefaultAccountSelect({ engine }: { engine: CliEngine }) {
     <label className="flex min-w-0 flex-wrap items-center gap-3">{uiText('Conta predefinida')}
       <select aria-label={uiText('Conta predefinida')} value={loadCliDefaultAccount(engine)} disabled={busy} onChange={(event) => void select(event.target.value)}
         className="!min-h-8 min-w-0 flex-1 rounded-lg border border-whx-border bg-whx-surface !px-3 !py-1 !text-whx-label !text-whx-text">
-        {accounts.map((account) => <option key={account.id} value={account.id}>{account.label}</option>)}
+        {accounts.map((account) => <option key={account.id} value={account.id}>{accountDisplayName(account)}</option>)}
       </select>
     </label>
     <small className="text-whx-caption text-whx-faint">{uiText('Usada em novos chats; as conversas abertas mantêm a sua conta.')}</small>
@@ -38,10 +39,11 @@ function DesktopAccountPriorities({ engine }: { engine: CliEngine }) {
     refresh((value) => value + 1)
   }
   return <div className="grid w-full max-w-[520px] min-w-0 gap-2 text-whx-label text-whx-soft">
-    <strong>Prioridade das contas</strong>
+    <strong>{uiText("Prioridade das contas")}</strong>
     <ol className="m-0 grid list-none gap-1 p-0">
       {ids.map((id, index) => {
-        const label = accounts.find((account) => account.id === id)?.label ?? id
+        const account = accounts.find(account => account.id === id)
+        const label = account ? accountDisplayName(account) : id
         return <li key={id} className="flex items-center gap-2">
           <span className="min-w-0 flex-1 truncate">{index + 1}. {label}</span>
           <button type="button" disabled={index === 0} aria-label={`Subir prioridade de ${label}`} onClick={() => move(index, -1)}>↑</button>
@@ -49,7 +51,7 @@ function DesktopAccountPriorities({ engine }: { engine: CliEngine }) {
         </li>
       })}
     </ol>
-    <small className="text-whx-caption text-whx-faint">Seleção automática com cota conhecida e pelo menos 5% semanal restante. As restantes contas continuam disponíveis para escolha manual.</small>
+    <small className="text-whx-caption text-whx-faint">{uiText("Seleção automática com cota conhecida e pelo menos 5% semanal restante. As restantes contas continuam disponíveis para escolha manual.")}</small>
   </div>
 }
 

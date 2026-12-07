@@ -1,3 +1,4 @@
+import { playCompletionSound } from '../../attention/sound'
 import { loadBaseline, saveBaseline, loadRegistry, saveRegistry } from './persistence'
 import type { CliTaskRegistry } from './registry'
 import type { CliBaseline } from './baseline'
@@ -39,6 +40,9 @@ export function receiveCliWork(scope: WorkScope, nativeId: string, native: Nativ
     if (native.taskError && native.registryId === current.value.registry?.cycleId) publish(scope, { ...current.value, error: native.taskError, revision: current.value.revision + 1 })
     else if (native.registryId === current.value.registry?.cycleId && native.registryUpdatedAt && native.registryUpdatedAt >= current.value.boundary) publish(scope, { ...current.value, tasks: native.taskError ? current.value.tasks : native.tasks, error: native.taskError, revision: current.value.revision + 1 })
     return
+  }
+  if (current.value.state === 'working' && native.state === 'idle' && native.completed) {
+    playCompletionSound(`cli:${key(scope)}:${current.value.boundary}:${native.at}`, native.at)
   }
   current.owner = undefined
   publish(scope, { ...current.value, native, state: native.state, tasks: native.taskError ? current.value.tasks : native.tasks, summary: native.summary,

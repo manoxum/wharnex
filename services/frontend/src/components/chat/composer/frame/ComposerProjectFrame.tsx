@@ -1,3 +1,4 @@
+import { translate as uiText } from '../../../../lib/workspace/localization'
 import { stableProjectHue } from '../../../../lib/project'
 import type { ComponentProps, CSSProperties } from 'react'
 import { useEditorAssistant } from '../../../presentation/workbench/assistant'
@@ -21,7 +22,7 @@ export function ComposerProjectFrame({ projectPath, typing, children, className 
     {(!compact || typing) && <div className={`composer-project-identity pointer-events-none flex h-6 shrink-0 items-center px-3 pt-1 ${compact ? 'justify-end' : 'justify-start'}`}>
       {typing && <span className={badge} role="status" aria-live="polite" aria-label={`Projeto ativo: ${projectName}`}>
         <span className="shrink-0 text-whx-accent"><Icon name="workspace" size={11}/></span>
-        <span className="shrink-0 text-whx-faint">A escrever em</span>
+        <span className="shrink-0 text-whx-faint">{uiText('A escrever em')}</span>
         <strong className={name} title={projectPath}>{projectName}</strong>
       </span>}
     </div>}
