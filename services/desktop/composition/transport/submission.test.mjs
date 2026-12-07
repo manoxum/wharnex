@@ -21,7 +21,7 @@ test('in-flight comments defer stale bundle capture and rearm after the comment 
   const commentEnd = source.indexOf('\nasync function pollChatGPTVisibleActivity', commentStart)
   const comments = source.slice(commentStart, commentEnd)
   assert.match(comments, /const assistantBaseline = await chatGPTAssistantTurnCount\(target\.wc\)/)
-  assert.match(comments, /await submitChatGPTDraft\(key, target\.entry, target\.conversationUrl, target\)/)
+  assert.match(comments, /await submitChatGPTDraft\(key, target\.entry, target\.conversationUrl, target, \{\s+beforeDispatch: \(\) => bundled\.assertComposerCurrent\(target\.entry\),\s+\}\)/)
   assert.match(comments, /armExpectedChatGPTBundle\(key, pending\.requestId, assistantBaseline, '', \[\], '', pending\.sessionId, expectedFilename, requestMetadata\)/)
 
   const pollStart = source.indexOf('async function pollExpectedChatGPTDownloadKey(key)')
@@ -119,7 +119,7 @@ test('task comments are sent as one logical protocol ZIP with optional multipart
   assert.match(fill, /const signal = entry\?\.transportAbortSignal/)
   assert.match(fill, /materializeProtocolChatInput\([^\n]+requestMetadata, bounded\)/)
   assert.match(fill, /throwIfChatGPTTransportAborted\(signal\)/)
-  assert.match(fill, /for \(let index = 0; index < input\.uploadPaths\.length; index \+= 1\) await pasteChatGPTFile/)
+  assert.match(fill, /stageChatGPTRequestComposer\(key, entry, input, bootstrap\)/)
 
   const flushStart = source.indexOf('async function flushQueuedChatGPTComments')
   const flushEnd = source.indexOf('\nasync function pollChatGPTVisibleActivity', flushStart)

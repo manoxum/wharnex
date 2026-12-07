@@ -70,7 +70,9 @@ Treat this as additional guidance for the SAME task and SAME request. Do not rep
           const bundled = await fillBundledChatGPTComposer(key, target.entry, pending.sessionId, pending.requestId, commentPrompt, expectedFilename, pending.attachments, requestMetadata)
           const assistantBaseline = await chatGPTAssistantTurnCount(target.wc)
           await wait(80)
-          await submitChatGPTDraft(key, target.entry, target.conversationUrl, target)
+          await submitChatGPTDraft(key, target.entry, target.conversationUrl, target, {
+            beforeDispatch: () => bundled.assertComposerCurrent(target.entry),
+          })
           queue.shift()
           recentChatGPTCommentIds.set(`${key}:${pending.commentId}`, Date.now())
           recentChatGPTCommentFingerprints.set(pending.fingerprint, Date.now())

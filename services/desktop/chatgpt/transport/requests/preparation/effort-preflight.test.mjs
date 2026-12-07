@@ -25,9 +25,7 @@ test('an unknown reasoning control fails before composer fill, file selection an
     localChatInputBootstrap: () => 'bootstrap',
     targetChatGPTComposer: async () => target,
     verifyChatGPTDraft: async () => { events.push('preflight'); throw error },
-    executeChatGPTDOMScript: async () => { events.push('fill'); return true },
-    chatGPTFillComposerScript: () => 'fill',
-    pasteChatGPTFile: async () => events.push('upload'),
+    stageChatGPTRequestComposer: async () => events.push('stage'),
     armExpectedChatGPTBundle: () => events.push('arm'),
   }
   const { preparePromptForChatGPT } = createPromptPreparation(context)

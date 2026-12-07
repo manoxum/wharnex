@@ -30,7 +30,9 @@ export function createPromptSubmission(context) {
     let requestMetadata = prior?.requestId === requestId ? prior.requestMetadata || {} : {}
     const bundled = await fillBundledChatGPTComposer(key, target.entry, sessionId, requestId, text, expectedFilename, [], requestMetadata)
     await wait(100)
-    const submission = await submitChatGPTDraft(key, target.entry, target.conversationUrl, target)
+    const submission = await submitChatGPTDraft(key, target.entry, target.conversationUrl, target, {
+      beforeDispatch: () => bundled.assertComposerCurrent(target.entry),
+    })
     if (!submission.accepted && !submission.dispatched) throw new Error('ChatGPT prompt submission was not dispatched')
     const conversationUrl = await waitForSubmittedChatGPTConversation(key, target.entry, target.conversationUrl)
     if (!conversationUrl) throw new Error('ChatGPT submission did not produce a stable conversation id')

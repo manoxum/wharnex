@@ -55,6 +55,12 @@ geometry but MUST NOT switch the provider into its compact composer during
 that operation. Nested holds release only after the last owner finishes, and
 the last release restores the latest human pane geometry.
 
+An attachment upload can reset the composer text. After the last confirmed
+part and the bounded settle delay, the transport MUST restore the bootstrap on
+the same owned document before a draft is ready or eligible for submission.
+It MUST stop if the document changed or the bootstrap could not be restored.
+This restoration only writes the bootstrap and does not select files again.
+
 Completion observation MUST support both author-role wrappers and the current
 provider's `data-chatgpt-agent-turn-start` marker, using structural turn order
 to exclude an unanswered latest user turn. A stop/streaming control prevents

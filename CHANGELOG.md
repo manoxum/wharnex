@@ -1,4 +1,9 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Chat 17255399-c513-4509-9f0a-af17a9a48584 (2026-12-06)
+
+_(reserved — no entries yet)_
+
+
 ### Chat 074a70eb-0453-4634-bef2-e3ef5ef035af (2026-12-06)
 
 - O aviso «Limite de uso atingido» deixa de reaparecer depois de a conta recuperar: a CLI redesenha o seu histórico e o aviso antigo era lido como um limite novo, com a hora de reposição já passada empurrada para o dia seguinte. O chat guarda agora o último aviso e a primeira leitura dessa hora; depois de ela passar, a mesma linha já não levanta o aviso.
