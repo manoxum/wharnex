@@ -147,7 +147,7 @@ export function TerminalWorkspace({ session, height, visible, runRequest, onHeig
           initialViewportY={tab.viewportY}
           onSnapshot={(snapshot) => updateSnapshot(tab.id, snapshot)}
           onStatusChange={(status) => updateStatus(tab.id, status)}
-          runRequest={runRequest && runTargetRef.current?.requestID === runRequest.id && runTargetRef.current.tabID === tab.id ? { ...runRequest, command: inDirectory(runRequest.cwd, runRequest.command) } : undefined}
+          runRequest={runRequest && runTargetRef.current?.requestID === runRequest.id && runTargetRef.current.tabID === tab.id ? { ...runRequest, command: tab.cwd === runRequest.cwd ? runRequest.command : inDirectory(runRequest.cwd, runRequest.command) } : undefined}
           onError={onError}
         />
       </div>})}
