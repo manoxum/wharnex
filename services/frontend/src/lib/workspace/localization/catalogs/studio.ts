@@ -30,6 +30,8 @@ export const studio: Record<string, string> = {
   'Local · atual': 'Local · current',
   'em dia': 'up to date',
   'Chat assistente': 'Assistant chat',
+  'Chat em andamento': 'Chat in progress',
+  'Resposta concluída': 'Response finished',
   'Mais ferramentas': 'More tools',
   'Ferramentas do projeto': 'Project tools',
   'Conversas guardadas': 'Saved conversations',

@@ -1,3 +1,4 @@
+import { observeWindowMaximized } from './maximized-state.mjs'
 import { projectHomeWindowOptions } from './project-home.mjs'
 import { installLocalEditorContextMenu } from './editor-menu.mjs'
 import { requestLastDesktopWindowClose } from '../last-window.mjs'
@@ -125,6 +126,7 @@ export function createDesktopWindowCreator({
     win.webContents.on('responsive', () => console.log(`[frontend-renderer] window=${id} responsive`))
     win.on('focus', () => { setMainWindow(win); win.flashFrame(false); publishChatGPTState(state.activeChatGPTKey) })
     win.on('blur', () => publishChatGPTState(state.activeChatGPTKey))
+    if (!browserMonitor && !homeOptions) observeWindowMaximized(win)
     if (!state.transientSurface) {
       win.on('resize', scheduleWindowLayoutPersistence)
       win.on('move', scheduleWindowLayoutPersistence)

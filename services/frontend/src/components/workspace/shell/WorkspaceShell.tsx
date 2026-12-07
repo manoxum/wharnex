@@ -1,7 +1,8 @@
 import { openProjectFromHome } from './home'
 import { ShellChrome } from './chrome'
+import { ProjectFrameStage, publishActivation, useProjectFrameStartup } from './frames'
 export { ShellChrome } from './chrome'
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { api } from '../../../lib/transport/http/api'
 import { desktopBridge } from '../../../lib/desktop/bridge/desktop'
 import { sendToProject, useProjectHeaderOverlays } from './navigation'
@@ -11,9 +12,7 @@ import type { AppConfig, WorkspaceMode } from '../../../types'
 import { Bootstrap } from './Bootstrap'
 import { ErrorToast } from '../../attention/center/ErrorToast'
 import { DesktopRecoveryDialog } from '../window/DesktopRecoveryDialog'
-import { WorkspaceSkeleton } from '../../presentation/chrome/Skeleton'
 import { useTerminalCloseGuard } from '../../terminal/workspace/useTerminalCloseGuard'
-import { projectDisplayName } from '../../../lib/project/context'
 type ProjectLockResult = { ok: boolean; path: string; ownerWindowId?: string; message?: string }
 type OpenProjectWindow = { windowId: string; projectPath: string; focused: boolean }
 type ProjectWindowSnapshot = { currentWindowId: string; items: OpenProjectWindow[] }
@@ -24,7 +23,8 @@ const COMPOSER_TYPING_PULSE_MS = 1600
 export function WorkspaceShell() {
   const [config, setConfig] = useState<AppConfig>()
   const [projects, setProjects] = useState<string[]>([])
-  const [activeProject, setActiveProject] = useState('')
+  const [readyProjects, setReadyProjects] = useState<string[]>([])
+  const { activeProject, activate: setActiveProject, started, forget: forgetFrame } = useProjectFrameStartup(projects, readyProjects)
   const [projectModes, setProjectModes] = useState<Record<string, WorkspaceMode>>({})
   const [projectSessions, setProjectSessions] = useState<Record<string, string>>({})
   const [projectRuntime, setProjectRuntime] = useState<Record<string, ProjectRuntimeState>>({})
@@ -36,7 +36,6 @@ export function WorkspaceShell() {
   const [busy, setBusy] = useState(true)
   const [initialized, setInitialized] = useState(false)
   const [pendingRecovery, setPendingRecovery] = useState<{ projects: string[]; activeProject: string }>()
-  const [readyProjects, setReadyProjects] = useState<string[]>([])
   const [error, setError] = useState<string>()
   const frames = useRef(new Map<string, HTMLIFrameElement>())
   const terminalClose = useTerminalCloseGuard(frames, projects, unbindProject, (message) => setError(message))
@@ -51,13 +50,13 @@ export function WorkspaceShell() {
       } catch { /* stale saved binding is ignored */ }
     }
     const active = acquired.includes(preferred) ? preferred : acquired[0] || ''
-    setProjects(acquired); setActiveProject(active); saveBoundProjects(acquired); saveBoundActiveProject(active); void syncOpenedProjectHistory(acquired)
+    setProjects(acquired); setActiveProject(active); void syncOpenedProjectHistory(acquired)
     setBusy(false); setInitialized(true)
-  }, [])
+  }, [setActiveProject])
   useEffect(() => {
     let alive = true; void syncOpenedProjectHistory(loadRecentWorkspaces())
+    void api.config().then(value => { if (alive) setConfig(value) }).catch(reason => { if (alive) setError(messageOf(reason)) })
     async function initialize() {
-      try { if (alive) setConfig(await api.config()) } catch (reason) { if (alive) setError(messageOf(reason)) }
       const bridge = desktopBridge()
       let recovery: { active: boolean; projects: string[]; activeProject: string; pending?: boolean } | undefined
       try { recovery = await bridge?.windows.recovery?.() } catch { /* recovery is best-effort */ }
@@ -80,9 +79,13 @@ export function WorkspaceShell() {
     return () => { alive = false }
   }, [restore])
   useEffect(() => {
+    if (initialized) saveBoundProjects(projects)
+  }, [projects, initialized])
+  useEffect(() => {
+    if (initialized) saveBoundActiveProject(activeProject)
+  }, [activeProject, initialized])
+  useEffect(() => {
     if (!initialized) return
-    saveBoundProjects(projects)
-    saveBoundActiveProject(activeProject)
     for (const [projectPath, frame] of frames.current) publishActivation(frame, projectPath === activeProject, projects)
   }, [projects, activeProject, initialized])
   useEffect(() => {
@@ -166,7 +169,7 @@ export function WorkspaceShell() {
     return windows.onActivateProject((payload) => {
       if (projects.includes(payload.projectPath)) setActiveProject(payload.projectPath)
     })
-  }, [projects])
+  }, [projects, setActiveProject])
 
   useEffect(() => {
     const windows = desktopBridge()?.windows
@@ -175,10 +178,6 @@ export function WorkspaceShell() {
       if (projects.includes(payload.projectPath)) terminalClose.requestProjectClose(payload.projectPath)
     })
   }, [projects, busy, activeProject, terminalClose])
-
-  // Keep iframe URLs stable across project switches. Hidden frames remain mounted so in-flight
-  // work and page/UI state are preserved instead of being reloaded on activation.
-  const frameSources = useMemo(() => new Map(projects.map((projectPath) => [projectPath, projectFrameURL(projectPath)])), [projects])
 
   async function bindProject(projectPath: string): Promise<boolean> {
     const requested = projectPath.trim()
@@ -242,7 +241,8 @@ export function WorkspaceShell() {
     try {
       await desktopBridge()?.projects.release(projectPath)
       const next = projects.filter((item) => item !== projectPath)
-      frames.current.delete(projectPath)
+      forgetFrame(projectPath)
+      setReadyProjects(current => current.filter(project => project !== projectPath))
       setProjectSessions((current) => { const nextSessions = { ...current }; delete nextSessions[projectPath]; return nextSessions })
       setProjectRuntime((current) => { const nextRuntime = { ...current }; delete nextRuntime[projectPath]; return nextRuntime })
       setProjects(next)
@@ -320,34 +320,10 @@ export function WorkspaceShell() {
     {chrome}
     {terminalClose.dialog}
     <ErrorToast open={Boolean(error)} message={error} shell onDismiss={() => setError(undefined)} />
-    <section className="bound-project-stage">
-      {projects.map((projectPath) => <iframe
-        key={projectPath}
-        ref={(node) => { if (node) frames.current.set(projectPath, node); else frames.current.delete(projectPath) }}
-        className={`bound-project-frame ${projectPath === activeProject ? 'active' : ''} ${readyProjects.includes(projectPath) ? '' : 'booting'}`}
-        title={`Wharnex · ${projectDisplayName(projectPath)}`}
-        src={frameSources.get(projectPath)}
-        onLoad={(event) => publishActivation(event.currentTarget, projectPath === activeProject, projects)}
-      />)}
-      {/* The active project holds its own space with the shared skeleton while
-          its frame boots, instead of showing a blank panel. */}
-      {activeProject && !readyProjects.includes(activeProject) && <div className="bound-project-loading"><WorkspaceSkeleton/></div>}
-    </section>
+    <ProjectFrameStage activeProject={activeProject} projects={projects} started={started} ready={readyProjects} frames={frames}/>
     {recoveryModal}
   </main>
 }
 
-
-function projectFrameURL(projectPath: string) {
-  const url = new URL(window.location.href)
-  url.searchParams.set('embedded', '1')
-  url.searchParams.set('project', projectPath)
-  url.searchParams.delete('active')
-  return url.toString()
-}
-
-function publishActivation(frame: HTMLIFrameElement, active: boolean, projects: string[]) {
-  try { frame.contentWindow?.postMessage({ type: 'wharness:project-active', active, projects }, window.location.origin) } catch { /* same-origin best effort */ }
-}
 
 function messageOf(error: unknown) { return error instanceof Error ? error.message : 'Erro inesperado' }

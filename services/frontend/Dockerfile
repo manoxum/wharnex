@@ -1,10 +1,12 @@
 FROM node:22-bookworm AS build
 WORKDIR /app
-COPY package.json ./
-RUN --mount=type=cache,target=/root/.npm npm install
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund --progress=false
 COPY . .
 ARG VITE_API_URL=
 ENV VITE_API_URL=$VITE_API_URL
+ARG VITE_WHARNEX_DEVELOPMENT_MODE=false
+ENV VITE_WHARNEX_DEVELOPMENT_MODE=$VITE_WHARNEX_DEVELOPMENT_MODE
 ARG VITE_WHARNESS_INSTANCE_ID=
 ENV VITE_WHARNESS_INSTANCE_ID=$VITE_WHARNESS_INSTANCE_ID
 # `npm run build` is `tsc -b && vite build`. The type-check already gates the host build that runs before the images

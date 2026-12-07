@@ -1,6 +1,8 @@
 import { useState } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
+import { ownCliActivity } from '../../../../lib/engine/activity'
+import { bindCliWork, receiveCliWork } from '../../../../lib/engine/work/store'
 import { WorkbenchDesk } from '../WorkbenchDesk'
 import { useEditorAssistant } from '../../../presentation/workbench/assistant'
 function ResidentChat() { const compact = useEditorAssistant(); return <><span data-testid="compact-mode">{String(compact)}</span><textarea aria-label="Resident chat draft" defaultValue="Unsent message"/></> }
@@ -22,4 +24,36 @@ it('uses a quiet hide control rather than closing the chat', () => {
   render(<WorkbenchDesk mode="editor" assistant onToggleAssistant={toggle} editor={null} agent={<span>Conversation</span>} utility={null} left={null} right={null}/>)
   fireEvent.click(screen.getByRole('button', { name: 'Hide assistant' })); expect(toggle).toHaveBeenCalledOnce()
   expect(screen.getByText('Conversation')).toBeTruthy()
+})
+
+it('shows the hidden assistant working and then completed without opening it', () => {
+  const desk = { mode: 'editor' as const, assistant: false, onToggleAssistant: vi.fn(), editor: null, agent: null, utility: null, left: null, right: null }
+  const view = render(<WorkbenchDesk {...desk} assistantActivity={{ working: true, completed: false }}/>)
+  const launcher = within(screen.getByRole('button', { name: 'Show assistant' }).parentElement!)
+  expect(launcher.getByRole('status').textContent).toMatch(/Chat (em andamento|in progress)/)
+  view.rerender(<WorkbenchDesk {...desk} assistantActivity={{ working: false, completed: true }}/>)
+  expect(launcher.getByRole('status').textContent).toMatch(/Resposta concluída|Response finished/)
+  view.rerender(<WorkbenchDesk {...desk} assistantActivity={{ working: false, completed: false }}/>)
+  expect(launcher.queryByRole('status')).toBeNull()
+})
+
+it('follows native completion only for the selected hidden CLI chat', () => {
+  const scope = { chatId: 'hidden-cli', engine: 'codex' as const }
+  const desk = { mode: 'editor' as const, assistant: false, onToggleAssistant: vi.fn(), editor: null, agent: null, utility: null, left: null, right: null }
+  const handle = ownCliActivity(scope.chatId)
+  bindCliWork(scope, 'native-session')
+  const view = render(<WorkbenchDesk {...desk} assistantActivity={{ working: false, completed: false, cli: scope }}/>)
+  const launcher = within(screen.getByRole('button', { name: 'Show assistant' }).parentElement!)
+  act(() => handle.report('working'))
+  expect(launcher.getByRole('status').textContent).toMatch(/Chat (em andamento|in progress)/)
+
+  act(() => {
+    handle.report('idle')
+    receiveCliWork(scope, 'native-session', { state: 'idle', completed: true, at: new Date().toISOString(), cycleAt: '', summary: '', summaryTruncated: false, tasks: [], tasksAt: '' })
+  })
+  expect(launcher.getByRole('status').textContent).toMatch(/Resposta concluída|Response finished/)
+
+  view.rerender(<WorkbenchDesk {...desk} assistantActivity={{ working: false, completed: false, cli: { ...scope, chatId: 'another-chat' } }}/>)
+  expect(launcher.queryByRole('status')).toBeNull()
+  handle.dispose()
 })

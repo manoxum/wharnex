@@ -12,7 +12,6 @@
 /* .bound-project-stage / .bound-project-frame moved to
    styles/domains/workspace/layout/workspace-shell-stage.css (extract-on-touch). */
 .desktop-shell-root > .bootstrap-shell { min-height: 0; height: 100%; }
-.shell-toast { top: 51px; right: 12px; }
 
 .project-link-backdrop { position: fixed; inset: 0; z-index: 300; display: grid; place-items: center; padding: 24px; background: rgba(13,16,12,.48); backdrop-filter: blur(6px); }
 .project-link-modal { width: min(720px, 96vw); max-height: min(760px, 92vh); overflow: hidden; display: grid; grid-template-rows: auto minmax(0,1fr) auto auto; border: 1px solid var(--theme-border, #cfd4ca); border-radius: 16px; background: var(--theme-surface, #fafbf7); color: var(--theme-text, #283024); box-shadow: 0 28px 90px rgba(10,14,9,.3); }

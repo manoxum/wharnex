@@ -5,6 +5,7 @@ ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
 MAKEFILE="$ROOT/Makefile"
 START="$ROOT/scripts/start.sh"
 LAUNCHER="$ROOT/scripts/launcher.sh"
+LAUNCHER_UPDATE="$ROOT/scripts/launcher/update.sh"
 SPLASH_LIB="$ROOT/scripts/splash-lib.sh"
 SOURCE_FINGERPRINT="$ROOT/scripts/source-fingerprint.sh"
 SOURCE_FINGERPRINT_CHECK="$ROOT/scripts/source-fingerprint-check.sh"
@@ -34,7 +35,7 @@ if ! grep -Fq 'launcher-splash.mjs' "$SPLASH_LIB" || ! grep -Fq 'WHARNESS_SPLASH
   echo 'lifecycle regression: launcher must open its splash before update work' >&2
   exit 1
 fi
-if ! grep -Fq 'WHARNEX_BOOT_PREVIOUS=1' "$LAUNCHER" || ! grep -Fq 'wharnex_splash_run make stop && wharnex_splash_run make start' "$LAUNCHER"; then
+if ! grep -Fq 'WHARNEX_BOOT_PREVIOUS=1' "$LAUNCHER_UPDATE" || ! grep -Fq 'wharnex_launcher_make stop && wharnex_launcher_make start' "$LAUNCHER_UPDATE"; then
   echo 'lifecycle regression: failed updates must keep the last built Desktop available' >&2
   exit 1
 fi
@@ -63,7 +64,7 @@ if ! grep -Fq 'splash-lib.sh' "$START" || ! grep -Fq 'wharnex_splash_open' "$STA
   echo 'lifecycle regression: direct start needs one splash and launcher handoff' >&2
   exit 1
 fi
-if ! grep -Fq 'WHARNESS_LAUNCHER_SPLASH_ACTIVE=1' "$LAUNCHER"; then
+if ! grep -Fq 'WHARNESS_LAUNCHER_SPLASH_ACTIVE=1' "$LAUNCHER_UPDATE"; then
   echo 'lifecycle regression: launcher must tell make start it owns the splash' >&2
   exit 1
 fi

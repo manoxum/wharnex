@@ -14,14 +14,6 @@ async function expandedCSS(path) {
   return `${content}\n${children.join('\n')}`
 }
 
-test('composer separates queued main requests from Ctrl+Enter task comments and clears immediately', async () => {
-  const panel = await source('components/chat/panel/ChatPanel.tsx')
-  assert.match(panel, /if \(\(event\.ctrlKey \|\| event\.metaKey\) && taskInFlight\) void submitComment\(\)/)
-  assert.match(panel, /else void submitMain\(\)/)
-  assert.match(panel, /clearComposer\(\)\n    try \{ await onSend/)
-  assert.match(panel, /Enter adiciona à fila · Ctrl\+Enter envia comentário/)
-})
-
 test('main request queue stays serialized behind active workflow and supports queue mutations', async () => {
   const app = `${await source('app/workspace/App.tsx')}\n${await source('app/chat/queueActions.ts')}`
   assert.match(app, /function enqueueMainRequest/)

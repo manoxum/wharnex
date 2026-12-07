@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, expect, it, vi } from 'vitest'
 import { CliReviewDialog } from '../ReviewDialog'
 import { CliWorkCompletion } from '../WorkCompletion'
@@ -6,13 +6,14 @@ import { loadCliReview } from '../../../../lib/engine/work/review'
 import { api } from '../../../../lib/transport/http/api'
 
 vi.mock('../../../../lib/engine/work/review', () => ({ loadCliReview: vi.fn() }))
-vi.mock('../../../../lib/engine/work', () => ({ useCliWork: () => ({ state:'idle',native:{completed:true},summary:'Completed a response',tasks:[{status:'pending'}] }) }))
+const completion = vi.hoisted(() => ({ at: '', completed: true }))
+vi.mock('../../../../lib/engine/work', () => ({ useCliWork: () => ({ state:'idle', native:completion, summary:'Completed a response', tasks:[{status:'pending'}] }) }))
 vi.mock('../../../git/review', () => ({
   GitWorktreeChangeRow: ({ file, onOpenDiff }: { file: {path:string}; onOpenDiff: () => void }) => <button onClick={onOpenDiff}>{file.path}</button>,
   WorktreeDiffModal: ({ embedded }: { embedded: boolean }) => <div>File diff {embedded ? 'embedded' : 'separate'}</div>,
   GitDiffReview: () => <div>Committed diff</div>,
 }))
-afterEach(() => vi.restoreAllMocks())
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
 
 it('keeps summary, pending files, file diffs and commit diffs in the same bounded dialog', async () => {
   vi.mocked(loadCliReview).mockResolvedValue([{path:'',label:'Root',files:[{path:'a.ts',kind:'change',status:'modified'}],beforeDirty:['existing.ts'],committed:{from:'a'.repeat(40),to:'b'.repeat(40),diff:'patch',truncated:true}}])
@@ -38,8 +39,27 @@ it('keeps summary, pending files, file diffs and commit diffs in the same bounde
 
 it('does not claim all tasks are completed when the CLI leaves tasks pending', async () => {
   vi.mocked(loadCliReview).mockResolvedValue([])
+  completion.at = new Date().toISOString()
   render(<CliWorkCompletion scope={{engine:'codex',chatId:'chat'}} sessionId="session"/>)
   expect(screen.getByRole('status').textContent).toContain('1 task pending')
   fireEvent.click(screen.getByRole('button',{name:'Review changes'}))
   await waitFor(() => expect(screen.getByRole('dialog',{name:'CLI review'})).toBeTruthy())
+})
+
+it('hides the compact notice after three minutes while keeping the review available', () => {
+  vi.useFakeTimers()
+  completion.at = new Date().toISOString()
+  const props = { scope: { engine: 'codex' as const, chatId: 'chat' }, sessionId: 'session' }
+  const view = render(<CliWorkCompletion {...props}/>)
+  act(() => vi.advanceTimersByTime(179_999))
+  expect(screen.getByRole('status')).toBeTruthy()
+  act(() => vi.advanceTimersByTime(1))
+  expect(screen.queryByRole('status')).toBeNull()
+  expect(screen.getByRole('button', { name: 'Review changes' })).toBeTruthy()
+
+  view.rerender(<CliWorkCompletion {...props}/>)
+  expect(screen.queryByRole('status')).toBeNull()
+  completion.at = new Date().toISOString()
+  view.rerender(<CliWorkCompletion {...props}/>)
+  expect(screen.getByRole('status')).toBeTruthy()
 })

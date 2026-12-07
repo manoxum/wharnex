@@ -80,8 +80,9 @@ fi
 WHARNESS_ROOT="$ROOT" WHARNESS_SERVICES_MODE=stack wharnex_splash_run "$ROOT/scripts/orphan-recovery.sh"
 
 build_required=''
+. "$SCRIPT_DIR/stack/connectivity.sh"
 if [ "${WHARNEX_BOOT_PREVIOUS:-0}" = 1 ]; then
-  if [ ! -f "$BUILD_STAMP" ] && [ ! -f "$ROOT/.harness/build-previous-success" ]; then
+  if ! wharnex_last_build_usable "$ROOT"; then
     echo 'No previous successful Wharnex build is available for recovery startup.' >&2
     exit 1
   fi
@@ -93,17 +94,18 @@ elif ! WHARNESS_ROOT="$ROOT" "$SOURCE_FINGERPRINT" matches; then
 fi
 
 if [ -n "$build_required" ]; then
-  . "$SCRIPT_DIR/stack/connectivity.sh"
-  if ! wharnex_registry_reachable && wharnex_last_build_usable "$ROOT"; then
+  if wharnex_last_build_usable "$ROOT" && ! wharnex_registry_reachable; then
     # Rebuilding images and dependencies needs a registry. Offline, the last
     # successful build still runs, so start it and leave the update pending.
     printf 'Sem acesso à rede (%s); a iniciar a última versão compilada. A atualização fica pendente.\n' "$build_required"
+    WHARNEX_BOOT_PREVIOUS=1
   else
     printf 'Wharnex build is required (%s); rebuilding before startup...\n' "$build_required"
     [ "$own_splash" -eq 1 ] && wharnex_splash_update 'A compilar a nova versão. Isto pode demorar alguns minutos…' || true
     if ! (cd "$ROOT" && wharnex_splash_run make build); then
       if wharnex_last_build_usable "$ROOT" && ! wharnex_registry_reachable; then
         printf 'A compilação falhou sem acesso à rede; a iniciar a última versão compilada.\n' >&2
+        WHARNEX_BOOT_PREVIOUS=1
       else
         exit 1
       fi
@@ -128,9 +130,11 @@ fi
 
 # Gateway/backend/frontend/webapp/PostgreSQL/tunnel/terminal are persistent Compose services.
 # The Desktop reaches backend and frontend exclusively through the gateway.
-WHARNESS_ROOT="$ROOT" wharnex_splash_run "$ROOT/scripts/stack.sh" ensure
+stack_action=ensure
+[ "${WHARNEX_BOOT_PREVIOUS:-0}" != 1 ] || stack_action=ensure-previous
+WHARNESS_ROOT="$ROOT" wharnex_splash_run "$ROOT/scripts/stack.sh" "$stack_action"
 
-# stack.sh ensure just (re)wrote the only published application port.
+# In recovery, use the recorded port of the existing stack.
 GATEWAY_PORT=$(sed -n 's/^WHARNESS_GATEWAY_PORT=//p' "$ROOT/.harness/state/stack.env" 2>/dev/null | head -n 1)
 [ -n "$GATEWAY_PORT" ] || GATEWAY_PORT=6969
 

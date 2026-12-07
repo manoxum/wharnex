@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../../lib/transport/http/api'
 import { loadBoundProjects, saveBoundActiveProject, saveBoundProjects } from '../../../lib/project/context/projectBindings'
@@ -31,6 +31,28 @@ it('answers a loaded project readiness handshake with its current activation sta
     ))
   })
 
+
+it('boots the active project before the others even while configuration is pending', async () => {
+    vi.spyOn(api, 'config').mockReturnValue(new Promise(() => {}))
+    const active = '/tmp/active-project'
+    const background = '/tmp/background-project'
+    saveBoundProjects([background, active])
+    saveBoundActiveProject(active)
+    window.wharnessDesktop = {
+      projects: { acquire: vi.fn(async path => ({ ok: true, path })) },
+    } as unknown as WharnessDesktopBridge
+
+    render(<WorkspaceShell/>)
+    const first = await screen.findByTitle('Wharnex · active-project') as HTMLIFrameElement
+    expect(screen.queryByTitle('Wharnex · background-project')).toBeNull()
+    act(() => window.dispatchEvent(new MessageEvent('message', {
+      origin: window.location.origin, source: first.contentWindow,
+      data: { type: 'wharness:project-ready', projectPath: active },
+    })))
+
+    await screen.findByTitle('Wharnex · background-project')
+    expect(screen.getByTitle('Wharnex · active-project')).toBe(first)
+  })
 
 it('asks the active embedded project to close its header overlay when another shell control opens', async () => {
     vi.spyOn(api, 'config').mockResolvedValue({ planner: 'manual', sandbox: 'docker', model: 'test', api_configured: false, chatgpt_web_embed: true })

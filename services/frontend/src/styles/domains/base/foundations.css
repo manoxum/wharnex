@@ -142,9 +142,9 @@ button:disabled { opacity: .46; cursor: not-allowed; }
 .message-attachment-card.is-persisted:not(:disabled) { cursor: pointer; }
 .message-attachment-card.is-persisted:not(:disabled):hover { border-color: #adb8a7; background: #e9eee4; }
 .message-attachment-card:disabled { opacity: .72; }
-.message-attachment-copy, .composer-attachment-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
-.message-attachment-copy b, .composer-attachment-copy b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(9px * var(--ui-font-scale)); font-weight: 650; }
-.message-attachment-copy small, .composer-attachment-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #858a80; font: calc(8px * var(--ui-font-scale)) ui-monospace, 'SFMono-Regular', Consolas, monospace; }
+.message-attachment-copy { min-width: 0; display: flex; flex-direction: column; gap: 2px; }
+.message-attachment-copy b { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: calc(9px * var(--ui-font-scale)); font-weight: 650; }
+.message-attachment-copy small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: #858a80; font: calc(8px * var(--ui-font-scale)) ui-monospace, 'SFMono-Regular', Consolas, monospace; }
 .attachment-visual { width: 46px; height: 36px; display: grid; place-items: center; position: relative; overflow: hidden; border: 1px solid #d4d9ce; border-radius: 7px; background: #fff; color: #6d746a; }
 .attachment-visual img { width: 100%; height: 100%; display: block; object-fit: cover; }
 .attachment-visual em { position: absolute; right: 3px; bottom: 2px; padding: 1px 2px; border-radius: 3px; background: rgba(32,36,31,.78); color: #fff; font: 600 calc(6px * var(--ui-font-scale)) ui-monospace, 'SFMono-Regular', Consolas, monospace; font-style: normal; }
@@ -156,13 +156,6 @@ button:disabled { opacity: .46; cursor: not-allowed; }
 .chat-rich-entry.deferred { min-height: 180px; }
 
 .composer { flex: 0 0 auto; margin: 0 16px 16px; border: 1px solid #d2d5cb; background: #fff; border-radius: 13px; box-shadow: 0 8px 24px rgba(22,25,18,.05); }
-.composer-attachments { display: flex; flex-wrap: wrap; gap: 6px; padding: 10px 10px 0; }
-.composer-attachment-chip { min-width: 190px; max-width: 280px; display: grid; grid-template-columns: minmax(0,1fr) auto; align-items: center; gap: 7px; padding: 5px 6px; border: 1px solid #d3d8cb; border-radius: 9px; background: #f1f4ec; color: #4d5248; }
-.composer-attachment-open { min-width:0; padding:0; display:grid; grid-template-columns:46px minmax(0,1fr); align-items:center; gap:7px; border:0; background:transparent; color:inherit; text-align:left; cursor:pointer; }
-.composer-attachment-open:hover .attachment-visual { border-color:#adb8a7; }
-.composer-attachment-remove { width:20px; height:20px; border:0; border-radius:5px; background:transparent; color:#787d73; cursor:pointer; }
-.composer-attachment-remove:hover { background:#dfe4d7; color:#30342e; }
-.composer-attachment-chip .attachment-visual { width:46px; height:34px; }
 .composer-error { margin: 8px 11px 0; padding: 7px 9px; border-left: 2px solid var(--danger); background: #faecea; color: #853a33; font-size: calc(9px * var(--ui-font-scale)); }
 .composer textarea { width: 100%; min-height: 74px; max-height: 180px; resize: vertical; border: 0; background: transparent; padding: 13px 14px 6px; font-size: calc(12px * var(--ui-font-scale)); line-height: 1.5; outline: 0; }
 .composer textarea:disabled { color: #8b8e87; }

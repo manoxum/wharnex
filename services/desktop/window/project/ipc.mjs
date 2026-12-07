@@ -1,10 +1,12 @@
-import { app, BrowserWindow, dialog, screen, shell } from 'electron'
+import * as electron from 'electron'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { canonicalProjectPath } from './project-window-registry.mjs'
-import { systemLanguages } from '../appearance/index.mjs'
+import { systemLanguages, systemAccentColor, observeSystemAccent } from '../appearance/index.mjs'
 import { desktopWindowTitle } from '../../identity/desktop-identity.mjs'
+
+const { app, BrowserWindow, dialog, screen, shell, systemPreferences } = electron
 
 export function registerWindowIPC({
   ipcMain, trustedSender, desktopWindows, acquireProjectForWindow,
@@ -12,6 +14,7 @@ export function registerWindowIPC({
   normalizedWorkspaceSurface, desktopWindowAtScreenPoint, sendToWindowState,
   desktopWindowClose, DESKTOP_INSTANCE,
 }) {
+  observeSystemAccent(systemPreferences, desktopWindows)
   ipcMain.handle('wharness:projects:pick-directory', async (event, request) => {
     const windowState = trustedSender(event)
     const requestedDefaultPath = typeof request?.defaultPath === 'string' && path.isAbsolute(request.defaultPath) ? request.defaultPath : undefined
@@ -62,7 +65,7 @@ export function registerWindowIPC({
   })
   ipcMain.handle('wharness:windows:info', (event) => {
     const windowState = trustedSender(event)
-    return { windowId: windowState.id, windowCount: desktopWindows.size, systemLanguages: systemLanguages(app) }
+    return { windowId: windowState.id, windowCount: desktopWindows.size, maximized: windowState.window.isMaximized(), systemLanguages: systemLanguages(app), systemAccent: systemAccentColor(systemPreferences) }
   })
   ipcMain.handle('wharness:windows:recovery', (event) => {
     const windowState = trustedSender(event)

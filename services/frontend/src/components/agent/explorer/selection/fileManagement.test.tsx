@@ -65,3 +65,28 @@ it('renames the keyboard-focused file and retains the dialog and entered name on
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
   expect(rename).toHaveBeenLastCalledWith('files', 'b.ts', 'renamed.ts')
 })
+
+it('confirms a folder rename without waiting for the Git status refresh', async () => {
+  const rename = vi.spyOn(api, 'renameWorkspacePath').mockResolvedValue({ status: 'renamed', path: 'renamed' })
+  mount()
+  const folder = await row('dest')
+  await waitFor(() => expect(api.gitOverview).toHaveBeenCalled())
+  let finishGitRefresh!: () => void
+  const gitRefresh = new Promise<Awaited<ReturnType<typeof api.gitOverview>>>(resolve => {
+    finishGitRefresh = () => resolve({ available: false } as never)
+  })
+  vi.mocked(api.gitOverview).mockReturnValue(gitRefresh)
+  vi.mocked(api.listFiles).mockResolvedValue({ files: files.map(file => file.path === 'dest' ? { ...file, path: 'renamed', name: 'renamed' } : file) })
+
+  try {
+    fireEvent.contextMenu(folder)
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Rename' }))
+    fireEvent.change(await screen.findByRole('textbox', { name: 'Name' }), { target: { value: 'renamed' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Rename' }))
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+    expect(rename).toHaveBeenCalledExactlyOnceWith('files', 'dest', 'renamed')
+    expect(await screen.findByTitle('renamed')).toBeTruthy()
+  } finally {
+    finishGitRefresh()
+  }
+})

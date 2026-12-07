@@ -1,3 +1,4 @@
+import { initializeSystemAccent } from './lib/workspace/preferences'
 import { LocaleRoot, applyDocumentLocale, initializeSystemLanguages } from './lib/workspace/localization'
 import { StrictMode } from 'react'
 import { createRoot } from 'react-dom/client'
@@ -10,6 +11,7 @@ import { applyInterfaceLanguage } from './lib/project/connections/languageSettin
 
 function start() {
   applyDocumentLocale()
+  initializeSystemAccent()
   void initializeSystemLanguages()
   if (new URLSearchParams(window.location.search).get('browserMonitor') === '1') {
     createRoot(document.getElementById('root')!).render(<StrictMode><LocaleRoot>{() => <BrowserMonitor />}</LocaleRoot></StrictMode>)

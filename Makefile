@@ -125,7 +125,7 @@ build-frontend:
 	@WHARNESS_ROOT="$(ROOT_DIR)" WHARNESS_BUILD_CACHE_DIR="$(BUILD_CACHE_DIR)" \
 		WHARNESS_BUILD_BASELINE_STAMP="$(BUILD_BASELINE_STAMP)" WHARNESS_BUILD_FORCE="$(WHARNESS_BUILD_FORCE)" \
 		"$(ROOT_DIR)/scripts/build-cache.sh" run frontend sh -c \
-		'cd "$(ROOT_DIR)/services/frontend" && npm run build'
+		'cd "$(ROOT_DIR)/services/frontend" && npm test -- --run src/components/chat/panel/testing/composerQueue.test.tsx && npm run build'
 
 build-webapp:
 	@WHARNESS_ROOT="$(ROOT_DIR)" WHARNESS_BUILD_CACHE_DIR="$(BUILD_CACHE_DIR)" \

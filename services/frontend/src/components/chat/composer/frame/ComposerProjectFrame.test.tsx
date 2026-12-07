@@ -31,3 +31,10 @@ it('updates the watermark when the owning project changes', () => {
   view.rerender(<ChatPanel {...props} session={{ ...session, project_path: '/workspace/another-project/' }}/>)
   expect(view.container.querySelector('.composer-project-watermark')?.textContent).toBe('Trabalhando em another-project…')
 })
+
+it('keeps the dedicated TODO placeholder without a project watermark', () => {
+  const view = render(<ChatPanel session={session} items={[]} chats={[]} activeChatId="todo-placeholder" busy={false}
+    onSend={vi.fn()} composerPlaceholder="Descreva o TODO…" {...chatActions}/>)
+  expect(view.container.querySelector('.composer-project-watermark')).toBeNull()
+  expect(view.container.querySelector('[data-placeholder="Descreva o TODO…"]')).not.toBeNull()
+})

@@ -12,7 +12,7 @@ import { useRememberedChatEngine, prepareNewChat, persistNewWorkspaceChat, sendT
 import { api, APIError, type LiveEventStream, type EventStreamCoalescer } from '../../lib/transport'
 import { exportTraceChatItem, resolveExportTraceMetadata, BundleRoutingError, bundleFailureKind, isNonTerminalBundleRoutingError, expectedResponseBundleName } from '../../lib/artifacts'
 import { isAutomaticAutomationMode, isAutoApproveAutomationMode, knowledgeConsolidationPending, requestChainActive, activePendingRequestId, pendingRequestRecoveryPrompt, sessionHasPendingRequest, sessionOwnsRequest, hasRecordedRequest, pendingDeliveryResumeOutcome } from '../../lib/agent'
-import { Bootstrap, WorkspaceSideRail, type Drawer, WorkspaceTopbar, WorkbenchStatusBar, WorkspaceShell, WorkbenchDesk, useDeskNavigation, useWorkbenchAssistant, useWorkbenchLayout, workbenchPresentation, WorkbenchCommandCenter, OperationalWorkbench } from '../../components/workspace'
+import { Bootstrap, DesktopWindowControls, WorkspaceSideRail, type Drawer, WorkspaceTopbar, WorkbenchStatusBar, WorkspaceShell, WorkbenchDesk, useDeskNavigation, useWorkbenchAssistant, useWorkbenchLayout, workbenchPresentation, WorkbenchCommandCenter, OperationalWorkbench } from '../../components/workspace'
 import { AgentWorkspace } from '../../components/agent'
 import { ChatPanel } from '../../components/chat'
 import { TerminalWorkspace } from '../../components/terminal'
@@ -2954,7 +2954,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
           onContextMenu={(event, target) => { if (target.kind !== 'chat') return; event.preventDefault(); setSurfaceTabMenu({ target, x: event.clientX, y: event.clientY }) }}
           onMove={moveSurfaceByDrag}/>
 
-        <div className="workspace-surface-window-controls"><button type="button" onClick={() => void desktopBridge()?.windows.minimize()} aria-label="Minimizar">—</button><button type="button" onClick={() => void desktopBridge()?.windows.toggleMaximize()} aria-label="Maximizar ou restaurar">□</button><button type="button" onClick={() => void desktopBridge()?.windows.close()} aria-label="Fechar">×</button></div>
+        <DesktopWindowControls/>
       </header>}
       {surfaceTabMenu && <div className="chat-tab-context-menu workspace-surface-tab-menu" role="menu" aria-label="Ações da tab de chat" style={{ left: surfaceTabMenu.x, top: surfaceTabMenu.y }} onPointerDown={(event) => event.stopPropagation()}>
         <button type="button" role="menuitem" disabled={activeBusy} onClick={() => { const target = surfaceTabMenu.target; const chatId = target.chatId; setSurfaceTabMenu(undefined); if (chatId) void saveChatForLater(chatId).then((saved) => { if (saved) removeMovedSurfaceFromThisWindow(target) }) }}><Icon name="save" size={12}/>Guardar em standby</button>
@@ -3041,6 +3041,14 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     <ErrorToast open={Boolean(error)} message={error} onDismiss={() => setError(undefined)} onShowInChat={errorChatRef?.message === error ? () => void showErrorInChat() : undefined} />
     <div className={`workspace-body ${sideDrawer || rightDrawer ? 'drawer-open' : ''}`} style={{ ['--terminal-height' as string]: terminalOpen ? `${terminalHeight}px` : '0px' } as React.CSSProperties}>
       <WorkbenchDesk mode={mode} primaryDestination={primaryDestination} taskCanvas={taskCanvas} toolsVisible={!workbench.focusMode && !workbench.zenMode} assistant={assistant.visible} activeTool={assistant.tool} allowAssistant={assistant.allowed}
+        assistantActivity={{
+          working: activeBusy || (activeChatOwnsSession && (
+            Boolean(session.planner_in_flight) || (activeEngine === 'whx' && session.state === 'awaiting_plan' &&
+              preparedDrafts[activeChatId] === undefined && !failedPromptDeliveries[activeChatId])
+          )),
+          completed: (activeChatOwnsSession && session.state === 'answered') || allAttentionItems.some(item => item.chatId === activeChatId && item.kind === 'task-completed'),
+          cli: isCliEngine(activeEngine) ? { chatId: activeChatId, engine: activeEngine, accountId: activeChat?.cliAccount, paused: Boolean(activeChat?.cliHold) } : undefined,
+        }}
         onToggleAssistant={assistant.toggle}
         left={<WorkspaceSideRail
         session={session}

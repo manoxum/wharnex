@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ChatPanel } from '../ChatPanel'
 import { clearEphemeralComposerDrafts } from '../../../../lib/chat/history/workspaceMemory'
-import { panelRef, typeInComposer, composerText, session, chatActions } from './panelTestFixtures'
+import { session, chatActions } from './panelTestFixtures'
 
 describe('ChatPanel', () => {
   afterEach(() => { clearEphemeralComposerDrafts(); delete window.wharnessDesktop; vi.restoreAllMocks(); vi.unstubAllGlobals(); if (document.querySelector('.app-dialog-backdrop')) fireEvent.keyDown(document, { key: 'Escape' }); Object.defineProperty(navigator, 'clipboard', { configurable: true, value: undefined }) })
@@ -33,28 +33,6 @@ it('reopens archived chats from the archive area', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Reabrir' }))
     expect(onRestoreChat).toHaveBeenCalledWith('arch-1')
   })
-})
-
-it('queues Enter and reserves Ctrl+Enter for an immediate comment while a task is active', async () => {
-  const onRequestMode = vi.fn()
-  const onComment = vi.fn(async () => undefined)
-  const onSend = vi.fn(async () => undefined)
-  const ref = panelRef()
-  const view = render(
-    <ChatPanel ref={ref} session={{ ...session, pending_manual_request_ids: ['req-active'], last_manual_prompt: 'prompt' }} items={[]} chats={[]} activeChatId="chat-1" busy={false} requestMode="plan_first" taskInFlight onRequestMode={onRequestMode} onComment={onComment} onSend={onSend} {...chatActions} />,
-  )
-  const editor = view.container.querySelector('.composer-rich-editor')!
-  expect(screen.getByText(/Ctrl\+Enter comenta/)).toBeTruthy()
-
-  typeInComposer(ref, 'fica para a próxima request principal', 'fica para a próxima request principal'.length)
-  fireEvent.keyDown(editor, { key: 'Enter' })
-  await waitFor(() => expect(onSend).toHaveBeenCalledWith('fica para a próxima request principal', [], [], { context: false, prompt: true, result: false, error: false }, 'plan_first'))
-  expect(composerText(ref)).toBe('')
-
-  typeInComposer(ref, 'mantenha também o teste de regressão', 'mantenha também o teste de regressão'.length)
-  fireEvent.keyDown(editor, { key: 'Enter', ctrlKey: true })
-  await waitFor(() => expect(onComment).toHaveBeenCalledWith('mantenha também o teste de regressão', []))
-  expect(composerText(ref)).toBe('')
 })
 
 it('renders and operates the waiting queue without placing it in the message stream', () => {

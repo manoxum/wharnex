@@ -8,7 +8,7 @@ function setup(reduced = false) {
   vi.stubGlobal('matchMedia', () => ({ matches: reduced }))
   const view = render(<>
     <button>Outside</button>
-    <ComposerProjectFrame projectPath="/workspace/demo" empty typing={false}
+    <ComposerProjectFrame projectPath="/workspace/demo" typing={false}
       height={200} onHeight={vi.fn()} contentKey="" onSubmit={vi.fn()}>
       <input aria-label="Draft"/>
       <button>Send</button>
