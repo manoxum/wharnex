@@ -26,7 +26,8 @@ export function TerminalWorkspace({ session, height, visible, runRequest, onHeig
   const [activeID, setActiveID] = useState(() => initialMemory.tabs.some((tab) => tab.id === initialMemory.activeID) ? initialMemory.activeID : tabs[0].id)
   const [editingID, setEditingID] = useState<number>()
   const [editingLabel, setEditingLabel] = useState('')
-  const runTargetRef = useRef<{ requestID: number; tabID: number } | undefined>(undefined)
+  const handledRunRequest = useRef<number | undefined>(undefined)
+  const [runTarget, setRunTarget] = useState<{ requestID: number; tabID: number }>()
   const projectPathRef = useRef(session.project_path)
   const sessionIDRef = useRef(session.id)
   useEffect(() => {
@@ -61,14 +62,14 @@ export function TerminalWorkspace({ session, height, visible, runRequest, onHeig
   useEffect(() => publishTerminalRuntime(session.project_path, tabs), [session.project_path, tabs])
   useEffect(() => () => publishTerminalRuntime(session.project_path, []), [session.project_path])
   useEffect(() => {
-    if (!runRequest || runTargetRef.current?.requestID === runRequest.id) return
+    if (!runRequest || handledRunRequest.current === runRequest.id) return
+    handledRunRequest.current = runRequest.id
     if (!runRequest.openNew) {
-      runTargetRef.current = { requestID: runRequest.id, tabID: activeID }
-      if (runRequest.cwd) setTabs((items) => items.map((item) => item.id === activeID ? { ...item, cwd: runRequest.cwd } : item))
+      setRunTarget({ requestID: runRequest.id, tabID: activeID })
       return
     }
     const id = nextID.current++
-    runTargetRef.current = { requestID: runRequest.id, tabID: id }
+    setRunTarget({ requestID: runRequest.id, tabID: id })
     setTabs((items) => [...items, freshTerminalTab(session, id, runRequest.label || `Terminal ${id}`, runRequest.cwd || '.')])
     setActiveID(id)
   }, [activeID, runRequest, session])
@@ -147,7 +148,7 @@ export function TerminalWorkspace({ session, height, visible, runRequest, onHeig
           initialViewportY={tab.viewportY}
           onSnapshot={(snapshot) => updateSnapshot(tab.id, snapshot)}
           onStatusChange={(status) => updateStatus(tab.id, status)}
-          runRequest={runRequest && runTargetRef.current?.requestID === runRequest.id && runTargetRef.current.tabID === tab.id ? { ...runRequest, command: tab.cwd === runRequest.cwd ? runRequest.command : inDirectory(runRequest.cwd, runRequest.command) } : undefined}
+          runRequest={runRequest && runTarget?.requestID === runRequest.id && runTarget.tabID === tab.id ? { ...runRequest, command: inDirectory(tab.session.project_path, runRequest.cwd, runRequest.command) } : undefined}
           onError={onError}
         />
       </div>})}

@@ -468,3 +468,14 @@ The human Editor may open and save eligible generated text files through its
 normal containment, symlink, UTF-8, size and optimistic-hash checks. Protected
 metadata, secret names, archives and explicit project ignore rules remain
 excluded. File-management operations retain their existing exclusions.
+
+## Editor run directory — 2026-12-07
+
+Editor Run actions resolve their project-relative working directory against the
+owning terminal session's absolute project root. Every dispatched human command
+first enters that absolute directory, even in a freshly created PTY already
+opened there. Reusing a shell, manual directory changes, restoration and
+reconnection must not duplicate a relative path or execute in another package.
+Failure to enter the requested directory must prevent running the command.
+A reused tab retains its PTY startup directory metadata; a run request is not a
+PTY recreation or an observation of the shell's current directory.

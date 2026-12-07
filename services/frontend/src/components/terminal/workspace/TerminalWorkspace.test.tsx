@@ -1,3 +1,4 @@
+import { StrictMode } from 'react'
 import { setLocalePreference } from '../../../lib/workspace/localization'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -9,7 +10,7 @@ import { publishTerminalRuntime } from '../runtime/terminalRuntime'
 vi.mock('../runtime/terminalRuntime', () => ({ publishTerminalRuntime: vi.fn() }))
 
 vi.mock('./InteractiveTerminal', () => ({
-  InteractiveTerminal: ({ visible, reconnectNonce, session: terminalSession, runRequest, onTerminalIDChange, onStatusChange }: { visible?: boolean; reconnectNonce?: number; session: Session; runRequest?: { command: string }; onTerminalIDChange?: (id: string) => void; onStatusChange?: (status: 'connected') => void }) => <div data-testid="terminal-instance" data-visible={visible ? 'yes' : 'no'} data-reconnect={reconnectNonce} data-session={terminalSession.id} data-command={runRequest?.command}><button onClick={() => onTerminalIDChange?.('')}>Expire</button><button onClick={() => { onTerminalIDChange?.('pty_live'); onStatusChange?.('connected') }}>Connect</button></div>,
+  InteractiveTerminal: ({ visible, reconnectNonce, session: terminalSession, cwd, runRequest, onTerminalIDChange, onStatusChange }: { visible?: boolean; reconnectNonce?: number; session: Session; cwd?: string; runRequest?: { command: string }; onTerminalIDChange?: (id: string) => void; onStatusChange?: (status: 'connected') => void }) => <div data-testid="terminal-instance" data-visible={visible ? 'yes' : 'no'} data-reconnect={reconnectNonce} data-session={terminalSession.id} data-command={runRequest?.command} data-cwd={cwd}><button onClick={() => onTerminalIDChange?.('')}>Expire</button><button onClick={() => { onTerminalIDChange?.('pty_live'); onStatusChange?.('connected') }}>Connect</button></div>,
 }))
 
 const session = { id: 'ses_multi', project_path: '/tmp/project' } as Session
@@ -85,8 +86,25 @@ describe('TerminalWorkspace', () => {
     render(<TerminalWorkspace session={session} height={300} visible={true} runRequest={{ id: 7, command: 'npm test', cwd: 'services/frontend', label: 'npm test', target: 'host', openNew: true }} onHeight={() => undefined} onError={() => undefined} />)
     expect(screen.getAllByTestId('terminal-instance')).toHaveLength(2)
     const host = screen.getAllByTestId('terminal-instance')[1]
-    expect(host.getAttribute('data-command')).toBe("cd 'services/frontend' && npm test")
+    expect(host.getAttribute('data-command')).toBe("cd -- '/tmp/project/services/frontend' && npm test")
     expect(screen.getByRole('tab', { name: /npm test/ }).getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('creates only one execution tab when React replays mount effects', () => {
+    render(<StrictMode><TerminalWorkspace session={session} height={300} visible runRequest={{ id: 19, command: 'npm test', cwd: 'services/frontend', openNew: true }} onHeight={() => undefined} onError={() => undefined}/></StrictMode>)
+    expect(screen.getAllByTestId('terminal-instance')).toHaveLength(2)
+    expect(screen.getAllByTestId('terminal-instance')[1].getAttribute('data-command')).toBe("cd -- '/tmp/project/services/frontend' && npm test")
+  })
+
+  it('anchors reused runs without rewriting the PTY startup directory', async () => {
+    const base = { session, height: 300, visible: true, onHeight: () => undefined, onError: () => undefined }
+    const view = render(<TerminalWorkspace {...base}/> )
+    view.rerender(<TerminalWorkspace {...base} runRequest={{ id: 20, command: 'npm test', cwd: 'services/frontend' }}/>)
+    await waitFor(() => expect(screen.getByTestId('terminal-instance').getAttribute('data-command')).toBe("cd -- '/tmp/project/services/frontend' && npm test"))
+    expect(screen.getByTestId('terminal-instance').getAttribute('data-cwd')).toBe('.')
+    view.rerender(<TerminalWorkspace {...base} runRequest={{ id: 21, command: 'make check', cwd: '.' }}/>)
+    await waitFor(() => expect(screen.getByTestId('terminal-instance').getAttribute('data-command')).toBe("cd -- '/tmp/project' && make check"))
+    expect(screen.getAllByTestId('terminal-instance')).toHaveLength(1)
   })
 
   it('keeps terminal identity, status and controls on one top line', () => {

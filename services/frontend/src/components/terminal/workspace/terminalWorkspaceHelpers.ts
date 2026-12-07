@@ -4,9 +4,11 @@ export function statusLabel(status: ConnectionStatus) {
   return ({ connecting: 'a ligar…', connected: 'ligado', closed: 'encerrado', error: 'erro' })[status]
 }
 
-export function inDirectory(cwd: string, command: string) {
-  if (!cwd || cwd === '.') return command
-  return `cd ${shellQuote(cwd)} && ${command}`
+/** Editor run directories are project-relative, never relative to a live shell. */
+export function inDirectory(projectPath: string, cwd: string, command: string) {
+  const root = projectPath.replace(/\/+$/, '')
+  const directory = !cwd || cwd === '.' ? projectPath : `${root}/${cwd}`
+  return `cd -- ${shellQuote(directory)} && ${command}`
 }
 
 function shellQuote(value: string) { return `'${value.replace(/'/g, `'"'"'`)}'` }
