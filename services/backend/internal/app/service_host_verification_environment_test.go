@@ -5,78 +5,15 @@ import (
 	"os"
 	"path/filepath"
 	"strconv"
+	"strings"
 	"testing"
 	"time"
 
+	"kernl.local/harness/backend/internal/app/hostverification"
 	"kernl.local/harness/backend/internal/domain"
 )
 
-// The exact stderr of the production failure this file exists for: the gate
-// passed in the Protected runner (which installs build-essential) and then died
-// post-merge in 5 ms inside Wharnex's own control container.
 const observedCgoUnavailableOutput = "go: -race requires cgo; enable cgo by setting CGO_ENABLED=1\n"
-
-func TestUnsupportedHostGateClassification(t *testing.T) {
-	raceGate := domain.CommandSpec{Argv: []string{"go", "test", "-race", "./..."}, Cwd: "services/backend"}
-	for _, testCase := range []struct {
-		name       string
-		command    domain.CommandSpec
-		result     domain.CommandResult
-		want       bool
-		wantReason string
-	}{
-		{
-			name:       "cgo unavailable for a race build",
-			command:    raceGate,
-			result:     domain.CommandResult{ExitCode: 2, Stderr: observedCgoUnavailableOutput},
-			want:       true,
-			wantReason: unsupportedGateToolchain,
-		},
-		{
-			name:       "tool absent from the control container",
-			command:    domain.CommandSpec{Argv: []string{"pytest", "-q"}, Cwd: "."},
-			result:     domain.CommandResult{ExitCode: 127, Stderr: "sh: exec: pytest: not found\n"},
-			want:       true,
-			wantReason: unsupportedGateMissingExecutable,
-		},
-		{
-			// The whole risk of this classification is misreading a real
-			// regression as an environment gap and letting it onto the host.
-			name:    "genuine test regression",
-			command: raceGate,
-			result:  domain.CommandResult{ExitCode: 1, Stdout: "--- FAIL: TestApply (0.01s)\n    want 3, got 4\nFAIL\n"},
-			want:    false,
-		},
-		{
-			name:    "genuine data race detected",
-			command: raceGate,
-			result:  domain.CommandResult{ExitCode: 66, Stdout: "WARNING: DATA RACE\nRead at 0x00c0000140a0 by goroutine 8:\n"},
-			want:    false,
-		},
-		{
-			name:    "compile error in the merged result",
-			command: raceGate,
-			result:  domain.CommandResult{ExitCode: 1, Stderr: "./service.go:2784:6: undefined: unsupportedHostGates\n"},
-			want:    false,
-		},
-	} {
-		t.Run(testCase.name, func(t *testing.T) {
-			gate, ok := classifyUnsupportedHostGate(testCase.command, testCase.result)
-			if ok != testCase.want {
-				t.Fatalf("classifyUnsupportedHostGate ok = %t, want %t", ok, testCase.want)
-			}
-			if !ok {
-				return
-			}
-			if gate.Reason != testCase.wantReason {
-				t.Fatalf("reason = %q, want %q", gate.Reason, testCase.wantReason)
-			}
-			if gate.commandLine() == "" || gate.Diagnostic == "" {
-				t.Fatalf("an unsupported gate must carry its argv and diagnostic: %+v", gate)
-			}
-		})
-	}
-}
 
 // writeFailingGate installs an executable that reproduces a command failing
 // with a given diagnostic and exit code, so the post-merge loop can be driven
@@ -103,9 +40,56 @@ func shellQuote(value string) string {
 	return quoted + "'"
 }
 
-// applyWithPostMergeGate drives a complete Git-native Apply whose single
+func applyWithPostMergeGate(t *testing.T, gate string, _ int) (*Service, string, domain.Session, error) {
+	t.Helper()
+	return applyWithHostVerification(t, domain.CommandSpec{Argv: []string{gate}, Cwd: ".", TimeoutSeconds: 30, ExpectedExitCodes: []int{0}})
+}
+
+func TestPostMergeGateTheHostCannotRunDoesNotDiscardTheVerifiedCandidate(t *testing.T) {
+	gate := writeFailingGate(t, observedCgoUnavailableOutput, 2)
+	service, host, applied, err := applyWithPostMergeGate(t, gate, 2)
+	if err != nil {
+		t.Fatalf("an unrunnable host gate must not fail the Apply: %v", err)
+	}
+	if applied.State != "applied" {
+		t.Fatalf("session state = %q, want applied", applied.State)
+	}
+	if applied.LastRepairError != "" {
+		t.Fatalf("no repair error may be recorded for an environment fault: %q", applied.LastRepairError)
+	}
+	merged, readErr := os.ReadFile(filepath.Join(host, "app.go"))
+	if readErr != nil || string(merged) != "package main\n\nfunc main() {}\n" {
+		t.Fatalf("the verified change was reverted: body=%q err=%v", merged, readErr)
+	}
+
+	var unsupported, summarized bool
+	for _, event := range service.bus.History(applied.ID) {
+		unsupported = unsupported || event.Type == "integration.verification_unsupported" && event.Data["reason"] == hostverification.UnsupportedToolchain
+		summarized = summarized || event.Type == "host.applied" && event.Data["unverified_host_gates"] != nil
+	}
+	if !unsupported || !summarized {
+		t.Fatalf("missing unsupported-gate evidence: gate=%t summary=%t", unsupported, summarized)
+	}
+}
+
+func TestPostMergeRegressionStillRevertsTheHost(t *testing.T) {
+	gate := writeFailingGate(t, "--- FAIL: TestEntryPoint (0.00s)\n    want 3, got 4\nFAIL\n", 1)
+	_, host, applied, err := applyWithPostMergeGate(t, gate, 1)
+	if err == nil {
+		t.Fatal("a real post-merge regression must still fail the Apply")
+	}
+	if applied.State == "applied" {
+		t.Fatal("a real post-merge regression must not reach the applied state")
+	}
+	reverted, readErr := os.ReadFile(filepath.Join(host, "app.go"))
+	if readErr != nil || string(reverted) != "package main\n" {
+		t.Fatalf("the host was not reverted: body=%q err=%v", reverted, readErr)
+	}
+}
+
+// applyWithHostVerification drives a complete Git-native Apply whose single
 // post-merge verification gate is the supplied failing executable.
-func applyWithPostMergeGate(t *testing.T, gate string, exitCode int) (*Service, string, domain.Session, error) {
+func applyWithHostVerification(t *testing.T, gate domain.CommandSpec) (*Service, string, domain.Session, error) {
 	t.Helper()
 	requireGitForApp(t)
 	service, _ := gitSurfaceService(t)
@@ -133,7 +117,7 @@ func applyWithPostMergeGate(t *testing.T, gate string, exitCode int) (*Service, 
 		Protocol: domain.ProtocolV1, PlanID: "plan_gate", RequestID: "req_gate", Status: "ready",
 		Summary: "Add the application entry point.", CommitMessage: "feat(app): add entry point", Risk: "low",
 		Operations:   []domain.Operation{{Type: "apply_patch", Patch: "--- a/app.go\n+++ b/app.go\n@@ -1 +1,3 @@\n package main\n+\n+func main() {}\n"}},
-		Verification: []domain.CommandSpec{{Argv: []string{gate}, Cwd: ".", TimeoutSeconds: 30, ExpectedExitCodes: []int{0}}},
+		Verification: []domain.CommandSpec{gate},
 	}
 	if _, err := service.store.Update(started.ID, func(item *domain.Session) error {
 		item.State = "verified"
@@ -155,63 +139,59 @@ func applyWithPostMergeGate(t *testing.T, gate string, exitCode int) (*Service, 
 	return service, host, applied, applyErr
 }
 
-// A gate the host verification environment cannot run at all yields no verdict
-// about the merge. Reverting a verified candidate over it — and spending a
-// repair round asking the planner to fix source that was never implicated — is
-// the production defect this test pins closed.
-func TestPostMergeGateTheHostCannotRunDoesNotDiscardTheVerifiedCandidate(t *testing.T) {
-	gate := writeFailingGate(t, observedCgoUnavailableOutput, 2)
-	service, host, applied, err := applyWithPostMergeGate(t, gate, 2)
-	if err != nil {
-		t.Fatalf("an unrunnable host gate must not fail the Apply: %v", err)
-	}
-	if applied.State != "applied" {
-		t.Fatalf("session state = %q, want applied", applied.State)
-	}
-	if applied.LastRepairError != "" {
-		t.Fatalf("no repair error may be recorded for an environment fault: %q", applied.LastRepairError)
-	}
-	merged, readErr := os.ReadFile(filepath.Join(host, "app.go"))
-	if readErr != nil || string(merged) != "package main\n\nfunc main() {}\n" {
-		t.Fatalf("the verified change was reverted: body=%q err=%v", merged, readErr)
-	}
-
-	// Silence is not acceptable here: the operator has to be told which
-	// corroboration this Apply went without, and why.
-	var unsupported, appliedEvent *domain.Event
-	history := service.bus.History(applied.ID)
-	for index := range history {
-		switch history[index].Type {
-		case "integration.verification_unsupported":
-			unsupported = &history[index]
-		case "host.applied":
-			appliedEvent = &history[index]
+func TestApplyAttributesHostTypeScriptVerification(t *testing.T) {
+	for _, regression := range []bool{false, true} {
+		name := "existing diagnostics remain a warning"
+		if regression {
+			name = "new details under the same header roll back the merge"
 		}
-	}
-	if unsupported == nil {
-		t.Fatal("an unrunnable gate must publish integration.verification_unsupported")
-	}
-	if unsupported.Data["reason"] != unsupportedGateToolchain {
-		t.Fatalf("event reason = %v, want %q", unsupported.Data["reason"], unsupportedGateToolchain)
-	}
-	if appliedEvent == nil || appliedEvent.Data["unverified_host_gates"] == nil {
-		t.Fatalf("host.applied must name the gates it went without: %+v", appliedEvent)
-	}
-}
-
-// The counterpart contract: an ordinary failure of the same gate still reverts
-// the host. Classifying too widely would put unverified code on the host.
-func TestPostMergeRegressionStillRevertsTheHost(t *testing.T) {
-	gate := writeFailingGate(t, "--- FAIL: TestEntryPoint (0.00s)\n    want 3, got 4\nFAIL\n", 1)
-	_, host, applied, err := applyWithPostMergeGate(t, gate, 1)
-	if err == nil {
-		t.Fatal("a real post-merge regression must still fail the Apply")
-	}
-	if applied.State == "applied" {
-		t.Fatal("a real post-merge regression must not reach the applied state")
-	}
-	reverted, readErr := os.ReadFile(filepath.Join(host, "app.go"))
-	if readErr != nil || string(reverted) != "package main\n" {
-		t.Fatalf("the host was not reverted: body=%q err=%v", reverted, readErr)
+		t.Run(name, func(t *testing.T) {
+			bin := t.TempDir()
+			t.Setenv("PATH", bin+string(os.PathListSeparator)+os.Getenv("PATH"))
+			candidateDetail := "Existing type detail"
+			if regression {
+				candidateDetail = "New type detail"
+			}
+			node := `#!/bin/sh
+line=18
+detail="Existing type detail"
+if grep -q 'func main()' app.go; then
+	line=42
+	detail=` + shellQuote(candidateDetail) + `
+fi
+printf 'src/App.tsx(%s,7): error TS2769: No overload matches this call.\n  %s\n' "$line" "$detail"
+exit 2
+`
+			if err := os.WriteFile(filepath.Join(bin, "node"), []byte(node), 0o700); err != nil {
+				t.Fatal(err)
+			}
+			service, host, item, err := applyWithHostVerification(t, domain.CommandSpec{
+				Argv: []string{"node", "node_modules/typescript/bin/tsc", "-p", "tsconfig.app.json", "--noEmit"},
+				Cwd:  ".", TimeoutSeconds: 30, ExpectedExitCodes: []int{0},
+			})
+			content, readErr := os.ReadFile(filepath.Join(host, "app.go"))
+			if readErr != nil {
+				t.Fatal(readErr)
+			}
+			if regression {
+				if err == nil || !strings.Contains(err.Error(), "New type detail") || strings.Contains(string(content), "func main()") {
+					t.Fatalf("unattributed regression or missing rollback: %v, %s", err, content)
+				}
+				execution := applyRepairExecution(&domain.ExecutionResult{PlanID: "workflow_plan"}, err)
+				if execution.PlanID != "plan_gate" || len(execution.Commands) != 1 || execution.Commands[0].ExitCode != 2 {
+					t.Fatalf("repair lost the actual failed plan or command: %+v", execution)
+				}
+				return
+			}
+			if err != nil || item.State != "applied" || !strings.Contains(string(content), "func main()") {
+				t.Fatalf("baseline diagnostics blocked integration: %v, %s, %s", err, item.State, content)
+			}
+			for _, event := range service.bus.History(item.ID) {
+				if event.Type == "integration.verification_baseline_unchanged" && event.Data["target"] == "host" {
+					return
+				}
+			}
+			t.Fatal("missing audit warning for the preserved diagnostics")
+		})
 	}
 }

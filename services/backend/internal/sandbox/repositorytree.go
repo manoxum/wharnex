@@ -89,6 +89,10 @@ func ValidateRepositoryIntegrations(ctx context.Context, hostRoot string, integr
 	return repositorytree.Validate(ctx, hostRoot, integrations)
 }
 
+func CheckNestedPatchBaseline(ctx context.Context, workspaceRoot string, paths []string) error {
+	return repositorytree.CheckPatchBaseline(ctx, workspaceRoot, paths)
+}
+
 // MergeRepositoryTreeOnHost merges the superproject candidate and then moves
 // every affected submodule on the branch it had when verification started.
 // Git's ordinary submodule update checks out a detached HEAD; this branch-aware

@@ -141,9 +141,11 @@ func FailureEquivalent(baseline, post domain.CommandResult) bool {
 func DescribeAttribution(baseline, post domain.CommandResult) string {
 	introduced := NewFailures(baseline, post)
 	preExisting := PreExistingFailures(baseline, post)
-	if len(introduced) == 0 && len(preExisting) == 0 {
-		return ""
-	}
+	return FormatAttribution(introduced, preExisting)
+}
+
+// FormatAttribution describes the differences between two measured runs.
+func FormatAttribution(introduced, preExisting []string) string {
 	var out strings.Builder
 	if len(introduced) > 0 {
 		out.WriteString("Introduced by this change (fix these): ")

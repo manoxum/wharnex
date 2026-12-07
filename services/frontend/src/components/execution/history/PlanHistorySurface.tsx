@@ -1,4 +1,6 @@
-import { useMemo, useState, type ReactNode } from 'react'
+import { SimplifiedResourceContext } from '../../presentation/workbench/resources/resourceContext'
+import { ResourceDetails } from '../../presentation/workbench/resources/ResourceDetails'
+import { useContext, useMemo, useState, type ReactNode } from 'react'
 import type { HarnessEvent, Session } from '../../../types'
 import type { WorkspaceChat } from '../../../lib/chat/history/workspaceMemory'
 import { collectPlanActivities, mainRequestRoot, sessionForPlan } from '../../../lib/project/context/projectActivity'
@@ -22,11 +24,20 @@ export function PlanHistorySurface({ session, chat, events, loading, error, curr
   currentPlan: ReactNode
   renderHistoricalPlan: (session: Session) => ReactNode
 }) {
+  const simplified = useContext(SimplifiedResourceContext)
   const historyChat = useMemo<WorkspaceChat>(() => chat || ({ id: session.id, title: 'Chat atual', sessionId: session.id, createdAt: session.created_at, updatedAt: session.created_at }), [chat, session.created_at, session.id])
   const items = useMemo(() => collectPlanActivities([{ chat: historyChat, session }], { [historyChat.id]: events }), [events, historyChat, session])
   const groups = useMemo(() => groupPlans(items, session), [items, session])
-  const tailRef = useHistoryTail(groups.length)
+  const tailRef = useHistoryTail(simplified ? 0 : groups.length)
   if (!groups.length) return <>{loading && <ContentSkeleton label="A carregar histórico de planos" rows={4}/>} {error && <AuditHistoryNotice text={error} danger/>}{currentPlan}</>
+  if (simplified) return <div className="main-request-history plan-history">
+    {loading && <AuditHistoryNotice text="A atualizar histórico…"/>}{error && <AuditHistoryNotice text={error} danger/>}
+    {currentPlan}
+    <ResourceDetails title="Plan history and export" detail={`${items.length} ${items.length === 1 ? 'version' : 'versions'}`}>
+      {groups.map(group => <PlanHistoryBlock key={group.rootRequestId} group={group} session={session} currentPlan={renderHistoricalPlan(session)} renderHistoricalPlan={renderHistoricalPlan} defaultOpen={false}/>)}
+    </ResourceDetails>
+    <div ref={tailRef}/>
+  </div>
   return <div className="main-request-history plan-history">
     <AuditHistoryNotice text={loading ? 'A atualizar o histórico durável de planos…' : `${groups.length} Main Request(s) com plano registado.`} danger={Boolean(error)}/>
     {error && <AuditHistoryNotice text={error} danger/>}

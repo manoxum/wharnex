@@ -6,6 +6,25 @@ import { clearEphemeralComposerDrafts } from '../../../../lib/chat/history/works
 
 afterEach(() => { clearEphemeralComposerDrafts(); vi.restoreAllMocks(); delete window.wharnessDesktop })
 
+it('retains the draft and attachment when the Git review is cancelled', async () => {
+  const ref = panelRef()
+  const beforeSend = vi.fn().mockResolvedValueOnce(false).mockResolvedValueOnce(true)
+  const onSend = vi.fn().mockResolvedValue(undefined)
+  const view = render(<ChatPanel ref={ref} session={session} items={[]} chats={[]} activeChatId="publication-check" busy={false} attachmentsEnabled onBeforeSend={beforeSend} onSend={onSend} {...chatActions}/>)
+  const file = new File(['draft'], 'pending.txt')
+  fireEvent.change(view.container.querySelector('input[type=file]')!, { target: { files: [file] } })
+  typeInComposer(ref, 'implemente o ajuste', 0)
+  const editor = ref.current!.getComposerEditor()!
+  fireEvent.keyDown(editor.root, { key: 'Enter' })
+  await waitFor(() => expect(beforeSend).toHaveBeenCalledTimes(1))
+  expect(onSend).not.toHaveBeenCalled()
+  expect(composerText(ref)).toBe('implemente o ajuste')
+  expect(screen.getByText('pending.txt')).toBeTruthy()
+
+  fireEvent.keyDown(editor.root, { key: 'Enter' })
+  await waitFor(() => expect(onSend).toHaveBeenCalledWith('implemente o ajuste', [file], [], expect.any(Object), 'direct'))
+})
+
 it('recalls sent prompts with attachments and returns to the complete current draft', async () => {
   const ref = panelRef()
   const onSend = vi.fn().mockResolvedValue(undefined)

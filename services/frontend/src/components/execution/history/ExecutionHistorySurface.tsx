@@ -1,5 +1,7 @@
+import { SimplifiedResourceContext } from '../../presentation/workbench/resources/resourceContext'
+import { ExecutionDetailControls } from './ExecutionDetailControls'
 import { projectExecutionEvidence } from '../../../lib/execution/evidence'
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useContext, useEffect, useMemo, useRef, useState } from 'react'
 import type { HarnessEvent, Session } from '../../../types'
 import { buildExecutionTimeline, groupExecutionSubtasks, type ExecutionSubtaskGroup, type ExecutionTimelineEntry, type ExecutionTimelineOverview } from '../../../lib/execution/history/executionTimeline'
 import { groupMainRequestActivity } from '../../../lib/project/context/projectActivity'
@@ -55,6 +57,7 @@ function ExecutionHistoryBlock({ group, session, defaultOpen, allowActive, activ
 }
 
 export function TerminalView({ session, events, compact = false, allowActive = true, activeRequestId = '' }: { session: Session; events: HarnessEvent[]; compact?: boolean; allowActive?: boolean; activeRequestId?: string }) {
+  const simplified = useContext(SimplifiedResourceContext)
   const entries = useMemo(() => buildExecutionTimeline(events), [events])
   const subtasks = useMemo(() => groupExecutionSubtasks(entries), [entries])
   const [expanded, setExpanded] = useState<Set<string>>(() => new Set())
@@ -64,13 +67,14 @@ export function TerminalView({ session, events, compact = false, allowActive = t
     const expandable = entries.filter((entry) => (entry.kind === 'command' || entry.kind === 'patch') && (entry.output || entry.rationale))
     const added = expandable.filter((entry) => !openedEntries.current.has(entry.id))
     added.forEach((entry) => openedEntries.current.add(entry.id))
-    if (added.length) setExpanded((current) => new Set([...current, ...added.map((entry) => entry.id)]))
+    if (added.length) setExpanded((current) => new Set([...current, ...added.filter(entry => !simplified || entry.running || entry.tone === 'fail' || entry.id === expandable.at(-1)?.id).map((entry) => entry.id)]))
     if (!compact) endRef.current?.scrollIntoView?.({ block: 'end' })
-  }, [entries, compact])
+  }, [entries, compact, simplified])
   useEffect(() => { if (!compact) endRef.current?.scrollIntoView?.({ block: 'end' }) }, [compact, events.length])
   if (!events.length) return <ExecutionEmpty/>
   const overview = executionActivityOverview(entries, allowActive, activeRequestId)
   return <div className="execution-view">
+    {simplified && <ExecutionDetailControls count={entries.length} expand={() => setExpanded(new Set(entries.filter(entry => entry.output || entry.rationale).map(entry => entry.id)))} collapse={() => setExpanded(new Set())}/>}
     {!compact && <div className="execution-overview"><div><span className="panel-kicker">Execução observável</span><h3>{executionOverviewTitle(overview)}</h3><p>Expanda uma subtarefa para consultar comandos, propósito, stdout, stderr, erros, data/hora e duração.</p></div><StatusPill tone={overview === 'failed' ? 'danger' : overview === 'active' || overview === 'waiting' ? 'warning' : 'success'}>{executionStatus(overview)}</StatusPill></div>}
     <div className="execution-timeline execution-subtask-list">
       {subtasks.map((group, index) => {

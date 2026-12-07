@@ -1,4 +1,8 @@
 export const CHATGPT_REASONING_EFFORTS = Object.freeze(['instant', 'medium', 'high'])
+export const CHATGPT_OBSERVED_EFFORTS = Object.freeze([...CHATGPT_REASONING_EFFORTS, 'extra-high', 'pro'])
+
+const MISSING_EFFORT_CONTROL = new Set(['effort-composer-unavailable', 'effort-control-unavailable'])
+const EFFORT_READINESS_RECHECKS = 3
 
 export function normalizeChatGPTReasoningEffort(value, fallback = 'high') {
   const normalized = String(value || '').trim().toLowerCase()
@@ -21,18 +25,31 @@ export async function ensureChatGPTReasoningEffort({
   cycle,
   wait = (milliseconds) => new Promise((resolve) => setTimeout(resolve, milliseconds)),
   settleMs = 180,
+  waitForControl = false,
 }) {
   const wanted = normalizeChatGPTReasoningEffort(target)
   const seen = []
-  for (let attempt = 0; attempt <= CHATGPT_REASONING_EFFORTS.length; attempt += 1) {
-    const result = await observe()
-    if (!result?.ok || !CHATGPT_REASONING_EFFORTS.includes(result.effort)) {
+  for (let attempt = 0; attempt <= CHATGPT_OBSERVED_EFFORTS.length - 1; attempt += 1) {
+    let result = await observe()
+    if (waitForControl && attempt === 0) {
+      for (let check = 0; check < EFFORT_READINESS_RECHECKS && MISSING_EFFORT_CONTROL.has(result?.state); check += 1) {
+        await wait(settleMs)
+        result = await observe()
+      }
+    }
+    if (!result?.ok || !CHATGPT_OBSERVED_EFFORTS.includes(result.effort)) {
       console.warn(`[chatgpt-effort] unavailable state=${String(result?.state || 'unknown')} labels=${JSON.stringify((result?.labels || []).slice(0, 8).map((label) => String(label).slice(0, 120)))}`)
       throw Object.assign(new Error(`ChatGPT reasoning effort is unavailable (${String(result?.state || 'unknown')})`), { retryTransport: false })
     }
     seen.push(result.effort)
     if (result.effort === wanted) return { effort: wanted, changed: attempt > 0, cycles: attempt }
-    if (attempt === CHATGPT_REASONING_EFFORTS.length) break
+    if (wanted === 'high' && (result.effort === 'extra-high' || result.effort === 'pro')) {
+      return { effort: wanted, observedEffort: result.effort, changed: attempt > 0, cycles: attempt }
+    }
+    if (result.effort === 'pro') {
+      throw Object.assign(new Error('ChatGPT is set to Pro. Set Wharnex intelligence to High or choose a model with the requested thinking level in Engine.'), { retryTransport: false })
+    }
+    if (attempt === CHATGPT_OBSERVED_EFFORTS.length - 1) break
     await cycle()
     await wait(settleMs)
   }

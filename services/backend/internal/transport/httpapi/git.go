@@ -30,6 +30,7 @@ func (a *API) registerGitRoutes(mux *http.ServeMux) {
 	mux.HandleFunc("GET /api/sessions/{id}/git/history/{sha}", a.gitHistoryCommit)
 	mux.HandleFunc("GET /api/sessions/{id}/git/merge-candidates", a.gitMergeCandidates)
 	mux.HandleFunc("GET /api/sessions/{id}/git/unpushed", a.gitUnpushed)
+	mux.HandleFunc("GET /api/sessions/{id}/git/publication-check", a.gitPublicationCheck)
 	mux.HandleFunc("GET /api/sessions/{id}/git/unpushed/{sha}", a.gitUnpushedCommit)
 	mux.HandleFunc("POST /api/sessions/{id}/git/preview", a.gitPreview)
 	mux.HandleFunc("PUT /api/sessions/{id}/git/commit-mode", a.setGitCommitMode)

@@ -145,38 +145,6 @@ func (s *Service) settleAlreadyIntegratedApply(sessionID string, item domain.Ses
 	return updated, nil
 }
 
-// recordHostApplyFailure persists an Apply failure together with its
-// classification, and publishes both.
-//
-// The execution path has classified its own failures for some time — a sandbox
-// that ran out of memory or disk is named as such, keeps its candidate, and
-// hands the operator a host-side remedy, because no source change is its fix.
-// Apply never did any of that: it recorded the raw message and returned. A
-// session whose host build was OOM-killed (`signal: killed`) therefore stayed
-// in `verified` with a verified candidate, an empty FailureKind, no published
-// remedy and no retry — a chat that had done all its work and then silently
-// stopped, which is the deadlock shape the recovery invariant exists to forbid.
-//
-// The session state is deliberately left alone. `verified` is the truth — the
-// candidate really is verified and really can be applied again once the
-// operator clears the host condition — and it is also the state Apply accepts,
-// so naming the cause must not cost the session its way back.
-func (s *Service) recordHostApplyFailure(sessionID, planID string, failure error, rolledBackPatches int) (domain.Session, error) {
-	kind := classifyExecutionFailure(failure)
-	updated, err := s.store.Update(sessionID, func(current *domain.Session) error {
-		current.LastRepairError = failure.Error()
-		if kind != "" {
-			current.FailureKind = kind
-		}
-		return nil
-	})
-	s.bus.Publish(sessionID, "host.apply_failed", map[string]any{
-		"plan_id": planID, "error": failure.Error(),
-		"rolled_back_patch_count": rolledBackPatches, "failure_kind": kind,
-	})
-	return updated, err
-}
-
 // supersededConflictResolution reconstructs, from durable request lineage,
 // which pending candidates a conflict-resolution round has already replaced.
 //

@@ -25,7 +25,7 @@ import { ProjectSettings } from '../../components/project'
 import { Icon } from '../../components/presentation'
 import { clearActiveWorkspace, deriveChatTitle, plannerChatTitle, loadActiveWorkspace, loadArchivedWorkspaceChats, loadSavedWorkspaceChats, loadChat, loadLegacyChat, loadAutomationMode, loadEffortLevel, loadRecentWorkspaces, loadWorkspaceChats, loadPendingProjectLaunch, loadPendingProjectPrompt, newWorkspaceChat, rememberRecent, reorderWorkspaceChats, restoreArchivedChat as restoreStoredChat, restoreSavedChat as restoreStoredSavedChat, saveActiveWorkspace, saveComposerDraft, saveComposerFileDraft, BOOTSTRAP_PROMPT_PREFIX, clearPendingProjectLaunch, clearPendingProjectPrompt, durableWorkspaceChat, saveAutomationMode, saveChat, saveEffortLevel, saveExecutionMode, saveWorkspaceChats, type ChatNaming, type WorkspaceChat, attachmentPromptSuffix, encodeChatAttachments, canonicalizeDirectives, projectFileReferenceSuffix, requiresProjectContextTransport, promptDeliveryFailureKind, type PromptDeliveryFailureKind, mergeDurableChatItems, activeChatBusy, contextIncrementMeta, contextIncrementNotice } from '../../lib/chat'
 import { chatgptConversationURL, desktopBridge, isDesktop, sameChatGPTConversation, confirmDialog, subscribeHeaderPopover, buildDesktopTrayProjectState, dispatchDesktopTrayProjectAction } from '../../lib/desktop'
-import { conflictAutoDispatchable, gitConflictChatTitle } from '../../lib/git'
+import { confirmGitPublication, conflictAutoDispatchable, gitConflictChatTitle } from '../../lib/git'
 import { embeddedProjectInitiallyActive, embeddedProjectPath, persistOperationalEvidence, storedAttachmentFile, withProjectTodoPrePlan, reconcileTunnelConfig } from '../../lib/project'
 import { errorMessage as messageOf, subscribeWorkspaceRailLayout, workspaceSurfaceKey, workspaceSurfaceRequest, workspaceSurfaceTarget as createWorkspaceSurfaceTarget, workspaceSurfaceURL, type WorkspaceSplitDirection, type WorkspaceSurfaceTarget } from '../../lib/workspace'
 import { effortAttemptLimit } from '../agent'
@@ -1406,6 +1406,17 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     await send(message, attachments, projectFiles, artifacts, 'direct', 'execution_plan_adjustment')
   }
 
+  async function confirmImplementationStart(target: Session, chat: WorkspaceChat) {
+    if (target.execution_mode !== 'protected' || resolveEngine(chat, target.chat_transport_mode) !== 'whx') return true
+    return (await confirmGitPublication(target.id)) && activeChatIdRef.current === chat.id
+  }
+
+  async function beforeComposerSend(requestMode: ChatRequestMode) {
+    const chat = chats.find((entry) => entry.id === activeChatId)
+    if (!session || !chat) return false
+    return requestMode === 'plan_first' || confirmImplementationStart(session, chat)
+  }
+
   const { enqueueMainRequest, updateQueuedRequest, moveQueuedRequest, removeQueuedRequest, mergeQueuedRequest } = createQueueActions({ activeChatId, setQueuedRequestsByChat, setError })
 
   async function promoteQueuedRequest(id: string) {
@@ -2653,6 +2664,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     planAPI: api, session, chats, activeChatId, activeChatIdRef,
     setBusy, setError, acceptSessionForChat, setManualPrompt,
     mutateChatItems, updateChat, transportPlannerContinuation, appendChatItem,
+    beforeImplementation: confirmImplementationStart,
   })
 
   function changeRequestMode(mode: ChatRequestMode) { updateChat({ requestMode: mode }) }
@@ -2915,7 +2927,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     requestMode: activeChat?.requestMode || 'direct', taskInFlight, queuedRequests: queuedRequestsByChat[activeChatId] || [], transportProgress: busyChats[activeChatId] ? transportProgress : '', transportRequestId: busyChats[activeChatId] ? activePendingRequestId(session) : '',
     onExecutionMode: changeExecutionMode, onAutomationMode: changeAutomationMode, onDebugMode: changeDebugMode, onEffortLevel: changeEffortLevel, onReasoningEffort: changeReasoningEffort, onContextMode: changeContextMode, onChatTransportMode: changeChatTransportMode, onKnowledgeSharing: changeKnowledgeSharing, onToggleArtifact: toggleComposerArtifact, onRequestMode: changeRequestMode,
     onComposerTyping: notifyComposerTyping,
-    onSend: enqueueMainRequest, onAdjustExecutionPlan: adjustExecutionPlan, onPreviewBundle: previewComposerBundle, onComment: commentOnActiveTask, onQueueEdit: updateQueuedRequest, onQueueMove: moveQueuedRequest, onQueueRemove: removeQueuedRequest, onQueueMerge: mergeQueuedRequest, onQueuePromote: activeChat?.engine === 'codex' ? undefined : promoteQueuedRequest,
+    onBeforeSend: beforeComposerSend, onSend: enqueueMainRequest, onAdjustExecutionPlan: adjustExecutionPlan, onPreviewBundle: previewComposerBundle, onComment: commentOnActiveTask, onQueueEdit: updateQueuedRequest, onQueueMove: moveQueuedRequest, onQueueRemove: removeQueuedRequest, onQueueMerge: mergeQueuedRequest, onQueuePromote: activeChat?.engine === 'codex' ? undefined : promoteQueuedRequest,
     onApprovePlan: approvePlanProposal, onCorrectPlan: correctPlanProposal, onRejectPlan: rejectPlanProposal, onConfirmPrepared: confirmPreparedDraft, onDismissPrepared: dismissPreparedDraft, onRetryPreparedDelivery: retryPreparedPromptDelivery, onOpenFile: openFileFromChat, onRevertChange: revertChange, onReprocessPolicyBlock: reprocessPolicyBlock, canReprocessPolicyBlock: Boolean(session.plan && session.policy && !session.policy.allowed),
     onRepairWithGPT: repairFailureWithGPT, canRepairWithGPT: canRepairFailureWithGPT(session), onRetryDependencyNetwork: retryDependencyNetwork, canRetryDependencyNetwork: canRetryDependencyNetwork(session), onRetryTransportFailure: retryTransportFailure, onResendPendingRequest: retryPreparedPromptDelivery, onCancelPendingRequest: cancelPendingRequest,
     onNewChat: newChat, onSelectChat: selectChat, onSaveChat: async (chatId) => { await saveChatForLater(chatId) }, onArchiveChat: archiveChat, onRestoreChat: restoreArchivedChat, onDeleteArchivedChat: deleteArchivedChat, onRenameChat: renameWorkspaceChat, onGenerateChatTitle: generateWorkspaceChatTitle,

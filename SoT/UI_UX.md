@@ -19,6 +19,22 @@ Wharness is an engineering workspace, not a chatbot skin.
 
 The Agent composer exposes provider reasoning depth as **Inteligência**, with `Instantâneo`, `Médio` and `Elevado`. This control is per chat and is distinct from **Esforço**, which remains the autonomous attempt budget. Changing Inteligência persists the session choice and affects the next and subsequent provider submissions; document translation remains fixed to Instantâneo.
 
+Before accepting a new direct request in a Protected WHX chat or approving a
+proposal for implementation, Desktop MUST read the current Git publication
+state of the superproject and its initialized submodules. Uncommitted changes
+prompt the operator to review and commit the edits, with the repository and
+branch identified. Outgoing commits are informational and stay visible in the
+Git workbench. They can appear as context in the warning, but outgoing commits
+alone MUST NOT interrupt a request.
+The check uses local remote-tracking refs and grants no Git mutation or network
+authority. It runs on the send or approval gesture and has a 1.5-second
+deadline. It reads Git status without expanding untracked directories and
+reports incomplete measurements explicitly. Cancel retains the draft or
+pending proposal. The operator MAY
+explicitly continue through the warning, such as for a question or a local-only
+change. Plan proposals and existing Apply recovery retain their own entry
+points and Git safety checks.
+
 **Contexto** and **Inteligência** use compact icon-and-value choices with accessible names and tooltips, avoiding duplicated visible labels. The Agent composer also exposes **Modelo do ChatGPT** for its owned chat. Its options MUST come from a fresh structural inspection of that chat's actual model control, initiated by the user's gesture; mounting the composer MUST NOT open a remote menu. Missing or ambiguous controls expose attention without fallback model names or stale selectable options. A selection becomes current only after the remote control confirms it. The model choice is unavailable during an active request, a prepared upload or manual transport, and changing chats discards pending UI results from the previous chat. The Desktop retains the confirmed per-chat preference and validates it before transport, independently of the required reasoning-effort validation.
 
 ## Appearance themes
@@ -906,3 +922,31 @@ must not apply their tab-strip padding a second time to the outer action row.
 Knowledge places refresh and panel options beside its summary in the same row.
 Once a component exposes an inline action slot, the fallback header is hidden
 both semantically and with an explicit display override, leaving no empty band.
+
+### WHX conversation presentation (2026-12-06)
+
+WHX uses a readable centred transcript and composer with a shared 840px maximum
+measure. User prompts use a restrained rounded surface; assistant prose is open
+rather than boxed. Operational notices stay compact and expandable. Message
+copy, long-content expansion, approval, recovery, interviews, attachments and
+reference actions retain their existing handlers. The composer uses a neutral
+theme surface without the large project watermark; the typing identity remains.
+
+This is a named styling exception for an engine-specific incremental migration:
+WHX presentation is scoped to data-whx-chat using Tailwind. Shared legacy message
+and composer rules remain because CLI and manual surfaces still own them; this
+change does not alter those engines, their terminal geometry or native output.
+
+### WHX Files, Plan and Execution (2026-12-06)
+
+WHX resource tabs use compact, theme-aware surfaces and consistent spacing.
+Files starts in list/table mode, retaining cards, search, sorting, previews,
+downloads, library save and @chat reuse; protocol bundles are a labelled disclosure.
+Plan keeps execution consent, policy impact and recovery visible, while ordinary
+dependency/tool details collapse behind a summary. Host-impact tools start open.
+Plan shows the current decision before its collapsible history/export section.
+Execution initially collapses older completed command logs; the latest, live and
+failed command output remains open. Expand all/Collapse all gives direct access to every log.
+History/export, exact argv, stdout/stderr and all execution controls remain.
+The shared legacy styling is retained for other engines; the WHX resource
+presentation is a named, scoped Tailwind migration exception.

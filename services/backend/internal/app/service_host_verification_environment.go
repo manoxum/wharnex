@@ -5,16 +5,20 @@ import (
 	"errors"
 	"fmt"
 	"strings"
+	"time"
 
 	"kernl.local/harness/backend/internal/app/hostverification"
+	"kernl.local/harness/backend/internal/app/verification"
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/sandbox"
 )
 
-func (s *Service) verifyMergedHost(ctx context.Context, sessionID string, workspace sandbox.Workspace, pending []domain.PendingHostChange) ([]domain.CommandResult, []unsupportedHostGate, error) {
+var errHostVerificationDependencyNetwork = errors.New("host verification could not download a build dependency")
+
+func (s *Service) verifyMergedHost(ctx context.Context, sessionID string, workspace sandbox.Workspace, pending []domain.PendingHostChange, baseline map[int]domain.CommandResult) ([]domain.CommandResult, []unsupportedHostGate, error) {
 	var commands []domain.CommandResult
 	var unsupported []unsupportedHostGate
-	for _, run := range dedupedIntegrationVerifications(pending) {
+	for index, run := range dedupedIntegrationVerifications(pending) {
 		planID, command := pending[run.index].Plan.PlanID, run.command
 		s.bus.Publish(sessionID, "integration.verification_started", map[string]any{"plan_id": planID, "argv": command.Argv, "target": "host"})
 		result, runErr := s.runCommandWithRunner(ctx, sessionID, s.hostRunner, workspace, command, "host")
@@ -26,10 +30,15 @@ func (s *Service) verifyMergedHost(ctx context.Context, sessionID string, worksp
 		diagnostic := commandResultDiagnostic(result)
 		if gate, unavailable := classifyUnsupportedHostGate(command, result); runErr == nil && unavailable {
 			unsupported = append(unsupported, gate)
-			s.bus.Publish(sessionID, "integration.verification_unsupported", gate.event(planID))
+			s.bus.Publish(sessionID, "integration.verification_unsupported", gate.Event(planID))
 			continue
 		}
-		if runErr == nil {
+		commandFailed := runErr == nil
+		if commandFailed {
+			diagnostic, unchanged := s.attributeHostTypecheck(sessionID, planID, command, baseline[index], result)
+			if unchanged {
+				continue
+			}
 			runErr = fmt.Errorf("post-merge verification failed: %s (exit %d): %s", strings.Join(command.Argv, " "), result.ExitCode, diagnostic)
 		}
 		// Build drivers can put the real errno on stdout while stderr contains
@@ -40,106 +49,105 @@ func (s *Service) verifyMergedHost(ctx context.Context, sessionID string, worksp
 			})
 			return commands, unsupported, errors.Join(ErrHostWorkingStateBlocked, blocked, runErr)
 		}
-		return commands, unsupported, plannerRepairableApplyFailure(wrapHostDependencyState(runErr, diagnostic))
+		if commandFailed && (hostverification.PrismaEngineFetchFailed(result.Stdout, result.Stderr) || isDependencyNetworkDiagnostic(diagnostic)) {
+			return commands, unsupported, errors.Join(errHostVerificationDependencyNetwork, runErr)
+		}
+		if commandFailed && hostverification.SWCBindingUnavailable(result.Stdout, result.Stderr) {
+			return commands, unsupported, localApplyRecoveryFailure(fmt.Errorf(
+				"restore the SWC native dependency for the host platform in %s using the project's lockfile: %w", command.Cwd, runErr,
+			))
+		}
+		if !commandFailed || result.ExitCode < 0 {
+			return commands, unsupported, localApplyRecoveryFailure(runErr)
+		}
+		failure := &hostVerificationFailure{cause: wrapHostDependencyState(runErr, diagnostic), planID: planID, command: result}
+		return commands, unsupported, plannerRepairableApplyFailure(failure)
 	}
 	return commands, unsupported, nil
 }
 
-// Post-merge verification re-runs the plan's own gates against the real merged
-// host tree. Those gates already passed in the Protected runner image, which
-// carries the project build toolchain; the host re-run happens in Wharnex's own
-// control container, whose inventory is deliberately narrower. When that
-// container cannot run a gate AT ALL, the gate returns no verdict about the
-// merge — and treating "no verdict" as "failed" is what reverted a verified
-// candidate and spent a repair round on source that was never implicated.
-//
-// Production evidence: `go test -race ./...` passed in the runner and failed
-// post-merge in 5 ms with "go: -race requires cgo; enable cgo by setting
-// CGO_ENABLED=1". No patch can add a C compiler to the container Wharnex
-// itself runs in.
-//
-// This is the infrastructure-fault rule of the execution environment
-// disclosure invariant applied to the host verification phase: such a fault
-// MUST NOT consume an automatic repair round and MUST NOT discard a verified
-// executable payload. The gate is recorded as unverified on host, loudly, and
-// integration continues on the Protected verdict it already has.
+type unsupportedHostGate = hostverification.UnsupportedGate
 
-// unsupportedGateReason is the closed set of reasons the host verification
-// environment can be proven unable to run a gate. It is a Wharnex measurement
-// of its own container, never planner-supplied text.
-const (
-	unsupportedGateMissingExecutable = "missing_executable"
-	unsupportedGateToolchain         = "toolchain_capability_unavailable"
-)
-
-// unsupportedHostGate is one verification command the host environment could
-// not run, kept so the operator is told exactly which corroboration the Apply
-// went without.
-type unsupportedHostGate struct {
-	Argv       []string
-	Cwd        string
-	ExitCode   int
-	Reason     string
-	Executable string
-	Diagnostic string
-}
-
-// classifyUnsupportedHostGate decides whether a failed post-merge command
-// failed because of the environment rather than the merged content. It reads
-// only the recorded command result, exactly like detectResourceExhaustion:
-// the marker usually reaches us as the driver's own stderr while the error
-// carries nothing but a non-zero exit code.
-//
-// It is deliberately conservative. Anything it does not positively recognize
-// stays an ordinary verification failure, because misreading a real regression
-// as an environment gap would let broken code onto the host.
 func classifyUnsupportedHostGate(command domain.CommandSpec, result domain.CommandResult) (unsupportedHostGate, bool) {
-	diagnostic := commandResultDiagnostic(result)
-	gate := unsupportedHostGate{
-		Argv:       append([]string(nil), command.Argv...),
-		Cwd:        command.Cwd,
-		ExitCode:   result.ExitCode,
-		Diagnostic: truncateRepairText(diagnostic, 2000),
-	}
-	if len(command.Argv) > 0 {
-		gate.Executable = strings.TrimSpace(command.Argv[0])
-	}
-	switch {
-	case sandbox.IsMissingExecutableDiagnostic(result.ExitCode, diagnostic):
-		gate.Reason = unsupportedGateMissingExecutable
-	case sandbox.IsUnsupportedToolchainDiagnostic(diagnostic):
-		gate.Reason = unsupportedGateToolchain
-	default:
-		return unsupportedHostGate{}, false
-	}
-	return gate, true
+	return hostverification.ClassifyUnsupportedGate(command, result.ExitCode, commandResultDiagnostic(result))
 }
 
-// event renders the gate for the operator-facing event stream. The diagnostic
-// is included because the whole point of the classification is that the
-// operator, not the planner, decides what to do about it.
-func (g unsupportedHostGate) event(planID string) map[string]any {
-	return map[string]any{
-		"plan_id": planID, "argv": g.Argv, "cwd": g.Cwd, "target": "host",
-		"exit_code": g.ExitCode, "reason": g.Reason,
-		"executable": g.Executable, "diagnostic": g.Diagnostic,
-	}
-}
-
-func (g unsupportedHostGate) commandLine() string { return strings.Join(g.Argv, " ") }
-
-// unsupportedHostGateSummary names the gates an Apply went ahead without, for
-// the terminal `host.applied` event. Being told which corroboration is missing
-// is the operator's compensation for not being told the Apply failed.
 func unsupportedHostGateSummary(gates []unsupportedHostGate) []map[string]any {
-	if len(gates) == 0 {
+	return hostverification.UnsupportedGateSummary(gates)
+}
+
+type hostTypecheckBaseline struct {
+	head string
+	runs map[int]domain.CommandResult
+}
+
+func (b hostTypecheckBaseline) at(rollbackHead string) map[int]domain.CommandResult {
+	if b.head == "" || b.head != rollbackHead {
 		return nil
 	}
-	summary := make([]map[string]any, 0, len(gates))
-	for _, gate := range gates {
-		summary = append(summary, map[string]any{
-			"argv": gate.commandLine(), "cwd": gate.Cwd, "reason": gate.Reason,
-		})
+	return b.runs
+}
+
+// Capture only supported compiler gates before the merge, on the same host
+// workspace and with the same installed dependencies as post-merge verification.
+func (s *Service) captureHostTypecheckBaseline(ctx context.Context, sessionID string, workspace sandbox.Workspace, pending []domain.PendingHostChange) hostTypecheckBaseline {
+	var baseline hostTypecheckBaseline
+	for index, run := range dedupedIntegrationVerifications(pending) {
+		if !hostverification.DirectTypecheck(run.command) {
+			continue
+		}
+		if baseline.runs == nil {
+			head, err := sandbox.CurrentHeadSHA(ctx, workspace.Path)
+			if err != nil || head == "" {
+				return hostTypecheckBaseline{}
+			}
+			baseline = hostTypecheckBaseline{head: head, runs: make(map[int]domain.CommandResult)}
+		}
+		probeCtx, cancel := context.WithTimeout(ctx, 90*time.Second)
+		result, err := s.runCommandWithRunner(probeCtx, sessionID, s.hostRunner, workspace, run.command, "host-verification-baseline")
+		cancel()
+		if err == nil && !result.Success && result.ExitCode > 0 {
+			baseline.runs[index] = result
+		}
 	}
-	return summary
+	return baseline
+}
+
+func (s *Service) attributeHostTypecheck(sessionID, planID string, command domain.CommandSpec, baseline, result domain.CommandResult) (string, bool) {
+	if baseline.ExitCode > 0 && baseline.ExitCode == result.ExitCode {
+		introduced, existing, comparable := verification.CompareTypeScriptOutput(baseline, result)
+		if comparable && len(introduced) == 0 {
+			s.bus.Publish(sessionID, "integration.verification_baseline_unchanged", map[string]any{
+				"target": "host", "plan_id": planID, "argv": command.Argv, "cwd": command.Cwd,
+				"exit_code": result.ExitCode, "diagnostics": existing,
+			})
+			return "", true
+		}
+		if comparable && len(existing) > 0 {
+			return verification.FormatAttribution(introduced, existing), false
+		}
+	}
+	if result.Stdout != "" && result.Stderr == fmt.Sprintf("exit status %d", result.ExitCode) {
+		return result.Stdout, false
+	}
+	return commandResultDiagnostic(result), false
+}
+
+type hostVerificationFailure struct {
+	cause   error
+	planID  string
+	command domain.CommandResult
+}
+
+func (e *hostVerificationFailure) Error() string { return e.cause.Error() }
+func (e *hostVerificationFailure) Unwrap() error { return e.cause }
+
+func applyRepairExecution(last *domain.ExecutionResult, cause error) *domain.ExecutionResult {
+	var hostFailure *hostVerificationFailure
+	if !errors.As(cause, &hostFailure) {
+		return last
+	}
+	return &domain.ExecutionResult{
+		PlanID: hostFailure.planID, Commands: []domain.CommandResult{hostFailure.command}, Error: cause.Error(),
+	}
 }

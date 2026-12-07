@@ -79,7 +79,7 @@ var hostApplyNetworkBackoff = 15 * time.Second
 func (s *Service) applyToHostWithLocalRetry(ctx context.Context, sessionID string) (domain.Session, error) {
 	item, err := s.applyToHostLocked(ctx, sessionID)
 	for attempt := 1; attempt <= hostApplyNetworkRetries; attempt++ {
-		if err == nil || !isDependencyNetworkDiagnostic(err.Error()) {
+		if !canRetryHostApplyNetwork(err) {
 			return item, err
 		}
 		s.bus.Publish(sessionID, "integration.network_retry", map[string]any{
@@ -94,6 +94,12 @@ func (s *Service) applyToHostWithLocalRetry(ctx context.Context, sessionID strin
 		item, err = s.applyToHostLocked(ctx, sessionID)
 	}
 	return item, err
+}
+
+func canRetryHostApplyNetwork(err error) bool {
+	var local *localApplyRecoveryError
+	return err != nil && !errors.As(err, &local) &&
+		(errors.Is(err, errHostVerificationDependencyNetwork) || isDependencyNetworkDiagnostic(err.Error()))
 }
 
 // integrationEscalation is the decision about who resolves an integration

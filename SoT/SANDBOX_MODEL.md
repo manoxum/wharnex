@@ -101,6 +101,15 @@ authorizes the bounded repository tree as one post-verification transaction. An
 integration retry reuses that decision and does not request a second Apply
 approval. The authorization does not cover remote pushes or unrelated nested Git repositories.
 
+Before applying patches to a Git-backed Protected copy, Wharnex checks the
+plan's nested write paths against the copied submodules' uncommitted state.
+An overlap is a local execution block before verification or publication of a
+candidate. Staging a whole touched path would otherwise include the operator's
+edits in the verified commit. Edits outside the write set still permit isolated
+verification. Apply rechecks all owned submodule worktrees before its first
+merge, so a known dirty checkout retains the verified candidate without a
+partial host merge or a new planner round.
+
 The skip reporting rule for generic reconciliation MUST NOT turn a failed
 owned repository-tree update into a completed integration. Owned checkout
 failures block host verification and Apply completion, roll back the bounded

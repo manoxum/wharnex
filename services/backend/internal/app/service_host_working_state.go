@@ -26,37 +26,6 @@ import (
 // put at risk.
 var ErrHostWorkingStateBlocked = errors.New("host working tree must be resolved before verified changes can be integrated")
 
-// failHostStateBlocked retains the verified candidate, classifies the refusal
-// so the UI can offer the operator's own remedy instead of a repair prompt,
-// and returns the actionable message.
-func (s *Service) failHostStateBlocked(
-	sessionID string,
-	item domain.Session,
-	planID string,
-	blocked *hostrepo.BlockedError,
-	abort func(error) error,
-) (domain.Session, error) {
-	detail := hostStateBlockedDetail(blocked)
-	updated, err := s.store.Update(sessionID, func(current *domain.Session) error {
-		// PendingHostChanges is deliberately untouched: the candidate is
-		// verified and still applies, so Apply must remain available the
-		// moment the operator clears the condition.
-		current.LastRepairError = detail
-		current.FailureKind = domain.FailureKindHostWorkingStateBlocked
-		return nil
-	})
-	if err != nil {
-		return item, abort(fmt.Errorf("%s; retain host apply refusal for correction: %w", detail, err))
-	}
-	s.bus.Publish(sessionID, "host.apply_blocked", map[string]any{
-		"plan_id": planID,
-		"reason":  string(blocked.Reason),
-		"paths":   blocked.Paths,
-		"remedy":  blocked.Remedy,
-	})
-	return updated, abort(fmt.Errorf("%w: %s", ErrHostWorkingStateBlocked, detail))
-}
-
 // ErrSubmoduleWrite marks a change plan whose patch set writes inside a Git
 // submodule of the open project.
 var ErrSubmoduleWrite = errors.New("change targets a Git submodule that is unavailable for repository-tree integration")

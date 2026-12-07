@@ -18,6 +18,15 @@ Wharnex adds a separate, closed `reasoning_effort` contract with `instant`, `med
 - Every Agent, continuation and Orchestrator provider request carries the normalized selection.
 - The OpenAI adapter maps the choice to the configured model's supported Responses API value. The mapping is explicit and covered by request-body tests rather than assumed to be uniform across models.
 - The Desktop serializes reasoning enforcement with prompt submission. It observes only the composer control, uses trusted native input to change it, and re-observes the control before sending. Unknown, absent or ambiguous state blocks submission.
+- In consumer ChatGPT, a verified `Extra High` or `Pro` selection also satisfies
+  `high`; the Desktop preserves the selected provider mode and records which
+  mode it observed. These are observed modes, not new values for the stored
+  setting or the API adapter. An explicit lower setting must be verified at its
+  own level, and the Desktop must not switch away from a selected Pro model
+  merely to satisfy it.
+- Before upload the Desktop may give the same owned composer a short bounded
+  interval to expose its effort control after a remount. An unknown or
+  ambiguous label still blocks before upload.
 - `TRANSLATE_MARKDOWN` always overrides the session value with `instant` because translation is a bounded utility operation.
 - The dev-only behavior probe admits `reasoning-effort` as a closed control so selector drift can be measured against an authenticated live surface without exposing response prose or generic DOM access.
 

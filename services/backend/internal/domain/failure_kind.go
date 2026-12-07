@@ -60,6 +60,10 @@ const (
 	// defect, so a new planner repair round cannot resolve it.
 	FailureKindSelfEvolutionMetadata = "self_evolution_transaction_metadata_mismatch"
 
+	// FailureKindSelfEvolutionArtifacts marks generated output the runtime user
+	// cannot replace safely before applying a verified self-evolution candidate.
+	FailureKindSelfEvolutionArtifacts = "self_evolution_artifacts_blocked"
+
 	// FailureKindStaleHostBaseline marks a retained legacy candidate that could
 	// not be safely replayed/reverified on the current host baseline. Wharnex
 	// must preserve the candidate for explicit retry/review rather than spend a
