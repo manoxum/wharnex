@@ -45,7 +45,7 @@ interface WharnessDesktopBridge {
     bindings(): Promise<{ windowId: string; projects: string[] }>
   }
   windows: {
-    info(): Promise<{ windowId: string; windowCount: number; systemLanguages?: string[] }>
+    info(): Promise<{ windowId: string; windowCount: number; maximized?: boolean; systemLanguages?: string[]; systemAccent?: string }>
     recovery(): Promise<{ active: boolean; projects: string[]; activeProject: string; pending?: boolean }>
     projects(): Promise<{ currentWindowId: string; items: Array<{ windowId: string; projectPath: string; focused: boolean }> }>
     focusProject(projectPath: string): Promise<{ ok: boolean; windowId: string; projectPath: string }>
@@ -58,6 +58,8 @@ interface WharnessDesktopBridge {
     openSurface(request: { projectPath: string; kind: 'chat' | 'editor' | 'terminal'; chatId?: string; path?: string }): Promise<{ ok: boolean; windowId: string }>
     moveSurface(request: { projectPath: string; kind: 'chat' | 'editor' | 'terminal'; chatId?: string; path?: string; screenX?: number; screenY?: number }): Promise<{ ok: boolean; action: 'moved' | 'opened' | 'blocked'; windowId?: string; reason?: string; message?: string }>
     onSurfaceReceived(callback: (payload: { surface: { projectPath: string; kind: 'chat' | 'editor' | 'terminal'; chatId?: string; path?: string } }) => void): () => void
+    onSystemAccent?(callback: (color?: string) => void): () => void
+    onMaximized?(callback: (maximized: boolean) => void): () => void
     minimize(): Promise<{ ok: boolean }>
     toggleMaximize(): Promise<{ ok: boolean; maximized: boolean }>
     close(): Promise<{ ok: boolean }>

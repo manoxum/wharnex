@@ -29,6 +29,8 @@ hash_inputs() {
         ! -path '*/node_modules/*' \
         ! -path '*/dist/*' \
         ! -path '*/coverage/*' \
+        ! -path '*/test-results/*' \
+        ! -path '*/playwright-report/*' \
         ! -name '*.log' \
         ! -name '*.tsbuildinfo' \
         -print0

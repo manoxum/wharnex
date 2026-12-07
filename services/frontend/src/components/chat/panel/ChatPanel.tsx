@@ -18,8 +18,7 @@ import { addChatAttachments, encodeChatAttachments, pastedTextChatFile, uniquify
 import { applyDirectiveKindSuggestion, applyDirectiveSuggestion, canonicalDirective, directiveKindQuery, directiveKindSuggestions, directiveQuery, directiveSuggestions, parseDirectives, removeDirective, seeDirectiveAvailable, type ComposerDirective, type DirectiveKindSuggestion, type DirectiveQuery, type ReferenceableProject } from '../../../lib/chat/composer/composerDirectives'
 import { ComposerDirectiveConfigPopover, type DirectivePopoverAnchor } from '../composer/ComposerDirectiveConfigPopover'
 import { ComposerRichEditor, type CaretRequest, type ComposerRichEditorHandle } from '../composer/ComposerRichEditor'
-import { COMPOSER_EDITOR_LAYOUT_CLASS } from '../composer/composerLayout'
-import { ComposerProjectFrame } from '../composer/frame'
+import { ComposerEditorSurface, ComposerProjectFrame } from '../composer/frame'
 import { ScopedLimitBanner } from '../../engine/holds'
 import { ChatPanelStatus } from './ChatPanelStatus'
 import { ComposerAttachmentPanel } from '../attachments/ComposerAttachmentPanel'
@@ -851,7 +850,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
 
     {transportProgress && <div className="context-publication-progress" role="status"><span className="publication-orbit"><i/><i/><i/></span><div className="context-publication-copy"><strong>A preparar rotas remotas</strong><small>{transportProgress}</small></div>{transportRequestId && onCancelPendingRequest ? <button type="button" className="text-button danger context-publication-cancel" aria-label="Cancelar preparação do bundle" onClick={() => void onCancelPendingRequest(transportRequestId)}><Icon name="close" size={12}/> Cancelar</button> : null}</div>}
 
-    <ComposerProjectFrame projectPath={session.project_path} empty={!message.trim() && !attachments.length && !canonicalReferenceDirectives.length} typing={composerTypingAttention} className={`${taskInFlight ? 'comment-mode' : ''} ${planAdjustment ? 'plan-adjustment-mode' : ''}`} height={composerHeight} onHeight={setComposerHeight} contentKey={`${message}\0${attachments.length}:${projectFiles.length}:${attachmentError}`} onSubmit={submitMain}>
+    <ComposerProjectFrame projectPath={session.project_path} typing={composerTypingAttention} className={`${taskInFlight ? 'comment-mode' : ''} ${planAdjustment ? 'plan-adjustment-mode' : ''}`} height={composerHeight} onHeight={setComposerHeight} contentKey={`${message}\0${attachments.length}:${projectFiles.length}:${attachmentError}`} onSubmit={submitMain}>
       <div className="composer-scroll-area">
       {planAdjustment && <div className="plan-adjustment-context"><span className="plan-adjustment-icon"><Icon name="plan" size={13}/></span><div><strong>Ajustar plano de execução</strong><small>{planAdjustment.summary}</small><code>{planAdjustment.fileName}</code></div><button type="button" aria-label="Cancelar ajuste do plano" title="Cancelar ajuste" onClick={() => { persistAttachments(attachments.filter((file) => file.name !== planAdjustment.fileName)); setPlanAdjustment(undefined) }}><Icon name="close" size={12}/></button></div>}
       <ComposerContextTray session={session} directives={canonicalReferenceDirectives} attachments={attachments} chatFiles={chatFiles} libraryArtifacts={libraryArtifacts} projectTodos={projectTodos} onRemoveFile={file=>persistAttachments(attachments.filter(item=>item!==file))} onRemoveDirective={removeDirectiveChip}/>
@@ -859,7 +858,8 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
       {attachmentError && <div className="composer-error" role="alert">{attachmentError}</div>}
       {!cliEngine && bundlePreviewError && <div className="composer-error" role="alert">{bundlePreviewError}</div>}
       {attachmentsPanelOpen && <ComposerAttachmentPanel sessionId={session.id} message={message} onMessage={(value) => { composerMessageRef.current = value; setMessage(value) }} initialPath={attachmentsPanelPath} initialKind={attachmentsPanelKind} onClose={() => { setAttachmentsPanelOpen(false); setAttachmentsPanelPath(undefined) }}/>}
-      <div ref={editorShellRef} className={COMPOSER_EDITOR_LAYOUT_CLASS} onPointerDown={focusComposerFromSurface}>
+      <ComposerEditorSurface ref={editorShellRef} onPointerDown={focusComposerFromSurface} projectPath={session.project_path}
+        showProject={!composerPlaceholder && !message.trim() && !attachments.length && !projectFiles.length && !canonicalReferenceDirectives.length}>
         <ComposerRichEditor
           ref={richEditorRef} value={message} caret={pendingCaret} onChange={updateMessage}
           onClickDirective={openDirectivePopover} onConfigureDirective={configureDirective} onRemoveDirective={removeDirectiveChip}
@@ -899,7 +899,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
         </ComposerDirectiveMenuLayer>}
         {fileQuery && fileQuery.kind === 'attach' && <ComposerDirectiveMenuLayer anchorRef={editorShellRef} className="attach" ariaLabel="Anexar caminho externo"><header><span>@attach</span><small>Escolha um ficheiro ou pasta fora do projeto</small></header><button type="button" role="option" aria-selected={selectedSuggestionIndex === 0} onMouseDown={(event) => event.preventDefault()} onClick={() => void pickAttachment()}><Icon name="folder" size={12}/><span>Escolher pasta…</span><kbd>Enter</kbd></button>{fileQuery.query.startsWith('/') && <button type="button" role="option" aria-selected={selectedSuggestionIndex === 1} onMouseDown={(event) => event.preventDefault()} onClick={() => selectDirective({ value: fileQuery.query, label: fileQuery.query })}><Icon name="file" size={12}/><span>Usar {fileQuery.query}</span></button>}</ComposerDirectiveMenuLayer>}
         {fileQuery && fileQuery.kind !== 'attach' && <ComposerDirectiveMenuLayer anchorRef={editorShellRef} className={fileQuery.kind} ariaLabel={fileQuery.kind === 'ref' ? 'Referenciar outro projeto' : fileQuery.kind === 'see' ? 'Escolher fonte para destacar ficheiro ou diretório' : fileQuery.kind === 'todo' ? 'Referenciar TODO do projeto' : 'Localizar ficheiro do projeto'}><header><span>@{fileQuery.kind}</span><small>{directiveMenuHint(fileQuery, fileSuggestions.length, referenceableProjects.length)}</small></header><ComposerDirectiveOptionRows suggestions={fileSuggestions} selectedIndex={selectedSuggestionIndex} onSelect={selectDirective}/></ComposerDirectiveMenuLayer>}
-      </div>
+      </ComposerEditorSurface>
       {openDirective && <ComposerDirectiveConfigPopover
         directive={openDirective.directive} anchor={openDirective.anchor}
         referenceAttached={isProjectAttached} seeTargetAvailable={isSeeTargetAvailable}

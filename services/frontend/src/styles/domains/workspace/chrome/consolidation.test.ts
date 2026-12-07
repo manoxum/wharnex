@@ -1,3 +1,4 @@
+import errorToastSource from '../../../../components/attention/center/ErrorToast.tsx?raw'
 import metrics from '../../../../components/presentation/tools/ToolWorkspace.tsx?raw'
 import roster from '../../../../components/agent/runtime/inspection/AgentRoster.tsx?raw'
 import dialogStyleSource from '../../../../lib/desktop/bridge/dialogs/dialogStyle.ts?raw'
@@ -41,7 +42,7 @@ describe('final workbench visual consolidation', () => {
     expect(topbarSource).toContain('max-[900px]:!h-auto')
     expect(topbarSource).toContain('!border-whx-border !bg-whx-surface')
     expect(lastRule('.mode-switch')).toContain('background: transparent')
-    expect(lastRule('.error-toast')).toContain('border-left: 2px solid var(--danger)')
+    expect(errorToastSource).toContain('border-l-2 border-l-whx-danger')
     expect(dialogStyleSource).toContain('!rounded-lg')
   })
 })

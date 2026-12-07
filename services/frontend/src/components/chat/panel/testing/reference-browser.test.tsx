@@ -68,6 +68,10 @@ it('projects completed directives to distinct thumbnails without promoting incom
     typeInComposer(ref, references, references.length)
     for (const kind of ['file', 'ref', 'attach', 'chat', 'lib', 'todo']) expect(view.container.querySelector(`.composer-reference-thumbnail.${kind}`)).toBeTruthy()
     expect(view.container.querySelector('.composer-reference-thumbnail.see')).toBeNull()
+    const spotlight = view.container.querySelector('.composer-directive-chip.see')
+    expect(spotlight?.querySelector('.composer-directive-chip-badge svg')).toBeTruthy()
+    expect(spotlight?.textContent).not.toContain('SEE')
+    expect(spotlight?.textContent).toContain('mock.png')
     expect(view.container.querySelector('.composer-directive-chip.file')).toBeTruthy()
 
     const repeated = 'usa @{[file]src/App.tsx} e depois @{[file]src/App.tsx}'

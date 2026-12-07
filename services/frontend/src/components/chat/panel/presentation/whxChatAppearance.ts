@@ -27,7 +27,7 @@ export const whxChatAppearance = [
   '[&_.composer]:!mx-auto [&_.composer]:!mb-3 [&_.composer]:!mt-2 [&_.composer]:!w-[calc(100%_-_32px)] [&_.composer]:!max-w-[840px] [&_.composer]:!rounded-2xl [&_.composer]:!border-whx-border [&_.composer]:!bg-whx-surface [&_.composer]:!shadow-sm',
   '[&_.composer:not(:focus-within)]:!border-whx-border',
   '[&_.composer:focus-within]:!border-whx-accent/50 [&_.composer:focus-within]:!shadow-[0_0_0_2px_var(--theme-accent-soft)]',
-  '[&_.composer-project-watermark]:!hidden [&_.composer-project-identity:empty]:!hidden',
+  '[&_.composer-project-identity:empty]:!hidden',
   '[&_.composer-project-attention]:!border-whx-border-soft [&_.composer-project-attention]:!bg-whx-muted [&_.composer-project-attention]:!shadow-none [&_.composer-project-attention_strong]:!animate-none [&_.composer-project-attention_strong]:!bg-none [&_.composer-project-attention_strong]:!text-whx-text [&_.composer-project-attention_strong]:![-webkit-text-fill-color:currentColor]',
   '[&_.composer_.ql-editor]:!px-4 [&_.composer_.ql-editor]:!py-3 [&_.composer_.ql-editor]:!text-whx-body [&_.composer_.ql-editor]:!leading-relaxed',
   '@max-[560px]/whx-chat:[&_.composer-footer>div:first-child]:!flex-wrap @max-[560px]/whx-chat:[&_.composer-footer>div:first-child]:!gap-y-2 @max-[560px]/whx-chat:[&_.composer-action-row]:!basis-full @max-[560px]/whx-chat:[&_.composer-action-row]:!w-full @max-[560px]/whx-chat:[&_.composer-action-row]:!max-w-full @max-[560px]/whx-chat:[&_.composer-action-row]:!flex-wrap',

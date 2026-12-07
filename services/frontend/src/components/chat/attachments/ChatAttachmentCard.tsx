@@ -4,6 +4,7 @@ import { desktopBridge } from '../../../lib/desktop/bridge/desktop'
 import { formatBytes } from '../../../lib/desktop/bridge/desktop'
 import { Icon } from '../../presentation/chrome/Icon'
 import { requestArtifactIndex } from '../../../lib/artifacts/bundles/artifactIndexing'
+import { referenceCardClass, referenceOpenClass } from '../references/appearance'
 import { ChatAttachmentViewer } from './ChatAttachmentViewer'
 
 export function MessageAttachmentCard({ attachment }: { attachment: ChatAttachmentInfo }) {
@@ -39,19 +40,19 @@ export function ComposerAttachmentChip({ file, onRemove }: { file: File; onRemov
   const preview = useLocalImagePreview(file)
   const [viewerOpen, setViewerOpen] = useState(false)
   return <Fragment>
-    <span className="composer-attachment-chip" title={`${file.name} · ${formatBytes(file.size)}`}>
-      <button type="button" className="composer-attachment-open" onClick={() => setViewerOpen(true)} aria-label={`Abrir ${file.name} no Wharnex`}>
-        <AttachmentVisual preview={preview} name={file.name} />
-        <span className="composer-attachment-copy"><b>{file.name}</b><small>{formatBytes(file.size)}</small></span>
+    <span className={referenceCardClass} title={`${file.name} · ${formatBytes(file.size)}`}>
+      <button type="button" className={referenceOpenClass} onClick={() => setViewerOpen(true)} aria-label={`Abrir ${file.name} no Wharnex`}>
+        <span className="shrink-0"><AttachmentVisual preview={preview} name={file.name} compact/></span>
+        <span className="grid min-w-0 max-w-[14ch] gap-0.5"><small className="text-[10px] leading-3 text-whx-faint">{formatBytes(file.size)}</small><b className="truncate text-whx-caption font-medium">{file.name}</b></span>
       </button>
-      <button type="button" className="composer-attachment-remove" aria-label={`Remover ${file.name}`} onClick={onRemove}>×</button>
+      <button type="button" className="grid size-6 shrink-0 place-items-center rounded-md !border-0 !bg-transparent p-0 text-whx-faint hover:!bg-whx-danger/10 hover:text-whx-danger focus-visible:outline-whx-focus" aria-label={`Remover ${file.name}`} onClick={onRemove}><Icon name="close" size={12}/></button>
     </span>
     {viewerOpen && <ChatAttachmentViewer source={{ file }} onClose={() => setViewerOpen(false)}/>}
   </Fragment>
 }
 
-function AttachmentVisual({ preview, name }: { preview: string; name: string }) {
-  return <span className="attachment-visual" aria-hidden="true">
+function AttachmentVisual({ preview, name, compact = false }: { preview: string; name: string; compact?: boolean }) {
+  return <span className={compact ? 'attachment-visual !size-7 !rounded-md' : 'attachment-visual'} aria-hidden="true">
     {preview ? <img src={preview} alt="" /> : <><Icon name="file" size={15}/><em>{extension(name)}</em></>}
   </span>
 }

@@ -60,6 +60,43 @@ it('preserves native minimize, maximize and close bridge callbacks', () => {
   expect(windows.minimize).toHaveBeenCalledOnce(); expect(windows.toggleMaximize).toHaveBeenCalledOnce(); expect(windows.close).toHaveBeenCalledOnce()
 })
 
+it('uses the native maximized state, including changes from the window manager', async () => {
+  let notify: (maximized: boolean) => void = () => {}
+  const unsubscribe = vi.fn()
+  const windows = {
+    info: vi.fn().mockResolvedValue({ maximized: true }),
+    onMaximized: (listener: typeof notify) => { notify = listener; return unsubscribe },
+    toggleMaximize: vi.fn().mockResolvedValue({ ok: true, maximized: true }),
+  }
+  window.wharnessDesktop = { platform: 'linux', windows } as unknown as WharnessDesktopBridge
+  const view = render(<ShellChrome {...props()}/>)
+
+  const restore = await screen.findByRole('button', { name: 'Restaurar janela' })
+  expect(restore.querySelector('.lucide-copy')).toBeTruthy()
+  await act(async () => { fireEvent.click(restore) })
+  expect(windows.toggleMaximize).toHaveBeenCalledOnce()
+
+  act(() => notify(false))
+  expect(screen.getByRole('button', { name: 'Maximizar janela' }).querySelector('.lucide-square')).toBeTruthy()
+  act(() => notify(true))
+  expect(screen.getByRole('button', { name: 'Restaurar janela' })).toBeTruthy()
+  view.unmount()
+  expect(unsubscribe).toHaveBeenCalledOnce()
+})
+
+it('ignores an initial snapshot that arrives after a newer native event', async () => {
+  let onMaximized: (maximized: boolean) => void = () => {}
+  let resolveInfo: (info: { maximized: boolean }) => void = () => {}
+  const info = new Promise<{ maximized: boolean }>(resolve => { resolveInfo = resolve })
+  window.wharnessDesktop = {
+    windows: { info: () => info, onMaximized: (listener: typeof onMaximized) => { onMaximized = listener; return () => {} } },
+  } as unknown as WharnessDesktopBridge
+  render(<ShellChrome {...props()}/>)
+  act(() => onMaximized(true))
+  await act(async () => { resolveInfo({ maximized: false }) })
+  expect(screen.getByRole('button', { name: 'Restaurar janela' })).toBeTruthy()
+})
+
 it('keeps project notifications and runtime state in the common action strip', () => {
   const p = props()
   render(<ShellChrome {...p} activeRuntime={{ selfEvolution: true, instanceId: '' }} activeAttention={{ total: 4, urgent: 1, actionable: 2 }}/>)

@@ -31,12 +31,13 @@ export function useExplorerActions({ session, entries, focused, selected = [], r
     if (busy) return
     if (!node) return
     const parent = parentPath(node.path)
-    await ask({ title:'Rename', parent, initial:node.name, confirm:'Rename', submit:async name => {
+    await ask({ title: 'Rename', parent, initial: node.name, confirm: 'Rename', submit: async name => {
       if (name === node.name) return
       const to = parent ? `${parent}/${name}` : name
-      await api.renameWorkspacePath(session.id,node.path,to)
-      publish({kind:'rename',from:node.path,to}); reveal(to)
-      await refresh()
+      await api.renameWorkspacePath(session.id, node.path, to)
+      publish({ kind: 'rename', from: node.path, to })
+      reveal(to)
+      void refresh()
     } })
   }
   async function remove(node = focused) {

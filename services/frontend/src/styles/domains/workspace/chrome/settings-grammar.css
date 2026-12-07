@@ -90,28 +90,3 @@
 }
 .workspace-topbar .icon-button:hover:not(:disabled),
 .workspace-topbar .theme-toggle.compact:hover:not(:disabled) { background: var(--theme-hover); color: var(--theme-text); }
-
-/* Notifications are semantic rows, not floating coloured cards. */
-.error-toast {
-  min-height: 50px;
-  padding: 8px 8px 8px 10px;
-  gap: 8px;
-  border: 1px solid var(--theme-border);
-  border-left: 2px solid var(--danger);
-  border-radius: var(--radius-control);
-  background: var(--theme-elevated);
-  color: var(--theme-text-soft);
-  box-shadow: 0 12px 28px var(--theme-shadow);
-}
-.error-toast-icon {
-  width: 24px;
-  height: 24px;
-  border-radius: var(--radius-control);
-  background: transparent;
-  color: var(--danger);
-}
-.error-toast-copy strong { color: var(--theme-text); }
-.error-toast-copy span { color: var(--theme-text-muted); }
-.error-toast-link { border-radius: var(--radius-control); color: var(--danger); }
-.error-toast-link:hover,
-.error-toast-close:hover { background: var(--theme-hover); }

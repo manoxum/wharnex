@@ -82,6 +82,7 @@ export type IconName =
   | 'clipboard' | 'refresh' | 'code' | 'agent' | 'chatgpt' | 'reset'
   | 'chevron' | 'chevron-right' | 'network' | 'workspace' | 'plus' | 'search'
   | 'git' | 'settings' | 'new-file' | 'new-folder' | 'rename' | 'trash'
+  | 'window-maximize' | 'window-restore'
   | 'collapse' | 'locate' | 'sun' | 'moon' | 'monitor' | 'bell' | 'knowledge'
   | 'list' | 'link' | 'alert' | 'edit' | 'info' | 'package' | 'database'
   | 'archive' | 'history' | 'clock' | 'minus' | 'pause' | 'stop' | 'camera' | 'cursor'
@@ -151,6 +152,8 @@ const icons: Record<IconName, LucideIcon | null> = {
   minus: Minus,
   pause: Pause,
   stop: Square,
+  'window-maximize': Square,
+  'window-restore': Copy,
   camera: Camera,
   cursor: MousePointer2,
   server: Server,

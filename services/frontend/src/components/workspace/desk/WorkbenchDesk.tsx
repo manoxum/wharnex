@@ -6,7 +6,7 @@ import { TaskDetailOutlet } from './TaskDetailOutlet'
 import { DeskCanvasHeading } from './DeskCanvasHeading'
 import type { WorkspaceMode } from '../../../types'
 import type { WorkspaceSplitDirection } from '../../../lib/workspace/layout/workspaceSurface'
-import { EditorAssistantScope } from '../../presentation/workbench/assistant'
+import { AssistantActivityContext, EditorAssistantScope, type AssistantActivitySource } from '../../presentation/workbench/assistant'
 import { EditorAssistantHeader, EditorAssistantLauncher, assistantDeskLayout } from './assistant'
 
 type Props = {
@@ -20,13 +20,14 @@ type Props = {
   right: ReactNode
   activeTool?: string
   assistant: boolean
+  assistantActivity?: AssistantActivitySource
   allowAssistant?: boolean
   toolsVisible?: boolean
   onToggleAssistant: () => void
   split?: { direction: WorkspaceSplitDirection; ratio: number; content: ReactNode }
 }
 
-export function WorkbenchDesk({ mode, primaryDestination = true, taskCanvas = false, editor, agent, utility, left, right, assistant, activeTool = '', allowAssistant = true, toolsVisible = true, onToggleAssistant, split }: Props) {
+export function WorkbenchDesk({ mode, primaryDestination = true, taskCanvas = false, editor, agent, utility, left, right, assistant, assistantActivity, activeTool = '', allowAssistant = true, toolsVisible = true, onToggleAssistant, split }: Props) {
   const utilityDock = useUtilityDock()
   const [assistantOutlet, setAssistantOutlet] = useState<HTMLDivElement | null>(null)
   const [taskOutlet, setTaskOutlet] = useState<HTMLDivElement | null>(null)
@@ -37,6 +38,7 @@ export function WorkbenchDesk({ mode, primaryDestination = true, taskCanvas = fa
   const companion = compact && assistant && allowAssistant && !split
   const assistantWidth = useAssistantWidth(companion, toolActive)
   const toolLayout = toolActive ? assistantDeskLayout(companion) : undefined
+  const chatVisible = !compact || companion
   const editorCompanion = companion && !toolActive
   const coveredByAssistant = companion ? '@max-[659px]/desk:invisible' : ''
   const splitStyle = split ? { '--workspace-split-primary': `${Math.round(split.ratio * 1000) / 10}%` } as CSSProperties : undefined
@@ -49,7 +51,7 @@ export function WorkbenchDesk({ mode, primaryDestination = true, taskCanvas = fa
   const tasks = taskCanvas && toolsVisible && !split
     ? `${!toolActive ? 'has-[>[data-panel-tool=tasks]:not([hidden])]:[&>[data-workbench-centre]]:!hidden' : ''} [&>[data-panel-tool=tasks]:not([hidden])]:!flex-1 [&>[data-panel-tool=tasks]:not([hidden])]:!w-auto [&>[data-panel-tool=tasks]:not([hidden])]:!max-w-none [&>.workspace-side-splitter]:!hidden [&>[data-panel-tool=tasks]]:!m-0 [&>[data-panel-tool=tasks]]:!rounded-none [&>[data-panel-tool=tasks]]:!border-0 [&>[data-panel-tool=tasks]]:!bg-whx-bg min-[1500px]:has-[[data-task-detail]]:[&>[data-panel-tool=tasks]]:!mr-[420px]`
     : ''
-  return <TaskDetailOutlet.Provider value={taskOutlet}><div className={`workspace-main-row @container/workbench [--desk-navigation-width:224px] max-[900px]:[--desk-navigation-width:48px] has-[>[data-navigation-collapsed=true]]:[--desk-navigation-width:48px] !relative !bg-whx-bg !pb-[var(--desk-utility-height)] ${insights} ${primaryCanvas} ${tasks} ${toolLayout?.root || ''}`} style={{ '--desk-utility-height': `${utilityDock.height}px`, '--assistant-width': assistantWidth.width ? `${assistantWidth.width}px` : undefined } as CSSProperties} data-workbench-desk data-primary-destination={primaryDestination} data-task-catalog={Boolean(tasks)}>
+  return <AssistantActivityContext.Provider value={chatVisible ? undefined : assistantActivity}><TaskDetailOutlet.Provider value={taskOutlet}><div className={`workspace-main-row @container/workbench [--desk-navigation-width:224px] max-[900px]:[--desk-navigation-width:48px] has-[>[data-navigation-collapsed=true]]:[--desk-navigation-width:48px] !relative !bg-whx-bg !pb-[var(--desk-utility-height)] ${insights} ${primaryCanvas} ${tasks} ${toolLayout?.root || ''}`} style={{ '--desk-utility-height': `${utilityDock.height}px`, '--assistant-width': assistantWidth.width ? `${assistantWidth.width}px` : undefined } as CSSProperties} data-workbench-desk data-primary-destination={primaryDestination} data-task-catalog={Boolean(tasks)}>
     {left}
     <div className={`workspace-center-column ${toolLayout?.centre || ''} @container/desk relative min-w-0 !p-1 max-[900px]:!p-1 has-[[data-task-detail]]:[&_.agent-inspector-stage]:invisible has-[[data-task-detail]]:[&_[data-engine-pane-heading]]:invisible`} data-workbench-centre>
       <DeskCanvasHeading mode={mode}/>
@@ -73,5 +75,5 @@ export function WorkbenchDesk({ mode, primaryDestination = true, taskCanvas = fa
     {toolActive && allowAssistant && !assistant && <div className="absolute bottom-[calc(var(--desk-utility-height)+12px)] right-[calc(var(--desk-right-rail-width)+12px)] z-[80]"><EditorAssistantLauncher onShow={onToggleAssistant}/></div>}
     <div ref={utilityDock.ref} data-desk-utility className="absolute bottom-0 left-0 right-0 z-40 min-w-0 border-t border-whx-border bg-whx-surface [[data-tool-rail=bottom]_&]:left-0 has-[>.workbench-operational-panel[data-expanded=true]]:border-whx-border [&>.workbench-operational-panel]:!bg-whx-surface">{utility}</div>
     {tasks && <div ref={setTaskOutlet} data-task-canvas-outlet className={`${toolActive && companion ? '@min-[901px]/workbench:!right-[var(--assistant-width,min(380px,38%))]' : ''} pointer-events-none absolute top-0 bottom-[var(--desk-utility-height)] left-[var(--desk-navigation-width)] right-0 z-[70] flex min-h-0 min-w-0 justify-end empty:hidden max-[900px]:left-14`}/>}
-  </div></TaskDetailOutlet.Provider>
+  </div></TaskDetailOutlet.Provider></AssistantActivityContext.Provider>
 }

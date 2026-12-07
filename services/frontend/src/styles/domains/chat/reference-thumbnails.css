@@ -7,8 +7,6 @@
 .composer-reference-facts span { min-width: 118px; max-width: 100%; display: grid; gap: 2px; padding: 7px 9px; border: 1px solid var(--theme-border-soft); border-radius: 8px; background: var(--theme-elevated); color: var(--theme-text-soft); font-size: calc(8px * var(--ui-font-scale)); overflow-wrap: anywhere; }
 .composer-reference-facts span b { color: var(--theme-text-muted); font-size: calc(6.7px * var(--ui-font-scale)); text-transform: uppercase; letter-spacing: .05em; }
 
-@media (max-width: 640px) { .composer-attachment-chip { min-width: min(100%, 230px); max-width: 100%; flex: 1 1 220px; }
-}
 
 
 

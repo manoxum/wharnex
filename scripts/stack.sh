@@ -6,6 +6,8 @@ ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
 . "$ROOT/scripts/stack/readiness.sh"
 . "$ROOT/scripts/stack/rolling.sh"
 . "$ROOT/scripts/stack/activation.sh"
+. "$ROOT/scripts/stack/recovery.sh"
+. "$ROOT/scripts/stack/frontend-mode.sh"
 STATE_DIR="$ROOT/.harness/state"
 BRIDGE_DIR="$ROOT/.harness/bridge"
 STACK_ENV="$STATE_DIR/stack.env"
@@ -130,6 +132,7 @@ ensure_credentials() {
     printf 'WHARNESS_MINIO_ROOT_PASSWORD=%s\n' "$minio_password"
     printf 'WHARNESS_GATEWAY_PORT=%s\n' "$GATEWAY_PORT"
     printf 'WHARNESS_INSTANCE_ID=%s\n' "$INSTANCE_ID"
+    printf 'VITE_WHARNEX_DEVELOPMENT_MODE=%s\n' "$(frontend_diagnostics_mode "$ROOT/.env")"
   } >"$stack_env_tmp"
   mv -f "$stack_env_tmp" "$STACK_ENV"
   chmod 600 "$STACK_ENV"
@@ -416,7 +419,7 @@ stack_status() {
 }
 
 case ${1:-} in
-  prepare|build|ensure|up|activate-app|activate-services|stop|down)
+  prepare|build|ensure|ensure-previous|up|activate-app|activate-services|stop|down)
     acquire_stack_operation_lock
     ;;
 esac
@@ -434,6 +437,10 @@ case ${1:-} in
     ;;
   ensure|up)
     ensure_stack
+    ;;
+  ensure-previous)
+    require_docker
+    ensure_previous_stack
     ;;
   activate-app)
     activate_application
@@ -466,7 +473,7 @@ case ${1:-} in
     fi
     ;;
   *)
-    echo 'usage: stack.sh prepare|build|ensure|up|activate-app|activate-services [backend|frontend|webapp|gateway|tunnel|terminal]...|stop|down|status|logs' >&2
+    echo 'usage: stack.sh prepare|build|ensure|ensure-previous|up|activate-app|activate-services [backend|frontend|webapp|gateway|tunnel|terminal]...|stop|down|status|logs' >&2
     exit 2
     ;;
 esac

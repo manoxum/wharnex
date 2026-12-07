@@ -56,10 +56,8 @@
 :root[data-theme='dark'] .message-wharness .message-body { border-color: #3d5a2e; background: #1e2b18; color: #b8dba0; }
 :root[data-theme='dark'] .message-plan .message-body { border-color: #38475a; background: #1b222b; }
 :root[data-theme='dark'] .message-attachment-card,
-:root[data-theme='dark'] .composer-attachment-chip { border-color: var(--theme-border); background: var(--theme-muted); color: var(--theme-text-soft); }
 :root[data-theme='dark'] .message-attachment-card.is-persisted:not(:disabled):hover { border-color: #666; background: var(--theme-hover); }
 :root[data-theme='dark'] .message-attachment-copy small,
-:root[data-theme='dark'] .composer-attachment-copy small { color: var(--theme-text-muted); }
 :root[data-theme='dark'] .attachment-visual { border-color: var(--theme-border); background: #171717; color: var(--theme-text-muted); }
 :root[data-theme='dark'] .thinking { color: var(--theme-text-soft); }
 :root[data-theme='dark'] .thinking span { background: #adadad; }

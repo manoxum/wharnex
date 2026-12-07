@@ -1,4 +1,4 @@
-import { DirectiveChipBlot } from '../references/chip'
+import { DirectiveChipBlot, handleReferenceActionKey } from '../references/chip'
 import ReactQuill from 'react-quill-new'
 import QuillDelta from 'quill-delta'
 import 'react-quill-new/dist/quill.bubble.css'
@@ -176,6 +176,7 @@ export const ComposerRichEditor = forwardRef<ComposerRichEditorHandle, {
   }
 
   function handleKeyDownCapture(event: React.KeyboardEvent) {
+    if (handleReferenceActionKey(event)) return
     const shortcut = event.ctrlKey && !event.altKey && !event.metaKey && !event.shiftKey && !event.repeat && (event.code === 'Space' || event.key === ' ')
     const spellcheck = window.wharnessDesktop?.spellcheck
     if (shortcut && spellcheck) {

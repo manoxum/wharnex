@@ -21,6 +21,14 @@ fi
 WHARNESS_ROOT="$fixture" WHARNESS_SOURCE_FINGERPRINT_STAMP="$stamp" "$fixture/scripts/source-fingerprint.sh" write
 WHARNESS_ROOT="$fixture" WHARNESS_SOURCE_FINGERPRINT_STAMP="$stamp" "$fixture/scripts/source-fingerprint.sh" matches
 
+mkdir -p "$fixture/services/frontend/test-results" "$fixture/services/frontend/playwright-report"
+printf '{}\n' >"$fixture/services/frontend/test-results/.last-run.json"
+printf 'report\n' >"$fixture/services/frontend/playwright-report/index.html"
+WHARNESS_ROOT="$fixture" WHARNESS_SOURCE_FINGERPRINT_STAMP="$stamp" "$fixture/scripts/source-fingerprint.sh" matches || {
+  echo 'source fingerprint regression: Playwright reports must not invalidate the launcher build stamp' >&2
+  exit 1
+}
+
 # Preserve the timestamp to prove invalidation comes from bytes, not mtimes.
 touch -r "$fixture/Makefile" "$fixture/Makefile.before"
 printf 'second source version\n' >"$fixture/Makefile"

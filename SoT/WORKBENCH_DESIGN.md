@@ -437,4 +437,15 @@ Resize ceilings count only in-flow visible siblings; operational footer and task
 
 ### Desktop chooser, startup and editor CLI — operator refinement 2026-12-05
 
-Project chooser windows use fixed 720 × 520 geometry, independent of saved workspace bounds. Opening or creating a project transfers to an existing/new project window before closing the chooser; a failed transfer keeps the chooser and error visible. Project workspaces retain their resizable geometry. Header branding and navigation use matching 224/48 pixel border-box widths. Only initial project-home loading replaces the initial catalogue; busy operations keep loaded content visible. Workspace loading holds the missing canvas with a subdued themed placeholder. Codex and Claude retain the owned engine terminal alongside the compact editor composer; editor mode alone cannot suspend a CLI. Inactive projects, hidden companions and modal overlays remain gated; a separate Host shell is not introduced.
+Project chooser windows use fixed 720 × 520 geometry, independent of saved workspace bounds. Opening or creating a project transfers to an existing/new project window before closing the chooser; a failed transfer keeps the chooser and error visible. Project workspaces retain their resizable geometry. The desktop title bar uses single-square maximize and overlapping-square restore controls. Each control reads its own native window state on mount and follows native changes, including window-manager actions. Detached workspace windows share the same controls. Header branding and navigation use matching 224/48 pixel border-box widths. Only initial project-home loading replaces the initial catalogue; busy operations keep loaded content visible. Workspace loading holds the missing canvas with a subdued themed placeholder. Codex and Claude retain the owned engine terminal alongside the compact editor composer; editor mode alone cannot suspend a CLI. Inactive projects, hidden companions and modal overlays remain gated; a separate Host shell is not introduced.
+
+
+### Desktop startup and frontend assets — 2026-12-07
+
+The selected project frame starts before background projects when restoring a window. Other bound frames start at a staggered pace after the selected frame reports readiness, with a bounded timer when readiness is delayed. Explicit project selection starts that frame immediately. Started frames stay resident until the project is unbound. Reading optional shell configuration runs alongside project restoration. The project attention refresh keeps one bounded polling cadence when the active chat or its session snapshot changes.
+
+The Desktop frontend serves content-hashed build assets with immutable browser caching. The HTML entry point stays fresh on navigation and missing assets return 404. API data continues to use its existing revalidation and access boundaries.
+
+### System accent — 2026-12-07
+
+The Theme accent follows the operating system accent exposed by Electron in every theme preset, including high contrast and subsequent system changes. When the platform supplies no valid accent, the selected preset supplies the fallback. Explicit accent choices use their configured colors.

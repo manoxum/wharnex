@@ -134,13 +134,12 @@ export function CliTerminal({ chatId, title, session, engine, visible = true, pe
 
   // The CLI layout docks the composer below this terminal without covering its output.
   return <section ref={questions.root} className="flex h-full min-h-0 w-full flex-1 flex-col overflow-hidden" style={{ background: activeTerminalTheme().background }} aria-label={`${CLI_ENGINES[engine].label} CLI`} data-engine={engine}>
-    <CliTerminalHeader engine={engine} permission={permission} status={status}/>
+    <CliTerminalHeader engine={engine} permission={permission} status={status} actions={<CliWorkCompletion scope={{ chatId, engine, accountId }} sessionId={session.id}/>}/>
     <div ref={frame} className="min-h-0 flex-1 overflow-hidden [&_.ide-terminal]:!h-full [&_.ide-terminal]:!max-h-none [&_.ide-terminal]:!min-h-0">
       <InteractiveTerminal enabled={!preparing} controlRef={questions.terminal} key={generation} session={session} height={height} visible={visible} onError={onError} runRequest={launch}
         onOutput={watchOutput} onStatusChange={(next) => { if (next === 'connected') connectedAt.current = Date.now(); if (next === 'closed') activity.closed(); setStatus(next) }} terminalID={attachedId} onTerminalIDChange={reported}/>
     </div>
     <QuestionToolbar engine={engine} connected={status === 'connected'} {...questions}/>
-    <CliWorkCompletion scope={{ chatId, engine, accountId }} sessionId={session.id}/>
     {(status === 'closed' || recoveryError) && <div role="status" className="flex flex-none flex-wrap items-center gap-3 border-t border-whx-border-soft bg-whx-surface px-3 py-2 text-whx-label text-whx-soft">
       <span className="min-w-0 flex-1">{recoveryError || `A sessão da ${CLI_ENGINES[engine].label} terminou. Pode retomá-la de onde ficou.`}</span>
       {recoveryError && engine === 'codex' && <NativeSessionPicker engine={engine} accountId={accountId} projectPath={session.project_path} onSelect={(selected) => { void run(true, false, selected.session_id, false, true) }}/>}

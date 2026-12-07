@@ -59,5 +59,11 @@ export function createOwnedBrowserShell({ app, nativeShell, platform = process.p
     children.clear()
   }
 
-  return { openExternal, openPath: (...args) => nativeShell.openPath(...args), closeAll, profileRoot }
+  return {
+    openExternal,
+    openPath: (filePath) => nativeShell.openPath(filePath),
+    showItemInFolder: (filePath) => nativeShell.showItemInFolder(filePath),
+    closeAll,
+    profileRoot,
+  }
 }

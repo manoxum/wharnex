@@ -3,7 +3,6 @@
 
 /* Detachable/split workbench surfaces ------------------------------------- */
 .surface-layout-actions,
-.workspace-surface-window-controls,
 .workspace-split-pane > header > div {
   display: flex;
   align-items: center;
@@ -12,7 +11,6 @@
 
 .surface-layout-actions button,
 .surface-detach-action,
-.workspace-surface-window-controls button,
 .workspace-split-pane > header button {
   display: inline-grid;
   place-items: center;
@@ -28,7 +26,6 @@
 
 .surface-layout-actions button:hover,
 .surface-detach-action:hover,
-.workspace-surface-window-controls button:hover,
 .workspace-split-pane > header button:hover {
   color: var(--text-primary, #f8fafc);
   background: var(--surface-hover, rgba(255, 255, 255, .07));

@@ -120,6 +120,8 @@ The canonical Desktop lifecycle is rooted at the repository Makefile:
 
 The OS launcher MUST stage a source-change build before stopping the current Desktop. A failed build MUST leave the previous Desktop and Compose services available. If a successful build was previously recorded, the launcher MAY start that available runtime without marking the changed source as built; the next launch must retry the update. First installs without a previous successful build fail with the build error. Direct `make start` for a stopped Desktop still requires a current build unless the launcher explicitly selects this recovery path.
 
+The Desktop source fingerprint MUST ignore generated test output. The Compose frontend build MUST install dependencies from the same committed lockfile used to verify the host frontend build.
+
 Normal `make build`/`make start` MUST use `--no-recreate` for PostgreSQL and tunnel containers. Backend/frontend may roll independently with `--no-deps`; this preserves active temporary tunnel base URLs across application restart/self-evolution. First stack initialization migrates compatible PostgreSQL 17 data from the former checkout-owned PGDATA into the named volume before the new database starts. A distinct logical reconciliation marker MUST repair skipped/partial first migrations by idempotently merging the legacy PostgreSQL rows after the Compose database becomes healthy and verifying session counts before backend activation.
 Stack self-evolution MUST NOT execute its restart worker inside the backend container that will be replaced. The backend image MUST contain the local build/control toolchain required by `make build-stage`, and activation MUST be delegated to a detached supervisor container. Application rollout MUST retain the previous backend/frontend image IDs long enough to restore them on failed health checks; tunnel/database containers remain excluded from that rollback boundary.
 
@@ -130,7 +132,7 @@ tracked, Wharnex MUST remove them from the Git index without deleting their
 working-tree copies; the staged removal then travels with the project's next
 commit. Ignore repair MUST preserve existing rules and be idempotent.
 
-- **Offline start.** When the source fingerprint is stale and no registry is reachable (`WHARNEX_OFFLINE=1|0` overrides the probe), `make start` MUST start the last successfully built version and leave the update pending instead of failing; a build that fails while offline falls back the same way. Without a usable previous build it still fails. Covered by `scripts/stack/connectivity.test.mjs`.
+- **Offline start.** When the source fingerprint is stale and no registry is reachable (`WHARNEX_OFFLINE=1|0` overrides the probe), both the OS launcher and `make start` MUST defer the build and reuse the existing installation when available. A standalone `make start` build that fails while offline falls back the same way. Recovery MUST reuse existing Compose containers, which may be started if stopped. It MUST NOT reconcile newly tagged images or build replacements. If the previous containers were removed or cannot start, report that the prior installation could not be recovered. The failed or deferred update remains pending. The launcher fixture and `scripts/stack/*.test.mjs` cover these paths.
 
 ## G11 File size and module boundaries
 

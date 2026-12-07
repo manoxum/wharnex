@@ -106,6 +106,20 @@ contextBridge.exposeInMainWorld('wharnessDesktop', Object.freeze({
       ipcRenderer.on('wharness:windows:receive-surface', handler)
       return () => ipcRenderer.removeListener('wharness:windows:receive-surface', handler)
     },
+    onSystemAccent: (callback) => {
+      if (typeof callback !== 'function') return () => {}
+      const handler = (_event, color) => {
+        if (color === undefined || /^#[0-9a-f]{6}$/i.test(color)) callback(color)
+      }
+      ipcRenderer.on('wharnex:windows:system-accent', handler)
+      return () => ipcRenderer.removeListener('wharnex:windows:system-accent', handler)
+    },
+    onMaximized: (callback) => {
+      if (typeof callback !== 'function') return () => {}
+      const handler = (_event, maximized) => { if (typeof maximized === 'boolean') callback(maximized) }
+      ipcRenderer.on('wharnex:windows:maximized', handler)
+      return () => ipcRenderer.removeListener('wharnex:windows:maximized', handler)
+    },
     minimize: () => invoke('wharness:windows:minimize'),
     toggleMaximize: () => invoke('wharness:windows:toggle-maximize'),
     close: () => invoke('wharness:windows:close'),

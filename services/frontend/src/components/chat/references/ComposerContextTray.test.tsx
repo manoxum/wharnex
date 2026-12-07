@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render, screen, within } from '@testing-library/react'
 import { expect, it, vi } from 'vitest'
 import type { Session } from '../../../types'
 import { ComposerContextTray } from './context'
@@ -18,8 +18,18 @@ it('keeps references included while their duplicate preview is collapsed',()=>{
   fireEvent.click(screen.getByRole('button',{name:/Remover referência @ref linked/}))
   expect(remove).toHaveBeenCalledWith(directive)
 })
-it('keeps uploaded files visible independently of the reference disclosure',()=>{
-  render(<ComposerContextTray session={session} directives={[directive]} attachments={[new File(['hello'],'notes.txt',{type:'text/plain'})]} chatFiles={[]} libraryArtifacts={[]} projectTodos={[]} onRemoveFile={vi.fn()} onRemoveDirective={vi.fn()}/>)
-  expect(screen.getByText('notes.txt')).toBeTruthy()
-  expect(screen.getByRole('button',{name:'Show reference previews'}).getAttribute('aria-expanded')).toBe('false')
+it('groups an uploaded image with project references and lets the user remove it', () => {
+  const image = new File(['image'], 'mock.png', { type: 'image/png' })
+  const remove = vi.fn()
+  render(<ComposerContextTray session={session} directives={[directive]} attachments={[image]} chatFiles={[]} libraryArtifacts={[]} projectTodos={[]} onRemoveFile={remove} onRemoveDirective={vi.fn()}/>)
+  const group = within(screen.getByRole('region', { name: 'Message references' }))
+  expect(group.getByText('2')).toBeTruthy()
+  expect(group.getByRole('button', { name: 'Abrir mock.png no Wharnex' })).toBeTruthy()
+  fireEvent.click(group.getByRole('button', { name: 'Hide reference previews' }))
+  expect(group.queryByRole('button', { name: 'Abrir mock.png no Wharnex' })).toBeNull()
+  fireEvent.click(group.getByRole('button', { name: 'Show reference previews' }))
+  expect(group.getByRole('button', { name: 'Visualizar referência @ref linked' })).toBeTruthy()
+  expect(group.getByRole('button', { name: 'Abrir mock.png no Wharnex' })).toBeTruthy()
+  fireEvent.click(group.getByRole('button', { name: 'Remover mock.png' }))
+  expect(remove).toHaveBeenCalledWith(image)
 })

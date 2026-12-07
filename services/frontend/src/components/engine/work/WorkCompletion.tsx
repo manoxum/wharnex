@@ -1,18 +1,39 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { WorkScope } from '../../../lib/engine/work'
 import { useCliWork } from '../../../lib/engine/work'
-import { Button } from '../../presentation/workbench'
+import { IconButton } from '../../presentation/workbench'
 import { Icon } from '../../presentation/chrome/Icon'
 import { CliReviewDialog } from './ReviewDialog'
-export function CliWorkCompletion({ scope, sessionId }: { scope: WorkScope; sessionId: string }) {
+
+const NOTICE_DURATION_MS = 3 * 60_000
+
+export function CliWorkCompletion({ scope, sessionId }: {
+  scope: WorkScope; sessionId: string
+}) {
   const work = useCliWork(scope)
-  const [open, setOpen] = useState(false)
-  if (work.state !== 'idle' || !work.native?.completed) return null
+  const [reviewKey, setReviewKey] = useState('')
+  const [expiredAt, setExpiredAt] = useState('')
+  const completion = work.state === 'idle' && work.native?.completed ? work.native : undefined
+  const completedAt = completion?.at || ''
+  const completionKey = `${sessionId}:${work.boundary}:${completedAt}`
+  const deadline = Date.parse(completedAt) + NOTICE_DURATION_MS
+  const showNotice = Boolean(completedAt && completedAt !== expiredAt && deadline > Date.now())
+
+  useEffect(() => {
+    if (!showNotice) return
+    const timer = window.setTimeout(() => setExpiredAt(completedAt), Math.max(0, deadline - Date.now()))
+    return () => window.clearTimeout(timer)
+  }, [completedAt, deadline, showNotice])
+
   const pending = work.tasks.filter(task => task.status === 'pending' || task.status === 'in_progress').length
-  return <div className="flex shrink-0 items-center gap-3 rounded-lg border border-whx-border-soft bg-whx-surface px-3 py-2" role="region" aria-label="Resultado do trabalho da CLI">
-    <span className={`grid size-8 shrink-0 place-items-center rounded-lg ${pending ? 'bg-whx-warning/10 text-whx-warning' : 'bg-whx-success/10 text-whx-success'}`}><Icon name={pending ? 'alert' : 'check'} size={16}/></span>
-    <span className="grid min-w-0 flex-1 gap-0.5" role="status"><strong className="text-whx-label font-medium text-whx-text">{scope.engine === 'claude' ? 'Claude Code' : 'Codex'} · Response finished{pending ? ` · ${pending} task${pending === 1 ? '' : 's'} pending` : ''}</strong><span className="truncate text-whx-caption text-whx-faint">{work.summary || 'The CLI finished its response. Review the summary and Git changes.'}</span></span>
-    <Button icon="git" onClick={() => setOpen(true)}>Review changes</Button>
-    {open && <CliReviewDialog sessionId={sessionId} summary={work.summary} truncated={work.native.summaryTruncated} baseline={work.baseline} onClose={() => setOpen(false)}/>}
+  if (!completion) return null
+
+  return <div className="flex min-w-0 items-center gap-1.5">
+    {showNotice && <span role="status" className={`inline-flex min-w-0 items-center gap-1.5 rounded-md px-2 py-1 text-whx-caption font-medium motion-safe:transition-opacity motion-safe:duration-200 motion-safe:starting:opacity-0 ${pending ? 'bg-whx-warning/10 text-whx-warning' : 'bg-whx-success/10 text-whx-success'}`}>
+      <Icon name={pending ? 'alert' : 'check'} size={13}/>
+      <span className="truncate">Response finished{pending > 0 && ` · ${pending} task${pending === 1 ? '' : 's'} pending`}</span>
+    </span>}
+    <IconButton icon="git" label="Review changes" onClick={() => setReviewKey(completionKey)} className="!size-7 !min-h-7 !rounded-md !text-whx-soft hover:!bg-whx-hover"/>
+    {reviewKey === completionKey && <CliReviewDialog sessionId={sessionId} summary={work.summary} truncated={completion.summaryTruncated} baseline={work.baseline} onClose={() => setReviewKey('')}/>}
   </div>
 }

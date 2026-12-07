@@ -1,13 +1,18 @@
-import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { saveUIPreferences } from '../../../lib/workspace/preferences/uiPreferences'
+import { setLocalePreference } from '../../../lib/workspace/localization'
 import { ErrorToast } from './ErrorToast'
 
 describe('ErrorToast', () => {
   beforeEach(() => {
     localStorage.clear()
+    setLocalePreference('pt')
+    vi.stubEnv('VITE_WHARNEX_DEVELOPMENT_MODE', 'false')
     saveUIPreferences({ uiFont: 'elegant', monoFont: 'jetbrains', scale: 1, theme: 'system', errorPopups: true })
   })
+
+  afterEach(() => { vi.unstubAllEnvs(); vi.unstubAllGlobals() })
 
   it('shows a compact non-blocking summary and links to the chat instead of rendering the long error', () => {
     const onShowInChat = vi.fn()
@@ -31,4 +36,29 @@ describe('ErrorToast', () => {
     const { container } = render(<ErrorToast open message="another request is already pending" onDismiss={() => {}} />)
     expect(container.textContent).toContain('another request is already pending')
   })
+})
+
+it('copies a bounded, redacted error only when development mode is enabled', async () => {
+  vi.stubEnv('VITE_WHARNEX_DEVELOPMENT_MODE', 'true')
+  const writeText = vi.fn().mockResolvedValue({ ok: true })
+  vi.stubGlobal('wharnessDesktop', { clipboard: { writeText } })
+  render(<ErrorToast open message={'Request rejected\nOPENAI_API_KEY="test secret"\nRetry after signing in.'} onDismiss={() => {}}/>)
+  expect(screen.queryByText(/test secret/)).toBeNull()
+  expect(writeText).not.toHaveBeenCalled()
+  fireEvent.click(screen.getByRole('button', { name: 'Copiar erro' }))
+  await waitFor(() => expect(writeText).toHaveBeenCalledWith('Request rejected\nOPENAI_API_KEY=[OCULTO]\nRetry after signing in.'))
+  expect(await screen.findByText('Erro copiado')).toBeTruthy()
+})
+
+it('keeps production free of diagnostic actions, and reports clipboard errors in development', async () => {
+  vi.stubEnv('VITE_WHARNEX_DEVELOPMENT_MODE', 'false')
+  const renderToast = () => <ErrorToast open message="Could not open the system file manager" onDismiss={() => {}}/>
+  const view = render(renderToast())
+  expect(screen.queryByRole('button', { name: 'Copiar erro' })).toBeNull()
+
+  vi.stubEnv('VITE_WHARNEX_DEVELOPMENT_MODE', 'true')
+  vi.stubGlobal('wharnessDesktop', { clipboard: { writeText: vi.fn().mockResolvedValue({ ok: false }) } })
+  view.rerender(renderToast())
+  fireEvent.click(screen.getByRole('button', { name: 'Copiar erro' }))
+  expect(await screen.findByText('Não foi possível copiar o erro.')).toBeTruthy()
 })
