@@ -322,20 +322,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
       const detail = (event as CustomEvent<ArtifactIndexRequest>).detail
       if (!detail || (detail.kind !== 'chat' && detail.kind !== 'lib') || !detail.value) return
       const marker = artifactIndexMarker(detail.kind, detail.value)
-      setMessage((current) => {
-        const caret = Math.max(0, Math.min(composerCaretRef.current, current.length))
-        const before = current.slice(0, caret)
-        const after = current.slice(caret)
-        const leftSpace = before && !/\s$/.test(before) ? ' ' : ''
-        const rightSpace = after && !/^\s/.test(after) ? ' ' : ''
-        const insertion = `${leftSpace}${marker}${rightSpace}`
-        const next = `${before}${insertion}${after}`
-        const nextCaret = caret + insertion.length
-        composerMessageRef.current = next
-        composerCaretRef.current = nextCaret
-        window.setTimeout(() => focusCaretAt(nextCaret), 0)
-        return next
-      })
+      insertAtComposerCaret(marker)
     }
     window.addEventListener(ARTIFACT_INDEX_EVENT, onIndex)
     return () => window.removeEventListener(ARTIFACT_INDEX_EVENT, onIndex)
@@ -633,18 +620,48 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
     return files
   }
 
+  /** Writes `marker` at the caret (spaced from its neighbours) and leaves the caret right after it. */
+  function insertAtComposerCaret(marker: string) {
+    setMessage((current) => {
+      const caret = Math.max(0, Math.min(composerCaretRef.current, current.length))
+      const before = current.slice(0, caret)
+      const after = current.slice(caret)
+      const leftSpace = before && !/\s$/.test(before) ? ' ' : ''
+      const rightSpace = after && !/^\s/.test(after) ? ' ' : ''
+      const insertion = `${leftSpace}${marker}${rightSpace}`
+      const next = `${before}${insertion}${after}`
+      const nextCaret = caret + insertion.length
+      composerMessageRef.current = next
+      composerCaretRef.current = nextCaret
+      window.setTimeout(() => focusCaretAt(nextCaret), 0)
+      return next
+    })
+  }
+
+  /** A pasted attachment is referenced with an @see directive at the caret, so the prompt points at it. */
+  function referencePastedAttachments(files: File[]) {
+    const markers = files.map((file) => canonicalDirective({ kind: 'see', value: `upload|${file.name}` }))
+    if (markers.length) insertAtComposerCaret(markers.join(' '))
+  }
+
   function pasteFiles(files: File[]) {
     if (!attachmentsEnabled) {
       setAttachmentError('Colar ficheiros requer o Wharnex Desktop com o planner manual.')
       return
     }
-    addFiles(uniquifyPastedChatFiles(attachments, files, nextPromptIndex))
+    const named = uniquifyPastedChatFiles(attachments, files, nextPromptIndex)
+    const added = !addChatAttachments(attachments, named).error
+    addFiles(named)
+    if (added) referencePastedAttachments(named)
   }
 
   function pasteText(text: string) {
     if (!attachmentsEnabled) return false
     if (text.length < loadUIPreferences().largePasteThresholdChars) return false
-    addFiles([pastedTextChatFile(attachments, text, nextPromptIndex)])
+    const pasted = pastedTextChatFile(attachments, text, nextPromptIndex)
+    const added = !addChatAttachments(attachments, [pasted]).error
+    addFiles([pasted])
+    if (added) referencePastedAttachments([pasted])
     return true
   }
 

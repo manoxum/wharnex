@@ -16,7 +16,8 @@ it('adds files pasted from the operating-system clipboard', () => {
     const composer = view.container.querySelector('.composer-rich-editor')!
     fireEvent.paste(composer, { clipboardData: { files: [file], items: [] } })
     expect(view.container.textContent).toContain('captura.png')
-    expect(composerText(ref)).toBe('')
+    // The pasted attachment is referenced at the caret with an @see directive.
+    expect(composerText(ref)).toBe('@{[see]upload|Prompt 01 · Clipboard 01 · captura.png}')
     expect(view.container.querySelector('[role="alert"]')).toBeNull()
   })
 
@@ -29,7 +30,7 @@ it('turns a large plain-text paste into a prompt-scoped attachment', () => {
     const text = 'x'.repeat(6000)
     fireEvent.paste(composer, { clipboardData: { files: [], items: [], getData: (kind: string) => kind === 'text/plain' ? text : '' } })
     expect(view.container.textContent).toContain('Prompt 01 · Pasted Text 01.txt')
-    expect(composerText(ref)).toBe('')
+    expect(composerText(ref)).toBe('@{[see]upload|Prompt 01 · Pasted Text 01.txt}')
   })
 
 it('requires explicit confirmation for a prepared ChatGPT draft', () => {
@@ -80,5 +81,13 @@ it('keeps system artifact selectors inside the Wharnex composer and marks automa
     expect(screen.getByRole('button', { name: 'Contexto ZIP' }).getAttribute('aria-pressed')).toBe('true')
     expect(screen.getByRole('button', { name: 'Prompt' }).getAttribute('aria-pressed')).toBe('true')
     expect(composer.querySelector('.composer-reference-thumbnail.transport')).toBeNull()
+  })
+})
+
+describe('pasted attachment reference', () => {
+  it('parses as a valid @see upload directive', async () => {
+    const { parseDirectives } = await import('../../../../lib/chat/composer/composerDirectives')
+    const [directive] = parseDirectives('antes @{[see]upload|Prompt 01 · Clipboard 01 · captura.png} depois')
+    expect(directive).toMatchObject({ kind: 'see', value: 'upload|Prompt 01 · Clipboard 01 · captura.png' })
   })
 })
