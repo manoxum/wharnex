@@ -7,7 +7,7 @@ vi.mock('../../../../lib/desktop/bridge/appDialog', () => ({ noticeDialog: vi.fn
 afterEach(() => { vi.clearAllMocks(); delete window.wharnessDesktop })
 it.each([false, true])('closes the recent-project chooser after a successful transfer, existing=%s', async existing => {
   const windows = { projects: vi.fn().mockResolvedValue({currentWindowId:'home',items:existing ? [{projectPath:'/work/app',windowId:'app'}] : []}), open:vi.fn().mockResolvedValue({ok:true}), focusProject:vi.fn().mockResolvedValue({ok:true}), close:vi.fn().mockResolvedValue({ok:true}) }
-  const start = vi.fn((path:string) => openProjectFromHome(path,windows))
+  const start = vi.fn(async (path: string) => { await openProjectFromHome(path, windows) })
   window.wharnessDesktop = { windows } as unknown as WharnessDesktopBridge
   const hook = renderHook(() => useRecentProjectActions(['/work/app'],start))
   await act(() => hook.result.current.open('/work/app'))

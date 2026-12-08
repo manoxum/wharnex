@@ -39,7 +39,7 @@ describe('plan control surface CSS', () => {
     expect(plan).toContain('flex flex-wrap items-center gap-2')
   })
   it('shares the metric band and readable heading hierarchy with the other tools', () => {
-    expect(plan).toContain('<ToolMetrics label="Impacto do plano"')
+    expect(plan).toMatch(/<ToolMetrics [^\n]+label="Impacto do plano" items=\{\[/)
     expect(plan).toContain('[&>h3]:!text-whx-heading')
     expect(tools).toContain('flex-wrap gap-x-8')
     expect(tools).toContain('flex items-center gap-3')

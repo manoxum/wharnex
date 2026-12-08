@@ -1,4 +1,5 @@
-import { openProjectFromHome } from './home'
+import { openProjectFromHome, useProjectWindowOpening } from './home'
+import { WorkspaceWindowLoading, desktopWindowRole } from './startup'
 import { ShellChrome } from './chrome'
 import { ProjectFrameStage, publishActivation, useProjectFrameStartup } from './frames'
 export { ShellChrome } from './chrome'
@@ -14,13 +15,12 @@ import { ErrorToast } from '../../attention/center/ErrorToast'
 import { DesktopRecoveryDialog } from '../window/DesktopRecoveryDialog'
 import { useTerminalCloseGuard } from '../../terminal/workspace/useTerminalCloseGuard'
 type ProjectLockResult = { ok: boolean; path: string; ownerWindowId?: string; message?: string }
-type OpenProjectWindow = { windowId: string; projectPath: string; focused: boolean }
-type ProjectWindowSnapshot = { currentWindowId: string; items: OpenProjectWindow[] }
 type ProjectRuntimeState = { selfEvolution: boolean; instanceId: string }
 type ProjectAttentionState = { total: number; urgent: number; actionable: number }
 const MAX_BOUND_PROJECTS = 12
 const COMPOSER_TYPING_PULSE_MS = 1600
 export function WorkspaceShell() {
+  const windowRole = desktopWindowRole()
   const [config, setConfig] = useState<AppConfig>()
   const [projects, setProjects] = useState<string[]>([])
   const [readyProjects, setReadyProjects] = useState<string[]>([])
@@ -35,6 +35,7 @@ export function WorkspaceShell() {
   const [recent, setRecent] = useState<string[]>(loadRecentWorkspaces())
   const [busy, setBusy] = useState(true)
   const [initialized, setInitialized] = useState(false)
+  const [canReplace, setCanReplace] = useState(false)
   const [pendingRecovery, setPendingRecovery] = useState<{ projects: string[]; activeProject: string }>()
   const [error, setError] = useState<string>()
   const frames = useRef(new Map<string, HTMLIFrameElement>())
@@ -49,18 +50,27 @@ export function WorkspaceShell() {
         if (!bridge || lock?.ok) acquired.push(lock?.path || candidate)
       } catch { /* stale saved binding is ignored */ }
     }
+    if (bridge && windowRole === 'workspace' && !acquired.length) {
+      try {
+        const chooser = await bridge.windows.open()
+        if (!chooser.ok) throw new Error('Não foi possível abrir a janela de projetos.')
+        await bridge.windows.close(); return
+      } catch (reason) { setError(messageOf(reason)) }
+    }
     const active = acquired.includes(preferred) ? preferred : acquired[0] || ''
     setProjects(acquired); setActiveProject(active); void syncOpenedProjectHistory(acquired)
     setBusy(false); setInitialized(true)
-  }, [setActiveProject])
+  }, [setActiveProject, windowRole])
   useEffect(() => {
     let alive = true; void syncOpenedProjectHistory(loadRecentWorkspaces())
     void api.config().then(value => { if (alive) setConfig(value) }).catch(reason => { if (alive) setError(messageOf(reason)) })
     async function initialize() {
       const bridge = desktopBridge()
-      let recovery: { active: boolean; projects: string[]; activeProject: string; pending?: boolean } | undefined
+      let recovery: Awaited<ReturnType<WharnessDesktopBridge['windows']['recovery']>> | undefined
       try { recovery = await bridge?.windows.recovery?.() } catch { /* recovery is best-effort */ }
       if (!alive) return
+      setCanReplace(Boolean(recovery?.canReplace))
+      if (windowRole === 'chooser' && !recovery?.active) { await restore([], ''); return }
       // A pending recovery is the saved session asking to be restored. The
       // decision used to be a native message box shown before any window
       // existed; it is now this window's own themed modal, so nothing is
@@ -77,7 +87,7 @@ export function WorkspaceShell() {
     }
     void initialize()
     return () => { alive = false }
-  }, [restore])
+  }, [restore, windowRole])
   useEffect(() => {
     if (initialized) saveBoundProjects(projects)
   }, [projects, initialized])
@@ -186,7 +196,7 @@ export function WorkspaceShell() {
     try {
       const bridge = desktopBridge()
       if (bridge && !projects.length) {
-        await openProjectFromHome(requested, bridge.windows)
+        if (!await openProjectFromHome(requested, bridge.windows, canReplace ? projectOpening.decide : undefined)) return false
         rememberRecent(requested); setRecent(loadRecentWorkspaces()); void rememberOpenedProject(requested).catch(() => undefined)
         return true
       }
@@ -209,26 +219,11 @@ export function WorkspaceShell() {
     return bindProject(picked.path)
   }
 
-  async function openProjectWindow(projectPath: string) {
-    const target = projectPath.trim()
-    if (!target) return
-    const bridge = desktopBridge()
-    if (!bridge) { await bindProject(target); return }
-    try {
-      const snapshot = await bridge.windows.projects() as ProjectWindowSnapshot
-      const existing = snapshot.items.find((item) => item.projectPath === target)
-      if (existing?.windowId === snapshot.currentWindowId && projects.includes(target)) { setActiveProject(target); return }
-      if (existing) { await bridge.windows.focusProject(target); return }
-      await bridge.windows.open({ projectPath: target })
-    } catch (reason) { setError(messageOf(reason)) }
-  }
-
-  async function chooseAndOpenWindow() {
-    const picked = await desktopBridge()?.projects.pickDirectory({ title: 'Abrir projeto numa nova janela' })
-    if (!picked || picked.cancelled || !picked.path) return
-    rememberRecent(picked.path); setRecent(loadRecentWorkspaces()); void rememberOpenedProject(picked.path).catch(() => undefined)
-    await openProjectWindow(picked.path)
-  }
+  const projectOpening = useProjectWindowOpening({
+    activeProject, onActivate: setActiveProject, onBind: bindProject,
+    onRemember: (path) => { rememberRecent(path); setRecent(loadRecentWorkspaces()) },
+    onError: (reason) => setError(messageOf(reason)),
+  })
 
   function forgetRecent(projectPath: string) {
     removeRecent(projectPath)
@@ -255,7 +250,7 @@ export function WorkspaceShell() {
     if (!target) return
     if (projects.includes(target)) { setActiveProject(target); return }
     try {
-      const snapshot = await desktopBridge()?.windows.projects() as ProjectWindowSnapshot | undefined
+      const snapshot = await desktopBridge()?.windows.projects()
       const elsewhere = snapshot?.items.find((item) => item.projectPath === target && item.windowId !== snapshot.currentWindowId)
       if (elsewhere) { await desktopBridge()?.windows.focusProject(target); return }
     } catch { /* fall through to binding it here */ }
@@ -297,7 +292,7 @@ export function WorkspaceShell() {
     } catch (reason) { setError(messageOf(reason)); setBusy(false) }
   }
 
-  const chrome = <ShellChrome projects={projects} recent={recent} activeProject={activeProject} composerTypingProject={composerTypingProject} activeSessionID={projectSessions[activeProject] || ''} terminalProcesses={terminalClose.windowTerminals} activeRuntime={projectRuntime[activeProject]} activeAttention={projectAttention[activeProject]} mode={projectModes[activeProject] || 'agent'} busy={busy} onActivate={setActiveProject} onMode={(mode) => sendToProject(frames.current.get(activeProject), { type: 'wharness:set-workspace-mode', mode })} onCommands={() => sendToProject(frames.current.get(activeProject), { type: 'wharnex:open-commands' })} onGitSync={() => sendToProject(frames.current.get(activeProject), { type: 'wharness:refresh-session' })} onAttention={() => sendToProject(frames.current.get(activeProject), { type: 'wharness:open-attention' })} onSettings={() => sendToProject(frames.current.get(activeProject), { type: 'wharness:open-project-settings' })} onUnbind={terminalClose.requestProjectClose} onLinkProject={(projectPath) => void bindProject(projectPath)} onOpenProject={(projectPath) => void openProjectWindow(projectPath)} onForgetProject={forgetRecent} onBrowseLink={() => void chooseAndBind()} onBrowseOpen={() => void chooseAndOpenWindow()} onNewWindow={() => void desktopBridge()?.windows.open()} />
+  const chrome = <ShellChrome projects={projects} recent={recent} activeProject={activeProject} composerTypingProject={composerTypingProject} activeSessionID={projectSessions[activeProject] || ''} terminalProcesses={terminalClose.windowTerminals} activeRuntime={projectRuntime[activeProject]} activeAttention={projectAttention[activeProject]} mode={projectModes[activeProject] || 'agent'} busy={busy} onActivate={setActiveProject} onMode={(mode) => sendToProject(frames.current.get(activeProject), { type: 'wharness:set-workspace-mode', mode })} onCommands={() => sendToProject(frames.current.get(activeProject), { type: 'wharnex:open-commands' })} onGitSync={() => sendToProject(frames.current.get(activeProject), { type: 'wharness:refresh-session' })} onAttention={() => sendToProject(frames.current.get(activeProject), { type: 'wharness:open-attention' })} onSettings={() => sendToProject(frames.current.get(activeProject), { type: 'wharness:open-project-settings' })} onUnbind={terminalClose.requestProjectClose} onLinkProject={(projectPath) => void bindProject(projectPath)} onOpenProject={(projectPath) => void projectOpening.open(projectPath)} onForgetProject={forgetRecent} onBrowseLink={() => void chooseAndBind()} onBrowseOpen={() => void projectOpening.browse()} onNewWindow={() => void desktopBridge()?.windows.open()} />
   const recoveryModal = pendingRecovery ? <DesktopRecoveryDialog
     projects={pendingRecovery.projects}
     busy={busy}
@@ -306,12 +301,15 @@ export function WorkspaceShell() {
       setPendingRecovery(undefined); setBusy(true)
       void restore(accepted.projects, accepted.activeProject)
     }}
-    onDiscard={() => { setPendingRecovery(undefined); setBusy(false); setInitialized(true) }}
+    onDiscard={() => { setPendingRecovery(undefined); void restore([], '') }}
   /> : null
+
+  if (windowRole === 'workspace' && !projects.length && !pendingRecovery && (!initialized || !error)) return <WorkspaceWindowLoading/>
 
   if (!projects.length) return <div className="desktop-shell-root">
     {chrome}
     {terminalClose.dialog}
+    {projectOpening.dialog}
     {recoveryModal}
     <Bootstrap config={config} busy={busy} error={error} recent={recent} restoring={busy && !initialized} onStart={async (projectPath) => { await bindProject(projectPath) }} onCreate={async (parentPath, name) => { await createProject(parentPath, name) }} onClone={async (repositoryURL, parentPath, directory) => { await cloneProject(repositoryURL, parentPath, directory) }} onBootstrap={bootstrapProject} onRecentChanged={() => setRecent(loadRecentWorkspaces())} />
   </div>
@@ -319,6 +317,7 @@ export function WorkspaceShell() {
   return <main className="desktop-shell-root">
     {chrome}
     {terminalClose.dialog}
+    {projectOpening.dialog}
     <ErrorToast open={Boolean(error)} message={error} shell onDismiss={() => setError(undefined)} />
     <ProjectFrameStage activeProject={activeProject} projects={projects} started={started} ready={readyProjects} frames={frames}/>
     {recoveryModal}

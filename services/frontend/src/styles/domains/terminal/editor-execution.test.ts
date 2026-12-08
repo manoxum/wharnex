@@ -1,4 +1,5 @@
 import { tabBarSource, tabButtonSource } from '../../cascade/tabStyles'
+import { resourceGroupAppearance } from '../../../components/presentation/tabs'
 import { describe, expect, it } from 'vitest'
 import { lastRule } from '../../cascade/styleRules'
 
@@ -9,7 +10,8 @@ describe('terminal and editor execution CSS', () => {
     expect(tabs).toContain('overflow-x-auto')
     expect(tabs).toContain('[scrollbar-width:none]')
     expect(tabs).toContain('[&::-webkit-scrollbar]:hidden')
-    expect(activeTab).toContain('aria-selected:after:bg-[var(--theme-tab-active)]')
+    expect(activeTab).toContain('aria-selected={selected}')
+    expect(resourceGroupAppearance).toContain('data-[selected=true]:border-[color-mix(in_srgb,var(--theme-tab-active)_38%,var(--theme-border))]')
   })
 
   it('renders package script actions as a green play affordance in the Monaco gutter', () => {

@@ -7,7 +7,8 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { operationalCss, terminalSource, lastRule, lastRuleIn } from '../../../cascade/styleRules'
 
-const topbarSource = readFileSync(resolve(process.cwd(), 'src/components/workspace/shell/WorkspaceTopbar.tsx'), 'utf8')
+import headerSource from '../../../../components/workspace/shell/chrome/frame/WorkbenchHeader.tsx?raw'
+import topbarSource from '../../../../components/workspace/shell/WorkspaceTopbar.tsx?raw'
 
 const knowledgeDrawerSource = readFileSync(resolve(process.cwd(), 'src/components/project/knowledge/ProjectKnowledgeDrawer.tsx'), 'utf8')
 
@@ -38,9 +39,10 @@ describe('final workbench visual consolidation', () => {
   })
 
   it('uses the approved Studio header geometry while keeping secondary chrome quiet', () => {
-    expect(topbarSource).toContain('!h-16 !basis-auto !shrink-0')
-    expect(topbarSource).toContain('max-[900px]:!h-auto')
-    expect(topbarSource).toContain('!border-whx-border !bg-whx-surface')
+    expect(topbarSource).toContain('<WorkbenchHeader')
+    expect(headerSource).toContain('!h-16 !min-h-16 !basis-auto !shrink-0')
+    expect(headerSource).toContain('max-[900px]:!h-auto')
+    expect(headerSource).toContain('!border-whx-border !bg-whx-surface')
     expect(lastRule('.mode-switch')).toContain('background: transparent')
     expect(errorToastSource).toContain('border-l-2 border-l-whx-danger')
     expect(dialogStyleSource).toContain('!rounded-lg')

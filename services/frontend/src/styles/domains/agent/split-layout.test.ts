@@ -1,10 +1,13 @@
 import { describe, expect, it } from 'vitest'
 import { css, lastRule, firstRule } from '../../cascade/styleRules'
 import { allocateSupportingPanels, primaryWorkspaceReserve } from '../../../components/workspace/shell/layout/panelAllocation'
+import agentSource from '../../../components/agent/workspace/AgentWorkspace.tsx?raw'
+import paneChrome from '../../../components/agent/workspace/chrome/AgentPaneChrome.tsx?raw'
+import surfaceTabs from '../../../components/agent/workspace/AgentSurfaceTabs.tsx?raw'
 import splitterSource from '../../../components/agent/workspace/AgentWorkspaceSplitter.tsx?raw'
 
 describe('split Agent layout CSS', () => {
-  it('keeps the resizable split while moving Agent shortcuts into a dedicated right rail', () => {
+  it('keeps the resizable split and hosts the Agent shortcuts at the Inspector heading', () => {
     const splitLayout = css.slice(css.lastIndexOf('/* v1.2.47'))
     expect(splitLayout).toContain('--agent-tools-width: 42px')
     expect(splitLayout).toContain('--agent-chat-width: calc((100% - 48px) * 0.6)')
@@ -20,7 +23,11 @@ describe('split Agent layout CSS', () => {
     expect(splitLayout).toContain('.agent-inspector-stage { grid-column: 3; grid-row: 2; }')
     expect(splitterSource).toContain('col-start-2 row-start-3')
     expect(css).not.toContain('.agent-splitter {')
-    expect(splitLayout).toContain('grid-template-rows: repeat(4, 42px)')
+    expect(agentSource).toContain('agent-rail-unified')
+    expect(agentSource).toContain('<AgentSurfaceTabs')
+    expect(lastRule('.agent-workspace.agent-rail-unified')).not.toContain('var(--agent-tools-width)')
+    expect(paneChrome).toMatch(/<header className="col-start-3 row-start-1[^"]+" data-engine-pane-heading>[\s\S]*\{tabs\}[\s\S]*<\/header>/)
+    expect(surfaceTabs).toContain('<TabBar iconsOnly label="Áreas do Agent"')
   })
 
   // The floors were spread over five rules in three cascade layers, so the

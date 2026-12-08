@@ -15,7 +15,7 @@ describe('multi-project shell chrome', () => {
     expect(projectTabsSource).toContain('style={accentStyle(path)}')
     expect(projectChromeSource).toContain('hsl(var(--project-hue)_68%_72%)')
     expect(tabButtonSource).toContain('shadow-none')
-    expect(tabButtonSource).toContain('aria-selected:after:bg-[hsl(var(--project-hue)_78%_50%)]')
+    expect(tabButtonSource).toContain('aria-selected:border-[color-mix(in_srgb,hsl(var(--project-hue)_70%_48%)_38%,var(--theme-border))]')
     expect(projectTabsSource).toContain('appearance="project"')
   })
   it('keeps unlink affordance embedded as a separate explicit project action', () => {

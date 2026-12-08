@@ -22,7 +22,6 @@ export function createDesktopWindowCreationRuntime(d) {
     publishChatGPTState: d.publishChatGPTState,
     scheduleWindowLayoutPersistence: d.scheduleWindowLayoutPersistence,
     desktopWindowClose: d.desktopWindowClose,
-    hideChatAgentInteractionsForWindow: d.hideChatAgentInteractionsForWindow,
     releaseBrowserMonitorForWindow: d.releaseBrowserMonitor,
     rehomeChatGPTWorkers: d.rehomeChatGPTWorkers,
     closeInternalChatGPTBrowserForWindow: d.closeInternalChatGPTBrowserForWindow,

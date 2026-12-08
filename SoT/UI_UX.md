@@ -842,7 +842,12 @@ only product identity and native minimize/close controls, without workspace
 menus, notifications or runtime actions. Recent projects, create and clone are
 mutually exclusive content views in the same bounded area. Long lists and forms
 scroll internally. Theme and global settings remain accessible at the bottom.
-Opening a project still focuses/opens its owner and closes the chooser on success.
+Startup and closing the last project in a workspace use this same chooser.
+When a workspace opens a different project, the confirmation offers replacing
+the current window, keeping it open beside the new window, or canceling. A new
+workspace shows its own loading canvas while project bindings are restored.
+Opening a project focuses or opens its owner and closes the chooser on success.
+Closing a maximized workspace preserves that placement for a later opening.
 
 ### Branch directory and bounded CLI review (2026-12-05)
 Branches use a searchable list with All/Local/Remote filters, current-checkout

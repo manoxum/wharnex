@@ -6,12 +6,13 @@ export function restoreDesktopWindowsAtStartup({
   const layout = loadWindowLayout()
   const restartIntent = consumeRestartIntent()
   const recovery = restartIntent ? undefined : consumeDesktopRecoverySession()
+  const restartLaunch = restartIntent ? { restorePlacement: true } : undefined
   if (restartIntent?.scope === 'current' && layout.includes(restartIntent.currentWindowId)) {
     // Restore the requesting window first, then the sibling topology.
-    createWindow(restartIntent.currentWindowId, false)
+    createWindow(restartIntent.currentWindowId, false, restartLaunch)
     persistWindowLayout(layout)
     schedule(() => {
-      for (const windowId of layout) if (windowId !== restartIntent.currentWindowId && !windows.has(windowId)) createWindow(windowId, false)
+      for (const windowId of layout) if (windowId !== restartIntent.currentWindowId && !windows.has(windowId)) createWindow(windowId, false, restartLaunch)
       persistWindowLayout()
     }, 900)
   } else if (recovery) {
@@ -20,7 +21,7 @@ export function restoreDesktopWindowsAtStartup({
     for (const record of records) createWindow(record.id, false, { recovery: { projects: record.projects, activeProject: record.activeProject, pending: false } })
     persistWindowLayout(records.map((record) => record.id))
   } else {
-    for (const windowId of layout) createWindow(windowId, false)
+    for (const windowId of layout) createWindow(windowId, false, restartLaunch)
     persistWindowLayout()
   }
 }

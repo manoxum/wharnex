@@ -2,7 +2,9 @@ import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { tabBarSource, tabButtonSource, terminalTabsSource } from '../../cascade/tabStyles'
 import { describe, expect, it } from 'vitest'
-import { css, terminalSource, lastRule } from '../../cascade/styleRules'
+import { resourceGroupAppearance } from '../../../components/presentation/tabs'
+import codeEditor from '../../../components/editor/canvas/CodeEditor.tsx?raw'
+import { css, terminalSource } from '../../cascade/styleRules'
 
 describe('editor explorer terminal visual consolidation', () => {
   it('uses one flat IDE grammar across the three requested core surfaces', () => {
@@ -11,7 +13,7 @@ describe('editor explorer terminal visual consolidation', () => {
     expect(css).toContain('/* v1.2.50 — one visual grammar for Editor, Explorer and Terminal.')
     expect(tabBarSource).toContain('min-h-10')
     expect(editorContext).toContain('border-b border-whx-border-soft bg-whx-surface')
-    expect(editorContext).toContain('aria-label="Ações do ficheiro"')
+    expect(editorContext).toContain('role="toolbar" aria-label={uiText("Ações do ficheiro")}')
     expect(explorer).toContain('agent-project-tree min-h-0 flex-1 overflow-auto bg-whx-bg')
     expect(explorer).toContain('h-[28px]')
     expect(explorer).toContain('border-l-[color:var(--theme-tab-active)]')
@@ -20,26 +22,30 @@ describe('editor explorer terminal visual consolidation', () => {
     expect(tabBarSource).toContain('min-h-10')
     expect(tabBarSource).toContain('overflow-x-auto')
     expect(tabBarSource).toContain('[scrollbar-width:none]')
-    expect(tabButtonSource).toContain('aria-selected:after:bg-[var(--theme-tab-active)]')
+    expect(terminalTabsSource).toContain('data-selected={tab.id === activeID}')
+    expect(resourceGroupAppearance).toContain('data-[selected=true]:border-[color-mix(in_srgb,var(--theme-tab-active)_38%,var(--theme-border))]')
   })
 
   it('keeps terminal tab editing and actions aligned with desktop IDE chrome', () => {
     expect(tabBarSource).toContain('min-h-10')
-    expect(terminalTabsSource).toContain('rounded-[4px]')
-    expect(terminalTabsSource).toContain('h-[34px]')
+    expect(terminalTabsSource).toContain('${resourceGroupAppearance}')
+    expect(resourceGroupAppearance).toContain('rounded-lg')
+    expect(terminalTabsSource).toContain('max-w-[240px] h-7')
     expect(terminalTabsSource).toContain('min-w-0')
     expect(terminalTabsSource).toContain('max-w-[240px]')
     expect(tabButtonSource).toContain('calc(10.2px*var(--ui-font-scale))')
     expect(css).not.toContain('.terminal-tab-select > span')
-    expect(lastRule('.terminal-tab-edit input')).toContain('height: 25px')
-    expect(lastRule('.terminal-tab-edit input')).toContain('font: 500 calc(11px * var(--ui-font-scale))/1 var(--ui-font-family)')
+    expect(terminalTabsSource).toContain('!h-6 !min-h-0 !w-full !min-w-0')
+    expect(terminalTabsSource).toContain('!text-whx-caption !text-whx-text')
   })
 
   it('keeps native code and terminal canvases in the workbench dark palette', () => {
     const editorTheme = readFileSync(resolve(process.cwd(), 'src/lib/editor/runtime/theme/monacoThemes.ts'), 'utf8')
-    expect(editorTheme).toContain("'editor.background': '#13161B'")
+    expect(editorTheme).toContain("'editor.background': background")
+    expect(editorTheme).toContain("scheme === 'light' ? 'vs' : 'vs-dark', palette.background")
     expect(terminalSource).toContain("background: '#101318'")
-    expect(css).toContain('.monaco-editor-host {\n  border: 0;\n  background: var(--theme-bg);')
+    expect(codeEditor).toContain('monaco-editor-host !relative !min-h-0 !min-w-0 !flex-1 !overflow-hidden !border-0 !shadow-none')
+    expect(terminalSource).toContain('background: palette.background')
     expect(css).toContain('.ide-terminal {\n  border: 0;\n  background: var(--theme-workspace);')
   })
 })

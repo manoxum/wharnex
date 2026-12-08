@@ -33,7 +33,7 @@ test('current-window restart recreates requester before siblings', () => {
   const { events, dependencies } = fixture({ consumeRestartIntent: () => ({ scope: 'current', currentWindowId: 'secondary' }) })
   restoreDesktopWindowsAtStartup(dependencies)
   assert.deepEqual(events, [
-    ['create', 'secondary', false, undefined], ['persist', ['primary', 'secondary']],
-    ['schedule', 900], ['create', 'primary', false, undefined], ['persist', undefined],
+    ['create', 'secondary', false, { restorePlacement: true }], ['persist', ['primary', 'secondary']],
+    ['schedule', 900], ['create', 'primary', false, { restorePlacement: true }], ['persist', undefined],
   ])
 })

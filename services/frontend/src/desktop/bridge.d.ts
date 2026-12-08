@@ -46,7 +46,7 @@ interface WharnessDesktopBridge {
   }
   windows: {
     info(): Promise<{ windowId: string; windowCount: number; maximized?: boolean; systemLanguages?: string[]; systemAccent?: string }>
-    recovery(): Promise<{ active: boolean; projects: string[]; activeProject: string; pending?: boolean }>
+    recovery(): Promise<{ active: boolean; projects: string[]; activeProject: string; pending?: boolean; canReplace?: boolean }>
     projects(): Promise<{ currentWindowId: string; items: Array<{ windowId: string; projectPath: string; focused: boolean }> }>
     focusProject(projectPath: string): Promise<{ ok: boolean; windowId: string; projectPath: string }>
     onActivateProject(callback: (payload: { projectPath: string }) => void): () => void
@@ -54,7 +54,7 @@ interface WharnessDesktopBridge {
     onCloseConfirmation(callback: (payload: DesktopWindowClosePrompt) => void): () => void
     acknowledgeClose(): Promise<{ ok: boolean; reason?: string }>
     resolveClose(action: DesktopWindowCloseAction): Promise<{ ok: boolean; action?: DesktopWindowCloseAction; reason?: string }>
-    open(request?: { projectPath?: string }): Promise<{ ok: boolean; windowId: string }>
+    open(request?: { projectPath?: string; replaceCurrent?: boolean }): Promise<{ ok: boolean; windowId: string }>
     openSurface(request: { projectPath: string; kind: 'chat' | 'editor' | 'terminal'; chatId?: string; path?: string }): Promise<{ ok: boolean; windowId: string }>
     moveSurface(request: { projectPath: string; kind: 'chat' | 'editor' | 'terminal'; chatId?: string; path?: string; screenX?: number; screenY?: number }): Promise<{ ok: boolean; action: 'moved' | 'opened' | 'blocked'; windowId?: string; reason?: string; message?: string }>
     onSurfaceReceived(callback: (payload: { surface: { projectPath: string; kind: 'chat' | 'editor' | 'terminal'; chatId?: string; path?: string } }) => void): () => void

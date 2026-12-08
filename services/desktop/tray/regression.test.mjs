@@ -49,7 +49,7 @@ test('desktop tray owns background lifecycle, project controls and recoverable s
   assert.match(startupContext, /restoreDesktopWindows: restoreDesktopWindowsAtStartup/)
   assert.ok(startupRuntime.indexOf('restoreDesktopWindows(restoreWindowsOptions)') < startupRuntime.indexOf('worker.create('))
   assert.match(startupRestore, /recoverableDesktopWindows\(recovery\)/)
-  assert.match(windowIPC, /pending: Boolean\(windowState\.recovery\?\.pending\)/)
+  assert.match(windowIPC, /pending: !owned && Boolean\(windowState\.recovery\?\.pending\)/)
   assert.match(windowIPC, /ipcMain\.handle\('wharness:windows:recovery'/)
   assert.match(windowRuntime, /createDesktopProjectNavigation\(\{/)
   assert.match(projectNavigation, /sendToWindowState\(state, 'wharness:windows:close-project', \{ projectPath \}\)/)

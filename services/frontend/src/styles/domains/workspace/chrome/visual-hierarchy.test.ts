@@ -13,8 +13,9 @@ describe('workbench visual hierarchy CSS', () => {
     expect(directChatGPT).toContain('--agent-chat-width: calc((100% - 6px) * 0.4)')
   })
 
-  it('bounds the connection surface and adapts its fields to the available pane', () => {
-    expect(databaseSource).toContain('max-w-[1100px]')
+  it('uses the full connection canvas and adapts its fields to the available pane', () => {
+    expect(databaseSource).toContain('grid w-full shrink-0 gap-3 border-0 border-b')
+    expect(databaseSource).not.toContain('max-w-[1100px]')
     expect(databaseSource).toContain('@min-[650px]/database:grid-cols-2')
     expect(databaseSource).not.toContain('className="database-connection-form"')
   })

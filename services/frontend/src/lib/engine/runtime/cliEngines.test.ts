@@ -50,7 +50,9 @@ describe('CLI launch', () => {
     expect(resumed).toContain(`|| DISABLE_AUTOUPDATER=1 claude --session-id ${sessionId}`)
     expect(cliLaunchCommand('claude', 'ask', 'default', { sessionId: 'not; a uuid' })).not.toContain('--session-id')
   })
-  it('rejects forged account ids', () => expect(cliLaunchCommand('claude', 'ask', 'x; rm -rf /')).not.toContain('CLAUDE_CONFIG_DIR'))
+  it.each(['codex', 'claude'] as const)('never uses a forged %s account ID or directory', (engine) => {
+    expect(cliLaunchCommand(engine, 'ask', 'x; rm -rf /')).toBe(cliLaunchCommand(engine, 'ask', 'default'))
+  })
 })
 
 describe('CLI prompt input', () => {

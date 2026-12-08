@@ -5,7 +5,8 @@ import { css } from '../../cascade/styleRules'
 
 describe('chat management presentation', () => {
   it('keeps sparse conversations at the top with independent reading and lifecycle actions', () => {
-    expect(drawer).toContain('grid content-start divide-y divide-whx-border-soft')
+    expect(drawer).toContain('grid content-start gap-1.5 p-2')
+    expect(drawer).toContain('border-whx-border-soft bg-whx-surface')
     expect(drawer).toContain('min-h-0 flex-1 overflow-y-auto')
     expect(drawer).toContain('onClick={() => setPreview(chat.id)}')
     expect(drawer).toContain('onDeleteArchived(chat.id)')

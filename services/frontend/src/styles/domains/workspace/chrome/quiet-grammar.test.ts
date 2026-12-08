@@ -13,7 +13,7 @@ describe('quiet premium workbench design system', () => {
     expect(css).toContain('/* v1.2.49 — quiet premium workbench grammar.')
     expect(navigationSource).toContain('active !bg-whx-accent-soft !text-whx-text')
     expect(navigationSource).toContain('!bg-[var(--theme-navigation)]')
-    expect(navigationSource).toContain('min-[900px]:!w-56')
+    expect(navigationSource).toContain('min-[901px]:!w-[224px] min-[901px]:!basis-[224px]')
     expect(navigationSource).toContain('AdvancedToolMenu')
     expect(css).toContain('background: transparent')
     expect(css).toContain('.terminal-workspace:focus-within')

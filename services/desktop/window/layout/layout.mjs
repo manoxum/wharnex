@@ -44,19 +44,21 @@ export function createDesktopWindowLayout({ userDataPath, windows, displays }) {
       if (parsed?.maximized && typeof parsed.maximized === 'object') {
         for (const [id, value] of Object.entries(parsed.maximized)) if (WINDOW_ID.test(id) && value === true) maximized[id] = true
       }
-      return { windows: windows.length ? [...new Set(windows)].slice(0, 12) : ['primary'], bounds, maximized }
+      const lastBounds = normalizedWindowBounds(parsed?.lastWorkspace)
+      const lastWorkspace = lastBounds && { ...lastBounds, maximized: parsed.lastWorkspace.maximized === true }
+      return { windows: windows.length ? [...new Set(windows)].slice(0, 12) : ['primary'], bounds, maximized, lastWorkspace }
     } catch { return { windows: ['primary'], bounds: {}, maximized: {} } }
   }
 
   function placementOf(windowState) {
-    if (!windowState?.window || windowState.window.isDestroyed()) return undefined
+    if (!windowState?.window || windowState.projectHome || windowState.transientSurface || windowState.window.isDestroyed()) return undefined
     try {
       const raw = typeof windowState.window.getNormalBounds === 'function' ? windowState.window.getNormalBounds() : windowState.window.getBounds()
       return normalizedWindowBounds(raw)
     } catch { return undefined }
   }
 
-  function persist(ids = [...windows.values()].filter((state) => !state.window.isDestroyed() && !state.transientSurface).map((state) => state.id)) {
+  function persist(ids = [...windows.values()].filter((state) => !state.window.isDestroyed() && !state.transientSurface).map((state) => state.id), closingWorkspace) {
     try {
       const previous = readState()
       const validIds = [...new Set(ids)].filter((id) => WINDOW_ID.test(id)).slice(0, 12)
@@ -64,11 +66,14 @@ export function createDesktopWindowLayout({ userDataPath, windows, displays }) {
       const maximized = {}
       for (const id of validIds) {
         const live = windows.get(id)
+        if (live?.projectHome) continue
         const placement = placementOf(live) || previous.bounds[id]
         if (placement) bounds[id] = placement
         if (live?.window && !live.window.isDestroyed() ? live.window.isMaximized() : previous.maximized[id]) maximized[id] = true
       }
-      writeFileSync(filename(), JSON.stringify({ version: 3, windows: validIds, bounds, maximized }), { mode: 0o600 })
+      const closingPlacement = placementOf(closingWorkspace)
+      const lastWorkspace = closingPlacement ? { ...closingPlacement, maximized: closingWorkspace.window.isMaximized() } : previous.lastWorkspace
+      writeFileSync(filename(), JSON.stringify({ version: 3, windows: validIds, bounds, maximized, lastWorkspace }), { mode: 0o600 })
     } catch (error) { console.warn('[windows] layout persistence failed', error) }
   }
 
@@ -82,17 +87,24 @@ export function createDesktopWindowLayout({ userDataPath, windows, displays }) {
 
   function loadWindowLayout() { return readState().windows }
 
-  function loadWindowPlacement(id) {
+  function loadWindowPlacement(id, restorePlacement = false) {
     const state = readState()
-    const placement = state.bounds[id] || DEFAULT_DESKTOP_WINDOW_SIZE
-    if (!('x' in placement) || !('y' in placement)) return { ...placement, maximized: Boolean(state.maximized[id]) }
+    const live = windows.get(id)
+    const liveBounds = placementOf(live)
+    const savedBounds = state.bounds[id]
+    const placement = liveBounds || savedBounds || state.lastWorkspace || DEFAULT_DESKTOP_WINDOW_SIZE
+    const maximized = liveBounds ? live.window.isMaximized() : (state.maximized[id] ?? Boolean(!savedBounds && state.lastWorkspace?.maximized))
+    const restored = { ...placement, maximized, ...(restorePlacement && savedBounds ? { restoringWorkspace: true } : {}) }
+    if (!('x' in placement) || !('y' in placement)) return restored
     try {
       const visible = displays().some((display) => {
         const area = display.workArea
         return placement.x < area.x + area.width - 80 && placement.x + placement.width > area.x + 80 && placement.y < area.y + area.height - 60 && placement.y + placement.height > area.y + 60
       })
-      return visible ? { ...placement, maximized: Boolean(state.maximized[id]) } : { ...DEFAULT_DESKTOP_WINDOW_SIZE, maximized: Boolean(state.maximized[id]) }
-    } catch { return { ...placement, maximized: Boolean(state.maximized[id]) } }
+      if (visible) return restored
+      const { x: _x, y: _y, ...size } = restored
+      return { ...size, ...DEFAULT_DESKTOP_WINDOW_SIZE }
+    } catch { return restored }
   }
 
   return { persist, schedulePersistence, loadWindowLayout, loadWindowPlacement }

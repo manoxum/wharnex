@@ -9,8 +9,10 @@ import { tabButtonSource, tabBarSource } from '../../cascade/tabStyles'
 describe('Docker resource workbench', () => {
   it('owns its theme, accessible resource hierarchy, detail actions and responsive geometry', () => {
     expect(panel).toContain('@container flex h-full min-h-0 min-w-0 flex-col bg-whx-bg text-whx-text')
-    expect(catalogue).toContain('@min-[960px]:grid-cols-[minmax(0,1fr)_380px]')
+    expect(catalogue).toContain('@min-[960px]:grid-cols-[minmax(0,1fr)_minmax(360px,32%)]')
     expect(catalogue).toContain('grid-rows-[minmax(180px,1fr)_minmax(180px,1fr)]')
+    expect(catalogue).toContain('@min-[960px]:grid-cols-[280px_minmax(0,1fr)]')
+    expect(catalogue).toContain('gap-px bg-whx-border-soft')
     expect(catalogue).toContain('role="table"')
     expect(catalogue).toContain('aria-label="Resource details"')
     expect(chrome).toContain('!grid-cols-[12px_16px_minmax(0,1fr)_auto]')
@@ -19,9 +21,9 @@ describe('Docker resource workbench', () => {
     expect(details).toContain('role="toolbar"')
     expect(details).toContain('container.protected')
     expect(details).toContain('disabled={Boolean(volume.in_use) || resourceBusy}')
-    expect(chrome).toContain('grid-cols-[minmax(80px,30%)_minmax(0,1fr)]')
+    expect(chrome).toContain('grid-cols-[minmax(80px,28%)_minmax(0,1fr)]')
     expect(tabBarSource).toContain('group/tabs flex')
-    expect(tabButtonSource).toContain('aria-selected:after:bg-[var(--theme-tab-active)]')
+    expect(tabButtonSource).toContain('aria-selected:border-[color-mix(in_srgb,var(--theme-tab-active)_38%,var(--theme-border))]')
     expect(css).not.toContain('.docker-section-heading {')
     expect(css).not.toContain('.docker-fact {')
   })

@@ -5,6 +5,9 @@ import settingsFrameSource from '../../../components/project/settings/navigation
 import settingsPageSource from '../../../components/project/settings/presentation/SettingsPage.tsx?raw'
 import connectionSettingsSource from '../../../components/project/settings/connections/ConnectionSettingsFrame.tsx?raw'
 import { tabButtonSource, projectChromeSource } from '../../cascade/tabStyles'
+import { resourceGroupAppearance } from '../../../components/presentation/tabs'
+import chatChrome from '../../../components/chat/navigation/chatTabChrome.ts?raw'
+import editorChrome from '../../../components/editor/canvas/editorTabChrome.ts?raw'
 import { describe, expect, it } from 'vitest'
 import { readStyleSource } from '../../cascade/readStyleSource'
 
@@ -90,7 +93,9 @@ describe('complete colour themes', () => {
   it('keeps active chat and editor tabs visibly selected in both palettes', () => {
     expect(theme).toContain('--theme-tab-active: #3574f0')
     expect(theme).toContain('--theme-tab-active: #5e9cff')
-    expect(tabButtonSource).toContain('[[data-theme=dark]_&]:aria-selected:shadow-[0_1px_3px_rgba(0,0,0,.24)]')
+    for (const chrome of [chatChrome, editorChrome]) expect(chrome).toContain('${resourceGroupAppearance}')
+    expect(resourceGroupAppearance).toContain('data-[selected=true]:border-[color-mix(in_srgb,var(--theme-tab-active)_38%,var(--theme-border))]')
+    expect(resourceGroupAppearance).toContain('data-[selected=true]:bg-[color-mix(in_srgb,var(--theme-tab-active)_9%,var(--theme-surface))]')
     expect(tabButtonSource).toContain('aria-selected:text-whx-text')
     expect(tabButtonSource).toContain('bg-whx-muted')
     expect(tabButtonSource).toContain('var(--theme-tab-active)_15%')
@@ -110,7 +115,7 @@ describe('complete colour themes', () => {
   it('keeps the active linked-project accent restrained in dark mode', () => {
     expect(tabButtonSource).toContain('shadow-none')
     expect(projectChromeSource).toContain('hsl(var(--project-hue)_68%_72%)')
-    expect(tabButtonSource).toContain('[[data-theme=dark]_&]:aria-selected:shadow-[0_1px_3px_rgba(0,0,0,.24)]')
+    expect(tabButtonSource).toContain('aria-selected:border-[color-mix(in_srgb,hsl(var(--project-hue)_70%_48%)_38%,var(--theme-border))]')
 
   })
 

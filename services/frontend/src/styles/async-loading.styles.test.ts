@@ -24,10 +24,12 @@ describe('async loading styling architecture', () => {
     expect(legacy).not.toContain('.chat-entry-skeleton {')
   })
 
-  it('leaves Git tab width and vertical spacing to Tailwind utilities', () => {
+  it('keeps the Git tab canvas full width and lets its panes own their spacing', () => {
     const spacing = read('styles/domains/git/git-panel-spacing.css')
     const content = read('components/git/review/presentation/GitTabContent.tsx')
-    expect(content).toContain('w-full px-3 py-3')
+    expect(content).toContain('w-full !m-0 !gap-0 !p-0')
+    expect(content).toContain('flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden')
+    expect(content).toContain('grid min-h-0 min-w-0 flex-1 content-start overflow-y-auto')
     expect(spacing).not.toMatch(/\.git-tab-content\s*\{[^}]*padding(?:-[a-z]+)?\s*:/s)
   })
 })

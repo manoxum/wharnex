@@ -1,3 +1,4 @@
+import chatGroup from '../../../components/chat/navigation/chatTabChrome.ts?raw'
 import { chatTabsSource, tabBarSource, tabButtonSource } from '../../cascade/tabStyles'
 import { describe, expect, it } from 'vitest'
 import { terminalSource } from '../../cascade/styleRules'
@@ -9,11 +10,12 @@ describe('terminal canvas and Agent chat strip refinement', () => {
     expect(terminalSource).toContain('terminalRootRef.current.style.background = theme.background')
   })
 
-  it('lets the active chat resource tab occupy the full switcher height', () => {
+  it('centres a 28px conversation group within the scrollable switcher', () => {
     expect(chatTabsSource).toContain('<TabBar appearance="conversation" label={uiText("Conversas abertas")}')
     expect(tabButtonSource).toContain('[.agent-chat-switcher_&]:h-full')
     expect(tabBarSource).toContain('min-h-10')
-    expect(tabButtonSource).toContain('min-h-[39px]')
+    expect(chatGroup).toContain('${resourceGroupAppearance}')
+    expect(chatGroup).toContain('max-w-[210px] h-7 min-h-7')
 
   })
 })

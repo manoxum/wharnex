@@ -1,6 +1,6 @@
 /** A project chooser has fixed geometry, independently of saved workspace placement. */
-export function projectHomeWindowOptions({ recovery, surface, browserMonitor }) {
-  if (surface || browserMonitor || recovery?.projects?.length) return undefined
+export function projectHomeWindowOptions({ recovery, surface, browserMonitor, restoringWorkspace }) {
+  if (surface || browserMonitor || restoringWorkspace || recovery?.projects?.length) return undefined
   return { width: 720, height: 520, minWidth: 720, minHeight: 520, maxWidth: 720, maxHeight: 520, resizable: false, maximizable: false, fullscreenable: false }
 }
 
@@ -23,4 +23,16 @@ export function releaseProjectHomeWindow(win, { minSize, placement } = {}) {
   else win.center()
   if (placement?.maximized) win.maximize()
   return true
+}
+
+export function keepProjectChooserFixed(window) {
+  // Some Linux window managers can maximize even with Electron's option disabled.
+  const undoMaximize = () => window.unmaximize()
+  const undoFullscreen = () => window.setFullScreen(false)
+  window.on('maximize', undoMaximize)
+  window.on('enter-full-screen', undoFullscreen)
+  return () => {
+    window.removeListener('maximize', undoMaximize)
+    window.removeListener('enter-full-screen', undoFullscreen)
+  }
 }

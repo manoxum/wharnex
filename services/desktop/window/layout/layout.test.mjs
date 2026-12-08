@@ -61,14 +61,38 @@ test('window creation still uses the layout module and persists live movement', 
   assert.match(entry, /createDesktopWindowCreationRuntime\(\{ \.\.\.deps, \.\.\.monitor,/)
   assert.match(entry, /suspendNativeSurfacesForWindow: \(state\) => \{ if \(state\.id === 'browser-monitor'\) monitor\.releaseBrowserMonitor\(state\)/)
   assert.match(creation, /const createWindow = createDesktopWindowCreator\(\{[\s\S]*loadWindowPlacement[\s\S]*scheduleWindowLayoutPersistence/)
-  assert.match(layout, /JSON\.stringify\(\{ version: 3, windows: validIds, bounds, maximized \}\)/)
+  assert.match(layout, /JSON\.stringify\(\{ version: 3, windows: validIds, bounds, maximized, lastWorkspace \}\)/)
   assert.match(layout, /getNormalBounds/)
-  assert.match(layout, /function loadWindowPlacement\(id\)/)
-  assert.match(create, /const initialWindowPlacement = surface \? \{ width: 1280, height: 820, maximized: false \} : loadWindowPlacement\(id\)/)
+  assert.match(layout, /function loadWindowPlacement\(id, restorePlacement = false\)/)
+  assert.match(create, /const initialWindowPlacement = surface \? \{ width: 1280, height: 820, maximized: false \} : loadWindowPlacement\(launch\.placementFrom \|\| id, launch\.restorePlacement === true\)/)
   assert.match(create, /width: initialWindowPlacement\.width/)
   assert.match(create, /height: initialWindowPlacement\.height/)
   assert.match(create, /win\.on\('resize', scheduleWindowLayoutPersistence\)/)
   assert.match(create, /win\.on\('move', scheduleWindowLayoutPersistence\)/)
   assert.match(create, /if \(!surface && !homeOptions && initialWindowPlacement\.maximized\) win\.maximize\(\)/)
   assert.doesNotMatch(create, /windowStatePersistence/)
+})
+
+test('closing a maximized workspace preserves its placement across chooser creation and reopening', async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'wharnex-window-layout-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  const workspace = { id: 'workspace', window: {
+    isDestroyed: () => false,
+    getNormalBounds: () => ({ x: 40, y: 50, width: 1350, height: 810 }),
+    isMaximized: () => true,
+  } }
+  const chooser = { id: 'chooser', projectHome: true, window: {
+    isDestroyed: () => false, isMaximized: () => false,
+    getNormalBounds: () => ({ x: 20, y: 30, width: 720, height: 520 }),
+  } }
+  const windows = new Map([[workspace.id, workspace], [chooser.id, chooser]])
+  const layout = createDesktopWindowLayout({ userDataPath: () => dir, windows, displays: () => [display] })
+  assert.deepEqual(layout.loadWindowPlacement(workspace.id), { x: 40, y: 50, width: 1350, height: 810, maximized: true })
+  layout.persist(undefined, workspace)
+  assert.equal(layout.loadWindowPlacement(workspace.id, true).restoringWorkspace, true)
+  windows.delete(workspace.id)
+  layout.persist()
+  assert.deepEqual(layout.loadWindowLayout(), ['chooser'])
+  assert.equal(layout.loadWindowPlacement(chooser.id, true).restoringWorkspace, undefined)
+  assert.deepEqual(layout.loadWindowPlacement('another-workspace'), { x: 40, y: 50, width: 1350, height: 810, maximized: true })
 })

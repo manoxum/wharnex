@@ -2,6 +2,7 @@ import * as electron from 'electron'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
+import { createProjectWindowOpening, projectWindowToReplace } from './open-project.mjs'
 import { canonicalProjectPath } from './project-window-registry.mjs'
 import { systemLanguages, systemAccentColor, observeSystemAccent } from '../appearance/index.mjs'
 import { desktopWindowTitle } from '../../identity/desktop-identity.mjs'
@@ -14,6 +15,7 @@ export function registerWindowIPC({
   normalizedWorkspaceSurface, desktopWindowAtScreenPoint, sendToWindowState,
   desktopWindowClose, DESKTOP_INSTANCE,
 }) {
+  const projectWindows = createProjectWindowOpening({ desktopWindows, createWindow, acquireProjectForWindow, releaseProjectForWindow, sendToWindowState })
   observeSystemAccent(systemPreferences, desktopWindows)
   ipcMain.handle('wharness:projects:pick-directory', async (event, request) => {
     const windowState = trustedSender(event)
@@ -49,7 +51,7 @@ export function registerWindowIPC({
     return { ok: true, path: projectPath }
   })
   ipcMain.handle('wharness:projects:acquire', (event, request) => acquireProjectForWindow(trustedSender(event), request?.projectPath))
-  ipcMain.handle('wharness:projects:release', (event, request) => releaseProjectForWindow(trustedSender(event), request?.projectPath))
+  ipcMain.handle('wharness:projects:release', (event, request) => projectWindows.release(trustedSender(event), request?.projectPath))
   ipcMain.handle('wharness:projects:activate', (event, request) => {
     const windowState = trustedSender(event)
     const projectPath = canonicalProjectPath(request?.projectPath)
@@ -69,11 +71,13 @@ export function registerWindowIPC({
   })
   ipcMain.handle('wharness:windows:recovery', (event) => {
     const windowState = trustedSender(event)
+    const owned = windowState.projects.size > 0
     return {
-      active: Boolean(windowState.recovery?.active),
-      projects: Array.isArray(windowState.recovery?.projects) ? [...windowState.recovery.projects] : [],
-      activeProject: String(windowState.recovery?.activeProject || ''),
-      pending: Boolean(windowState.recovery?.pending),
+      active: owned || Boolean(windowState.recovery?.active),
+      projects: owned ? [...windowState.projects] : [...(windowState.recovery?.projects || [])],
+      activeProject: owned ? windowState.activeProject : (windowState.recovery?.activeProject || ''),
+      pending: !owned && Boolean(windowState.recovery?.pending),
+      canReplace: Boolean(projectWindowToReplace(windowState)),
     }
   })
   ipcMain.handle('wharness:windows:projects', (event) => {
@@ -95,14 +99,7 @@ export function registerWindowIPC({
     owner.window.show(); owner.window.focus()
     return { ok: true, windowId: owner.id, projectPath }
   })
-  ipcMain.handle('wharness:windows:open', (event, request) => {
-    trustedSender(event)
-    const requestedProject = typeof request?.projectPath === 'string' && request.projectPath.trim() ? canonicalProjectPath(request.projectPath) : ''
-    const launch = requestedProject ? { recovery: { projects: [requestedProject], activeProject: requestedProject, pending: false } } : {}
-    const windowState = createWindow(undefined, true, launch)
-    windowState.window.show(); windowState.window.focus()
-    return { ok: true, windowId: windowState.id }
-  })
+  ipcMain.handle('wharness:windows:open', (event, request) => projectWindows.open(trustedSender(event), request))
   ipcMain.handle('wharness:windows:open-surface', (event, request) => {
     const owner = trustedSender(event)
     const surface = normalizedWorkspaceSurface(request)
@@ -135,6 +132,7 @@ export function registerWindowIPC({
   })
   ipcMain.handle('wharness:windows:toggle-maximize', (event) => {
     const windowState = trustedSender(event)
+    if (windowState.projectHome) return { ok: false, maximized: false }
     if (windowState.window.isMaximized()) windowState.window.unmaximize()
     else windowState.window.maximize()
     return { ok: true, maximized: windowState.window.isMaximized() }
