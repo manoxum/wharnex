@@ -22,3 +22,31 @@ it('follows new transcript entries until the reader scrolls back, then resumes e
   expect(onClose).toHaveBeenCalledOnce()
   unmount()
 })
+
+it('shows the agent as a terminal stream in terminal mode and keeps following new output', () => {
+  const snapshot = (text: string): NativeSubagentSnapshot => ({ agents: [], observedAt: 1, truncated: false,
+    transcript: { agentId: 'a', truncated: false, messages: [
+      { role: 'user', text: 'fazer X' },
+      { role: 'tool_call', text: '{"file":"a.ts"}', tool: 'Write' },
+      { role: 'tool_result', text: 'ok' },
+      { role: 'assistant', text },
+    ] } })
+  const view = (text: string) => <TranscriptDialog agents={[]} selected="a" snapshot={snapshot(text)} onClose={vi.fn()} onSelect={vi.fn()}/>
+  const { rerender, unmount } = render(view('primeiro'))
+  expect(screen.queryByTestId('terminal-transcript')).toBeNull()
+  const toggle = screen.getByRole('button', { name: 'Modo terminal' })
+  fireEvent.click(toggle)
+  expect(toggle.getAttribute('aria-pressed')).toBe('true')
+  const terminal = screen.getByTestId('terminal-transcript')
+  expect(terminal.textContent).toContain('❯ fazer X')
+  expect(terminal.textContent).toContain('Write({"file":"a.ts"})')
+  expect(terminal.textContent).toContain('● primeiro')
+  const log = screen.getByRole('log', { name: 'Transcript do subagente' })
+  Object.defineProperties(log, { scrollHeight: { configurable: true, value: 900 }, clientHeight: { configurable: true, value: 200 } })
+  rerender(view('segundo'))
+  expect(screen.getByTestId('terminal-transcript').textContent).toContain('● segundo')
+  expect(log.scrollTop).toBe(900)
+  fireEvent.click(toggle)
+  expect(screen.queryByTestId('terminal-transcript')).toBeNull()
+  unmount()
+})
