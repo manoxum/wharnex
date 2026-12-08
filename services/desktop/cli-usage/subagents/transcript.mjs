@@ -7,7 +7,7 @@ export function nativeState(value) {
 /** Only user-visible messages/tool activity; private reasoning blocks never enter the monitor. */
 export function transcript(rows, engine) {
   const messages = []
-  let state = 'unknown', at = ''
+  let state = 'unknown', at = '', model = '', effort = ''
   const add = (role, text, tool, timestamp) => {
     if (!text || typeof text !== 'string') return
     messages.push({ role, text: clip(text), ...(tool ? { tool: clip(tool, 80) } : {}), at: clip(timestamp, 64) })
@@ -16,6 +16,7 @@ export function transcript(rows, engine) {
     const timestamp = row.timestamp || ''
     if (engine === 'codex') {
       const p = row.payload || {}
+      if (row.type === 'turn_context') { model = clip(p.model, 80) || model; effort = clip(p.effort, 24) || effort }
       if (row.type === 'event_msg') {
         if (['task_started', 'turn_started'].includes(p.type)) { state = 'working'; at = timestamp }
         if (['task_complete', 'turn_complete'].includes(p.type)) { state = 'completed'; at = timestamp }
@@ -30,6 +31,10 @@ export function transcript(rows, engine) {
     } else {
       if (!['user', 'assistant'].includes(row.type) || row.isMeta) continue
       const message = row.message || {}
+      if (row.type === 'assistant') {
+        if (typeof message.model === 'string' && !message.model.startsWith('<')) model = clip(message.model, 80)
+        if (typeof row.effort === 'string') effort = clip(row.effort, 24)
+      }
       if (row.type === 'assistant' && message.stop_reason === 'end_turn') { state = 'completed'; at = timestamp }
       else if (row.type === 'user' || message.stop_reason === 'tool_use') { state = 'working'; at = timestamp }
       if (typeof message.content === 'string') add(row.type, message.content, undefined, timestamp)
@@ -47,7 +52,7 @@ export function transcript(rows, engine) {
     if (bytes > 256 * 1024) break
     bounded.unshift(message)
   }
-  return { messages: bounded, state, at, truncated: bounded.length < messages.length }
+  return { messages: bounded, state, at, model, effort, truncated: bounded.length < messages.length }
 }
 export function collabStates(rows) {
   const states = new Map()

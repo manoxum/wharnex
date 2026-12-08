@@ -54,7 +54,7 @@ export async function claudeAgents(profile, sessionId, workOnly = false, taskReg
     const status = reported.get(id)
     const task = turns.messages.find((message) => message.role === 'user')?.text
     agents.push({ id, parentId: sessionId, name: clip(meta.description || task || id, 160), kind: clip(meta.agentType, 80), depth: 1,
-      state: meta.finished === true ? 'completed' : status && (!turns.at || status.at >= turns.at) ? status.state : turns.state, updatedAt: turns.at,
+      state: meta.finished === true ? 'completed' : status && (!turns.at || status.at >= turns.at) ? status.state : turns.state, updatedAt: turns.at, model: turns.model, effort: turns.effort,
       messages: turns.messages, truncated: read.truncated || turns.truncated })
   }
   return { agents, truncated: found.length > 64 || parent.truncated, work }

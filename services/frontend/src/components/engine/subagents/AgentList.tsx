@@ -9,6 +9,7 @@ export function AgentList({ agents, selected, onSelect }: { agents: NativeSubage
       <span className={`mt-0.5 grid size-7 shrink-0 place-items-center rounded-lg bg-whx-muted ${tones[agent.state]}`}><Icon name={agent.state === 'working' ? 'activity' : agent.state === 'completed' ? 'check' : 'agent'} size={15}/></span>
       <span className="grid min-w-0 flex-1 gap-1"><strong className="truncate text-whx-label font-medium text-whx-text">{agent.name}</strong>
         <span className={`text-whx-caption ${tones[agent.state]}`}>{stateLabels[agent.state]}{agent.kind ? ` · ${agent.kind}` : ''}</span>
+        {(agent.model || agent.effort) && <span className="truncate text-whx-caption text-whx-soft" title="Modelo e esforço usados por este agente">{[agent.model, agent.effort].filter(Boolean).join(' · ')}</span>}
         <span className="truncate font-mono text-whx-caption text-whx-faint">{agent.depth > 1 ? `Nível ${agent.depth} · ` : ''}{agent.id.slice(0, 12)}</span>
       </span><Icon name="chevron-right" size={13}/>
     </button></div>)}

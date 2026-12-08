@@ -7,7 +7,7 @@ const read = vi.hoisted(() => vi.fn())
 vi.mock('../../../lib/engine/subagents', () => ({ readNativeSubagents: read, subagentMonitorAvailable: () => true }))
 afterEach(() => vi.clearAllMocks())
 const snapshot: NativeSubagentSnapshot = { observedAt: 1, truncated: false, agents: [
-  { id: 'one', parentId: SESSION, name: 'Inspect login', kind: 'explorer', depth: 1, state: 'working', updatedAt: '', truncated: false },
+  { id: 'one', parentId: SESSION, name: 'Inspect login', kind: 'explorer', depth: 1, state: 'working', updatedAt: '', truncated: false, model: 'claude-sonnet-5-5', effort: 'high' },
   { id: 'two', parentId: SESSION, name: 'Review tests', kind: 'reviewer', depth: 1, state: 'completed', updatedAt: '', truncated: false },
 ] }
 
@@ -17,6 +17,7 @@ it.each(['codex', 'claude'] as const)('shows working counts and follows a select
   fireEvent.click(await screen.findByRole('button', { name: 'Subagentes: 1 a trabalhar' }))
   expect(await screen.findByRole('dialog', { name: 'Subagentes da sessão' })).toBeTruthy()
   expect(screen.getByText('Concluído · reviewer')).toBeTruthy()
+  expect(screen.getByText('claude-sonnet-5-5 · high')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Acompanhar Inspect login' }))
   expect(await screen.findByRole('dialog', { name: 'Inspect login' })).toBeTruthy()
   expect(await screen.findByText('<script>literal transcript</script>')).toBeTruthy()

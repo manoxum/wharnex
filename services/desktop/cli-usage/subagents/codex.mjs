@@ -54,7 +54,7 @@ export async function codexAgents(profile, sessionId, stateRoot, workOnly = fals
     const status = reported && (!turns.at || reported.at > turns.at) ? reported.state : turns.state
     for (const [id, value] of collabStates(read.rows)) states.set(id, value)
     agents.push({ id: row.id, parentId: spawn.parent_thread_id, name: clip(row.name || spawn.task_name || spawn.agent_nickname || row.agent_nickname || row.id, 160),
-      kind: clip(spawn.agent_role || row.agent_role, 80), depth: row.depth, state: status, updatedAt: turns.at || reported?.at || '',
+      kind: clip(spawn.agent_role || row.agent_role, 80), depth: row.depth, state: status, updatedAt: turns.at || reported?.at || '', model: turns.model, effort: turns.effort,
       messages: turns.messages, truncated: read.truncated || turns.truncated })
   }
   return { agents, truncated: truncated || parent.truncated, work }
