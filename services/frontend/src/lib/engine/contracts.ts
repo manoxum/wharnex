@@ -5,7 +5,7 @@ export type PlannerEngine = 'whx' | 'manual' | CliEngine
 /** Persisted per chat. Legacy chats stored `chatgpt`; only the CLI engines are meaningful. */
 export type StoredEngine = 'chatgpt' | 'whx' | CliEngine
 /** Draft committed atomically by the CLI composer settings popup. */
-export type CliComposerSettings = { account: string; model: string; effort: string; permission?: CliPermissionLevel }
+export type CliComposerSettings = { account: string; model: string; effort: string; subagentModel?: string; subagentEffort?: string; permission?: CliPermissionLevel }
 export type CliPermissionLevel = 'ask' | 'plan' | 'auto' | 'full'
 /** Why a CLI chat is not working: the operator paused it, or the account's usage allowance ran out (`resetAt` when the CLI said when it returns). */
 export type { CliHold } from './holds/contracts'
@@ -26,6 +26,9 @@ export type PlannerChatConfiguration = {
   cliModel?: string
   /** Reasoning effort chosen in the composer (empty = the CLI's own default). */
   cliEffort?: string
+  /** Model and effort Claude Code's subagents run with (empty = inherit the main agent's). */
+  cliSubagentModel?: string
+  cliSubagentEffort?: string
   /** Claude Code session id pinned to this chat (`--session-id`/`--resume`). */
   cliSessionId?: string
   /** True once the CLI PTY opened. Claude still needs native history before it can resume. */

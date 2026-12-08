@@ -11,7 +11,7 @@ import { CLI_ENGINES, cliLaunchCommand, detectUsageLimit, loadCliSettings, type 
 import type { Session, TerminalRunRequest } from '../../types'
 
 type Props = {
-  chatId: string; title?: string; session: Session; engine: CliEngine; visible?: boolean; permission?: CliPermissionLevel; accountId?: string; model?: string; effort?: string
+  chatId: string; title?: string; session: Session; engine: CliEngine; visible?: boolean; permission?: CliPermissionLevel; accountId?: string; model?: string; effort?: string; subagentModel?: string; subagentEffort?: string
   sessionId?: string; sessionStarted?: boolean; resumeRequired?: boolean; updateRequest?: number; recoverRequest?: number; restartRequest?: number
   handoff?: string; onHandoffConsumed?: () => void
   /** The CLI stopped because the account's usage allowance ran out. */
@@ -33,7 +33,7 @@ const failureMessage = (error: unknown, fallback: string) => {
  * A reconnect never relaunches it; an expired or exited terminal is recovered by resuming the
  * CLI's own session in a new PTY, automatically when the daemon lost it and on demand otherwise.
  */
-export function CliTerminal({ chatId, title, session, engine, visible = true, permission = 'full', accountId = 'default', model, effort, sessionId, sessionStarted = false, resumeRequired = false, updateRequest, recoverRequest, restartRequest, handoff, onHandoffConsumed, terminalId = '', onTerminalId, onUsageLimit, onNativeSession, onReserveSession, onError }: Props) {
+export function CliTerminal({ chatId, title, session, engine, visible = true, permission = 'full', accountId = 'default', model, effort, subagentModel, subagentEffort, sessionId, sessionStarted = false, resumeRequired = false, updateRequest, recoverRequest, restartRequest, handoff, onHandoffConsumed, terminalId = '', onTerminalId, onUsageLimit, onNativeSession, onReserveSession, onError }: Props) {
   const [generation, setGeneration] = useState(0)
   const [preparing, setPreparing] = useState(sessionStarted && !terminalId)
   const [attachedId, setAttachedId] = useState(terminalId)
@@ -87,7 +87,7 @@ export function CliTerminal({ chatId, title, session, engine, visible = true, pe
       if (attachOnly) { setPreparing(false); return }
       setAttachedId('')
       const update: CliUpdateStep = forceUpdate ? 'now' : loadCliSettings(engine).updateMode === 'auto' ? 'throttled' : 'none'
-      setLaunch({ id: owner, command: cliLaunchCommand(engine, permission, accountId, { sessionId: nativeId, resume: resumeConversation, resumeRequired: resumeConversation && resumeRequired, update, model, effort, trackWork: true, initialPrompt: resume ? undefined : handoff }), cwd: '.' })
+      setLaunch({ id: owner, command: cliLaunchCommand(engine, permission, accountId, { sessionId: nativeId, resume: resumeConversation, resumeRequired: resumeConversation && resumeRequired, update, model, effort, subagentModel, subagentEffort, trackWork: true, initialPrompt: resume ? undefined : handoff }), cwd: '.' })
       setPreparing(false)
     } catch (error) {
       if (owner === launchOwner.current && attachOnly) { onError(failureMessage(error, 'Não foi possível verificar o terminal original.')); return }

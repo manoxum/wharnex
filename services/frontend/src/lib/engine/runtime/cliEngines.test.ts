@@ -1,6 +1,6 @@
 import { claudeActivityFlags } from './cliActivityFlags'
 import { describe, expect, it, vi } from 'vitest'
-import { CLI_SUBMIT_DELAY_MS, cliEffortsForModel, cliModelFlags, cliLaunchCommand, cliLoginCommand, cliPromptBody, sendCliPrompt } from './cliEngines'
+import { CLI_SUBMIT_DELAY_MS, cliEffortsForModel, cliModelFlags, cliSubagentEnv, cliLaunchCommand, cliLoginCommand, cliPromptBody, sendCliPrompt } from './cliEngines'
 import { addCliAccount, adoptCliAccounts, loadCliAccounts } from '../cliAccounts'
 import { resolveEngine } from '../resolve'
 import { loadCliSettings, saveCliSettings } from '../cliSettings'
@@ -135,5 +135,17 @@ describe('cli model, effort and mode flags', () => {
     expect(cliModelFlags('claude', 'x; rm -rf ~', 'max; id')).toBe('')
     expect(cliModelFlags('codex', '$(id)', 'max; id')).toBe('')
     expect(cliModelFlags('claude', 'opus', 'minimal')).toBe('--model opus')
+  })
+})
+
+describe('subagent model and effort', () => {
+  it('sets Claude Code subagent environment variables at launch and ignores invalid values', () => {
+    expect(cliLaunchCommand('claude', 'full', 'default', { subagentModel: 'claude-sonnet-5-5', subagentEffort: 'high' }))
+      .toContain('CLAUDE_CODE_SUBAGENT_MODEL=claude-sonnet-5-5 CLAUDE_CODE_SUBAGENT_EFFORT=high claude')
+    expect(cliSubagentEnv('claude', 'x; rm -rf /', 'bogus')).toBe('')
+    expect(cliLaunchCommand('claude', 'full', 'default', {})).not.toContain('CLAUDE_CODE_SUBAGENT')
+  })
+  it('leaves Codex untouched because it has no equivalent launch setting', () => {
+    expect(cliSubagentEnv('codex', 'gpt-x', 'high')).toBe('')
   })
 })

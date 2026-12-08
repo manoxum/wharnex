@@ -29,7 +29,7 @@ const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 /** `throttled` updates at most once a day (automatic mode); `now` updates before launching (explicit request). */
 export type CliUpdateStep = 'none' | 'throttled' | 'now'
-export type CliLaunchOptions = { sessionId?: string; resume?: boolean; resumeRequired?: boolean; update?: CliUpdateStep; initialPrompt?: string; model?: string; effort?: string; trackWork?: boolean }
+export type CliLaunchOptions = { sessionId?: string; resume?: boolean; resumeRequired?: boolean; update?: CliUpdateStep; initialPrompt?: string; model?: string; effort?: string; subagentModel?: string; subagentEffort?: string; trackWork?: boolean }
 
 /** Static model choices; Codex's visible account catalog is merged into the composer when available. */
 export const CLI_MODELS: Record<CliEngine, ReadonlyArray<{ value: string; label: string }>> = {
@@ -62,6 +62,17 @@ export function cliModelFlags(engine: CliEngine, model?: string, effort?: string
   if (effort && EFFORT_LEVELS[engine].includes(effort as never)) flags.push(engine === 'codex' ? `-c model_reasoning_effort=${effort}` : `--effort ${effort}`)
   return flags.join(' ')
 }
+/**
+ * Environment that makes Claude Code's subagents run with their own model/effort instead of inheriting the main one.
+ * Codex has no equivalent launch setting, so it is left alone. Invalid values are dropped, never passed to the shell.
+ */
+export function cliSubagentEnv(engine: CliEngine, model?: string, effort?: string): string {
+  if (engine !== 'claude') return ''
+  const env: string[] = []
+  if (model && MODEL_ID.test(model)) env.push(`CLAUDE_CODE_SUBAGENT_MODEL=${model}`)
+  if (effort && EFFORT_LEVELS.claude.includes(effort as never)) env.push(`CLAUDE_CODE_SUBAGENT_EFFORT=${effort}`)
+  return env.length ? `${env.join(' ')} ` : ''
+}
 const encodeBase64 = (text: string) => btoa(String.fromCharCode(...new TextEncoder().encode(text)))
 
 /**
@@ -79,7 +90,8 @@ export function cliLaunchCommand(engine: CliEngine, permission: CliPermissionLev
   const flags = [cli.quiet, options.trackWork ? cliWorkFlags(engine) : '', engine === 'claude' ? claudeActivityFlags() : '', cli.flags[permission] ?? cli.flags.full, cliModelFlags(engine, options.model, options.effort)].filter(Boolean).join(' ')
   const sqlite = engine === 'codex' && account !== 'default' ? `CODEX_SQLITE_HOME="${directory}" ` : ''
   const stateFlag = sqlite ? `-c "sqlite_home=${directory}" ` : ''
-  const run = (args: string) => `${cli.env}${sqlite}${home}${cli.binary} ${stateFlag}${args}`
+  const subagentEnv = cliSubagentEnv(engine, options.subagentModel, options.subagentEffort)
+  const run = (args: string) => `${cli.env}${subagentEnv}${sqlite}${home}${cli.binary} ${stateFlag}${args}`
   // A transferred context is the CLI's first prompt, decoded by the shell so no text is ever parsed as code.
   const prompt = options.initialPrompt && !resume ? ` "$(printf %s '${encodeBase64(options.initialPrompt)}' | base64 -d)"` : ''
   const fresh = engine === 'claude' && sessionId ? run(`--session-id ${sessionId} ${flags}${prompt}`) : run(`${flags}${prompt}`)

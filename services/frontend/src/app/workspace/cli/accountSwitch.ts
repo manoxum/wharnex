@@ -14,7 +14,7 @@ const switchingChats = new Set<string>()
 
 /** Switch credentials while retaining the native conversation, never a summary or a new chat. */
 export function createCliAccountSwitch(input: Input) {
-  return async (cliAccount: string, settings: Pick<Partial<WorkspaceChat>, 'cliModel' | 'cliEffort' | 'cliPermission'> = {}) => {
+  return async (cliAccount: string, settings: Pick<Partial<WorkspaceChat>, 'cliModel' | 'cliEffort' | 'cliSubagentModel' | 'cliSubagentEffort' | 'cliPermission'> = {}) => {
     const { chat, sessionId, projectPath } = input
     if (switchingChats.has(chat.id) || !isCliEngine(chat.engine) || (cliAccount === (chat.cliAccount || 'default') && !Object.keys(settings).length)) return
     switchingChats.add(chat.id)

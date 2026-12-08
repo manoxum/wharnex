@@ -44,7 +44,23 @@ describe('EngineControl', () => {
     fireEvent.click(screen.getByRole('option', { name: /Pedir aprovação/ }))
     expect(onCliSettings).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
-    await waitFor(() => expect(onCliSettings).toHaveBeenCalledWith({ account: 'default', model: '', effort: '', permission: 'ask' }))
+    await waitFor(() => expect(onCliSettings).toHaveBeenCalledWith({ account: 'default', model: '', effort: '', subagentModel: '', subagentEffort: '', permission: 'ask' }))
+  })
+
+  it('lets Claude subagents use their own model and effort, and offers it only for Claude', async () => {
+    const onCliSettings = vi.fn().mockResolvedValue(undefined)
+    const { unmount } = render(<EngineControl engine="claude" onEngine={vi.fn()} onCliSettings={onCliSettings}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Configurações da CLI' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Modelo dos subagentes' }))
+    fireEvent.click(screen.getByRole('option', { name: /Sonnet 5\.5/ }))
+    fireEvent.click(screen.getByRole('button', { name: 'Esforço dos subagentes' }))
+    fireEvent.click(screen.getAllByRole('option').find((option) => (option.textContent || '').startsWith('Alto'))!)
+    fireEvent.click(screen.getByRole('button', { name: 'Aplicar' }))
+    await waitFor(() => expect(onCliSettings).toHaveBeenCalledWith(expect.objectContaining({ subagentModel: 'claude-sonnet-5-5', subagentEffort: 'high' })))
+    unmount()
+    render(<EngineControl engine="codex" onEngine={vi.fn()} onCliSettings={onCliSettings}/>)
+    fireEvent.click(screen.getByRole('button', { name: 'Configurações da CLI' }))
+    expect(screen.queryByLabelText('Modelo dos subagentes')).toBeNull()
   })
 
   it('adds an account through an inline field instead of a native dialog', async () => {

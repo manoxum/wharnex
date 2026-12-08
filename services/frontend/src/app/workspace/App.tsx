@@ -2917,7 +2917,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     engine: activeChat?.engine, resolvedEngine: activeEngine, onEngine: selectEngine,
     cliPermission: activeChat?.cliPermission, cliAccount: activeChat?.cliAccount,
     onCliUpdate: () => updateWorkspaceChat(activeChatId, session.project_path, { cliUpdateRequest: Date.now() }),
-    cliModel: activeChat?.cliModel, cliEffort: activeChat?.cliEffort, cliSessionId: activeChat?.cliSessionId, cliHold: activeChat?.cliHold, cliAutoResume: activeChat?.cliAutoResume,
+    cliModel: activeChat?.cliModel, cliEffort: activeChat?.cliEffort, cliSubagentModel: activeChat?.cliSubagentModel, cliSubagentEffort: activeChat?.cliSubagentEffort, cliSessionId: activeChat?.cliSessionId, cliHold: activeChat?.cliHold, cliAutoResume: activeChat?.cliAutoResume,
     onCliPause: () => { void pauseCli() }, onCliResume: () => { if (activeChat) void resumeCli(activeChat.id) },
     onCliAutoResume: (cliAutoResume) => { if (activeChat && session) updateWorkspaceChat(activeChat.id, session.project_path, { cliAutoResume }) },
     ...cliSettingsActions,

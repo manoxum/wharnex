@@ -14,14 +14,14 @@ type Props = Omit<ComposerRequestControlsProps, Modes> & Partial<Pick<ComposerRe
   projectPath?: string
 }
 
-export function ComposerSessionControls({ session, workspaceChatId, conversationUrl, requestActive, engine, onEngine, cliPermission, cliAccount, cliModel, cliEffort, onCliSettings, onCliUpdate, hasContext, projectPath, ...controls }: Props) {
+export function ComposerSessionControls({ session, workspaceChatId, conversationUrl, requestActive, engine, onEngine, cliPermission, cliAccount, cliModel, cliEffort, cliSubagentModel, cliSubagentEffort, onCliSettings, onCliUpdate, hasContext, projectPath, ...controls }: Props) {
   const chatTransportMode = controls.chatTransportMode || session.chat_transport_mode || 'scraper'
   const effective = engine ?? (chatTransportMode === 'manual' ? 'manual' : 'whx')
   const cli = isCliEngine(effective)
   // The engine menu belongs to chats; surfaces without engine switching keep the transport choice.
   const engineMenu = Boolean(projectPath && onEngine)
   return <>
-    {engineMenu && <EngineControl engine={effective} onEngine={onEngine} cliPermission={cliPermission} cliAccount={cliAccount} cliModel={cliModel} cliEffort={cliEffort} onCliSettings={onCliSettings} onCliUpdate={onCliUpdate} hasContext={hasContext} disabled={controls.busy || (requestActive && !cli)}/>}
+    {engineMenu && <EngineControl engine={effective} onEngine={onEngine} cliPermission={cliPermission} cliAccount={cliAccount} cliModel={cliModel} cliEffort={cliEffort} cliSubagentModel={cliSubagentModel} cliSubagentEffort={cliSubagentEffort} onCliSettings={onCliSettings} onCliUpdate={onCliUpdate} hasContext={hasContext} disabled={controls.busy || (requestActive && !cli)}/>}
     {!cli && <ControlPopover label="WHX settings" icon="settings" description="Automation, context, effort and model for this conversation."><div className="grid gap-4 [&_select]:!w-full [&_label]:!w-full [&_label]:!justify-between [&_label]:!gap-4">
     <ComposerRequestControls {...controls}
       showChatGPTTransport={!engineMenu}

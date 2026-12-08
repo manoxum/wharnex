@@ -22,7 +22,7 @@ it('discards a draft when dismissed and applies model and effort together', asyn
   expect(apply).not.toHaveBeenCalled()
   fireEvent.click(screen.getByText('Aplicar'))
   expect(apply).toHaveBeenCalledTimes(1)
-  expect(apply).toHaveBeenCalledWith({ account: 'default', model: 'sonnet', effort: 'high', permission: 'full' })
+  expect(apply).toHaveBeenCalledWith({ account: 'default', model: 'sonnet', effort: 'high', subagentModel: '', subagentEffort: '', permission: 'full' })
   await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
 })
 it('retains the draft and error after an application failure', async () => {

@@ -16,6 +16,9 @@ export type EngineControlProps = {
   cliAccount?: string
   cliModel?: string
   cliEffort?: string
+  /** Claude Code only: model/effort the subagents run with (empty = inherit the main agent's). */
+  cliSubagentModel?: string
+  cliSubagentEffort?: string
   /** Restart this chat's terminal with an update step (manual updates). */
   onCliUpdate?: () => void
   disabled?: boolean
@@ -26,25 +29,27 @@ const ADD_ACCOUNT = '__add__'
 const OTHER_MODEL = '__other__'
 const effortLabel = (value?: string) => { const found = value ? CLI_EFFORTS('codex').find((item) => item.value === value) : undefined; return found ? uiText(found.label) : undefined }
 
-export function EngineControl({ engine = 'whx', onEngine, cliPermission: savedPermission = 'full', cliAccount: account = 'default', cliModel: model = '', cliEffort: effort = '', onCliSettings, onCliUpdate, hasContext = false, disabled }: EngineControlProps) {
+export function EngineControl({ engine = 'whx', onEngine, cliPermission: savedPermission = 'full', cliAccount: account = 'default', cliModel: model = '', cliEffort: effort = '', cliSubagentModel: subagentModel = '', cliSubagentEffort: subagentEffort = '', onCliSettings, onCliUpdate, hasContext = false, disabled }: EngineControlProps) {
   const [open, setOpen] = useState(false)
   const [applying, setApplying] = useState(false)
   const [cliAccount, setAccount] = useState(account)
   const [cliPermission, setPermission] = useState(savedPermission)
   const [cliModel, setModel] = useState(model)
   const [cliEffort, setEffort] = useState(effort)
+  const [cliSubagentModel, setSubagentModel] = useState(subagentModel)
+  const [cliSubagentEffort, setSubagentEffort] = useState(subagentEffort)
   const onCliAccount = setAccount
   const onCliModel = useCallback((value: string, nextEffort?: string) => { setModel(value); if (nextEffort !== undefined) setEffort(nextEffort) }, [])
   const onCliEffort = setEffort
   const changeOpen = (next: boolean) => {
     if (applying) return
-    if (next) { setAccount(account); setPermission(savedPermission); setModel(model); setEffort(effort); setError(''); setAdding(false); setCustomModel(undefined) }
+    if (next) { setAccount(account); setPermission(savedPermission); setModel(model); setEffort(effort); setSubagentModel(subagentModel); setSubagentEffort(subagentEffort); setError(''); setAdding(false); setCustomModel(undefined) }
     setOpen(next)
   }
   const apply = async () => {
     if (!onCliSettings || applying) return
     setApplying(true); setError('')
-    try { await onCliSettings({ account: cliAccount, model: modelValue, effort: effortValue, permission: cliPermission }); setOpen(false) }
+    try { await onCliSettings({ account: cliAccount, model: modelValue, effort: effortValue, ...(cli === 'claude' ? { subagentModel: cliSubagentModel, subagentEffort: cliSubagentEffort } : {}), permission: cliPermission }); setOpen(false) }
     catch (failure) { setError(failure instanceof Error ? failure.message : String(failure)) }
     finally { setApplying(false) }
   }
@@ -175,6 +180,19 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission: savedPe
       options={cliEffortChoices(effortChoices.map((item) => item.value ? item : { ...item, label: withDefault(uiText(item.label), cli === 'codex' ? effortLabel(selectedCodexModel?.defaultReasoningEffort) : undefined) }))}/>}
       </div>
       </section>
+      {cli === 'claude' && <section className="grid gap-2.5 rounded-xl border border-whx-border-soft bg-whx-muted/40 p-3" aria-label={uiText('Subagentes')}>
+        <h3 className="m-0 flex items-center gap-1.5 text-whx-caption font-semibold uppercase tracking-wide text-whx-soft"><Icon name="agent" size={12}/>{uiText('Subagentes')}</h3>
+      <div className="grid gap-1.5"><span className="text-whx-caption font-medium text-whx-faint">{uiText('Modelo')}</span>
+        <CliChoiceMenu label={uiText('Modelo dos subagentes')} title={uiText('Modelo usado pelos subagentes novos. Em branco, herdam o do agente principal. Guarde as alterações com Aplicar.')}
+          icon={<Icon name="code" size={12}/>} value={cliSubagentModel} disabled={disabled || applying} onChange={setSubagentModel}
+          options={[...CLI_MODELS.claude.map((item) => ({ value: item.value, label: item.value ? uiText(item.label) : uiText('Herdar do agente principal') })), ...(cliSubagentModel && !CLI_MODELS.claude.some((item) => item.value === cliSubagentModel) ? [{ value: cliSubagentModel, label: cliSubagentModel }] : [])]}/>
+      </div>
+      <div className="grid gap-1.5"><span className="text-whx-caption font-medium text-whx-faint">{uiText('Esforço')}</span>
+        <CliChoiceMenu label={uiText('Esforço dos subagentes')} title={uiText('Esforço de raciocínio usado pelos subagentes novos. Em branco, herdam o do agente principal. Guarde as alterações com Aplicar.')}
+          icon={<Icon name="activity" size={12}/>} value={cliSubagentEffort} disabled={disabled || applying} onChange={setSubagentEffort}
+          options={cliEffortChoices(CLI_EFFORTS('claude').map((item) => item.value ? item : { ...item, label: uiText('Herdar do agente principal') }))}/>
+      </div>
+      </section>}
       <section className="grid gap-2.5 rounded-xl border border-whx-border-soft bg-whx-muted/40 p-3" aria-label={uiText('Atualização')}>
         <h3 className="m-0 flex items-center gap-1.5 text-whx-caption font-semibold uppercase tracking-wide text-whx-soft"><Icon name="refresh" size={12}/>{uiText('Atualização')}</h3>
       <div className="grid gap-1.5"><span className="text-whx-caption font-medium text-whx-faint">{uiText('Modo')}</span>
@@ -187,7 +205,7 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission: savedPe
       className={`inline-flex !min-h-8 w-full cursor-pointer items-center justify-center gap-1.5 !rounded-lg border !px-3 !py-0 !font-sans !text-whx-label font-medium transition-colors motion-reduce:transition-none focus-visible:outline focus-visible:outline-2 focus-visible:outline-whx-accent disabled:cursor-not-allowed disabled:opacity-45 ${confirmUpdate ? 'border-whx-accent bg-whx-accent text-[color:var(--theme-bg)]' : '!border-whx-border !bg-whx-muted text-whx-text hover:!border-whx-accent/60'}`}><Icon name="refresh" size={12}/>{confirmUpdate ? uiText('Confirmar: atualizar e reiniciar') : uiText('Atualizar CLI')}</button>}
       </section>
       {error && !adding && <span role="alert" className="text-whx-caption text-whx-danger">{error}</span>}
-      <button type="button" disabled={disabled || applying || adding || customModel !== undefined || !onCliSettings || (cliAccount === account && modelValue === model && effortValue === effort && cliPermission === savedPermission)} onClick={() => void apply()}
+      <button type="button" disabled={disabled || applying || adding || customModel !== undefined || !onCliSettings || (cliAccount === account && modelValue === model && effortValue === effort && cliSubagentModel === subagentModel && cliSubagentEffort === subagentEffort && cliPermission === savedPermission)} onClick={() => void apply()}
         className="!min-h-9 w-full cursor-pointer !rounded-xl !border-whx-accent !bg-whx-accent !px-3 !text-whx-label font-semibold !text-[color:var(--theme-bg)] shadow-sm transition-opacity hover:opacity-90 disabled:cursor-not-allowed disabled:opacity-45">{uiText(applying ? 'A aplicar…' : 'Aplicar')}</button>
       </div>
     </ControlPopover>}
