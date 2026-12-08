@@ -4,10 +4,6 @@
 - Novo `desk/`: distribuição nativa (sem Docker) para Windows e Linux — launcher, supervisor, shell Electron, instaladores, atualizador por releases GitHub e scripts de build/release/assinatura — migrada de `manoxum/wharnex-desk`. Compila `services/` diretamente; alvos `make desk-build-linux`, `desk-build-windows` e `desk-test`. O modo Docker não muda.
 - O backend ganha os pares `*_unix.go`/`*_windows.go` (uso de disco, desacoplar processos, verificação de acesso a diretórios) que permitem compilar para Windows; em Linux o comportamento é idêntico. Ver `adr/ADR-0105`.
 
-### Chat 96bcd3bb-a51b-4011-ae0b-b8d3d3258bdd (2026-12-07)
-
-_(reserved — no entries yet)_
-
 
 ### Chat 17255399-c513-4509-9f0a-af17a9a48584 (2026-12-06)
 
