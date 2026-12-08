@@ -1,0 +1,112 @@
+# Wharnex Desk (`desk/`)
+
+Distribuição **desktop nativa** do Wharnex (este repositório) para **Linux e Windows, sem Docker**. O modo Docker (`compose.yml`, `make build`/`make start`) continua a ser o modo principal e não é alterado por esta pasta; `desk/` só acrescenta a geração de binários/pacotes nativos e o arranque fora do Docker.
+Cada serviço do `compose.yml` original passa a ser um processo nativo gerido por um supervisor, tudo ligado só a
+`127.0.0.1`, com os dados no diretório do utilizador. O Docker deixa de ser necessário para correr a aplicação; só é
+usado (opcionalmente, ligando-se ao daemon do anfitrião) para a **monitorização de contentores** e para o modo de
+execução `docker`. Nada corre dentro do Docker.
+
+O código do Wharnex **não é duplicado**: o build nativo compila diretamente `services/backend`, `services/frontend`, `services/webapp` e `services/desktop` deste repositório. Esta pasta foi migrada do antigo repositório `manoxum/wharnex-desk` (vendorizado), que deixou de ser necessário.
+
+## Serviços (compose → nativo)
+
+| Compose | Nativo | Porta (127.0.0.1) |
+|---|---|---|
+| `database` (postgres 17) | `deps/postgres` (binários 17.12.0, theseus-rs), `initdb` automático | 6981 |
+| `minio` (pgsty/silo) | `deps/silo` (`RELEASE.2026-10-18T00-00-00Z`) | 6982 (API), 6983 (consola) |
+| `tunnel` | `bin/wharnex-tunnel` (opcional: a falha não derruba a stack) | 6984 |
+| `backend` | `bin/wharnex-backend` (Go, `cmd/harness`) | 6980 (+ pprof 6985) |
+| `frontend` | `web/frontend` servido pelo supervisor | gateway 6969 |
+| `webapp` | `web/webapp` servido pelo supervisor | gateway remoto 6970 |
+| `gateway` (nginx) | gateway do supervisor (`/api` → backend, SPA, WebSocket/streams, sem timeouts de leitura) | 6969 / 6970 |
+
+O gateway **6969** serve o frontend e `/api/` (apaga o cabeçalho `X-Wharnex-Remote`); o **6970** serve o webapp do
+ingress remoto (origem dos túneis) e marca `X-Wharnex-Remote: 1`. O supervisor recusa gateways fora de loopback.
+As portas podem ser mudadas no assistente de setup.
+
+## Estrutura
+
+| Pasta | Conteúdo |
+|---|---|
+| `../services/{backend,frontend,webapp,desktop}` | Código do Wharnex, compilado diretamente (sem cópias). Os ajustes de plataforma (Windows) vivem no próprio backend como pares `*_unix.go`/`*_windows.go` (`sandboxenv/disk_*`, `selfevolution/detach_*`, `selfevolution/buildhost/access_*`); em Linux/Docker o comportamento é o mesmo de antes |
+| `launcher/` | `wharnex-desk[.exe]`: splash → preparação (segredos, dependências, initdb) → serviços → Desktop; atualizador por releases GitHub. Modos `--services`, `--bootstrap`, `--restart`, `--stop`, `--update`, `--no-desktop`, `--version` |
+| `supervisor/` | `wharnex-supervisor[.exe]`: arranca/vigia/para os processos (ordem, `waitTcp/waitHttp`, `oneShot`, `optional`, reinício `on-failure`, comando de paragem do Postgres) e serve os gateways |
+| `desktop-shell/` | Electron: splash (`--splash`), **assistente de setup** (Acesso · Planeador · Execução · Docker · Revisão) e o Desktop completo do Wharnex (`../services/desktop`, copiado para `desktop-shell/wharnex` no empacotamento; ignorado pelo git) |
+| `config/` | `supervisor.template.json` (processos e gateways) e `deps.json` (URLs + sha256 das dependências de terceiros) |
+| `scripts/` | `build-linux.sh`, `build-windows.sh`, `release.sh`, `sign-windows.sh`, `winres.sh`, `lib.sh` |
+| `installer/` | `install.sh` + `.desktop` + unidade systemd `--user` (Linux); `install.ps1` + `wharnex-desk.iss` (Windows) |
+
+A versão do pacote é o `VERSION` da raiz do repositório. Toda a saída vai para `desk/dist/` (ignorado pelo git); o `dist/` de produção da raiz e `services/*/dist` nunca são tocados (o Vite escreve em `desk/dist/web-build`).
+
+## Dados, segredos e modelo de execução
+
+A instalação é **por utilizador** (o backend precisa do `HOME`, git, ssh e dos projetos do utilizador; por isso não corre como serviço de sistema/SYSTEM).
+
+* App (substituída pelas atualizações): Linux `~/.local/opt/wharnex-desk`, Windows `%LOCALAPPDATA%\Programs\WharnexDesk`.
+* Dados: Linux `${XDG_DATA_HOME:-~/.local/share}/wharnex-desk`, Windows `%LOCALAPPDATA%\WharnexDesk`
+  (`deps/`, `postgres/`, `minio/`, `state/`, `config/`, `logs/`, `run/`, `setup.env`).
+* **Segredos gerados no primeiro arranque** (`config/secrets.env`, 0600, crypto/rand, nunca regenerados): palavra-passe da base,
+  utilizador/palavra-passe do MinIO, token do tunnel. Não existem segredos no repositório nem no pacote.
+* `setup.env` (assistente, 0600) tem a última palavra sobre os valores por omissão.
+* Serviços: Linux `systemctl --user` (`wharnex-desk.service`) ou processo direto; Windows processo direto do utilizador (`-AutoStart` no `install.ps1` arranca-os no início de sessão).
+
+## Docker (opcional)
+
+* O backend liga-se ao daemon do anfitrião (`DOCKER_HOST`, definível no passo “Docker” do setup) apenas para listar/ver logs/arrancar/parar contentores.
+* **Execução de comandos dos planos:** omissão `docker` (como no original; requer Docker e a imagem do runner). Sem Docker, escolha `local` no setup:
+  os comandos correm **diretamente no utilizador, sem fronteira de contentor**, e exige consentimento explícito (`HARNESS_ALLOW_LOCAL_SANDBOX`).
+* Não suportado nesta distribuição (o modo Docker do Wharnex continua a suportá-los): a auto-evolução por stack Docker (`WHARNESS_SERVICES_MODE=stack`, handover/rolling) e os helpers de ponte `terminald/hostpty` (o backend corre no anfitrião).
+
+## Build
+
+Requisitos (anfitrião; este build nativo é uma exceção deliberada à regra de build em contentor, porque produz binários e pacotes para o anfitrião, ver `adr/ADR-0105`): Go (versão do `services/backend/go.mod`), Node 22, npm; `zip`/`tar`; para Windows com assinatura `osslsigncode` ou Java (jsign).
+
+```bash
+make desk-build-linux       # ou: desk/scripts/build-linux.sh   -> desk/dist/linux + desk/dist/release/wharnex-desk-<ver>-linux-amd64.tar.gz
+make desk-build-windows     # ou: desk/scripts/build-windows.sh -> desk/dist/win32 + desk/dist/release/wharnex-desk-<ver>-windows-amd64.zip (assina; SIGN=off salta)
+make desk-test              # testes do supervisor, launcher e setup + cross-compilação Windows
+# opções: SKIP_DESKTOP=1  SKIP_WEB=1
+```
+
+Os scripts **não publicam**. Para publicar uma release (requer `gh` com escrita): `PUBLISH=1 desk/scripts/release.sh` (variáveis `PLATFORM`, `RELEASE_REPO`, `RELEASE_PROJECT`).
+Windows: compilar `installer/wharnex-desk.iss` com Inno Setup (`iscc /DVersion=<ver>`) → `WharnexDesk-Setup-<ver>.exe`.
+
+## Instalação
+
+```bash
+# Linux (a partir do .tar.gz da release ou de dist/linux)
+./installer/install.sh            # a partir do pacote extraído; de uma árvore de código: desk/installer/install.sh --payload desk/dist/linux. --uninstall [--purge] para remover
+```
+```powershell
+# Windows
+.\installer\install.ps1           # -AutoStart, -Uninstall [-Purge]
+```
+No primeiro arranque o launcher descarrega **PostgreSQL 17 e Silo** (≈80 MB, sha256 verificado contra `config/deps.json`), gera os segredos e inicializa a base.
+Depois abre o assistente de setup, grava `setup.env` e reinicia os serviços.
+
+## Atualizações
+
+`version.json` (`project`, `version`, `repo`) no pacote indica ao launcher onde procurar: a maior release estável com tag `wharnex-desk-v<versão>` em **`manoxum/wharnex`** (as outras tags/releases do repositório são ignoradas; `release.sh` publica com `--latest=false` para não tomar o selo «Latest» do repositório);
+sha256 conferido contra `SHA256SUMS`, aplicação com rollback (`bin/`, `web/`, `desktop/`, launcher, config do pacote; **nunca** dados, `deps/` nem segredos).
+`WHARNEX_DESK_UPDATE=off` desativa; `WHARNEX_DESK_UPDATE_REPO`, `_API`, `_TOKEN` ajustam a origem.
+
+**Transição:** o nome de projeto de release (`wharnex-desk`), os binários, pastas de instalação/dados, unidade systemd e variáveis `WHARNEX_DESK_*` mantêm-se; só o repositório de releases passou de `manoxum/wharnex-desk` para `manoxum/wharnex`. Nunca foi publicada nenhuma release binária no repositório antigo, logo não há instalações a migrar. Uma instalação cujo `version.json` ainda aponte para `manoxum/wharnex-desk` deve ser corrigida editando `repo` para `manoxum/wharnex` (ou reinstalando a partir de uma release do novo repositório).
+
+## Testes
+
+```bash
+(cd desk/supervisor && go test ./...)     # supervisor falso (processos fake), gateway, cabeçalhos, loopback
+(cd desk/launcher && go test ./...)       # segredos, dependências (download/sha256/extração segura), atualizador, template
+(cd desk/desktop-shell && npm test)       # esquema/validação do setup
+(cd services/backend && go build ./... && GOOS=windows go build ./cmd/...)
+```
+
+## Estado / por validar
+
+* **Validado em Linux** (build + stack real com Postgres 17 e Silo: bootstrap, arranque, gateways, `/api/health`, `--restart`, `--stop`). **Não testado em Windows nem em Electron com ecrã**: só cross-compilação e testes unitários.
+* Backend no Windows compila, mas funcionalidades dependentes de Unix (PTY/terminais, git bridge, alguns recuperadores) não foram validadas.
+* Pacote PostgreSQL para Windows (theseus-rs, MSVC) pode precisar do runtime VC++ instalado.
+* O Desktop completo do Wharnex é carregado dentro do shell Electron; o empacotamento e o arranque real precisam de validação em máquina com ambiente gráfico (há fallback `WHARNEX_DESK_SHELL=simple`).
+* O frontend é construído com `VITE_WHARNESS_INSTANCE_ID` vazio (a etiqueta da instância vive só no runtime/Desktop).
+* Releases binárias ainda não publicadas (a publicação é decisão do operador); certificado de assinatura Windows próprio (gerado em `~/.config/wharnex-desk-signing`) a substituir por um de CA pública.
+* `database-init` (`createdb`) regista um erro inofensivo (“already exists”) em cada arranque após o primeiro.

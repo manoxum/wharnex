@@ -358,6 +358,18 @@ make stop
 
 Focused gates remain available as `make backend-check`, `make frontend-check`, and `make desktop-check`. All normative rules are rooted in `AGENTS.md` and `SoT/`.
 
+### Native (non-Docker) distribution — Windows and Linux
+
+Besides the Docker stack above, `desk/` builds installable Windows/Linux packages that run the same instance outside Docker (launcher, process supervisor, Electron shell, installers, GitHub-releases updater). It compiles `services/` in place; nothing is duplicated and Docker mode is unaffected.
+
+```bash
+make desk-build-linux      # desk/dist/linux + desk/dist/release/wharnex-desk-<ver>-linux-amd64.tar.gz
+make desk-build-windows    # desk/dist/win32 + ...-windows-amd64.zip (SIGN=off skips signing)
+make desk-test
+```
+
+Builds never publish; `PUBLISH=1 desk/scripts/release.sh` does (tag `wharnex-desk-v<VERSION>` in this repository). See `desk/README.md` and `adr/ADR-0105-native-desk-distribution.md`.
+
 ### Project bootstrap and `whaness.yml`
 
 Wharness Desktop can open a project with the native folder explorer, create a Git-initialized project below a selected directory, or clone a repository with all submodules recursively. Every project receives `whaness.yml` when missing. Use the project-settings button in the workspace top bar to tune automatic context pruning, include/exclude patterns, and the maximum per-file context size. See `docs/project-config.md`.

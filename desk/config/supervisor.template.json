@@ -1,0 +1,98 @@
+{
+  "root": "${ROOT}",
+  "data": "${DATA}",
+  "procs": [
+    {
+      "name": "postgres",
+      "cmd": "${DATA}/deps/postgres/bin/postgres${EXE}",
+      "args": ["-D", "${DATA}/postgres", "-p", "${WHARNEX_PORT_POSTGRES}", "-c", "listen_addresses=127.0.0.1", "-c", "unix_socket_directories=${DATA}/run/pg"],
+      "waitTcp": "127.0.0.1:${WHARNEX_PORT_POSTGRES}",
+      "stop": {"cmd": "${DATA}/deps/postgres/bin/pg_ctl${EXE}", "args": ["-D", "${DATA}/postgres", "-m", "fast", "-t", "30", "stop"]}
+    },
+    {
+      "name": "database-init",
+      "cmd": "${DATA}/deps/postgres/bin/createdb${EXE}",
+      "args": ["-h", "127.0.0.1", "-p", "${WHARNEX_PORT_POSTGRES}", "-U", "wharness", "wharness"],
+      "env": {"PGPASSWORD": "${WHARNESS_DATABASE_PASSWORD}"},
+      "oneShot": true,
+      "ignoreExit": true
+    },
+    {
+      "name": "minio",
+      "cmd": "${DATA}/deps/silo/silo${EXE}",
+      "args": ["server", "${DATA}/minio", "--address", "127.0.0.1:${WHARNEX_PORT_MINIO}", "--console-address", "127.0.0.1:${WHARNEX_PORT_MINIO_CONSOLE}"],
+      "env": {"MINIO_ROOT_USER": "${WHARNESS_MINIO_ROOT_USER}", "MINIO_ROOT_PASSWORD": "${WHARNESS_MINIO_ROOT_PASSWORD}"},
+      "waitTcp": "127.0.0.1:${WHARNEX_PORT_MINIO}",
+      "restart": "on-failure"
+    },
+    {
+      "name": "tunnel",
+      "cmd": "${ROOT}/bin/wharnex-tunnel${EXE}",
+      "env": {
+        "WHARNESS_TUNNEL_ADDR": "127.0.0.1:${WHARNEX_PORT_TUNNEL}",
+        "WHARNESS_TUNNEL_STATE_DIR": "${DATA}/tunnel",
+        "WHARNESS_BRIDGE_DIR": "${DATA}/bridge",
+        "WHARNESS_TUNNEL_API_TOKEN": "${WHARNESS_TUNNEL_API_TOKEN}",
+        "HARNESS_TUNNEL_CONFIG_FILE": "${DATA}/state/tunnel-providers.json",
+        "HARNESS_REMOTE_STORAGE_CONFIG_FILE": "${DATA}/state/remote-storage.json",
+        "WHARNESS_REMOTE_APP_ORIGIN": "http://127.0.0.1:${WHARNEX_PORT_REMOTE}"
+      },
+      "waitTcp": "127.0.0.1:${WHARNEX_PORT_TUNNEL}",
+      "optional": true,
+      "restart": "on-failure"
+    },
+    {
+      "name": "backend",
+      "cmd": "${ROOT}/bin/wharnex-backend${EXE}",
+      "dir": "${DATA}",
+      "env": {
+        "HARNESS_ADDR": "127.0.0.1:${WHARNEX_PORT_BACKEND}",
+        "HARNESS_FRONTEND_ORIGIN": "${WHARNEX_URL}",
+        "HARNESS_DATABASE_URL": "postgres://wharness:${WHARNESS_DATABASE_PASSWORD}@127.0.0.1:${WHARNEX_PORT_POSTGRES}/wharness?sslmode=disable",
+        "HARNESS_STATE_FILE": "${DATA}/state/sessions.json",
+        "HARNESS_TUNNEL_DAEMON_URL": "http://127.0.0.1:${WHARNEX_PORT_TUNNEL}",
+        "HARNESS_TUNNEL_DAEMON_TOKEN": "${WHARNESS_TUNNEL_API_TOKEN}",
+        "HARNESS_TUNNEL_CONFIG_FILE": "${DATA}/state/tunnel-providers.json",
+        "HARNESS_REMOTE_STORAGE_CONFIG_FILE": "${DATA}/state/remote-storage.json",
+        "HARNESS_ARTIFACT_ENDPOINT": "http://127.0.0.1:${WHARNEX_PORT_MINIO}",
+        "HARNESS_ARTIFACT_ACCESS_KEY": "${WHARNESS_MINIO_ROOT_USER}",
+        "HARNESS_ARTIFACT_SECRET_KEY": "${WHARNESS_MINIO_ROOT_PASSWORD}",
+        "HARNESS_ARTIFACT_BUCKET": "wharness-artifacts",
+        "WHARNESS_ROOT": "${ROOT}",
+        "WHARNESS_STATE_DIR": "${DATA}/state",
+        "WHARNESS_BRIDGE_DIR": "${DATA}/bridge",
+        "HARNESS_PLANNER": "${HARNESS_PLANNER}",
+        "HARNESS_SANDBOX": "${HARNESS_SANDBOX}",
+        "HARNESS_ALLOW_LOCAL_SANDBOX": "${HARNESS_ALLOW_LOCAL_SANDBOX}",
+        "HARNESS_RUNNER_IMAGE": "${HARNESS_RUNNER_IMAGE}",
+        "WHARNESS_INSTANCE_ID": "${WHARNESS_INSTANCE_ID}",
+        "HARNESS_INSTANCE_ID": "${WHARNESS_INSTANCE_ID}",
+        "OPENAI_API_KEY": "${OPENAI_API_KEY}",
+        "OPENAI_MODEL": "${OPENAI_MODEL}",
+        "OPENAI_BASE_URL": "${OPENAI_BASE_URL}",
+        "DOCKER_HOST": "${WHARNEX_DOCKER_HOST}",
+        "WHARNESS_PROJECT_EXECUTION_CONCURRENCY": "${WHARNESS_PROJECT_EXECUTION_CONCURRENCY}",
+        "WHARNEX_PPROF_ADDR": "127.0.0.1:${WHARNEX_PORT_PPROF}"
+      },
+      "waitHttp": "http://127.0.0.1:${WHARNEX_PORT_BACKEND}/api/health",
+      "waitSeconds": 180,
+      "restart": "on-failure"
+    }
+  ],
+  "gateways": [
+    {
+      "name": "app",
+      "listen": "127.0.0.1:${WHARNEX_PORT_GATEWAY}",
+      "static": "${ROOT}/web/frontend",
+      "forwardProto": "http",
+      "routes": [{"prefix": "/api/", "target": "http://127.0.0.1:${WHARNEX_PORT_BACKEND}", "headers": {"X-Wharnex-Remote": ""}}]
+    },
+    {
+      "name": "remote",
+      "listen": "127.0.0.1:${WHARNEX_PORT_REMOTE}",
+      "static": "${ROOT}/web/webapp",
+      "forwardProto": "passthrough",
+      "routes": [{"prefix": "/api/", "target": "http://127.0.0.1:${WHARNEX_PORT_BACKEND}", "headers": {"X-Wharnex-Remote": "1"}}]
+    }
+  ]
+}

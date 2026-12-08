@@ -6,6 +6,7 @@ Production code stays under domain-aligned service roots:
 - `/services/webapp` — independent React + Tailwind paired remote-management UI.
 - `/services/backend` — Go orchestration/API core.
 - `/services/desktop` — Electron native composition shell and narrow desktop bridge.
+- `/desk` — isolated native (non-Docker) Windows/Linux distribution: launcher, supervisor, Electron shell, installers, config and build scripts. It compiles `/services/*` in place and owns no copy of them (`adr/ADR-0105`).
 
 Cross-cutting schemas live in `/schemas`; normative documents live in `/SoT`; container execution assets live in `/docker`; repository automation lives in `/scripts`.
 

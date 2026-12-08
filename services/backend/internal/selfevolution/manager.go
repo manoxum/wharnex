@@ -11,7 +11,6 @@ import (
 	"path/filepath"
 	"strings"
 	"sync"
-	"syscall"
 )
 
 // BuildOutputCallback receives incremental chunks of `make build-stage`
@@ -138,7 +137,7 @@ func (m *Manager) ScheduleRestart(tx Transaction, sessionID, planID string) erro
 	cmd.Stdout = logFile
 	cmd.Stderr = logFile
 	cmd.Stdin = nil
-	cmd.SysProcAttr = &syscall.SysProcAttr{Setsid: true}
+	detachProcess(cmd)
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("start detached self-restart worker: %w", err)
 	}

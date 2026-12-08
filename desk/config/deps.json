@@ -1,0 +1,36 @@
+{
+  "postgres": {
+    "version": "17.12.0",
+    "platforms": {
+      "linux-amd64": {
+        "url": "https://github.com/theseus-rs/postgresql-binaries/releases/download/17.12.0/postgresql-17.12.0-x86_64-unknown-linux-gnu.tar.gz",
+        "sha256": "af316b6e42266ec0a153bdc9194e0b1b5f12c9ce4f0b13d9a96dfca77d9aaecc",
+        "strip": 1,
+        "binary": "bin/postgres"
+      },
+      "windows-amd64": {
+        "url": "https://github.com/theseus-rs/postgresql-binaries/releases/download/17.12.0/postgresql-17.12.0-x86_64-pc-windows-msvc.zip",
+        "sha256": "e45909100dd4d7309981054d5625e70612150999d106741d1c01a5443be918bf",
+        "strip": 1,
+        "binary": "bin/postgres.exe"
+      }
+    }
+  },
+  "silo": {
+    "version": "RELEASE.2026-10-18T00-00-00Z",
+    "platforms": {
+      "linux-amd64": {
+        "url": "https://github.com/pgsty/silo/releases/download/RELEASE.2026-10-18T00-00-00Z/silo_20261018000000.0.0_linux_amd64.tar.gz",
+        "sha256": "e069b6425f0de944fea6c301773d5620fe8992bf0d16b6c5e42be57d666ee794",
+        "strip": 0,
+        "binary": "silo"
+      },
+      "windows-amd64": {
+        "url": "https://github.com/pgsty/silo/releases/download/RELEASE.2026-10-18T00-00-00Z/silo_20261018000000.0.0_windows_amd64.tar.gz",
+        "sha256": "b75361bc94b36527c4fe291330ea7e62522c6d19d5e767a7911eb846a227b8b7",
+        "strip": 0,
+        "binary": "silo.exe"
+      }
+    }
+  }
+}

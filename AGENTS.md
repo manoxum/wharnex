@@ -376,4 +376,5 @@ For changes to protocol, security model, sandbox behavior, or architecture:
   requires containerizing. A self-evolution build is unaffected either way:
   it runs `make build-stage` inside the backend's own container and is
   satisfied directly by that image's pinned Node.
+- Narrow, explicit exception (`adr/ADR-0105`): the human-invoked native distribution build under `desk/` (`make desk-build-linux`, `make desk-build-windows`, `make desk-test`) produces host binaries and an Electron package and therefore uses the host's Go/Node toolchain. It is not part of `make build` or `make check`, and the Docker lifecycle MUST NOT depend on `desk/`.
 - Context inspection MUST derive final inclusion from the current manifest/ZIP snapshot, expose structured exclusion reasons and effective rules, and never claim a file is included merely because its parent directory is eligible.

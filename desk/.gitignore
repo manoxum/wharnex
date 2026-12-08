@@ -1,0 +1,13 @@
+# Artefactos de build do Wharnex Desk (nunca versionados)
+dist/
+node_modules/
+*.syso
+**/winres/winres.json
+desktop-shell/wharnex/
+*.exe
+supervisor.json
+secrets.env
+setup.env
+*.pfx
+*.p12
+*.cer

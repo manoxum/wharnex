@@ -8,8 +8,6 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
-
-	"golang.org/x/sys/unix"
 )
 
 var artifactTrees = []struct{ path, backup string }{
@@ -47,7 +45,7 @@ func checkArtifactTree(root, relative string) error {
 		path = filepath.Join(parent, part)
 		info, err := os.Lstat(path)
 		if errors.Is(err, fs.ErrNotExist) {
-			return requireDirectoryAccess(parent, unix.W_OK|unix.X_OK)
+			return requireDirectoryAccess(parent, accessWrite|accessExec)
 		}
 		if err != nil {
 			return &ArtifactAccessError{Path: path, Err: err}
@@ -56,7 +54,7 @@ func checkArtifactTree(root, relative string) error {
 			return &ArtifactAccessError{Path: path, Err: errors.New("expected a directory, without symbolic links")}
 		}
 	}
-	if err := requireDirectoryAccess(filepath.Dir(path), unix.W_OK|unix.X_OK); err != nil {
+	if err := requireDirectoryAccess(filepath.Dir(path), accessWrite|accessExec); err != nil {
 		return err
 	}
 	return filepath.WalkDir(path, func(path string, entry fs.DirEntry, err error) error {
@@ -64,14 +62,14 @@ func checkArtifactTree(root, relative string) error {
 			return &ArtifactAccessError{Path: path, Err: err}
 		}
 		if entry.IsDir() {
-			return requireDirectoryAccess(path, unix.R_OK|unix.W_OK|unix.X_OK)
+			return requireDirectoryAccess(path, accessRead|accessWrite|accessExec)
 		}
 		return nil
 	})
 }
 
 func requireDirectoryAccess(path string, mode uint32) error {
-	if err := unix.Access(path, mode); err != nil {
+	if err := accessCheck(path, mode); err != nil {
 		return &ArtifactAccessError{Path: path, Err: err}
 	}
 	return nil

@@ -1,0 +1,17 @@
+# Modelo da unidade systemd --user (o install.sh gera a versão final com o caminho real)
+[Unit]
+Description=Wharnex Desk (serviços locais)
+
+[Service]
+Type=simple
+Environment=WHARNEX_DESK_ROOT=%h/.local/opt/wharnex-desk
+WorkingDirectory=%h/.local/opt/wharnex-desk
+ExecStart=%h/.local/opt/wharnex-desk/wharnex-desk --services
+Restart=on-failure
+RestartSec=5
+KillMode=mixed
+TimeoutStopSec=90
+NoNewPrivileges=yes
+
+[Install]
+WantedBy=default.target

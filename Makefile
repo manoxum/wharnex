@@ -15,7 +15,8 @@ BUILD_BASELINE_STAMP := $(ROOT_DIR)/.harness/build-previous-success
 	electron-runtime-check electron-runtime-install electron-runtime-status \
 	up-link-host-check up-link-host-install up-link-host-status \
 	electron-sandbox-check electron-sandbox-install electron-sandbox-restore \
-	run-backend run-frontend run-webapp run-desktop install-dev clean export export-check
+	run-backend run-frontend run-webapp run-desktop install-dev clean export export-check \
+	desk-build-linux desk-build-windows desk-test
 
 help:
 	@printf '%s\n' \
@@ -46,6 +47,11 @@ help:
 		'  make logs     Show categorized frontend, Electron, ChatGPT and self-evolution logs' \
 		'                SOURCE=chatgpt FILTER=error FOLLOW=1 TAIL=200' \
 		'  make check    Run backend/frontend/webapp/desktop quality checks' \
+		'' \
+		'Native (non-Docker) distribution, see desk/README.md:' \
+		'  make desk-build-linux    Build desk/dist/linux and the .tar.gz package (never publishes)' \
+		'  make desk-build-windows  Build desk/dist/win32 and the .zip package (SIGN=off skips signing)' \
+		'  make desk-test           Run the desk supervisor/launcher/setup tests and Windows cross-builds' \
 		'' \
 		'Data reset (destructive):' \
 		'  make reset-data   Drop every Wharnex table, empty the artifact bucket and reset' \
@@ -354,3 +360,16 @@ export-check:
 			exit 1; \
 		fi; \
 		printf 'Export archive checks passed.\n'
+
+# Native (non-Docker) Windows/Linux distribution (adr/ADR-0105). Host toolchain by design; never publishes.
+desk-build-linux:
+	@"$(ROOT_DIR)/desk/scripts/build-linux.sh"
+
+desk-build-windows:
+	@"$(ROOT_DIR)/desk/scripts/build-windows.sh"
+
+desk-test:
+	cd "$(ROOT_DIR)/desk/supervisor" && go vet ./... && go test ./... && GOOS=windows go build -o /dev/null .
+	cd "$(ROOT_DIR)/desk/launcher" && go vet ./... && go test ./... && GOOS=windows go vet ./...
+	cd "$(ROOT_DIR)/desk/desktop-shell" && node --test test/setup.test.js
+	cd "$(ROOT_DIR)/services/backend" && go build ./... && GOOS=windows GOARCH=amd64 go build ./cmd/...

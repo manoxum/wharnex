@@ -1,0 +1,27 @@
+{
+  "name": "wharnex-desk-shell",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Wharnex Desk: splash, assistente de setup e Desktop do Wharnex",
+  "author": "manoxum",
+  "main": "src/main.js",
+  "scripts": {
+    "stage": "node scripts/stage-wharnex.mjs",
+    "start": "electron .",
+    "test": "node --test test/setup.test.js",
+    "pack:win": "npm run stage && electron-builder --win dir",
+    "pack:linux": "npm run stage && electron-builder --linux dir"
+  },
+  "devDependencies": {
+    "electron": "44.1.1",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "io.github.manoxum.wharnexdesk",
+    "productName": "Wharnex Desk",
+    "files": ["src/**", "wharnex/**", "package.json"],
+    "asar": true,
+    "win": { "signAndEditExecutable": false },
+    "linux": { "executableName": "wharnex-desk-app", "category": "Development" }
+  }
+}

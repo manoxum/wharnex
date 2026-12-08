@@ -11,7 +11,6 @@ import (
 	"strconv"
 	"strings"
 	"sync"
-	"syscall"
 	"time"
 
 	"kernl.local/harness/backend/internal/policy"
@@ -331,8 +330,8 @@ func filesystems(projectPath string) []Volume {
 		if candidate.path == "" {
 			continue
 		}
-		var stat syscall.Statfs_t
-		if err := syscall.Statfs(candidate.path, &stat); err != nil {
+		totalBytes, freeBytes, err := diskUsage(candidate.path)
+		if err != nil {
 			continue
 		}
 		device, ok := deviceID(candidate.path)
@@ -344,9 +343,8 @@ func filesystems(projectPath string) []Volume {
 			}
 			seen[device] = true
 		}
-		blockSize := int64(stat.Bsize)
-		total := int64(stat.Blocks) * blockSize / (1 << 20)
-		free := int64(stat.Bavail) * blockSize / (1 << 20)
+		total := totalBytes / (1 << 20)
+		free := freeBytes / (1 << 20)
 		volumes = append(volumes, Volume{
 			Purpose:  candidate.purpose,
 			Path:     filepath.Clean(candidate.path),
@@ -356,20 +354,6 @@ func filesystems(projectPath string) []Volume {
 		})
 	}
 	return volumes
-}
-
-// deviceID identifies the block device backing a path, so two candidate
-// directories that live on the same disk are reported once.
-func deviceID(path string) (uint64, bool) {
-	info, err := os.Stat(path)
-	if err != nil {
-		return 0, false
-	}
-	stat, ok := info.Sys().(*syscall.Stat_t)
-	if !ok {
-		return 0, false
-	}
-	return uint64(stat.Dev), true
 }
 
 // backendRunsInContainer reports whether the Wharnex backend itself is
