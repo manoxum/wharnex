@@ -26,6 +26,9 @@ export type WorkspaceSearchMatch = {
   line: number
   column: number
   preview: string
+  end_line?: number
+  end_column?: number
+  sha256?: string
 }
 
 export type WorkspaceSearchResult = {

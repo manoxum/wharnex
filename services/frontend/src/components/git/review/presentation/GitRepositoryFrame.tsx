@@ -6,11 +6,10 @@ export function GitRepositoryFrame({ overview, active, onChange, publication, no
   overview: GitOverview; active: GitTab; onChange: (tab: GitTab) => void
   publication: ReactNode; notices: ReactNode; children: ReactNode
 }) {
-  const insights = active === 'contributors'
-  return <div className={`min-h-0 min-w-0 flex-1 ${insights ? 'grid grid-rows-[auto_minmax(0,1fr)] @min-[580px]:grid-cols-[minmax(164px,24%)_minmax(0,1fr)] @min-[580px]:grid-rows-1' : 'flex flex-col'}`}>
-    <div data-git-repository-nav className={insights ? 'min-h-0 min-w-0 overflow-y-auto border-b border-whx-border-soft bg-whx-side @min-[580px]:border-r @min-[580px]:border-b-0' : 'min-w-0 shrink-0'}>
+  return <div className="flex min-h-0 min-w-0 flex-1 flex-col">
+    <div data-git-repository-nav className="min-w-0 shrink-0">
       {publication}
-      {!tabsOutside && <GitTabs active={active} onChange={onChange} overview={overview} orientation={insights ? 'vertical' : 'horizontal'}/>}
+      {!tabsOutside && <GitTabs active={active} onChange={onChange} overview={overview} orientation="horizontal"/>}
     </div>
     <div className="flex min-h-0 min-w-0 flex-1 flex-col">
       {notices}

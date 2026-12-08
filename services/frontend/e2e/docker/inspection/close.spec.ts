@@ -1,0 +1,56 @@
+import { expect, test } from '@playwright/test'
+
+for (const width of [1440, 390]) {
+  test(`closes and reopens Docker inspectors at ${width}px`, async ({ page }, testInfo) => {
+    await page.clock.install()
+    await page.setViewportSize({ width, height: 900 })
+    await page.goto('/e2e/docker/health/fixture.html?lang=en')
+    await page.getByRole('tab', { name: /^Networks/ }).click()
+    const row = page.getByRole('button', { name: 'Ver detalhes da rede app_default' })
+    await row.click()
+    const catalogue = page.getByRole('region', { name: 'Docker resource catalogue' })
+    const before = await catalogue.boundingBox()
+    await page.getByRole('button', { name: 'Close details', exact: true }).click()
+    await expect(page.getByRole('complementary', { name: 'Resource details' })).toHaveCount(0)
+    await expect(row).toBeFocused()
+    const after = await catalogue.boundingBox()
+    if (width >= 960) expect(after!.width).toBeGreaterThan(before!.width * 1.5)
+    else expect(after!.height).toBeGreaterThan(before!.height)
+    await page.getByRole('button', { name: 'Refresh Docker' }).click()
+    await page.clock.fastForward(16_000)
+    await expect(page.getByRole('complementary', { name: 'Resource details' })).toHaveCount(0)
+    await page.getByRole('region', { name: 'Docker services' }).screenshot({ path: testInfo.outputPath('docker-list-closed.png') })
+    for (const [category, name] of [['Networks', 'Ver detalhes da rede app_default'], ['Volumes', 'Ver detalhes do volume app_data'], ['Images', 'Ver detalhes da imagem web:latest'], ['Containers', 'Ver detalhes do container web']]) {
+      await page.getByRole('tab', { name: new RegExp(`^${category}`) }).click()
+      const resource = page.getByRole('button', { name, exact: true })
+      await resource.click()
+      const close = page.getByRole('button', { name: 'Close details', exact: true })
+      await expect(close).toBeVisible()
+      await expect(close).toBeInViewport()
+      // A nonzero button box alone misses icons squeezed away by fixed sizing.
+      const glyph = await close.locator('svg').boundingBox()
+      expect(glyph!.width).toBeGreaterThanOrEqual(14)
+      expect(glyph!.height).toBeGreaterThanOrEqual(14)
+      await expect(close).toHaveText('Close')
+      if (category === 'Containers') {
+        await page.getByRole('tab', { name: 'Logs', exact: true }).click()
+        await expect(page.getByText('Ready', { exact: false })).toBeVisible()
+        await expect(close).toBeInViewport()
+        await close.screenshot({ path: testInfo.outputPath('docker-close-control.png') })
+        await expect(close.locator('svg')).toHaveCSS('flex-shrink', '0')
+        await page.screenshot({ path: testInfo.outputPath('docker-container-logs-open.png') })
+        await close.click()
+        await expect(page.getByRole('complementary', { name: 'Resource details' })).toHaveCount(0)
+        await resource.click()
+      }
+      await close.focus()
+      await page.keyboard.press('Escape')
+      await expect(page.getByRole('complementary', { name: 'Resource details' })).toHaveCount(0)
+      await expect(resource).toBeFocused()
+      await resource.click()
+      await expect(page.getByRole('button', { name: 'Close details', exact: true })).toBeVisible()
+      await resource.click()
+      await expect(page.getByRole('complementary', { name: 'Resource details' })).toHaveCount(0)
+    }
+  })
+}

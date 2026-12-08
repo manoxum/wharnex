@@ -6,7 +6,9 @@ import type { GitOperationTarget } from '../GitOperationModal'
 import { gitPushMessage } from './gitPushMessage'
 
 type Flow = ReturnType<typeof useGitOperationFlow>
-export function GitPendingRepositories({ session, entries, disabled, repositoryTargets, selectRepositories, reviewGitOperation, previewsForRepositories, runForRepositories, conflictMessage }: {
+export function GitPendingRepositories({ session, entries, disabled, repositoryTargets, selectRepositories, reviewGitOperation, previewsForRepositories, runForRepositories, conflictMessage, onWorking, onHistory }: {
+  onWorking?: () => void
+  onHistory?: () => void
   session: { id: string }
   entries: Entry[]
   disabled: boolean
@@ -21,6 +23,7 @@ export function GitPendingRepositories({ session, entries, disabled, repositoryT
     const entryOverview = entry.overview!
     const entryBranch = currentBranch(entryOverview)
     return <GitUnpushedSection key={entry.repository.path || '__root__'}
+      latestCommit={entryOverview.commits[0]} onWorking={onWorking} onHistory={onHistory}
       sessionId={session.id} repository={entry.repository.path} repositoryLabel={entries.length > 1 ? repositoryLabel(entry) : undefined}
       activeBranch={entryBranch} remotes={entryOverview.remotes} disabled={disabled} fillContainer={entries.length === 1}
       onFullPush={async (remote, branch, setUpstream) => {

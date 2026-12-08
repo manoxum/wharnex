@@ -26,6 +26,13 @@ export function OperationalWorkbench({ session, chats, activeChatId, events, vis
   const panel = useUtilityPanel({ projectPath: session.project_path, visible, tab, problemCount, height, onHeight, onOpen, onClose })
   useEffect(() => subscribeUtilitySelection(next => { select(next); panel.expand() }), [select, panel.expand])
   useEffect(() => { publishUtilityState({ tool: tab, visible: panel.expanded, problems: problemCount || 0 }) }, [tab, panel.expanded, problemCount])
+  useEffect(() => {
+    const empty = (event: Event) => {
+      if ((event as CustomEvent<string>).detail === session.project_path) panel.collapse()
+    }
+    window.addEventListener('wharnex:terminal-workspace-empty', empty)
+    return () => window.removeEventListener('wharnex:terminal-workspace-empty', empty)
+  }, [session.project_path, panel.collapse])
   const choose = (next: OperationalTab) => {
     if (next === tab && panel.expanded) panel.collapse()
     else { select(next); panel.expand() }

@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import { GitWorktreeChangeRow } from './GitWorktreeChangeRow'
 import { GitWorktreeCommitControls, type CollectiveCommitControls } from './GitWorktreeCommitControls'
 import { gitWorktreeKindLabel } from './gitWorktreeChangeLabels'
@@ -10,7 +10,8 @@ import { translate as uiText, formatMessage } from '../../../../lib/workspace/lo
 import { Icon } from '../../../presentation/chrome/Icon'
 import { Button, Input } from '../../../presentation/workbench'
 
-export function GitProjectWorktree({ entries, disabled, selected, message, onMessageChange, onToggle, onCommit, onOpenDiff, collective, activeDiff }: {
+export function GitProjectWorktree({ entries, disabled, selected, message, onMessageChange, onToggle, onCommit, onOpenDiff, collective, activeDiff, empty }: {
+  empty?: ReactNode
   activeDiff?: string
   collective?: CollectiveCommitControls
   entries: GitRepositoryOverviewEntry[]
@@ -47,12 +48,10 @@ export function GitProjectWorktree({ entries, disabled, selected, message, onMes
     }
   }
 
-  return <section className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-3">
-    <div className="flex min-h-8 items-center border-b border-whx-border-soft pb-1.5">
-      <strong className="text-[calc(12px*var(--ui-font-scale))] font-semibold text-whx-text">{uiText(files.length ? 'Alterações locais' : 'Worktrees limpos')}</strong>
-    </div>
-    {files.length === 0 ? <div className="flex items-center gap-2 border-b border-whx-border-soft py-2 text-[calc(12px*var(--ui-font-scale))] text-whx-success"><Icon name="check" size={15}/><strong className="font-medium">{uiText('Sem alterações por commitar')}</strong></div> : <>
-      <div className="flex min-w-0 flex-wrap items-center gap-2">
+  return <section className="@container flex min-h-0 min-w-0 flex-1 flex-col gap-2">
+    {files.length === 0 ? empty || <p className="m-0 px-3 py-4 text-whx-label text-whx-faint">{uiText('Sem alterações por commitar')}</p> : <>
+      <div className="flex min-h-9 shrink-0 items-center gap-2 px-3 pt-2"><strong className="text-whx-label font-medium text-whx-soft">{uiText('Alterações locais')}</strong><span className="font-mono text-whx-caption text-whx-faint">{files.length}</span></div>
+      <div className="flex min-w-0 flex-wrap items-center gap-2 px-3 pb-1">
         <div className="relative min-w-36 flex-1">
           <Input type="search" aria-label={uiText('Pesquisar por nome ou caminho…')} placeholder={uiText('Pesquisar por nome ou caminho…')} value={query} onChange={(event) => setQuery(event.target.value)} className="!h-8 !w-full !appearance-none !py-1 !pl-8 !pr-8"/>
           <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2 text-whx-faint"><Icon name="search" size={13}/></span>

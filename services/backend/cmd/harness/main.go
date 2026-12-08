@@ -79,6 +79,9 @@ func main() {
 	service.SetGitSurface(cfg.GitSettingsFile, pendingcommit.NewStore(cfg.GitPendingCommitsFile))
 	service.SetRuntimeInstanceID(cfg.InstanceID)
 	service.SetEnvironmentProber(sandboxenv.NewProber(cfg.RunnerImage, cfg.Sandbox))
+	history, stopEditorHistory := configureEditorHistory(cfg.StateFile, store)
+	service.EditorHistory = history
+	defer stopEditorHistory()
 	startup.phase("service wiring")
 	reclaimObsoleteStorage(cfg, service)
 	startup.phase("reclaim obsolete storage")

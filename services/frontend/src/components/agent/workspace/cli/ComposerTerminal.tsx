@@ -1,5 +1,5 @@
 import { useEditorAssistant } from '../../../presentation/workbench/assistant'
-import { useMemo, useRef, useState, type ReactNode } from 'react'
+import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react'
 import type { Session } from '../../../../types'
 import { ComposerPanelControl } from '../../../chat/composer/frame'
 import { TerminalWorkspace } from '../../../terminal'
@@ -21,6 +21,18 @@ export function ComposerTerminal({ session, children }: { session: Session; chil
     const next = { ...layout, ...patch }
     setLayout(next); saveComposerPanels(next)
   }
+  useEffect(() => {
+    const empty = (event: Event) => {
+      if ((event as CustomEvent<string>).detail !== session.project_path) return
+      setLayout(current => {
+        const next = { ...current, terminalOpen: false }
+        saveComposerPanels(next)
+        return next
+      })
+    }
+    window.addEventListener('wharnex:terminal-workspace-empty', empty)
+    return () => window.removeEventListener('wharnex:terminal-workspace-empty', empty)
+  }, [session.project_path])
   const chatControl = useMemo(() => ({ collapsed: compact ? false : !layout.chatOpen, toggle: () => {
     if (compact) return
     const next = { ...layout, chatOpen: !layout.chatOpen }

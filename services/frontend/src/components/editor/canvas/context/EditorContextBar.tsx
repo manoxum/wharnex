@@ -11,7 +11,7 @@ import { absoluteWorkspacePath, copyEditorText } from '../../../../lib/editor/fi
 
 const actionClass = 'grid size-7 shrink-0 cursor-pointer place-items-center rounded-[4px] border-0 bg-transparent p-0 text-whx-faint transition-colors hover:bg-whx-hover hover:text-whx-text focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-whx-accent disabled:pointer-events-none disabled:opacity-40'
 
-export function EditorContextBar({ path, projectPath, gitFile, gitDiffDisabled, gitDiffLoading, directRunOption, recentRunOptions, showPreviewToggle, previewing, onLocate, onShowGitDiff, onRun, onTogglePreview, cursor, byteSize, saveState, onError }: {
+export function EditorContextBar({ path, projectPath, gitFile, gitDiffDisabled, gitDiffLoading, directRunOption, recentRunOptions, showPreviewToggle, previewing, onLocate, onShowGitDiff, onShowHistory, onRun, onTogglePreview, cursor, byteSize, saveState, onError }: {
   cursor?: {line:number;column:number}; byteSize?: number; saveState?: string; onError?: (message:string) => void
   path: string
   projectPath: string
@@ -24,6 +24,7 @@ export function EditorContextBar({ path, projectPath, gitFile, gitDiffDisabled, 
   previewing: boolean
   onLocate?: () => void
   onShowGitDiff: () => void
+  onShowHistory?: () => void
   onRun: (id: string) => void
   onTogglePreview: () => void
 }) {
@@ -48,6 +49,7 @@ export function EditorContextBar({ path, projectPath, gitFile, gitDiffDisabled, 
       <button type="button" className={actionClass} title={uiText("Copy full path")} aria-label={uiText("Copy full path")} onClick={() => { void copyEditorText(fullLocation).catch(error => onError?.(error instanceof Error ? error.message : 'Could not copy path')) }}><Icon name="copy" size={14}/></button>
       {onLocate && <button type="button" className={actionClass} title={uiText("Localizar este ficheiro no Explorer")} aria-label={uiText("Localizar no Explorer")} onClick={onLocate}><Icon name="locate" size={15}/></button>}
       <button type="button" className={actionClass} title={gitDiffLoading ? uiText('A comparar com o Git…') : gitFile ? uiText('Comparar o ficheiro guardado com o Git') : uiText('Sem alterações Git guardadas neste ficheiro')} aria-label={uiText("Git diff")} disabled={gitDiffDisabled} onClick={onShowGitDiff}><Icon name="git" size={15}/></button>
+      {onShowHistory && <button type="button" className={actionClass} title={uiText("Histórico local")} aria-label={uiText("Histórico local")} onClick={onShowHistory}><Icon name="history" size={15}/></button>}
       {directRunOption && <button type="button" className={`${actionClass} text-whx-accent`} title={directRunOption.label} aria-label={`Executar ${directRunOption.label}`} onClick={() => onRun(directRunOption.id)}><Icon name="play" size={14}/></button>}
       {recentRunOptions.length > 0 && <ControlPopover label={uiText("Execuções recentes")} icon="history" alignment="end">
         {(close) => <div className="grid min-w-0 gap-0.5">

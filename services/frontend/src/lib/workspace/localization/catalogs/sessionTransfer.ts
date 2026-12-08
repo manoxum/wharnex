@@ -19,6 +19,14 @@ export const sessionTransfer: Record<string, string> = {
 }
 
 export const explorerActions: Record<string, string> = {
+  'Back to projects': 'Voltar aos projetos',
+  'Copy path for {name}': 'Copiar caminho de {name}',
+  'Copy full path': 'Copiar caminho completo',
+  'Pin to favorites': 'Fixar nos favoritos',
+  'Unpin project': 'Desafixar projeto',
+  'Close project': 'Fechar projeto',
+  'Link to this window': 'Vincular nesta janela',
+  'Remove from recent projects': 'Remover dos projetos recentes',
   'Copy': 'Copiar',
   'Cut': 'Cortar',
   'Show in system file manager': 'Mostrar no gestor de ficheiros do sistema',

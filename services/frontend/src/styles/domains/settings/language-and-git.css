@@ -82,24 +82,14 @@
 .git-pending-head { display: flex; align-items: flex-start; gap: 8px; cursor: pointer; }
 .git-pending-subject { min-width: 0; color: var(--theme-text); font-size: calc(8.6px * var(--ui-font-scale)); line-height: 1.4; }
 .git-pending-paths { margin: 0; color: var(--theme-text-muted); font-size: calc(7.4px * var(--ui-font-scale)); word-break: break-all; }
-.git-branch-name { overflow: hidden; text-overflow: ellipsis; white-space: nowrap;  font-weight: 650; }
-
 
 .git-commit-list { display: grid; }
-
-.git-history-row:hover { background: var(--theme-hover); }
 .git-commit-graph { position: relative; align-self: stretch; min-width: 28px; min-height: 38px; height: auto; overflow: visible; }
 .git-commit-graph-lines { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; }
 .git-commit-graph-lines path { fill: none; stroke-width: 1.5; vector-effect: non-scaling-stroke; }
 .git-graph-node { position: absolute; top: 50%; width: 8.2px; height: 8.2px; box-sizing: border-box; transform: translate(-50%, -50%); border: 2px solid; border-radius: 50%; background: var(--theme-bg); }
-
-
-.git-commit-subject { min-width: 50px; overflow: hidden; color: var(--theme-text); font-size: calc(8.5px * var(--ui-font-scale)); font-weight: 560; text-overflow: ellipsis; white-space: nowrap; }
 .git-ref-badge { max-width: 140px; padding: 2px 5px; display: inline-flex; align-items: center; gap: 3px; overflow: hidden; border: 1px solid var(--theme-border); border-radius: 999px; background: var(--theme-muted); color: var(--theme-text-muted); font-size: calc(6.8px * var(--ui-font-scale)); text-overflow: ellipsis; white-space: nowrap; }
 .git-ref-badge.current { border-color: color-mix(in srgb, var(--theme-accent) 55%, var(--theme-border)); background: var(--theme-accent-soft); color: var(--theme-text); }
-
-
-
 
 .git-commit-meta { display: inline-flex; align-items: center; justify-content: flex-end; gap: 4px; color: var(--theme-text-muted); font-size: calc(7px * var(--ui-font-scale)); font-family: var(--mono-font-family, monospace); white-space: nowrap; }
 .git-commit-meta code { color: inherit; font: inherit; }
@@ -122,8 +112,6 @@
 @media (max-width: 720px) {
   .git-worktree-card { grid-template-columns: 34px minmax(0, 1fr); }
   .git-worktree-badge { grid-column: 2; justify-self: start; }
-  .git-drawer .git-history-row { grid-template-columns: auto minmax(0, 1fr); }
   .git-drawer .git-commit-graph { grid-row: 1 / span 2; }
-  .git-drawer .git-history-tail { grid-column: 2; justify-content: space-between; padding: 0 0 5px; }
   .git-drawer .git-commit-meta { justify-content: flex-start; }
 }

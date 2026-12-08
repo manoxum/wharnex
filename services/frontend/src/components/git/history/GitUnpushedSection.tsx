@@ -1,13 +1,19 @@
+import { translate as uiText, formatMessage } from '../../../lib/workspace/localization'
+import { Button } from '../../presentation/workbench'
+import { UnpushedCommitList, UnpushedEmptyState } from './unpushed'
 import { useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
-import type { GitBranch, GitCommitDetail, GitRemote, GitUnpushedOverview } from '../../../types'
+import type { GitBranch, GitCommitDetail, GitOverview, GitRemote, GitUnpushedOverview } from '../../../types'
 import { api, APIError } from '../../../lib/transport/http/api'
 import { Icon } from '../../presentation/chrome/Icon'
 import { InternalWindow } from '../../workspace/window/InternalWindow'
 import { GitDiffReview } from '../review/GitDiffReview'
 import { ContentSkeleton } from '../../presentation/chrome/Skeleton'
 
-export function GitUnpushedSection({ sessionId, repository, repositoryLabel, activeBranch, remotes, disabled, fillContainer = false, onFullPush, onSelectedPush }: {
+export function GitUnpushedSection({ sessionId, repository, repositoryLabel, activeBranch, remotes, disabled, fillContainer = false, onFullPush, onSelectedPush, latestCommit, onWorking, onHistory }: {
+  latestCommit?: GitOverview['commits'][number]
+  onWorking?: () => void
+  onHistory?: () => void
   sessionId: string
   repository: string
   repositoryLabel?: string
@@ -21,7 +27,7 @@ export function GitUnpushedSection({ sessionId, repository, repositoryLabel, act
   const [overview, setOverview] = useState<GitUnpushedOverview | null>(null)
   const [selected, setSelected] = useState<Set<string>>(new Set())
   const [detail, setDetail] = useState<GitCommitDetail | null>(null)
-  const [loading, setLoading] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [actionBusy, setActionBusy] = useState(false)
   const [error, setError] = useState('')
 
@@ -76,49 +82,20 @@ export function GitUnpushedSection({ sessionId, repository, repositoryLabel, act
   }
 
   const blocked = disabled || loading || actionBusy
-  return <section className={`git-change-surface git-unpushed-section${fillContainer ? ' !flex !min-h-0 !min-w-0 !flex-1 !flex-col !overflow-hidden' : ''}`}>
-    <div className="git-change-surface-heading">
-      <div><span>Branch local{repositoryLabel ? ` · ${repositoryLabel}` : ''}</span><strong>Commits por publicar</strong></div>
-      <span className="git-section-count">{overview?.commits.length || 0}</span>
-    </div>
-
-    <div className="git-unpushed-summary">
-      <div className="git-unpushed-branch-copy">
-        <strong>{branch || 'HEAD destacado'}</strong>
-        <small>{overview?.has_upstream ? `upstream ${overview.upstream}` : 'sem upstream configurado'}</small>
-      </div>
-      <button type="button" className="git-action primary" disabled={blocked || !branch || !defaultRemote} onClick={() => void run(() => onFullPush(defaultRemote, branch, !overview?.has_upstream))}>
-        <Icon name="arrow-up" size={13}/> Push completo
-      </button>
-    </div>
-
-    {error && <p className="git-notice error-card" role="alert">{error}</p>}
-    {loading && <ContentSkeleton label="A comparar branch local com a origem" rows={2} compact/>}
-    {!loading && overview && !overview.has_upstream && <p className="git-empty inline">{overview.commits.length > 0
-      ? 'Sem upstream, estes são os commits locais que ainda não aparecem em nenhuma referência remota. O push completo publica a branch e configura a origem.'
-      : 'Ainda não existe upstream e não há commits locais por publicar. O push completo publica a branch e configura a origem.'}</p>}
-    {!loading && overview?.has_upstream && overview.commits.length === 0 && <div className="git-clean-state"><span><Icon name="check" size={13}/></span><div><strong>Branch sincronizada</strong><small>Não há commits locais por publicar nesta branch.</small></div></div>}
-
+  if (!loading && !error && overview && overview.commits.length === 0) return <UnpushedEmptyState overview={overview} latest={latestCommit} onWorking={onWorking} onHistory={onHistory}/>
+  return <section className={`flex min-h-0 min-w-0 flex-col overflow-hidden bg-whx-surface ${fillContainer ? '!flex !min-h-0 !min-w-0 !flex-1 !flex-col !overflow-hidden' : ''}`}>
+    <header className="flex shrink-0 flex-wrap items-center gap-2 border-b border-whx-border-soft px-3 py-2">
+      <Icon name="git" size={14}/>
+      <div className="min-w-0 flex-1"><h3 className="!m-0 !text-whx-label !font-medium">{uiText('Commits por publicar')} <span className="ml-1 text-whx-faint">{overview?.commits.length || 0}</span></h3><p className="!m-0 truncate !text-whx-caption !text-whx-faint" title={overview?.upstream}>{branch || 'HEAD'}{repositoryLabel ? ` · ${repositoryLabel}` : ''}{overview?.upstream ? ` → ${overview.upstream}` : ''}</p></div>
+      {canPushSelected && <Button className="!min-h-7 !px-2 !py-1 !text-whx-caption" icon="arrow-up" disabled={blocked || selected.size === 0} onClick={() => void run(() => onSelectedPush(oldestFirst.filter(commit => selected.has(commit.sha)).map(commit => commit.sha)))}>{formatMessage('Push selecionado ({count})', { count: selected.size })}</Button>}
+      <Button className="!min-h-7 !px-2 !py-1 !text-whx-caption" icon="arrow-up" disabled={blocked || !branch || !defaultRemote} onClick={() => void run(() => onFullPush(defaultRemote, branch, !overview?.has_upstream))}>{uiText('Push completo')}</Button>
+    </header>
+    {error && <p className="m-2 rounded bg-whx-danger/10 px-2 py-1 text-whx-caption text-whx-danger" role="alert">{error}</p>}
+    {loading && <ContentSkeleton label={uiText('A comparar branch local com a origem')} rows={2} compact/>}
+    {!loading && overview && !overview.has_upstream && overview.commits.length > 0 && <p className="m-0 px-3 py-2 text-whx-caption text-whx-faint">{uiText('Sem upstream, estes são os commits locais que ainda não aparecem em nenhuma referência remota. O push completo publica a branch e configura a origem.')}</p>}
     {!loading && overview && overview.commits.length > 0 && <>
-      <div className="git-unpushed-actions">
-        <span>{canPushSelected ? 'Selecione um prefixo contínuo desde o commit mais antigo.' : 'Configure um upstream para ativar o push seletivo.'}</span>
-        {canPushSelected && <button type="button" className="git-action" disabled={blocked || selected.size === 0} onClick={() => void run(() => onSelectedPush(oldestFirst.filter((commit) => selected.has(commit.sha)).map((commit) => commit.sha)))}>
-          <Icon name="arrow-up" size={13}/> Push selecionado ({selected.size})
-        </button>}
-      </div>
-      <ul className={`git-unpushed-list${fillContainer ? ' !min-h-0 !min-w-0 !flex-1 !overflow-y-auto' : ''}`}>
-        {overview.commits.map((commit) => <li key={commit.sha}>
-          <input type="checkbox" aria-label={`Selecionar ${commit.subject}`} checked={selected.has(commit.sha)} disabled={blocked || !canPushSelected} onChange={(event) => toggleCommit(commit.sha, event.target.checked)}/>
-          <span className="git-unpushed-commit-icon"><Icon name="git" size={12}/></span>
-          <button type="button" className="git-unpushed-commit-link" disabled={blocked} onClick={() => void openDetail(commit.sha)}>
-            <span className="git-unpushed-copy">
-              <strong>{commit.subject}</strong>
-              <span><code>{commit.short_sha}</code> · {commit.author_name} · <time dateTime={commit.committed_at}>{formatDate(commit.committed_at)}</time></span>
-            </span>
-          </button>
-          <button type="button" className="git-file-diff-action git-line-stats" aria-label={`Abrir diff do commit ${commit.short_sha}`} disabled={blocked} onClick={() => void openDetail(commit.sha)}><b>+{commit.additions || 0}</b><i>−{commit.deletions || 0}</i></button>
-        </li>)}
-      </ul>
+      <p className="!m-0 shrink-0 px-3 py-1.5 !text-whx-caption !text-whx-faint">{uiText(canPushSelected ? 'Selecione um prefixo contínuo desde o commit mais antigo.' : 'Configure um upstream para ativar o push seletivo.')}</p>
+      <UnpushedCommitList commits={overview.commits} selected={selected} blocked={blocked} canSelect={canPushSelected} fill={fillContainer} onToggle={toggleCommit} onOpen={sha => void openDetail(sha)}/>
     </>}
 
     {detail && <CommitDetailModal sessionId={sessionId} detail={detail} onClose={() => setDetail(null)}/>}

@@ -3,11 +3,11 @@ import { useTranslation } from '../../../../lib/workspace/localization'
 import { desktopBridge } from '../../../../lib/desktop/bridge/desktop'
 import { projectDisplayName } from '../../../../lib/project/context'
 import { rememberOpenedProject } from '../../../../lib/project/context/projectBindings'
-import { readRememberedProjectOpen, rememberProjectOpen } from '../../../../lib/workspace/preferences/projectOpenPreference'
+import { loadProjectOpeningPreference, saveProjectOpeningPreference, type ProjectOpeningChoice } from '../../../../lib/workspace/preferences/projectOpening'
 import { ConfirmationDialog } from '../../../presentation/dialogs'
 
-type Decide = (projectPath: string) => Promise<boolean | undefined>
-type Decision = { projectPath: string; resolve: (replaceCurrent?: boolean) => void }
+type Decide = (projectPath: string) => Promise<ProjectOpeningChoice | undefined>
+type Decision = { projectPath: string; resolve: (choice?: ProjectOpeningChoice) => void }
 
 export function useProjectWindowOpening({
   activeProject, onActivate, onBind, onRemember, onError,
@@ -20,26 +20,26 @@ export function useProjectWindowOpening({
 }) {
   const t = useTranslation()
   const [decision, setDecision] = useState<Decision>()
+  const [rememberChoice, setRememberChoice] = useState(false)
   const pending = useRef<Decision>(undefined)
-  const [dontAsk, setDontAsk] = useState(false)
 
   const decide: Decide = (projectPath) => {
     if (pending.current) return Promise.resolve(undefined)
-    const remembered = readRememberedProjectOpen()
-    if (remembered !== undefined) return Promise.resolve(remembered)
-    setDontAsk(false)
+    const preference = loadProjectOpeningPreference()
+    if (preference !== 'ask') return Promise.resolve({ replaceCurrent: preference === 'replace', remember: false })
     return new Promise(resolve => {
       pending.current = { projectPath, resolve }
+      setRememberChoice(false)
       setDecision(pending.current)
     })
   }
 
   function settle(replaceCurrent?: boolean) {
-    if (replaceCurrent !== undefined && dontAsk) rememberProjectOpen(replaceCurrent)
     const current = pending.current
     pending.current = undefined
     setDecision(undefined)
-    current?.resolve(replaceCurrent)
+    setRememberChoice(false)
+    current?.resolve(replaceCurrent === undefined ? undefined : { replaceCurrent, remember: rememberChoice })
   }
 
   async function open(projectPath: string) {
@@ -52,10 +52,11 @@ export function useProjectWindowOpening({
       const existing = snapshot.items.find(item => item.projectPath === target)
       if (existing?.windowId === snapshot.currentWindowId) { onActivate(target); return }
       if (existing) { await bridge.windows.focusProject(target); return }
-      const replaceCurrent = activeProject ? await decide(target) : false
-      if (replaceCurrent === undefined) return
-      const result = await bridge.windows.open({ projectPath: target, replaceCurrent })
+      const choice = activeProject ? await decide(target) : { replaceCurrent: false, remember: false }
+      if (!choice) return
+      const result = await bridge.windows.open({ projectPath: target, replaceCurrent: choice.replaceCurrent })
       if (!result.ok) throw new Error(t('Não foi possível abrir a janela do projeto.'))
+      if (choice.remember) saveProjectOpeningPreference(choice.replaceCurrent ? 'replace' : 'new-window')
       onRemember(target)
       void rememberOpenedProject(target).catch(() => undefined)
     } catch (reason) { onError(reason) }
@@ -75,7 +76,10 @@ export function useProjectWindowOpening({
     icon="folder"
     onCancel={() => settle()}
     initialAction={1}
-    children={<label className="flex cursor-pointer items-center gap-2 text-whx-caption text-whx-soft"><input type="checkbox" className="!m-0 !size-3.5 !min-h-0 !min-w-0 !shrink-0 !p-0 accent-whx-primary" checked={dontAsk} onChange={(event) => setDontAsk(event.target.checked)}/>{t('Não perguntar novamente')}</label>}
+    footerAccessory={<button type="button" role="switch" aria-checked={rememberChoice} aria-label={t('Usar esta opção como predefinição')} title={t('Pode alterar esta escolha em Definições → Workspace.')} onClick={() => setRememberChoice(!rememberChoice)} className="!flex !min-h-6 !items-center !gap-2 !rounded !border-0 !bg-transparent !p-0 !text-whx-caption !text-whx-faint hover:!text-whx-text focus-visible:!outline focus-visible:!outline-1 focus-visible:!outline-whx-focus">
+      <span aria-hidden="true" className={`relative h-3.5 w-6 rounded-full border transition-colors ${rememberChoice ? 'border-whx-primary bg-whx-primary' : 'border-whx-border bg-whx-control'}`}><span className={`absolute left-0 top-0.5 size-2 rounded-full bg-whx-text transition-transform ${rememberChoice ? 'translate-x-3' : 'translate-x-0.5'}`}/></span>
+      {t('Memorizar escolha')}
+    </button>}
     actions={[
       { label: t('Substituir a janela atual'), description: t('Fecha a janela atual e as vistas dos projetos vinculados.'), run: () => settle(true) },
       { label: t('Abrir numa nova janela'), description: t('Mantém a janela atual aberta.'), run: () => settle(false) },

@@ -1,4 +1,4 @@
-import { IconButton, PanelHeader } from '../../presentation/workbench'
+import { Button, IconButton, PanelHeader } from '../../presentation/workbench'
 import { desktopBridge } from '../../../lib/desktop/bridge/desktop'
 import { encodeChatAttachments } from '../../../lib/chat/attachments/chatAttachments'
 import { translate as uiText, formatMessage } from '../../../lib/workspace/localization'
@@ -9,8 +9,8 @@ import type { ProjectTodo, Session } from '../../../types'
 import { api } from '../../../lib/transport/http/api'
 import { errorMessage } from '../../../lib/workspace/dialogs/errorMessage'
 import { confirmDialog } from '../../../lib/desktop/bridge/appDialog'
-import { ChatPanel } from '../../chat/panel/ChatPanel'
-import { Icon } from '../../presentation/chrome/Icon'
+import type { ChatPanel } from '../../chat/panel/ChatPanel'
+import { TaskComposer } from './composition'
 
 type Props = {
   session: Session
@@ -68,6 +68,7 @@ export function ProjectTodoPanel({ session, chatProps, onClose, onPromoteToChat,
       const created = await api.createProjectTodo(session.id, { body, attachment_cache_key: cacheKey || undefined, attachments: stored, project_files: projectFiles })
       setItems((current) => [created, ...current.filter((item) => item.id !== created.id)])
       setComposerOpen(false)
+      setFilter('open')
     } catch (reason) {
       if (cacheKey && bridge) await bridge.attachments.removeChat({ cacheKey }).catch(() => undefined)
       throw reason
@@ -120,17 +121,13 @@ export function ProjectTodoPanel({ session, chatProps, onClose, onPromoteToChat,
   }), [items])
   const showContextualAdd = !initialLoad && filter === 'open' && visible.length === 0 && !composerOpen
 
-  return <section className={`project-todo-panel ${composerOpen ? 'composer-open' : ''}`} aria-label={uiText("TODO do projeto")}>
+  return <section className="project-todo-panel @container/ideas flex h-full min-h-0 min-w-0 flex-col overflow-hidden bg-whx-bg" aria-label={uiText("TODO do projeto")}>
     <PanelHeader title={uiText('TODO do projeto')} description={formatMessage('{open} abertos · {running} em execução · {done} feitos', { open: counts.open, running: counts.pending, done: counts.executed })} actions={<IconButton icon="close" label={uiText('Fechar TODO')} onClick={onClose}/>}/>
-    <ProjectTodoTabs value={filter} onChange={setFilter} counts={counts}/>
-    <div className={`grid min-h-0 min-w-0 gap-2.5 overflow-auto [scrollbar-gutter:stable] px-2.5 pt-3 ${visible.length || initialLoad ? 'content-start' : 'content-center'} ${composerOpen || showContextualAdd ? 'pb-3' : 'pb-[86px]'}`}>
+    <div className="flex shrink-0 items-center gap-2 border-b border-whx-border-soft bg-whx-surface pr-2"><div className="min-w-0 flex-1"><ProjectTodoTabs value={filter} onChange={setFilter} counts={counts}/></div>{!composerOpen && !showContextualAdd && <Button tone="primary" icon="plus" className="!h-8 !min-h-8 !self-center !px-2.5 !py-1 !text-whx-caption" onClick={() => setComposerOpen(true)} aria-label={uiText("Adicionar nova ideia")} aria-expanded="false">{uiText("Nova ideia")}</Button>}</div>
+    <div className={`grid min-h-0 min-w-0 flex-1 gap-3 overflow-auto [scrollbar-gutter:stable] p-4 ${visible.length || initialLoad ? 'content-start' : 'content-center'}`}>
       {initialLoad ? <p role="status" className="m-0 px-4 py-6 text-center text-whx-label text-whx-faint">{uiText("A carregar TODOs…")}</p> : visible.length ? visible.map((todo) => <TodoCard key={todo.id} todo={todo} busy={busy} onStatus={() => void updateStatus(todo)} onRetry={() => void retryClassification(todo)} onChat={() => void onPromoteToChat?.(todo)} onCurrentChat={() => void onPromoteToCurrentChat?.(todo)} onLocate={() => todo.execution_chat_id && onLocateChat?.(todo.execution_chat_id)} onDelete={() => void deleteTodo(todo)}/>) : <ProjectTodoEmptyState filter={filter} onAdd={() => setComposerOpen(true)}/>}
     </div>
-    {composerOpen ? <div className="project-todo-composer" aria-label={uiText("Nova ideia")}>
-      <header><div><span>{uiText("Nova ideia")}</span><strong>{uiText("Registar TODO")}</strong></div><button type="button" onClick={() => setComposerOpen(false)} aria-label={uiText("Fechar nova ideia")}><Icon name="close" size={13}/></button></header>
-      <ChatPanel {...chatProps} session={session} items={[]} chats={[]} archivedChats={[]} activeChatId={`project-todo-${session.id}`} busy={busy} composerOnly compactComposer attachmentsEnabled={Boolean(desktopBridge())}
-        composerPlaceholder={uiText("Descreva a ideia, necessidade, erro ou melhoria…")} composerSendLabel={uiText("Adicionar TODO")} composerHint={uiText("Pode usar @file, @ref, @attach e anexar ficheiros. O Worker classifica, detalha e prepara um pré-plano depois.")}
-        onSend={async (message, attachments, projectFiles) => { try { await createTodo(message, attachments, projectFiles) } catch (reason) { onError(errorMessage(reason, uiText('Não foi possível criar o TODO.'))); throw reason } }}/>
-    </div> : !showContextualAdd ? <button type="button" className="project-todo-fab" onClick={() => setComposerOpen(true)} aria-label={uiText("Adicionar nova ideia")} aria-expanded="false"><Icon name="plus" size={17}/><span>{uiText("Nova ideia")}</span></button> : null}
+    {composerOpen && <TaskComposer session={session} chatProps={chatProps} busy={busy} onClose={() => setComposerOpen(false)}
+      onSend={async (message, attachments, projectFiles) => { try { await createTodo(message, attachments, projectFiles) } catch (reason) { onError(errorMessage(reason, uiText('Não foi possível criar o TODO.'))); throw reason } }}/>}
   </section>
 }

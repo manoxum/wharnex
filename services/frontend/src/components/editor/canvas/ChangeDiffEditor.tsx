@@ -3,12 +3,15 @@ import type * as Monaco from 'monaco-editor'
 import { editorLanguageForPath } from '../../../lib/editor/runtime/editorLanguage'
 import { activeMonacoTheme, configureMonaco, monaco, useMonacoRuntime } from '../../../lib/editor/runtime/monaco'
 import { subscribeUIPreferences, workspaceEditorFontSize } from '../../../lib/workspace/preferences/uiPreferences'
+import type { DiffDocument } from '../../../lib/editor/runtime/unifiedDiff'
 import type { ChatChangeFile } from '../../../types'
 import { DiffToolbar } from './diff/DiffToolbar'
 import { useDiffDocument } from './diff/useDiffDocument'
 import { ContentSkeleton } from '../../presentation/chrome/Skeleton'
 
-type ChangeDiffEditorProps = { sessionId: string; file: ChatChangeFile; fragmentOnly?: boolean; afterLabel?: string }
+type PatchProps = { sessionId: string; file: ChatChangeFile; fragmentOnly?: boolean; afterLabel?: string }
+type ComparisonProps = { path: string; document: DiffDocument; afterLabel?: string }
+type ChangeDiffEditorProps = PatchProps | ComparisonProps
 
 // The surface below dereferences `monaco` from several effects, so it is only
 // mounted once the runtime is actually loaded. A Git diff can be the first
@@ -17,30 +20,34 @@ type ChangeDiffEditorProps = { sessionId: string; file: ChatChangeFile; fragment
 export function ChangeDiffEditor(props: ChangeDiffEditorProps) {
   const runtimeReady = useMonacoRuntime()
   if (!runtimeReady) return <div className="diff-editor-loading"><ContentSkeleton label="A carregar editor" rows={6}/></div>
-  return <ChangeDiffSurface {...props}/>
+  return 'document' in props ? <ChangeDiffSurface {...props}/> : <PatchDiffSurface {...props}/>
 }
 
-function ChangeDiffSurface({ sessionId, file, fragmentOnly = false, afterLabel }: ChangeDiffEditorProps) {
+function PatchDiffSurface({ sessionId, file, fragmentOnly = false, afterLabel }: PatchProps) {
+  const document = useDiffDocument(sessionId, file, fragmentOnly)
+  return <ChangeDiffSurface path={file.path} document={document} afterLabel={afterLabel}/>
+}
+
+function ChangeDiffSurface({ path, document, afterLabel }: Omit<ComparisonProps, 'document'> & { document?: DiffDocument }) {
   const host = useRef<HTMLDivElement>(null)
   const editor = useRef<Monaco.editor.IStandaloneDiffEditor | null>(null)
   type DiffLineChange = { modifiedStartLineNumber: number; originalStartLineNumber: number }
 
   const changes = useRef<DiffLineChange[]>([])
-  const document = useDiffDocument(sessionId, file, fragmentOnly)
   const [sideBySide, setSideBySide] = useState(true)
   const [activeChange, setActiveChange] = useState(0)
   const [changeCount, setChangeCount] = useState(0)
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     setActiveChange(0)
     setChangeCount(0)
     changes.current = []
-  }, [sessionId, file.path, file.diff, fragmentOnly])
+  }, [document, path])
 
   useLayoutEffect(() => {
     if (!host.current || !document) return
     configureMonaco()
-    const language = editorLanguageForPath(file.path)
+    const language = editorLanguageForPath(path)
     const original = monaco.editor.createModel(document.original, language)
     const modified = monaco.editor.createModel(document.modified, language)
     const instance = monaco.editor.createDiffEditor(host.current, {
@@ -85,7 +92,7 @@ function ChangeDiffSurface({ sessionId, file, fragmentOnly = false, afterLabel }
       editor.current = null
       changes.current = []
     }
-  }, [document, file.path])
+  }, [document, path])
 
   useEffect(() => subscribeUIPreferences((preferences) => {
     monaco.editor.setTheme(activeMonacoTheme())
@@ -107,7 +114,7 @@ function ChangeDiffSurface({ sessionId, file, fragmentOnly = false, afterLabel }
     <DiffToolbar afterLabel={afterLabel} complete={document?.complete} sideBySide={sideBySide} activeChange={activeChange} changeCount={changeCount} onNavigate={navigate} onLayout={setSideBySide}/>
 
     {document
-      ? <div className="change-diff-editor min-h-0 min-w-0 flex-1" ref={host} aria-label={`Comparação de ${file.path}`} />
+      ? <div className="change-diff-editor min-h-0 min-w-0 flex-1" ref={host} aria-label={`Comparação de ${path}`} />
       : <div className="min-h-0 flex-1"><p className="!m-0 px-4 pt-4 !text-whx-caption !text-whx-faint">A preparar comparação…</p><ContentSkeleton label="A preparar comparação…" rows={6}/></div>}
   </div>
 }

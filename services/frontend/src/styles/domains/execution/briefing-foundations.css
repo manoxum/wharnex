@@ -75,7 +75,6 @@
 .tree-chevron { width: 11px; height: 12px; display: inline-flex; align-items: center; justify-content: center; transition: transform .12s ease; color: #8b9086; }
 .tree-chevron.open { transform: rotate(90deg); }
 .folder-row { font-weight: 500; color: #464b42; }
-.editor-save { margin-right: 7px; min-height: 28px; padding: 0 9px; display: inline-flex; align-items: center; gap: 6px; border: 1px solid #c8ccc0; border-radius: 6px; background: #f3f4ef; color: #4d5148; font-size: calc(10px * var(--ui-font-scale)); cursor: pointer; }
 .code-editor { flex: 1; min-height: 0; width: 100%; resize: none; border: 0; border-radius: 0; outline: none; padding: 16px 18px; background: #fafaf6; color: #252821; caret-color: #4b701d; tab-size: 2; white-space: pre; overflow: auto; font: 12px/1.65 ui-monospace, 'SFMono-Regular', Consolas, 'Liberation Mono', monospace; }
 .terminal-resizer { height: 7px; flex: 0 0 7px; position: relative; background: var(--theme-border, #33362f); cursor: ns-resize; touch-action: none; }
 .terminal-resizer::after { content: ''; position: absolute; left: 50%; top: 2px; width: 44px; height: 2px; border-radius: 999px; background: var(--theme-text-muted, #778072); transform: translateX(-50%); opacity: .7; }

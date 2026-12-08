@@ -1,6 +1,8 @@
+import { translate as uiText, formatMessage } from '../../../../lib/workspace/localization'
 import { useEffect, useState } from 'react'
+import type { ReactNode } from 'react'
 import type { GitOverview, GitAuthorSettings, GitCommitMode, GitConflictStrategy } from '../../../../types'
-import { Icon } from '../../../presentation/chrome/Icon'
+import { Button, IconButton, Input, Select } from '../../../presentation/workbench'
 
 export function RepositorySettings({ overview, disabled, onChange, onConflictStrategy, onAuthorSettings, onCopyRemote }: {
   overview: GitOverview; disabled: boolean; onChange: (mode: GitCommitMode) => void
@@ -8,48 +10,46 @@ export function RepositorySettings({ overview, disabled, onChange, onConflictStr
   onAuthorSettings: (settings: GitAuthorSettings) => void
   onCopyRemote: (name: string, url: string) => void
 }) {
-  const authorSettings = overview.author_settings || { commit_author_strategy: 'wharnex_git_user' as const }
-  const [authorStrategy, setAuthorStrategy] = useState(authorSettings.commit_author_strategy)
-  const [customName, setCustomName] = useState(authorSettings.custom_author_name || '')
-  const [customEmail, setCustomEmail] = useState(authorSettings.custom_author_email || '')
+  const saved = overview.author_settings
+  const [strategy, setStrategy] = useState(saved?.commit_author_strategy || 'wharnex_git_user')
+  const [name, setName] = useState(saved?.custom_author_name || '')
+  const [email, setEmail] = useState(saved?.custom_author_email || '')
   useEffect(() => {
-    setAuthorStrategy(authorSettings.commit_author_strategy)
-    setCustomName(authorSettings.custom_author_name || '')
-    setCustomEmail(authorSettings.custom_author_email || '')
-  }, [authorSettings.commit_author_strategy, authorSettings.custom_author_name, authorSettings.custom_author_email])
-  const needsCustom = authorStrategy === 'custom' || authorStrategy === 'wharnex_custom'
-  return <div className="grid w-full gap-0 p-0 [&_input]:!h-9 [&_input]:!min-h-0 [&_select]:!h-9 [&_select]:!min-h-0">
-    <CommitModeSection overview={overview} disabled={disabled} onChange={onChange}/>
-    <section className="grid gap-3 border-0 border-b border-whx-border-soft bg-whx-surface p-3">
-      <div className="flex items-center justify-between [&>div]:grid [&>div]:gap-1 [&_span]:text-whx-caption [&_span]:text-whx-faint [&_strong]:text-whx-body [&_strong]:font-semibold"><div><span>Conflitos</span><strong>Estratégia de resolução</strong></div></div>
-      <label className="grid w-full gap-2 text-whx-label text-whx-soft [&>select]:h-10 [&>select]:w-full [&>select]:rounded-md [&>select]:border [&>select]:border-whx-border [&>select]:bg-whx-surface [&>select]:px-3"><span>Quando o Git não consegue fazer merge sozinho</span><select aria-label="Estratégia de resolução de conflitos" value={overview.conflict_strategy || 'user_decide'} disabled={disabled} onChange={(event) => onConflictStrategy(event.target.value as GitConflictStrategy)}><option value="gpt_only">GPT only</option><option value="user_only">User only</option><option value="user_decide">User decide</option></select></label>
-      <p className="m-0 max-w-3xl text-whx-label leading-relaxed text-whx-faint">GPT only delega automaticamente; User only bloqueia delegação ao GPT; User decide mantém a escolha caso a caso.</p>
-    </section>
-    <section className="grid gap-3 border-0 border-b border-whx-border-soft bg-whx-surface p-3">
-      <div className="flex items-center justify-between [&>div]:grid [&>div]:gap-1 [&_span]:text-whx-caption [&_span]:text-whx-faint [&_strong]:text-whx-body [&_strong]:font-semibold"><div><span>Global</span><strong>Autoria dos commits automáticos</strong></div></div>
-      <label className="grid w-full gap-2 text-whx-label text-whx-soft [&>select]:h-10 [&>select]:w-full [&>select]:rounded-md [&>select]:border [&>select]:border-whx-border [&>select]:bg-whx-surface [&>select]:px-3"><span>Identidade</span><select aria-label="Estratégia de autoria de commit" value={authorStrategy} disabled={disabled} onChange={(event) => setAuthorStrategy(event.target.value as GitAuthorSettings['commit_author_strategy'])}><option value="wharnex_git_user">WHX + utilizador Git (padrão)</option><option value="wharnex">Wharnex</option><option value="git_user">Utilizador Git autenticado</option><option value="custom">Utilizador específico</option><option value="wharnex_custom">WHX + utilizador específico</option></select></label>
-      {needsCustom && <div className="grid w-full gap-4 sm:grid-cols-2 [&>label]:grid [&>label]:gap-2 [&_input]:h-10 [&_input]:min-w-0 [&_input]:rounded-md [&_input]:border [&_input]:border-whx-border [&_input]:bg-whx-surface [&_input]:px-3"><label><span>Nome</span><input value={customName} disabled={disabled} onChange={(event) => setCustomName(event.target.value)} placeholder="Nome do autor"/></label><label><span>Email</span><input type="email" value={customEmail} disabled={disabled} onChange={(event) => setCustomEmail(event.target.value)} placeholder="autor@example.com"/></label></div>}
-      <div className="git-row"><button type="button" className="git-action primary" disabled={disabled || (needsCustom && (!customName.trim() || !customEmail.trim()))} onClick={() => onAuthorSettings({ commit_author_strategy: authorStrategy, custom_author_name: customName.trim() || undefined, custom_author_email: customEmail.trim() || undefined })}><Icon name="check" size={13}/> Guardar autoria</button></div>
-      <p className="m-0 max-w-3xl text-whx-label leading-relaxed text-whx-faint">A configuração é global. A combinação padrão produz autores como <code>WHX - Nome &lt;email&gt;</code> quando o Git tem user.name/user.email.</p>
-    </section>
-    <section className="grid gap-3 border-0 border-b border-whx-border-soft bg-whx-surface p-3">
-      <div className="flex items-center justify-between [&>div]:grid [&>div]:gap-1 [&_span]:text-whx-caption [&_span]:text-whx-faint [&_strong]:text-whx-body [&_strong]:font-semibold"><div><span>Remotos</span><strong>Destinos configurados</strong></div><span className="git-section-count">{overview.remotes.length}</span></div>
-      {overview.remotes.length === 0 ? <p className="git-empty inline">Nenhum remoto configurado.</p> : <ul className="git-remote-list">
-        {overview.remotes.map((remote) => <li key={remote.name}><Icon name="network" size={13}/><strong>{remote.name}</strong><span title={remote.url}>{remote.url}</span><button type="button" className="git-inline-copy" aria-label={`Copiar URL de ${remote.name}`} title="Copiar URL do remoto" onClick={() => onCopyRemote(remote.name, remote.url)}><Icon name="copy" size={11}/></button></li>)}
-      </ul>}
-    </section>
-  </div>
+    setStrategy(saved?.commit_author_strategy || 'wharnex_git_user')
+    setName(saved?.custom_author_name || ''); setEmail(saved?.custom_author_email || '')
+  }, [saved?.commit_author_strategy, saved?.custom_author_name, saved?.custom_author_email])
+  const custom = strategy === 'custom' || strategy === 'wharnex_custom'
+  return <section className="@container/git-settings grid min-w-0 content-start gap-4 p-4">
+    <h3 className="!m-0 !text-whx-label !font-semibold">{uiText('Preferências Git')}</h3>
+    <div className="grid divide-y divide-whx-border-soft">
+      <Setting label="Modo de commit" description={overview.commit_mode === 'auto' ? 'Cada alteração aplicada e verificada fica commitada de imediato no histórico local.' : 'As alterações aplicadas ficam no worktree por commitar, com mensagem e diff preservados para revisão.'}>
+        <div role="group" aria-label={uiText('Modo de commit')} className="flex flex-wrap gap-1.5">
+          {(['auto', 'manual'] as const).map(mode => <Button key={mode} aria-pressed={overview.commit_mode === mode} className="!min-h-8 !px-2 !py-1 aria-pressed:!border-whx-accent aria-pressed:!bg-whx-accent-soft" disabled={disabled || overview.commit_mode_fixed} onClick={() => onChange(mode)}>{uiText(mode === 'auto' ? 'Auto-commit' : 'Sem auto-commit')}</Button>)}
+        </div>
+        {overview.commit_mode_fixed && <p className="!m-0 mt-2 !text-whx-caption !text-whx-faint">{uiText('A auto-evolução do Wharnex commita sempre porque rollback e ativação dependem de commits reais.')}</p>}
+      </Setting>
+      <Setting label="Conflitos" description="Quando o Git não consegue fazer merge sozinho">
+        <Select aria-label={uiText('Estratégia de resolução de conflitos')} className="!w-full" value={overview.conflict_strategy || 'user_decide'} disabled={disabled} onChange={event => onConflictStrategy(event.target.value as GitConflictStrategy)}>
+          <option value="gpt_only">{uiText('Delegar ao GPT')}</option><option value="user_only">{uiText('Resolver manualmente')}</option><option value="user_decide">{uiText('Perguntar em cada conflito')}</option>
+        </Select>
+      </Setting>
+      <Setting label="Autoria dos commits automáticos" description="A configuração de autoria aplica-se a todos os projetos.">
+        <div className="grid gap-2">
+          <Select aria-label={uiText('Estratégia de autoria de commit')} className="!w-full" value={strategy} disabled={disabled} onChange={event => setStrategy(event.target.value as GitAuthorSettings['commit_author_strategy'])}>
+            <option value="wharnex_git_user">{uiText('WHX + utilizador Git (padrão)')}</option><option value="wharnex">Wharnex</option><option value="git_user">{uiText('Utilizador Git autenticado')}</option><option value="custom">{uiText('Utilizador específico')}</option><option value="wharnex_custom">{uiText('WHX + utilizador específico')}</option>
+          </Select>
+          {custom && <div className="grid min-w-0 grid-cols-1 gap-2 @min-[800px]/git-settings:grid-cols-2"><Input aria-label={uiText('Nome do autor')} placeholder={uiText('Nome do autor')} value={name} disabled={disabled} onChange={event => setName(event.target.value)}/><Input aria-label={uiText('Email')} type="email" placeholder="autor@example.com" value={email} disabled={disabled} onChange={event => setEmail(event.target.value)}/></div>}
+          <div><Button icon="check" disabled={disabled || custom && (!name.trim() || !email.trim())} onClick={() => onAuthorSettings({ commit_author_strategy: strategy, custom_author_name: name.trim() || undefined, custom_author_email: email.trim() || undefined })}>{uiText('Guardar autoria')}</Button></div>
+        </div>
+      </Setting>
+      <Setting label="Remotos" description="Destinos de sincronização do repositório principal.">
+        {!overview.remotes.length ? <p className="!m-0 !text-whx-caption !text-whx-faint">{uiText('Nenhum remoto configurado.')}</p> : <ul className="!m-0 grid list-none gap-1 !p-0">{overview.remotes.map(remote => <li key={remote.name} className="flex min-w-0 items-center gap-2"><strong className="text-whx-label font-medium">{remote.name}</strong><span className="min-w-0 flex-1 truncate font-mono text-whx-caption text-whx-faint" title={remote.url}>{remote.url}</span><IconButton className="!size-6 !min-h-6" icon="copy" label={formatMessage('Copiar URL de {name}', { name: remote.name })} onClick={() => onCopyRemote(remote.name, remote.url)}/></li>)}</ul>}
+      </Setting>
+    </div>
+    {!overview.has_identity && <p className="!m-0 rounded-md bg-whx-warning/10 px-3 py-2 !text-whx-caption !text-whx-warning">{uiText('O repositório não tem user.name/user.email configurados. Configure a identidade antes de criar commits.')}</p>}
+  </section>
 }
 
-function CommitModeSection({ overview, disabled, onChange }: { overview: GitOverview; disabled: boolean; onChange: (mode: GitCommitMode) => void }) {
-  return <section className="grid gap-3 border-0 border-b border-whx-border-soft bg-whx-surface p-3">
-    <div className="flex items-center justify-between [&>div]:grid [&>div]:gap-1 [&_span]:text-whx-caption [&_span]:text-whx-faint [&_strong]:text-whx-body [&_strong]:font-semibold"><div><span>Comportamento</span><strong>Modo de commit</strong></div></div>
-    <div className="git-mode-switch" role="group" aria-label="Modo de commit">
-      <button type="button" className={overview.commit_mode === 'auto' ? 'active' : ''} disabled={disabled || overview.commit_mode_fixed} onClick={() => onChange('auto')}><Icon name="check" size={13}/> Auto-commit</button>
-      <button type="button" className={overview.commit_mode === 'manual' ? 'active' : ''} disabled={disabled || overview.commit_mode_fixed} onClick={() => onChange('manual')}><Icon name="clipboard" size={13}/> Sem auto-commit</button>
-    </div>
-    <p className="m-0 max-w-3xl text-whx-label leading-relaxed text-whx-faint">{overview.commit_mode === 'auto' ? 'Cada alteração aplicada e verificada fica commitada de imediato no histórico local.' : 'As alterações aplicadas ficam no worktree por commitar, com mensagem e diff preservados para revisão.'}</p>
-    {overview.commit_mode_fixed && <p className="m-0 max-w-3xl text-whx-label leading-relaxed text-whx-faint">A auto-evolução do Wharnex commita sempre porque rollback e ativação dependem de commits reais.</p>}
-    {!overview.has_identity && <p className="!m-0 rounded-lg border border-whx-warning/30 bg-whx-warning/10 px-3 py-2 text-whx-caption leading-relaxed text-whx-warning">O repositório não tem <code>user.name</code>/<code>user.email</code> configurados; os commits manuais vão falhar até os definir.</p>}
-  </section>
+function Setting({ label, description, children }: { label: string; description: string; children: ReactNode }) {
+  return <div className="grid min-w-0 gap-3 py-4 first:pt-0 @min-[700px]/git-settings:grid-cols-[minmax(200px,0.8fr)_minmax(0,1fr)] @min-[700px]/git-settings:gap-8"><div className="grid content-start gap-1"><h4 className="!m-0 !text-whx-label !font-medium">{uiText(label)}</h4><p className="!m-0 max-w-[50ch] !text-whx-caption !leading-relaxed !text-whx-faint">{uiText(description)}</p></div><div className="min-w-0">{children}</div></div>
 }

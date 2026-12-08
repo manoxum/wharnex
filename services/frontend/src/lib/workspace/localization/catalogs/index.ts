@@ -1,3 +1,6 @@
+import { taskCapture } from './taskCapture'
+import { gitInterface } from './gitInterface'
+import { administrationEnglish, administrationPortuguese } from './ideAdministration'
 import { workbenchChrome } from './workbenchChrome'
 import { sessionTransfer, explorerActions } from './sessionTransfer'
 import { accountBrowser, accountDetails } from './accountBrowser'
@@ -14,6 +17,6 @@ import { workbench } from './workbench'
 import { messages as interfaceMessages } from './interfaceMessages'
 import { messages as ideSurfaceMessages } from './ideSurfaceMessages'
 import { messages as interfaceVocabulary } from './interfaceVocabulary'
-export const portuguese: Record<string, string> = { ...accountBrowser, ...accountDetails, ...sessionTransfer, ...explorerActions, ...workbenchChrome }
+export const portuguese: Record<string, string> = { ...taskCapture, ...gitInterface, ...administrationPortuguese, ...accountBrowser, ...accountDetails, ...sessionTransfer, ...explorerActions, ...workbenchChrome }
 const authoredEnglishMessages = Object.fromEntries(Object.entries(portuguese).map(([en, pt]) => [pt, en]))
-export const english: Record<string, string> = { ...authoredEnglishMessages, ...interfaceMessages, ...ideSurfaceMessages, ...interfaceVocabulary, ...workbench, ...editor, ...toolContent, ...planningContent, ...readerContent, ...contentMessages, ...taskSettings, ...projectTasks, ...chatControls, ...studio }
+export const english: Record<string, string> = { ...administrationEnglish, ...authoredEnglishMessages, ...interfaceMessages, ...ideSurfaceMessages, ...interfaceVocabulary, ...workbench, ...editor, ...toolContent, ...planningContent, ...readerContent, ...contentMessages, ...taskSettings, ...projectTasks, ...chatControls, ...studio }

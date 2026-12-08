@@ -32,7 +32,8 @@ export function TerminalWorkspace({ session, height, visible, runRequest, onHeig
   const sessionIDRef = useRef(session.id)
   useEffect(() => {
     const expire = () => {
-      const id = nextID.current++
+      const id = 1
+      nextID.current = 2
       setTabs([freshTerminalTab(session, id)])
       setActiveID(id)
     }
@@ -64,15 +65,25 @@ export function TerminalWorkspace({ session, height, visible, runRequest, onHeig
   useEffect(() => {
     if (!runRequest || handledRunRequest.current === runRequest.id) return
     handledRunRequest.current = runRequest.id
-    if (!runRequest.openNew) {
+    if (!runRequest.openNew && tabs.length) {
       setRunTarget({ requestID: runRequest.id, tabID: activeID })
       return
     }
     const id = nextID.current++
     setRunTarget({ requestID: runRequest.id, tabID: id })
-    setTabs((items) => [...items, freshTerminalTab(session, id, runRequest.label || `Terminal ${id}`, runRequest.cwd || '.')])
+    setTabs((items) => [...items, freshTerminalTab(session, id, runRequest.label || (id === 1 ? 'Terminal' : `Terminal ${id}`), runRequest.cwd || '.')])
     setActiveID(id)
-  }, [activeID, runRequest, session])
+  }, [activeID, runRequest, session, tabs.length])
+  const previouslyVisible = useRef(visible)
+  useEffect(() => {
+    if (visible && !previouslyVisible.current && !tabs.length) {
+      nextID.current = 2
+      setTabs([freshTerminalTab(session, 1)])
+      setActiveID(1)
+    }
+    previouslyVisible.current = visible
+  }, [visible, session, tabs.length])
+
   function addTerminal() {
     const id = nextID.current++
     setTabs((items) => [...items, freshTerminalTab(session, id)])
@@ -87,9 +98,10 @@ export function TerminalWorkspace({ session, height, visible, runRequest, onHeig
     const remaining = tabs.filter((item) => item.id !== id)
     if (editingID === id) setEditingID(undefined)
     if (!remaining.length) {
-      const replacementID = nextID.current++
-      setTabs([freshTerminalTab(session, replacementID)])
-      setActiveID(replacementID)
+      nextID.current = 2
+      setTabs([])
+      setActiveID(1)
+      window.dispatchEvent(new CustomEvent('wharnex:terminal-workspace-empty', { detail: session.project_path }))
       return
     }
     setTabs(remaining)

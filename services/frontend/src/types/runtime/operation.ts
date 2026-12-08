@@ -13,7 +13,7 @@ export type TerminalRunInput = { command: string; cwd: string; label?: string }
 export type TerminalRunRequest = TerminalRunInput & { id: number; target?: TerminalTarget; openNew?: boolean }
 
 
-export type DockerContainerCondition = 'running' | 'restarting' | 'paused' | 'created' | 'error' | 'stopped'
+export type DockerContainerCondition = 'running' | 'restarting' | 'paused' | 'created' | 'error' | 'stopped' | 'completed'
 export type DockerContainer = {
   id: string
   name: string
@@ -25,6 +25,7 @@ export type DockerContainer = {
   networks?: string
   compose_project?: string
   compose_service?: string
+  expected_running?: boolean
   exit_code?: number
   error?: string
   protected?: boolean

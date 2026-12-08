@@ -1,11 +1,9 @@
 import { GitCanvas } from './presentation/GitCanvas'
-import { GitRepositorySummary } from '../history/GitRepositorySummary'
 import { RepositorySettings, BranchSection, PendingSection } from './sections'
-import { GitStudioFrame } from './presentation/GitStudioFrame'
+import { GitReviewLayout } from './presentation/composition'
 import { GitPanelHeader } from './presentation/GitPanelHeader'
 import { GitTabContent } from './presentation/GitTabContent'
 import { gitTabLabel } from './gitTabModel'
-import { GitRepositoryFrame } from './presentation/GitRepositoryFrame'
 import { GitTabs, type GitTab, type GitChangesTab } from './GitTabs'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { createPortal } from 'react-dom'
@@ -19,10 +17,9 @@ import { InternalWindow } from '../../workspace/window/InternalWindow'
 import { ContentSkeleton } from '../../presentation/chrome/Skeleton'
 import { GitDiffReview } from './GitDiffReview'
 import { GitOperationModal, type GitOperationTarget } from './GitOperationModal'
-import { GitContributorsSection } from '../history/GitContributorsSection'
+import { GitRepositoryViews } from './presentation/browser'
 import { GitProjectPublication } from '../publication'
-import { HistorySection } from '../history'
-import { GitChangesPanel, visibleChangesRepositories, gitPushMessage } from './changes'
+import { GitChangesPanel, gitPushMessage, useWorktreeReview, WorktreeDiffModal } from './changes'
 import { releaseTagName } from '../release/GitReleaseTag'
 import { ConflictResolverModal } from '../../editor/inspector/ConflictResolverModal'
 import { currentBranch, loadGitProjectOverviews, repositoryLabel, repositoryRemote, type GitRepositoryOverviewEntry } from '../../../lib/git/workflow/gitProjectOverview'
@@ -30,7 +27,6 @@ import { worktreeKey } from '../../../lib/git/workflow/gitWorktreeKey'
 import { useGitOperationFlow } from '../../../lib/git/workflow/useGitOperationFlow'
 import { useGitConflictReview } from '../../../lib/git/workflow/useGitConflictReview'
 
-import { WorktreeDiffModal, type WorktreeDiffState } from './changes/WorktreeDiffModal'
 
 export function GitDrawer({ session, busy, onClose, onError, onSession, onResolveConflictWithGPT, onOpenGitConflictChat }: {
   session: Session
@@ -49,7 +45,6 @@ export function GitDrawer({ session, busy, onClose, onError, onSession, onResolv
   const [notice, setNotice] = useState('')
   const [noticeError, setNoticeError] = useState(false)
   const [openDiff, setOpenDiff] = useState<GitPendingCommit | null>(null)
-  const [worktreeDiff, setWorktreeDiff] = useState<WorktreeDiffState | null>(null)
   const [mergeRef, setMergeRef] = useState('')
   const [remoteMergeTarget, setRemoteMergeTarget] = useState('')
   const [remoteMergeSources, setRemoteMergeSources] = useState<string[]>([])
@@ -64,6 +59,7 @@ export function GitDrawer({ session, busy, onClose, onError, onSession, onResolv
     setNoticeError(true)
     onError?.(message)
   }, [onError])
+  const { state: worktreeDiff, open: openWorktreeDiff, close: closeWorktreeDiff } = useWorktreeReview(session.id, repositoryEntries, report)
 
   const loadOverview = useCallback(async () => {
     const next = await loadGitProjectOverviews(session.id)
@@ -186,14 +182,13 @@ export function GitDrawer({ session, busy, onClose, onError, onSession, onResolv
 
 
   return <GitCanvas view={activeTab}>
-    <GitPanelHeader branch={overview?.available ? overview.detached ? 'HEAD destacado' : current?.name || overview.current_branch || 'sem branch' : undefined} disabled={disabled} onRefresh={() => void refresh()} onClose={onClose} publication={overview?.available ? <GitProjectPublication compact sessionId={session.id} entries={repositoryEntries} summaryEntries={activeTab === 'changes' ? visibleChangesRepositories(repositoryEntries) : repositoryEntries} disabled={disabled} flow={{ reviewGitOperation }} loadOverview={loadOverview}/> : undefined}/>
+    <GitPanelHeader branch={overview?.available ? overview.detached ? 'HEAD destacado' : current?.name || overview.current_branch || 'sem branch' : undefined} disabled={disabled} onRefresh={() => void refresh()} onClose={onClose} publication={overview?.available ? <GitProjectPublication compact sessionId={session.id} entries={repositoryEntries} summaryEntries={repositoryEntries} disabled={disabled} flow={{ reviewGitOperation }} loadOverview={loadOverview}/> : undefined}/>
 
     {overview?.available && <div className="m-0 w-full shrink-0"><GitTabs active={activeTab} onChange={setActiveTab} overview={overview}/></div>}
     {loading && <ContentSkeleton label="A carregar estado do repositório" rows={5}/>}
     {!loading && overview && !overview.available && <p className="git-empty warning-card">Não foi possível inspecionar o repositório: {overview.unavailable}</p>}
 
-    {overview?.available && <GitStudioFrame reviewing={activeTab === 'changes' && activeChangesTab === 'working'} preview={worktreeDiff ? <WorktreeDiffModal key={`${worktreeDiff.initialTarget.repository}:${worktreeDiff.initialTarget.file.path}`} embedded sessionId={session.id} state={worktreeDiff} onClose={() => setWorktreeDiff(null)}/> : undefined}><GitRepositoryFrame tabsOutside overview={overview} active={activeTab} onChange={setActiveTab}
-      publication={<GitRepositorySummary compact entries={activeTab === 'changes' ? visibleChangesRepositories(repositoryEntries) : repositoryEntries}/>}
+    {overview?.available && <GitReviewLayout entries={repositoryEntries} changesTab={activeChangesTab} preview={worktreeDiff ? <WorktreeDiffModal key={`${worktreeDiff.initialTarget.repository}:${worktreeDiff.initialTarget.file.path}`} embedded sessionId={session.id} state={worktreeDiff} onClose={closeWorktreeDiff}/> : undefined} overview={overview} active={activeTab} onChange={setActiveTab}
       notices={<>{notice && <p className={`git-notice ${noticeError ? 'error-card' : ''}`} role={noticeError ? 'alert' : 'status'}>{notice}</p>}
       {overview.conflict && <div className="git-conflict-card warning-card">
         <strong>Conflito de Git em resolução</strong>
@@ -203,7 +198,7 @@ export function GitDrawer({ session, busy, onClose, onError, onSession, onResolv
       <GitTabContent label={gitTabLabel(activeTab)} stretch={activeTab === 'changes'}>
         {activeTab === 'changes' && <GitChangesPanel
           sessionId={session.id} entries={repositoryEntries} disabled={disabled}
-          active={activeChangesTab} onChange={setActiveChangesTab} activeDiff={worktreeDiff ? worktreeKey(worktreeDiff.initialTarget.repository, worktreeDiff.initialTarget.file.path) : undefined}
+          active={activeChangesTab} onChange={setActiveChangesTab} onHistory={() => setActiveTab('history')} activeDiff={worktreeDiff ? worktreeKey(worktreeDiff.initialTarget.repository, worktreeDiff.initialTarget.file.path) : undefined}
           selected={selectedWorktree} message={worktreeCommitMessage} onMessageChange={setWorktreeCommitMessage}
           onToggle={(key) => setSelectedWorktree((currentSelection) => {
             const next = new Set(currentSelection)
@@ -215,20 +210,9 @@ export function GitDrawer({ session, busy, onClose, onError, onSession, onResolv
           flow={{ reviewGitOperation, selectRepositories, previewsForRepositories }}
           loadOverview={loadOverview} runForRepositories={runForRepositories}
           repositoryTargets={repositoryTargets} conflictMessage={conflictMessage}
-          onOpenDiff={(repositoryPath, path) => void (async () => {
-            try {
-              const targets = repositoryEntries.flatMap((entry) => (entry.overview?.working.files || []).map((file) => ({
-                repository: entry.repository.path, repositoryLabel: repositoryLabel(entry), file,
-              })))
-              const initialTarget = targets.find((target) => target.repository === repositoryPath && target.file.path === path)
-              if (!initialTarget) throw new Error(`Não foi possível localizar ${path} no worktree atual.`)
-              const initialFile = await api.gitFileDiff(session.id, path, repositoryPath)
-              setWorktreeDiff({ initialFile, initialTarget, targets })
-            } catch (error) { report(error) }
-          })()}
+          onOpenDiff={(repositoryPath, path) => void openWorktreeDiff(repositoryPath, path)}
         />}
-        {activeTab === 'history' && availableEntries.map((entry) => <HistorySection key={entry.repository.path || '__root__'} sessionId={session.id} repository={entry.repository.path} repositoryLabel={repositoryEntries.length > 1 ? repositoryLabel(entry) : undefined} branches={entry.overview!.branches}/>)}
-        {activeTab === 'contributors' && availableEntries.map((entry) => <GitContributorsSection key={entry.repository.path || '__root__'} sessionId={session.id} repository={entry.repository.path} repositoryLabel={repositoryEntries.length > 1 ? repositoryLabel(entry) : undefined}/>)}
+        {(activeTab === 'history' || activeTab === 'contributors') && <GitRepositoryViews sessionId={session.id} entries={availableEntries} view={activeTab}/>}
         {activeTab === 'branches' && <BranchSection
           sessionId={session.id} repository="" allowCurrentSwitch={availableEntries.length > 1}
           current={current?.name || overview.current_branch} detached={overview.detached}
@@ -373,7 +357,7 @@ export function GitDrawer({ session, busy, onClose, onError, onSession, onResolv
           />
         </>}
       </GitTabContent>
-    </GitRepositoryFrame></GitStudioFrame>}
+    </GitReviewLayout>}
 
     {openDiff && <DiffModal sessionId={session.id} record={openDiff} onClose={() => setOpenDiff(null)} />}
     {operation && <GitOperationModal operation={operation} sessionId={session.id} onClose={closeOperation}/>}

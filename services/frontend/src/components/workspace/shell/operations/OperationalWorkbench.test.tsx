@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import type { Session } from '../../../../types'
 import { setLocalePreference } from '../../../../lib/workspace/localization'
@@ -57,4 +57,14 @@ it('switches the compact bottom tools without remounting or clearing a terminal 
     fireEvent.click(screen.getByRole('tab', { name }))
     expect(document.querySelector('.workbench-operational-panel')?.getAttribute('style')).not.toContain('height: 30px')
   }
+})
+
+
+it('collapses the terminal panel when its project closes the last instance', () => {
+  const close = vi.fn()
+  render(<OperationalWorkbench session={session} chats={[]} activeChatId="" events={[]} visible height={275} onHeight={vi.fn()} onOpen={vi.fn()} onClose={close} terminal={() => null}/>)
+  act(() => { window.dispatchEvent(new CustomEvent('wharnex:terminal-workspace-empty', { detail: '/other' })) })
+  expect(close).not.toHaveBeenCalled()
+  act(() => { window.dispatchEvent(new CustomEvent('wharnex:terminal-workspace-empty', { detail: session.project_path })) })
+  expect(close).toHaveBeenCalledOnce()
 })

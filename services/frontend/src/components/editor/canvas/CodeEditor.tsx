@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef } from 'react'
 import { focusEditorWhenAvailable } from './focus'
-import { editorSurfaceOptions, loadEditorView, saveEditorView, subscribeEditorView, persistEditorViewState, loadEditorViewState, gitChangeAtLine, gitChangeDecorations, runtimeMarkerDecorations, runActionDecorations } from './surface'
+import { editorModelText, syncEditorModelText, embeddedCodeDecorations, editorSurfaceOptions, loadEditorView, saveEditorView, subscribeEditorView, persistEditorViewState, loadEditorViewState, gitChangeAtLine, gitChangeDecorations, runtimeMarkerDecorations, runActionDecorations } from './surface'
 import type * as Monaco from 'monaco-editor'
 import { activeMonacoTheme, configureMonaco, editorModelURI, monaco, useMonacoRuntime } from '../../../lib/editor/runtime/monaco'
 import { editorLanguageForPath } from '../../../lib/editor/runtime/editorLanguage'
@@ -45,6 +45,7 @@ function CodeEditorSurface({ path, viewStateScope = '', value, onChange, onSave,
   const editor = useRef<Monaco.editor.IStandaloneCodeEditor | null>(null)
   const activePath = useRef(path)
   const viewStates = useRef(new Map<string, Monaco.editor.ICodeEditorViewState | null>())
+  const syncingContent = useRef(false)
   const onChangeRef = useRef(onChange)
   const onSaveRef = useRef(onSave)
   const onCursorRef = useRef(onCursorChange)
@@ -77,22 +78,8 @@ function CodeEditorSurface({ path, viewStateScope = '', value, onChange, onSave,
     const refreshEmbeddedDecorations = () => {
       const model = instance.getModel()
       if (!model) return
-      const decorations: Monaco.editor.IModelDeltaDecoration[] = []
-      const expression = /\b(html|sql|css|graphql)\s*`([\s\S]*?)`/gi
-      let match: RegExpExecArray | null
-      const text = model.getValue()
-      while ((match = expression.exec(text))) {
-        const bodyOffset = match.index + match[0].indexOf('`') + 1
-        const bodyEnd = bodyOffset + match[2].length
-        const start = model.getPositionAt(bodyOffset)
-        const end = model.getPositionAt(bodyEnd)
-        decorations.push({
-          range: new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column),
-          options: { inlineClassName: `embedded-code-scope embedded-code-${match[1].toLowerCase()}`, hoverMessage: { value: `${match[1].toUpperCase()} incorporado` } },
-        })
-      }
       embeddedDecorations.current?.clear()
-      embeddedDecorations.current = instance.createDecorationsCollection(decorations)
+      embeddedDecorations.current = instance.createDecorationsCollection(embeddedCodeDecorations(model))
     }
     const refreshRunDecorations = () => {
       const model = instance.getModel()
@@ -101,7 +88,8 @@ function CodeEditorSurface({ path, viewStateScope = '', value, onChange, onSave,
       runDecorations.current = instance.createDecorationsCollection(runActionDecorations(runActionsRef.current, model.getLineCount()))
     }
     const contentSubscription = instance.onDidChangeModelContent(() => {
-      onChangeRef.current(instance.getValue())
+      const model = instance.getModel()
+      if (model && !syncingContent.current) onChangeRef.current(editorModelText(model))
       refreshEmbeddedDecorations()
       refreshRunDecorations()
     })
@@ -182,11 +170,11 @@ function CodeEditorSurface({ path, viewStateScope = '', value, onChange, onSave,
     editor.current?.updateOptions({ fontSize: workspaceEditorFontSize(preferences), lineHeight: Math.round(workspaceEditorFontSize(preferences) * 1.65) })
   }), [])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const instance = editor.current
     if (!instance) return
     const previous = activePath.current
-    if (previous) {
+    if (previous && instance.getModel()) {
       const state = instance.saveViewState()
       viewStates.current.set(previous, state)
       persistEditorViewState(viewStateScope, previous, state)
@@ -195,25 +183,11 @@ function CodeEditorSurface({ path, viewStateScope = '', value, onChange, onSave,
     const language = editorLanguageForPath(path)
     let model = monaco.editor.getModel(uri)
     if (!model) model = monaco.editor.createModel(value, language, uri)
-    else {
-      monaco.editor.setModelLanguage(model, language)
-      if (model.getValue() !== value) model.setValue(value)
-    }
+    else monaco.editor.setModelLanguage(model, language)
     activePath.current = path
     instance.setModel(model)
-    const text = model.getValue()
-    const decorations: Monaco.editor.IModelDeltaDecoration[] = []
-    const expression = /\b(html|sql|css|graphql)\s*`([\s\S]*?)`/gi
-    let match: RegExpExecArray | null
-    while ((match = expression.exec(text))) {
-      const bodyOffset = match.index + match[0].indexOf('`') + 1
-      const bodyEnd = bodyOffset + match[2].length
-      const start = model.getPositionAt(bodyOffset)
-      const end = model.getPositionAt(bodyEnd)
-      decorations.push({ range: new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column), options: { inlineClassName: `embedded-code-scope embedded-code-${match[1].toLowerCase()}` } })
-    }
     embeddedDecorations.current?.clear()
-    embeddedDecorations.current = instance.createDecorationsCollection(decorations)
+    embeddedDecorations.current = instance.createDecorationsCollection(embeddedCodeDecorations(model))
     runDecorations.current?.clear()
     runDecorations.current = instance.createDecorationsCollection(runActionDecorations(runActionsRef.current, model.getLineCount()))
     gitDecorations.current?.clear()
@@ -237,11 +211,15 @@ function CodeEditorSurface({ path, viewStateScope = '', value, onChange, onSave,
     focusEditorWhenAvailable(instance, host.current)
   }, [path, revealColumn, revealLine, revealNonce])
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const instance = editor.current
     if (!instance || activePath.current !== path) return
-    const model = instance.getModel()
-    if (model && model.getValue() !== value) model.setValue(value)
+    syncingContent.current = true
+    try {
+      syncEditorModelText(instance, value)
+    } finally {
+      syncingContent.current = false
+    }
   }, [path, value])
 
   useEffect(() => {

@@ -77,7 +77,7 @@ describe('complete colour themes', () => {
   it('keeps the full settings experience light when the light theme is active', () => {
     expect(settingsFrameSource).toContain('bg-whx-surface')
     expect(settingsFrameSource).toContain('bg-whx-bg')
-    expect(connectionSettingsSource).toContain('<SettingsPage title={title} description={description}>')
+    expect(connectionSettingsSource).toContain('<SettingsPage title={title} description={description} actions={<Button')
     expect(theme).toMatch(/\[data-theme='light'\] \.remote-instance-card \{[^}]*background: #f8f9f5;/)
     expect(theme).toMatch(/\[data-theme='light'\] \.provider-connection-panel \{[^}]*background: #f2f4ee;/)
     expect(connectionSettingsSource).toContain('border-whx-border-soft bg-whx-bg')

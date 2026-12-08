@@ -15,9 +15,9 @@ test('pending changes offer accessible collective controls at narrow widths', as
   await expect(combined).toBeFocused()
   const bounds = await combined.boundingBox()
   expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(390)
-  await page.getByRole('button', { name: /Executar operações em/ }).click()
+  await page.getByRole('button', { name: /Repositórios do projeto/ }).click()
   await expect(page.getByText('docs-clean', { exact: true })).toHaveCount(0)
-  await page.getByRole('button', { name: /Executar operações em/ }).click()
+  await page.getByRole('button', { name: /Repositórios do projeto/ }).click()
   await page.screenshot({ path: '/tmp/wharnex-git-changes-narrow.png', fullPage: true })
 })
 
@@ -33,7 +33,8 @@ test('commit and push reviews each phase and executes every affected repository 
   await expect(page.getByLabel('Operações verificadas')).toHaveText('commit:backend, commit:frontend, commit:root')
   await confirm.click()
   await expect(page.getByLabel('Operações verificadas')).toHaveText('commit:backend, commit:frontend, commit:root, push:backend, push:frontend, push:root')
-  await expect(page.getByRole('button', { name: 'Enviar commits', exact: true })).toBeDisabled()
+  await expect(page.getByRole('status').filter({ hasText: 'Envio concluído em 3 repositório(s).' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Enviar commits', exact: true })).toHaveCount(0)
 })
 
 test('complete push reviews every repository once and remains usable at narrow widths', async ({ page }) => {

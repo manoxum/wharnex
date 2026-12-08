@@ -1,6 +1,7 @@
+import { translate as uiText, formatMessage } from "../../../lib/workspace/localization"
 import { useDockerOperations } from './operations'
-import { DockerCatalog, DockerResourceInventory } from './catalog'
-import { DockerContainerDetail, DockerImageDetail, DockerVolumeDetail, DockerNetworkDetail, readDockerExpansionState, normalizeDockerOverview, firstDockerSelection, dockerSelectionExists, dockerComposeMatches, dockerContainerMatches, dockerImageMatches, dockerVolumeMatches, dockerNetworkMatches, dockerImageKey, dockerNetworkKey, shellQuote, formatRefreshTime, type DockerExpansionState, type DockerSelection, type DockerSectionKey } from './resources'
+import { DockerCatalog, DockerResourceInventory, useDockerDetailSelection } from './catalog'
+import { DockerContainerDetail, DockerImageDetail, DockerVolumeDetail, DockerNetworkDetail, readDockerExpansionState, normalizeDockerOverview, dockerComposeMatches, dockerContainerMatches, dockerImageMatches, dockerVolumeMatches, dockerNetworkMatches, dockerImageKey, dockerNetworkKey, shellQuote, formatRefreshTime, type DockerExpansionState, type DockerSelection, type DockerSectionKey } from './resources'
 import { DockerPanelHeader, dockerCondition, dockerContainerRunning } from './presentation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import type { DockerOverview, Session, TerminalRunInput } from '../../../types'
@@ -22,7 +23,7 @@ export function DockerServicesPanel({ session, onClose, onError, onRunInTerminal
   const [overview, setOverview] = useState<DockerOverview>(EMPTY_OVERVIEW)
   const [loading, setLoading] = useState(true)
   const [loadError, setLoadError] = useState('')
-  const [selection, setSelection] = useState<DockerSelection | null>(null)
+  const { selection, root, reconcile, select, close, onKeyDown } = useDockerDetailSelection()
   const [filterText, setFilterText] = useState('')
   const [detailTab, setDetailTab] = useState<'overview' | 'logs'>('overview')
   const [logs, setLogs] = useState('')
@@ -33,8 +34,8 @@ export function DockerServicesPanel({ session, onClose, onError, onRunInTerminal
     const next = normalizeDockerOverview(response)
     setOverview(next)
     setLoadError('')
-    setSelection((current) => current && dockerSelectionExists(next, current) ? current : firstDockerSelection(next))
-  }, [])
+    reconcile(next)
+  }, [reconcile])
 
   const refresh = useCallback(async (showBusy = false) => {
     if (showBusy) setLoading(true)
@@ -98,7 +99,7 @@ export function DockerServicesPanel({ session, onClose, onError, onRunInTerminal
   const { actionBusy, composeBusy, resourceBusy, runAction, runComposeRedeploy, runComposeDown, removeResource } = useDockerOperations({ sessionId: session.id, selectedContainer, detailTab, refresh, loadLogs, onError })
 
   function selectResource(next: DockerSelection) {
-    setSelection(next)
+    select(next)
     if (next.kind === 'container') setDetailTab('overview')
   }
 
@@ -115,17 +116,17 @@ export function DockerServicesPanel({ session, onClose, onError, onRunInTerminal
     setExpansion((current) => ({ ...current, projects: { ...current.projects, [name]: !(current.projects[name] ?? false) } }))
   }
 
-  return <section className="@container flex h-full min-h-0 min-w-0 flex-col bg-whx-bg text-whx-text" aria-label="Serviços Docker">
+  return <section ref={root} onKeyDown={onKeyDown} className="@container flex h-full min-h-0 min-w-0 flex-col bg-whx-bg text-whx-text" aria-label={uiText("Serviços Docker")}>
     <DockerPanelHeader loading={loading} onRefresh={() => void refresh(true)} onClose={onClose}/>
 
-    {loadError ? <div className="m-3 flex flex-wrap items-center gap-3 rounded-lg border border-whx-warning/30 bg-whx-warning/10 p-3 text-whx-label text-whx-warning [&>div]:grid [&>div]:min-w-0 [&>div]:flex-1 [&_span]:break-words [&_span]:text-whx-faint"><Icon name="alert" size={16}/><div><strong>Docker indisponível</strong><span>{loadError}</span></div><button type="button" onClick={() => void refresh(true)}>Tentar novamente</button></div> : null}
+    {loadError ? <div className="m-3 flex flex-wrap items-center gap-3 rounded-lg border border-whx-warning/30 bg-whx-warning/10 p-3 text-whx-label text-whx-warning [&>div]:grid [&>div]:min-w-0 [&>div]:flex-1 [&_span]:break-words [&_span]:text-whx-faint"><Icon name="alert" size={16}/><div><strong>{uiText("Docker indisponível")}</strong><span>{loadError}</span></div><button type="button" onClick={() => void refresh(true)}>{uiText("Tentar novamente")}</button></div> : null}
 
-    <DockerCatalog summary={<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-whx-faint"><span>{overview.containers.filter(dockerContainerRunning).length} running · {overview.containers.filter((item) => dockerCondition(item) === 'error').length} errors · {overview.containers.length} containers</span><span>{overview.refreshed_at ? `Updated ${formatRefreshTime(overview.refreshed_at)}` : ''}</span></div>} logsActive={Boolean(selectedContainer) && detailTab === 'logs'} loading={loading} overview={{ ...overview, compose_projects: filtered.composeProjects, containers: filtered.containers, images: filtered.images, volumes: filtered.volumes, networks: filtered.networks }} onCategory={(category) => { if (!expansion.sections[category]) toggleSection(category) }} containers={filtered.containers} filter={filterText} onFilter={setFilterText} selection={selection} onSelect={selectResource} detail={<>      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto bg-whx-bg">
-        {selectedContainer ? <DockerContainerDetail container={selectedContainer} running={running} detailTab={detailTab} logs={logs} logsLoading={logsLoading} actionBusy={actionBusy} onRunAction={runAction} onOpenTerminal={openTerminal} onLoadLogs={loadLogs} onSelectTab={setDetailTab} hasTerminal={Boolean(onRunInTerminal)}/> : null}
-        {selectedImage ? <DockerImageDetail image={selectedImage}/> : null}
-        {selectedVolume ? <DockerVolumeDetail volume={selectedVolume} resourceBusy={Boolean(resourceBusy)} onRemove={() => void removeResource('volume', selectedVolume.name, Boolean(selectedVolume.in_use))}/> : null}
-        {selectedNetwork ? <DockerNetworkDetail network={selectedNetwork} resourceBusy={Boolean(resourceBusy)} onRemove={() => void removeResource('network', selectedNetwork.name, Boolean(selectedNetwork.in_use))}/> : null}
-        {!selectedContainer && !selectedImage && !selectedVolume && !selectedNetwork ? (loading ? <ContentSkeleton label="A carregar recursos Docker" rows={6}/> : <div className="m-auto grid max-w-sm justify-items-center gap-3 p-6 text-center text-whx-label leading-relaxed text-whx-faint [&>strong]:text-whx-text"><Icon name="container" size={22}/><strong>Selecione um recurso</strong><span>Escolha um container, imagem, volume ou rede para ver informação detalhada e as ações disponíveis.</span></div>) : null}
+    <DockerCatalog summary={<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-[11px] text-whx-faint"><span>{formatMessage("{running} ativos · {errors} falhas · {total} containers", { running: overview.containers.filter(dockerContainerRunning).length, errors: overview.containers.filter((item) => dockerCondition(item) === 'error').length, total: overview.containers.length })}</span><span>{overview.refreshed_at ? formatMessage("Atualizado às {time}", { time: formatRefreshTime(overview.refreshed_at) }) : ''}</span></div>} logsActive={Boolean(selectedContainer) && detailTab === 'logs'} loading={loading} overview={{ ...overview, compose_projects: filtered.composeProjects, containers: filtered.containers, images: filtered.images, volumes: filtered.volumes, networks: filtered.networks }} onCategory={(category) => { if (!expansion.sections[category]) toggleSection(category) }} containers={filtered.containers} filter={filterText} onFilter={setFilterText} selection={selection} onSelect={selectResource} detail={<>      <div className="flex min-h-0 min-w-0 flex-1 flex-col overflow-auto bg-whx-bg">
+        {selectedContainer ? <DockerContainerDetail onClose={close} container={selectedContainer} running={running} detailTab={detailTab} logs={logs} logsLoading={logsLoading} actionBusy={actionBusy} onRunAction={runAction} onOpenTerminal={openTerminal} onLoadLogs={loadLogs} onSelectTab={setDetailTab} hasTerminal={Boolean(onRunInTerminal)}/> : null}
+        {selectedImage ? <DockerImageDetail onClose={close} image={selectedImage}/> : null}
+        {selectedVolume ? <DockerVolumeDetail onClose={close} volume={selectedVolume} resourceBusy={Boolean(resourceBusy)} onRemove={() => void removeResource('volume', selectedVolume.name, Boolean(selectedVolume.in_use))}/> : null}
+        {selectedNetwork ? <DockerNetworkDetail onClose={close} network={selectedNetwork} resourceBusy={Boolean(resourceBusy)} onRemove={() => void removeResource('network', selectedNetwork.name, Boolean(selectedNetwork.in_use))}/> : null}
+        {!selectedContainer && !selectedImage && !selectedVolume && !selectedNetwork ? (loading ? <ContentSkeleton label={uiText("A carregar recursos Docker")} rows={6}/> : <div className="m-auto grid max-w-sm justify-items-center gap-3 p-6 text-center text-whx-label leading-relaxed text-whx-faint [&>strong]:text-whx-text"><Icon name="container" size={22}/><strong>{uiText("Selecione um recurso")}</strong><span>{uiText("Escolha um container, imagem, volume ou rede para ver informação detalhada e as ações disponíveis.")}</span></div>) : null}
       </div></>}>
 
 

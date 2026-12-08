@@ -14,7 +14,7 @@ of treating every panel as an equal-width auxiliary drawer. It extends
 | Tasks | Full-width task catalogue on explicit Tasks navigation | FIFO, source and status filters remain available. Task details open at the right. Returning to Agent restores its supporting queue and mounted conversation. |
 | Editor | Documents and Monaco | Explorer at the left. The Host terminal stays below the editor. The optional assistant occupies the right column. |
 | Git changes | File inventory and inline diff review in a full Git canvas | Commit selection, history, branches, publication and settings retain their existing actions. The editor remains mounted underneath. |
-| Git contributors | Contribution map, weekly activity and contributor ranking | Repository navigation at the left and the library at the right on wide windows. Returning to Changes restores the mounted editor. |
+| Git contributors | Contribution map, weekly activity and contributor ranking | An explicit repository inspector selector above one dashboard; the compact repository inventory remains read-only. The library may stay at the right on wide windows. Returning to Changes restores the mounted editor. |
 | Knowledge | Catalogue and document reader | An independently scrollable chat at the right. |
 | Library | File and bundle catalogue in the right dock | Open beside the full conversation from Agent, or keep the Editor and Git in view during code review. Show measured usage distribution when totals reconcile. |
 | CLI accounts | Account selection, authentication and usage | A chat beside the account panel. Put account creation and import after the account list. |
@@ -129,6 +129,10 @@ heading. Shared text tokens provide approximately 29px page headings, 20px
 pane headings, 16px body, 14px labels and 12px captions at the default scale;
 explicit scale and compact density choices remain available. Shared headers,
 settings categories, browser fallback and account panels reuse these tokens.
+Shared single-line fields use 32px controls in regular windows and 28px in
+narrow windows, expanding when the font scale needs extra room. Search fields
+embedded in a toolbar may be shorter. Multiline writing and list controls
+retain space for their content.
 The home page leads with project quick actions and readable recent-project
 cards while retaining the first-request composer and every existing action.
 
@@ -194,3 +198,104 @@ Migration boundaries in this refinement: navigation, account summaries/actions, 
 ## System-aware Original and dark-first refinement — 2026-12-04
 
 The operator supersedes the previous forced-light Original/fixed graphite navigation. Original follows the OS light/dark preference, including live changes, while explicit IDE families and content overrides remain independent. Navigation and controls derive from semantic theme surfaces; Original dark uses restrained mint accents on neutral charcoal. Shared control/panel/popover radii are 8/12/12 px. Theme tokens and foundational radius variables are named CSS exceptions; touched account components use Tailwind. Accounts retains all profile, login, usage, default, session import/export and chat selection behavior in a responsive card catalogue with a compact settings toolbar.
+
+### Administration density (2026-12-08)
+
+Git, Docker and Settings use compact labels, secondary captions, restrained
+one-pixel separators and shared controls. Settings retain one viewport-bounded
+1120 × 760 maximum frame across every category, with a 208px navigation column;
+category content scrolls within that frame rather than resizing the window.
+On narrow screens the category selector replaces the navigation column.
+Docker inventory and detail use one shared split with no nested card borders;
+container rows have a 36px minimum height and resource facts use compact spacing.
+Docker logs use semantic theme colours and tighter line spacing. Git review
+uses a single flat canvas and compact commit controls. Authored interface text
+uses the selected locale; file paths, source code and provider output remain data.
+
+### Settings and account detail hierarchy (2026-12-08)
+
+Settings pages expose a visible category title, short introduction and aligned
+label/control rows at wide widths, stacking at narrow widths. Extended protocol
+help is disclosed on demand. Integration empty states are short informational
+rows rather than large placeholder cards. Existing provider configuration and
+authentication forms retain their contracts and legacy styling outside the
+identity/empty-state concerns migrated in this change.
+Account lists constrain long names to their column and distinguish the selected
+profile from hover and keyboard focus. Arrow keys select and focus the same
+profile whose detail is shown. Detail views use a flat content region, compact
+usage totals and linear quota meters; session and destructive actions retain
+their existing authorization and confirmation boundaries.
+
+### Account detail and settings navigation refinement (2026-12-08)
+
+Account detail leads with identity, plan and session status, followed by quota
+windows and token activity as distinct sections. Quota percentages belong to
+the window they describe; token history includes date endpoints. Secondary
+session actions live in the shared keyboard-accessible control popover, keeping
+existing export boundaries and explicit logout/removal confirmations intact.
+Reset hints use the selected interface locale. Settings navigation uses a 232px
+column, 18px category icons and 36px minimum rows with separate group spacing;
+form controls retain their own compact density.
+
+## Git inspection and task capture refinement (2026-12-08)
+
+The Git repository inventory is a compact, initially collapsed overview of the
+main repository and submodules. Its help text explains that execution targets
+are selected by each operation's existing review flow. History and contributors
+inspect one repository at a time through an explicitly labelled selector; they
+must not stack one full dashboard per submodule. Changing this inspection scope
+must never switch a checkout or execute a Git mutation.
+
+Branches keep synchronization and the directory above shared action tabs for
+creation, local merge and remote merge, preserving unfinished form drafts. Tags
+and releases use compact aligned inventory rows. Git preferences use labelled
+setting rows with bounded controls instead of full-width forms. The touched
+inventory, branch layout, settings and history density use Tailwind. Existing
+commit graph geometry, commit-detail modal, and third-party release editor
+selectors are retained as scoped compatibility exceptions.
+
+Task capture uses a flexible column with an independently scrolling inventory,
+a bounded header action and a compact bottom composer. Hiding workbench-owned
+headers must not allocate the inventory's flexible height to an action or form
+header. Creating a task returns to the open list so the new entry is visible.
+The capture composer reuses rich text and context references but only forwards
+its own task-creation callback; an active CLI chat's execution controls, quota
+banners, submission hooks and pending-request state do not belong to it.
+
+### Git changes state composition (2026-12-08)
+
+An empty working-file inventory uses one full canvas with a concise local-file
+status, current branch, available latest commit and read-only navigation.
+Clean local files do not imply synchronization: known incoming and unpublished
+commits remain distinct. Missing repository evidence, conflicts and active Git
+operations must never receive the clean-success treatment. The inventory/diff
+split is present only while there are files to review; its two regions share
+the canvas palette. A closed or obsolete diff must not reopen from a delayed
+response. Single-repository projects omit the redundant inventory disclosure;
+multi-repository inspection and operation-target review retain their contracts.
+Zero-count change-scope badges are omitted. Publication stays available through
+its existing review boundary, with secondary emphasis when no outgoing commits
+are known. These state compositions use Tailwind and the selected UI locale.
+
+Docker resource inspectors expose a labelled close action in the shared detail
+heading. Closing or pressing Escape inside the Docker surface restores the
+full catalogue and returns focus to the originating row (or the resource
+search when that row is gone). Manual and automatic refresh preserve an
+explicitly dismissed inspector until the user selects a resource again.
+Escape consumed by a nested dialog/menu must not dismiss the inspector.
+Clicking the currently selected resource again also dismisses its inspector;
+clicking another resource opens its detail as before.
+
+The zero-commit pending view uses the same status composition as the clean
+working-file view, with branch, available latest commit, and navigation back
+to local changes/history. Push controls belong to a nonempty commit inventory.
+No outgoing commits is not a claim that the branch is synchronized; a missing
+upstream is described neutrally and inspection errors retain their error state.
+
+Git history uses one compact branch-filter popover in its heading. Current/all
+scope choices and searchable branch checkboxes replace the three large buttons
+and native multi-select list. Explicit multiple selection requires no modifier
+keys; deselecting the last branch returns to current-branch scope. Filtering
+never switches a checkout. Superseded requests must not replace the chosen
+scope's history when their responses arrive late. The filter reuses the shared
+popover's Escape, outside-click and focus-return behavior.

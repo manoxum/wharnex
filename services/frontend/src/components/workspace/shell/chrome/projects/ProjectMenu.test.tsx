@@ -20,7 +20,7 @@ it('pins projects without opening them and retains settings and project-home acc
   fireEvent.click(screen.getByRole('button',{name:'Fixar projeto another'}))
   expect(open).not.toHaveBeenCalled()
   expect(screen.getByRole('button',{name:'Desafixar projeto another'}).getAttribute('aria-pressed')).toBe('true')
-  fireEvent.click(screen.getByRole('button',{name:'Back to projects'}))
+  fireEvent.click(screen.getByRole('button',{name:'Voltar aos projetos'}))
   fireEvent.click(screen.getByRole('button',{name:'Settings'}));expect(settings).toHaveBeenCalledOnce()
   fireEvent.click(screen.getByRole('button',{name:'Switch project: current'}))
   fireEvent.click(screen.getByRole('button',{name:'New or clone project…'}));expect(home).toHaveBeenCalledOnce()

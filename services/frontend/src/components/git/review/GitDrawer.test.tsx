@@ -1,36 +1,11 @@
 import { overview, session, openTab, openChangesTab, confirmGitReview } from './testing/fixtures'
 import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { api } from '../../../lib/transport/http/api'
+import { registerGitScenario } from './testing/registerGitScenario'
 import { GitDrawer } from './GitDrawer'
 describe('GitDrawer', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
-    vi.mocked(api.gitOverview).mockResolvedValue(overview())
-    vi.mocked(api.gitHead).mockResolvedValue({ current_branch: 'main', detached: false, commit_sha: 'a1' })
-    vi.mocked(api.gitUnpushed).mockResolvedValue({ branch: 'main', upstream: 'origin/main', remote: 'origin', remote_branch: 'main', has_upstream: true, commits: [] })
-    vi.mocked(api.gitPreview).mockImplementation(async (_id, input) => ({ operation: input.operation, repository: input.repository || '', from_label: 'Antes', to_label: 'Depois', diff: '' }))
-    vi.mocked(api.gitHistoryPage).mockResolvedValue({ commits: overview().commits, next_offset: overview().commits.length, has_more: false })
-    vi.mocked(api.gitContributors).mockResolvedValue({
-      total_commits: 5, truncated: false,
-      weeks: [
-        { started_at: '2026-08-31T00:00:00Z', commits: 2, additions: 18, deletions: 3 },
-        { started_at: '2026-09-07T00:00:00Z', commits: 3, additions: 27, deletions: 5 },
-      ],
-      days: [
-        { started_at: '2026-08-31T00:00:00Z', commits: 1, additions: 8, deletions: 1 },
-        { started_at: '2026-09-01T00:00:00Z', commits: 1, additions: 10, deletions: 2 },
-        { started_at: '2026-09-07T00:00:00Z', commits: 1, additions: 7, deletions: 1 },
-        { started_at: '2026-09-08T00:00:00Z', commits: 1, additions: 9, deletions: 2 },
-        { started_at: '2026-09-10T00:00:00Z', commits: 1, additions: 11, deletions: 2 },
-      ],
-      contributors: [
-        { name: 'Ana Costa', email: 'ana@example.test', commits: 3, additions: 32, deletions: 6, first_commit_at: '2026-08-31T10:00:00Z', last_commit_at: '2026-09-10T10:00:00Z', weekly_commits: [1, 2] },
-        { name: 'Bruno Lima', email: 'bruno@example.test', commits: 2, additions: 13, deletions: 2, first_commit_at: '2026-09-01T10:00:00Z', last_commit_at: '2026-09-08T10:00:00Z', weekly_commits: [1, 1] },
-      ],
-    })
-    vi.mocked(api.gitMergeCandidates).mockImplementation(async (_id, target) => overview().branches.filter((branch) => branch.name !== target).map((branch) => ({ ...branch, unmerged_commits: 1 })))
-  })
+  registerGitScenario()
 
   it('separates worktree files from unpublished commits while keeping Wharnex records available in settings', async () => {
     const unpublished = { ...overview().commits[0], subject: 'feat: unpublished local commit' }
@@ -65,6 +40,7 @@ describe('GitDrawer', () => {
     openTab('Branches')
     expect(screen.getAllByText('main').length).toBeGreaterThan(0)
     expect(screen.getAllByText('feature').length).toBeGreaterThan(0)
+    fireEvent.click(screen.getByRole('tab', { name: 'Merge local' }))
     const mergeSelect = screen.getByRole('combobox', { name: 'Branch a fazer merge' })
     expect(await within(mergeSelect).findByRole('option', { name: /origin\/main/ })).toBeTruthy()
 
@@ -73,70 +49,6 @@ describe('GitDrawer', () => {
     expect(screen.getByText('https://github.com/org/repo.git')).toBeTruthy()
     expect(screen.getByText('Registos Wharnex por commitar')).toBeTruthy()
     expect(screen.getByText('feat: one')).toBeTruthy()
-  })
-
-
-  it('creates and safely removes local branches from the branch directory', async () => {
-    render(<GitDrawer session={session} busy={false} onClose={vi.fn()}/>)
-    await screen.findByText('Alterações locais')
-    openTab('Branches')
-
-    fireEvent.change(screen.getByRole('textbox', { name: 'Nome da nova branch' }), { target: { value: 'feature/new' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Criar branch' }))
-    await waitFor(() => expect(api.gitCreateBranch).toHaveBeenCalledWith('ses_1', 'feature/new', 'main', ''))
-
-    fireEvent.click(screen.getByRole('button', { name: 'Remover branch feature' }))
-    await waitFor(() => expect(api.gitDeleteBranch).toHaveBeenCalledWith('ses_1', 'feature', ''))
-  })
-
-  it('lists tags and publishes a VERSION-based release from a remote branch modal', async () => {
-    render(<GitDrawer session={session} busy={false} onClose={vi.fn()}/>)
-    await screen.findByText('Alterações locais')
-    openTab('Branches')
-
-    expect(screen.getByText('Tags e releases')).toBeTruthy()
-    expect(screen.getByText('v1.2.96.0')).toBeTruthy()
-    expect(screen.queryByText('Preparar uma nova release')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: 'Nova release' }))
-
-    const dialog = await screen.findByRole('dialog', { name: 'Criar nova release' })
-    const publish = within(dialog).getByRole('button', { name: 'Criar tag e release' }) as HTMLButtonElement
-    const branchSelect = within(dialog).getByRole('combobox', { name: 'Branch remota da release' })
-    expect(within(branchSelect).queryByRole('option', { name: 'main' })).toBeNull()
-    expect(within(branchSelect).getByRole('option', { name: 'origin/main' })).toBeTruthy()
-    expect(within(branchSelect).getByRole('option', { name: 'origin/feature' })).toBeTruthy()
-    expect(within(dialog).queryByRole('combobox', { name: 'Remoto da release' })).toBeNull()
-    expect(within(dialog).getAllByText('v1.2.97.3').length).toBeGreaterThan(0)
-    expect(publish.disabled).toBe(true)
-
-    fireEvent.change(branchSelect, { target: { value: 'origin/main' } })
-    const editor = within(dialog).getByRole('textbox', { name: 'Texto manual da release' })
-    editor.innerHTML = '<strong>Release estável</strong>'
-    fireEvent.input(editor)
-    expect(publish.disabled).toBe(false)
-
-    fireEvent.change(within(dialog).getByRole('textbox', { name: 'Tag opcional da release' }), { target: { value: 'rc1' } })
-    expect(within(dialog).getAllByText('v1.2.97.3-rc1').length).toBeGreaterThan(0)
-    fireEvent.click(publish)
-
-    await waitFor(() => expect(api.gitCreateRelease).toHaveBeenCalledWith('ses_1', {
-      branch: 'origin/main', tag_suffix: 'rc1', title: '', body: '<strong>Release estável</strong>',
-    }, ''))
-  })
-
-  it('allows an empty tag suffix and can delegate release-note writing to GPT for the remote branch', async () => {
-    render(<GitDrawer session={session} busy={false} onClose={vi.fn()}/>)
-    await screen.findByText('Alterações locais')
-    openTab('Branches')
-    fireEvent.click(screen.getByRole('button', { name: 'Nova release' }))
-    const dialog = await screen.findByRole('dialog', { name: 'Criar nova release' })
-    fireEvent.change(within(dialog).getByRole('combobox', { name: 'Branch remota da release' }), { target: { value: 'origin/main' } })
-    expect((within(dialog).getByRole('textbox', { name: 'Tag opcional da release' }) as HTMLInputElement).value).toBe('')
-    expect(within(dialog).getAllByText('v1.2.97.3').length).toBeGreaterThan(0)
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Gerar com GPT' }))
-    fireEvent.click(within(dialog).getByRole('button', { name: 'Gerar notas da branch' }))
-    await waitFor(() => expect(api.gitGenerateReleaseNotes).toHaveBeenCalledWith('ses_1', 'origin/main', ''))
-    expect((await screen.findByRole('textbox', { name: 'Notas de release geradas pelo GPT' }) as HTMLTextAreaElement).value).toContain('Novidades')
   })
 
 
@@ -260,49 +172,6 @@ describe('GitDrawer', () => {
     expect(alert.textContent).toContain('/usr/bin/gh: not found')
   })
 
-  it('fetches, pulls and switches branches from version control', async () => {
-    render(<GitDrawer session={session} busy={false} onClose={vi.fn()}/>)
-    await screen.findByText('Alterações locais')
-    openTab('Branches')
-
-    fireEvent.click(screen.getByRole('button', { name: /Fetch/ }))
-    await waitFor(() => expect((screen.getByRole('button', { name: /Pull/ }) as HTMLButtonElement).disabled).toBe(false))
-    expect(api.gitFetch).toHaveBeenCalledWith('ses_1', 'origin', '')
-
-    fireEvent.click(screen.getByRole('button', { name: /Pull/ }))
-    await confirmGitReview()
-    const featureRow = screen.getByText('feature', { selector: '.git-branch-name' }).closest('li')
-    if (!featureRow) throw new Error('feature row missing')
-    const featureSwitch = within(featureRow).getByRole('button', { name: 'Alternar para feature' })
-    expect(featureSwitch.textContent).toBe('')
-    expect(within(featureRow).getByRole('button', { name: 'Remover branch feature' }).textContent).toBe('')
-    await waitFor(() => expect((featureSwitch as HTMLButtonElement).disabled).toBe(false))
-    expect(api.gitPull).toHaveBeenCalledWith('ses_1', 'origin', 'main', '')
-
-    fireEvent.click(featureSwitch)
-    await waitFor(() => expect(api.gitSwitch).toHaveBeenCalledWith('ses_1', 'feature', ''))
-  })
-
-  it('copies branch names and remote URLs from version control', async () => {
-    const writeText = vi.fn().mockResolvedValue(undefined)
-    Object.defineProperty(navigator, 'clipboard', { configurable: true, value: { writeText } })
-    render(<GitDrawer session={session} busy={false} onClose={vi.fn()}/>)
-    await screen.findByText('Alterações locais')
-
-    openTab('Branches')
-    // The current branch is also copyable from the header, so more than one control carries this name.
-    fireEvent.click(screen.getAllByRole('button', { name: 'Copiar nome da branch main' })[0])
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith('main'))
-    const featureRow = screen.getByText('feature', { selector: '.git-branch-name' }).closest('li')
-    if (!featureRow) throw new Error('feature row missing')
-    fireEvent.click(within(featureRow).getByRole('button', { name: 'Copiar nome da branch feature' }))
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith('feature'))
-
-    openTab('Definições')
-    fireEvent.click(screen.getByRole('button', { name: 'Copiar URL de origin' }))
-    await waitFor(() => expect(writeText).toHaveBeenCalledWith('https://github.com/org/repo.git'))
-  })
-
   it('toggles the commit mode from settings', async () => {
     render(<GitDrawer session={session} busy={false} onClose={vi.fn()}/>)
     await screen.findByText('Alterações locais')
@@ -360,44 +229,6 @@ describe('GitDrawer', () => {
     await confirmGitReview()
     // A conflict is reported in the operation dialog itself, not as a status notice.
     expect((await screen.findAllByText(/Nada foi publicado/)).length).toBeGreaterThan(0)
-  })
-
-  it('merges the chosen branch', async () => {
-    render(<GitDrawer session={session} busy={false} onClose={vi.fn()}/>)
-    await screen.findByText('Alterações locais')
-    openTab('Branches')
-    const select = screen.getByRole('combobox', { name: 'Branch a fazer merge' })
-    await waitFor(() => expect(Array.from((select as HTMLSelectElement).options).some((option) => option.value === 'feature')).toBe(true))
-    fireEvent.change(select, { target: { value: 'feature' } })
-    fireEvent.click(screen.getByRole('button', { name: 'Merge' }))
-    await confirmGitReview()
-    await waitFor(() => expect(api.gitMerge).toHaveBeenCalledWith('ses_1', 'feature', ''))
-  })
-
-
-  it('shows branch divergence and local/remote counterpart flags and can switch from a remote row', async () => {
-    render(<GitDrawer session={session} busy={false} onClose={vi.fn()}/>)
-    await screen.findByText('Alterações locais')
-    openTab('Branches')
-    expect(screen.getAllByTitle('1 commit(s) para enviar').length).toBeGreaterThan(0)
-    expect(screen.getByLabelText('Existe remotamente como origin/main')).toBeTruthy()
-    expect(screen.getByLabelText('Existe localmente como main')).toBeTruthy()
-    const remoteRow = screen.getByText('origin/feature', { selector: '.git-branch-name' }).closest('li')
-    const switchButton = remoteRow?.querySelector<HTMLButtonElement>('.git-branch-switch')
-    if (!switchButton) throw new Error('remote switch missing')
-    fireEvent.click(switchButton)
-    await waitFor(() => expect(api.gitSwitch).toHaveBeenCalledWith('ses_1', 'origin/feature', ''))
-  })
-
-  it('merges selected remote branches into a remote target without changing the local checkout', async () => {
-    render(<GitDrawer session={session} busy={false} onClose={vi.fn()}/>)
-    await screen.findByText('Alterações locais')
-    openTab('Branches')
-    fireEvent.change(screen.getByRole('combobox', { name: 'Branch remota de destino' }), { target: { value: 'origin/main' } })
-    fireEvent.click(await screen.findByRole('checkbox', { name: 'Integrar origin/feature' }))
-    fireEvent.click(screen.getByRole('button', { name: /Merge remoto \(1\)/ }))
-    await confirmGitReview()
-    await waitFor(() => expect(api.gitRemoteMerge).toHaveBeenCalledWith('ses_1', 'origin/main', ['origin/feature'], ''))
   })
 
   it('lists superproject and submodules together and selects targets per operation', async () => {

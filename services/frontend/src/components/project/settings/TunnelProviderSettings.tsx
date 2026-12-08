@@ -1,5 +1,5 @@
 import { Button, EmptyState } from '../../presentation/workbench'
-import { ConnectionSettingsFrame, ConnectionSaveBar, ConnectionStatus } from './connections'
+import { ConnectionSettingsFrame, ConnectionSaveBar, ConnectionStatus, ConnectionEmpty, TunnelIdentity } from './connections'
 import { useEffect, useState } from "react";
 import { api } from "../../../lib/transport/http/api";
 import type {
@@ -233,22 +233,7 @@ export function TunnelProviderSettings({
 
   return (
     <ConnectionSettingsFrame title="Túneis de verificação" description="Os túneis configurados ficam disponíveis como canais individuais no composer; cada chat decide quais publicar. O bundle ZIP faz parte do protocolo base e é sempre enviado." notice="Providers permanentes preservam o mesmo DNS após reinícios e reidratam requests em curso. Cada request mantém um namespace secreto e isolado." catalogOpen={showCatalog} onCatalog={() => setShowCatalog((value) => !value)}>
-      <label className="tunnel-instance-identity">
-        <span>Nome desta instância Wharnex</span>
-        <input
-          value={instanceName}
-          maxLength={80}
-          placeholder="Ex.: Oficina da Ana"
-          onChange={(event) => {
-            setSaved(false);
-            setInstanceName(event.target.value);
-          }}
-        />
-        <small>
-          É apresentado na landing page e no QR de descoberta. Não use dados
-          sensíveis.
-        </small>
-      </label>
+      <TunnelIdentity value={instanceName} onChange={value => { setSaved(false); setInstanceName(value) }}/>
       {saved && <ConnectionStatus warning={restartRequired}>{restartRequired ? 'Reinicie o Wharnex para ativar o novo provider de túnel.' : 'O provider de túnel já está ativo.'}</ConnectionStatus>}
       {showCatalog ? (
         <section
@@ -288,14 +273,7 @@ export function TunnelProviderSettings({
       ) : null}
       <div className="remote-instance-list">
         {instances.length === 0 ? (
-          <div className="remote-storage-empty">
-            <Icon name="file" size={26} />
-            <strong>Transporte direto por ficheiros</strong>
-            <span>
-              Nenhum túnel configurado. O bundle ZIP continua obrigatório e é
-              enviado em qualquer requisição ao ChatGPT.
-            </span>
-          </div>
+          <ConnectionEmpty icon="file" title="Transporte direto por ficheiros" description="Nenhum túnel configurado. O bundle ZIP continua obrigatório e é enviado em qualquer requisição ao ChatGPT."/>
         ) : null}
         {instances.map((instance, index) => {
           const provider = providers.find(({ id }) => id === instance.provider);

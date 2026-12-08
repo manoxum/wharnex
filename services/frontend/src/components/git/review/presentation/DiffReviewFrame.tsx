@@ -13,12 +13,12 @@ export function DiffReviewFrame({ items, selected, onSelect, children, hideFiles
   const selectedPath = gitFilePath(selected.path)
   return <div className={`git-diff-review @container flex h-full min-h-0 min-w-0 flex-1 flex-col bg-whx-bg ${singleFile ? 'single-file' : ''} ${filesCollapsed ? 'files-collapsed' : ''}`}>
     <div className={`grid min-h-0 min-w-0 flex-1 ${singleFile ? 'grid-cols-1' : filesCollapsed ? 'grid-cols-[40px_minmax(0,1fr)] @max-[700px]:grid-cols-1 @max-[700px]:grid-rows-[40px_minmax(0,1fr)]' : 'grid-cols-[minmax(200px,24%)_minmax(0,1fr)] @max-[700px]:grid-cols-1 @max-[700px]:grid-rows-[minmax(90px,25%)_minmax(0,1fr)]'}`}>
-    {!singleFile && <aside className="git-diff-review-files flex min-h-0 min-w-0 flex-col border-r border-whx-border-soft bg-whx-surface @max-[700px]:border-b @max-[700px]:border-r-0" aria-label="Ficheiros alterados">
+    {!singleFile && <aside className="git-diff-review-files flex min-h-0 min-w-0 flex-col border-r border-whx-border-soft bg-whx-surface @max-[700px]:border-b @max-[700px]:border-r-0" aria-label={uiText("Ficheiros alterados")}>
       <div className="git-diff-review-files-toolbar flex min-h-10 shrink-0 items-center justify-between gap-2 px-1">
-        {!filesCollapsed && <strong className="min-w-0 truncate pl-2 text-whx-caption font-medium text-whx-faint">Ficheiros · {items.length}</strong>}
+        {!filesCollapsed && <strong className="min-w-0 truncate pl-2 text-whx-caption font-medium text-whx-faint">{uiText("Ficheiros ·")}{items.length}</strong>}
         <IconButton icon={filesCollapsed ? 'chevron-right' : 'arrow-left'} label={filesCollapsed ? 'Expandir lista de ficheiros' : 'Recolher lista de ficheiros'} aria-expanded={!filesCollapsed} onClick={() => setFilesCollapsed((value) => !value)}/>
       </div>
-      {!filesCollapsed && <><div className="px-2 pb-2"><Input aria-label="Filtrar ficheiros alterados" placeholder="Filtrar ficheiros…" value={query} onChange={(event) => setQuery(event.target.value)} className="!w-full"/></div><div className="git-diff-review-file-list min-h-0 overflow-y-auto px-1 pb-2">
+      {!filesCollapsed && <><div className="px-2 pb-2"><Input aria-label={uiText("Filtrar ficheiros alterados")} placeholder={uiText("Filtrar ficheiros…")} value={query} onChange={(event) => setQuery(event.target.value)} className="!w-full"/></div><div className="git-diff-review-file-list min-h-0 overflow-y-auto px-1 pb-2">
         {visibleItems.map((file) => {
           const { name, parent } = gitFilePath(file.path)
           return <button key={file.id} type="button" className={`!flex !min-h-10 !w-full !min-w-0 !items-center !gap-2 !rounded-md !border-0 !px-2 !py-1 !text-left !shadow-none focus-visible:!outline-whx-accent ${file.id === selected.id ? 'active !bg-whx-hover !text-whx-text' : '!bg-transparent !text-whx-soft hover:!bg-whx-hover'}`} aria-label={file.actionLabel || file.path} aria-pressed={file.id === selected.id} title={file.path} disabled={file.disabled} onClick={() => onSelect(file.id)}>
@@ -27,7 +27,7 @@ export function DiffReviewFrame({ items, selected, onSelect, children, hideFiles
           <small className="inline-flex shrink-0 gap-2 font-mono text-[calc(8px*var(--ui-font-scale))]"><b className="font-medium text-whx-success">+{file.additions}</b><i className="not-italic text-whx-danger">−{file.deletions}</i></small>
         </button>
         })}
-        {!visibleItems.length && <EmptyState compact icon="search" title="Nenhum ficheiro encontrado" description="Altere o filtro para ver os ficheiros desta revisão."/>}
+        {!visibleItems.length && <EmptyState compact icon="search" title={uiText("Nenhum ficheiro encontrado")} description={uiText("Altere o filtro para ver os ficheiros desta revisão.")}/>}
       </div></>}
     </aside>}
     <section className="git-diff-review-main flex min-h-0 min-w-0 flex-col bg-whx-bg">

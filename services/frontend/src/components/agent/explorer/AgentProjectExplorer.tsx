@@ -4,7 +4,7 @@ import { translate as uiText, formatMessage } from '../../../lib/workspace/local
 import { useGitLiveRefresh } from '../../../lib/git/workflow/useGitLiveRefresh'
 import { loadEditorGitState, loadEditorGitDiff, type EditorGitFile } from '../../../lib/editor/git'
 import { useExplorerVisibility } from './visibility'
-import { useExplorerSelection } from './selection'
+import { useExplorerReveal, useExplorerSelection } from './selection'
 import { useExplorerActions } from './actions'
 import { EditorDiffDialog } from '../../editor/dialogs'
 import type { FileEntry, GitFileDiff, Session } from '../../../types'
@@ -80,17 +80,6 @@ export function AgentProjectExplorer({ session, onOpen, onError, onClose, reveal
     return () => window.removeEventListener('wharnex:git-working-tree-changed', sync)
   }, [refreshQuietly])
   useGitLiveRefresh(session.id, refreshQuietly)
-  useEffect(() => {
-    if (!revealPath || !findNode(allTree, revealPath)) return
-    setQuery(''); setChangesOnly(false)
-    setFocusedPath(revealPath)
-    setExpanded((current) => withAncestors(current, revealPath))
-    window.requestAnimationFrame(() => window.requestAnimationFrame(() => {
-      const row = [...(treeRef.current?.querySelectorAll<HTMLElement>('[data-workspace-path]') || [])].find((item) => item.dataset.workspacePath === revealPath)
-      row?.scrollIntoView({ block: 'center' })
-      row?.focus({ preventScroll: true })
-    }))
-  }, [allTree, revealNonce, revealPath])
   const dismissMenu = useCallback(() => setMenu(undefined), [])
 
   function toggle(path: string) {
@@ -103,6 +92,16 @@ export function AgentProjectExplorer({ session, onOpen, onError, onClose, reveal
   }
 
   const selection = useExplorerSelection(session.project_path, allTree, treeRef, setFocusedPath)
+  const exposePath = useCallback((path: string) => {
+    setQuery('')
+    setChangesOnly(false)
+    setExpanded((current) => withAncestors(current, path))
+  }, [])
+  useExplorerReveal({
+    scope: session.project_path, path: revealPath, nonce: revealNonce,
+    available: Boolean(revealPath && findNode(allTree, revealPath)),
+    select: selection.select, expose: exposePath, treeRef,
+  })
   const actions = useExplorerActions({ session, entries, focused, selected:selection.nodes, refresh, onOpen, onError, onFocus:path => {if (path) selection.select(path); else setFocusedPath(undefined);setQuery('');setChangesOnly(false)}, onExpand:setExpanded })
 
   async function openGitDiff(path: string) {

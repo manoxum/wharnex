@@ -8,7 +8,7 @@ export function CodeProblems({ problems }: { problems: CodeProblem[] }) {
   return <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
     <div className="flex min-h-9 items-center gap-2 border-b border-whx-border-soft px-2.5 py-1 text-[calc(10px*var(--ui-font-scale))] text-whx-faint">
       <span className="shrink-0 tabular-nums">{problems.filter((item) => item.error).length} {uiText('erros')} · {problems.filter((item) => !item.error).length} {uiText("avisos")}</span>
-      <input className="h-7 min-w-0 max-w-52 flex-1 rounded-md border border-whx-border-soft bg-whx-surface px-2 text-[calc(10px*var(--ui-font-scale))] text-whx-text outline-none placeholder:text-whx-faint focus:border-whx-accent" aria-label={uiText("Filtrar problemas")} placeholder={uiText("Filtrar diagnósticos…")} value={query} onChange={(event) => setQuery(event.target.value)}/>
+      <input className="!h-7 min-w-0 max-w-52 flex-1 !rounded-md !border-whx-border-soft !bg-whx-surface !px-2 !text-[calc(10px*var(--ui-font-scale))] !text-whx-text !outline-none placeholder:!text-whx-faint focus:!border-whx-accent" aria-label={uiText("Filtrar problemas")} placeholder={uiText("Filtrar diagnósticos…")} value={query} onChange={(event) => setQuery(event.target.value)}/>
     </div>
     <div className="min-h-0 flex-1 overflow-y-auto">
       {filtered.length ? filtered.map((item, index) => <button type="button" onClick={() => window.dispatchEvent(new CustomEvent('wharnex:open-code-problem', { detail: item }))} key={`${item.path}:${item.line}:${index}`} className="flex w-full border-0 bg-transparent text-left hover:bg-whx-hover focus-visible:outline-2 focus-visible:outline-whx-accent items-start gap-2 border-b border-whx-border-soft px-3 py-2 text-whx-caption">

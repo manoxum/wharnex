@@ -17,7 +17,7 @@ it('keeps the chooser when transferring fails', async () => {
 
 it('passes the replacement choice through the chooser and honors cancellation', async () => {
   const api = windows()
-  const decide = vi.fn().mockResolvedValueOnce(undefined).mockResolvedValueOnce(true)
+  const decide = vi.fn().mockResolvedValueOnce(undefined).mockResolvedValueOnce({ replaceCurrent: true, remember: false })
   expect(await openProjectFromHome('/work/app', api, decide)).toBe(false)
   expect(api.open).not.toHaveBeenCalled()
   expect(api.close).not.toHaveBeenCalled()

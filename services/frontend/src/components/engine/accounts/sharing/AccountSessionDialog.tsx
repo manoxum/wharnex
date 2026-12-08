@@ -1,10 +1,10 @@
+import { Input } from '../../../presentation/workbench'
 import { translate as uiText, formatMessage } from '../../../../lib/workspace/localization'
 import { useRef, useState } from 'react'
 import type { CliAccountProfile, CliEngine } from '../../../../lib/engine'
 import { exportCliAccountSession, importCliAccountSession } from '../../../../lib/engine'
 import { ConfirmationDialog } from '../../../presentation/dialogs/ConfirmationDialog'
 
-const inputClass = '!h-10 !w-full !rounded-md !border !border-whx-border !bg-whx-bg !px-3 !text-whx-label !text-whx-text'
 export function AccountSessionDialog({ engine, account, onImported, onClose }: {
   engine: CliEngine; account?: CliAccountProfile; onImported: (id: string, label: string) => void | Promise<void>; onClose: () => void
 }) {
@@ -42,9 +42,9 @@ export function AccountSessionDialog({ engine, account, onImported, onClose }: {
       : formatMessage('Importe um ficheiro .whxa de {engine}. Será criado um perfil novo; nenhuma conta existente será substituída.', { engine: engine === 'codex' ? 'Codex' : 'Claude' })}
     onCancel={onClose} actions={result ? [{ label: uiText('Fechar'), run: onClose }] : [{ label: uiText('Cancelar'), run: onClose }, { label: exporting ? uiText('Exportar ficheiro') : uiText('Escolher ficheiro e importar'), tone: 'primary', icon: 'download', run: () => void run() }]}>
     {result ? <p role="status" className="text-whx-label text-whx-soft">{result}</p> : <form onSubmit={(event) => { event.preventDefault(); void run() }} className="grid gap-3">
-      {!exporting && <label className="grid gap-1 text-whx-label text-whx-soft">{uiText("Nome da conta")}<input className={inputClass} value={name} maxLength={80} onChange={(event) => setName(event.target.value)}/></label>}
-      <label className="grid gap-1 text-whx-label text-whx-soft">{uiText("Palavra-passe do ficheiro")}<input type="password" autoComplete="off" className={inputClass} value={password} maxLength={256} onChange={(event) => setPassword(event.target.value)} disabled={busy}/></label>
-      {exporting && <label className="grid gap-1 text-whx-label text-whx-soft">{uiText("Confirmar palavra-passe")}<input type="password" autoComplete="off" className={inputClass} value={confirmation} maxLength={256} onChange={(event) => setConfirmation(event.target.value)} disabled={busy}/></label>}
+      {!exporting && <label className="grid gap-1 text-whx-label text-whx-soft">{uiText("Nome da conta")}<Input className="!w-full" value={name} maxLength={80} onChange={(event) => setName(event.target.value)}/></label>}
+      <label className="grid gap-1 text-whx-label text-whx-soft">{uiText("Palavra-passe do ficheiro")}<Input type="password" autoComplete="off" className="!w-full" value={password} maxLength={256} onChange={(event) => setPassword(event.target.value)} disabled={busy}/></label>
+      {exporting && <label className="grid gap-1 text-whx-label text-whx-soft">{uiText("Confirmar palavra-passe")}<Input type="password" autoComplete="off" className="!w-full" value={confirmation} maxLength={256} onChange={(event) => setConfirmation(event.target.value)} disabled={busy}/></label>}
       <small className="text-whx-caption leading-relaxed text-whx-faint">{uiText("Esta palavra-passe protege o ficheiro; não é a palavra-passe do fornecedor. A partilha definitiva não impõe prazo nem limite de tokens.")}</small>
     </form>}
   </ConfirmationDialog>

@@ -13,7 +13,7 @@ it('translates tool states and keeps the empty task surface concise and actionab
   expect(screen.getByText('No tasks')).toBeTruthy()
   fireEvent.click(screen.getByRole('button', { name: 'Add task' }))
   expect(add).toHaveBeenCalledOnce()
-  expect(screen.getByText('Running')).toBeTruthy()
+  expect(screen.getByText('Active')).toBeTruthy()
   expect(document.querySelector('[data-empty-state] p')).toBeNull()
 })
 it('keeps settings introductions and decision warnings visible', () => {

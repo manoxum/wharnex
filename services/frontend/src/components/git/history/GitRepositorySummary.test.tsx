@@ -29,7 +29,7 @@ describe('GitRepositorySummary', () => {
     const list = screen.getByRole('list', { hidden: true }) as HTMLUListElement
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(list.hidden).toBe(true)
-    expect(screen.getByText('2 ligados')).toBeTruthy()
+    expect(screen.getByText('2 com remoto')).toBeTruthy()
 
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('true')

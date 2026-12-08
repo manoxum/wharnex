@@ -24,7 +24,7 @@ export function CreateProject({ parent, onBrowse, busy, onCreate, onBootstrap }:
   }
   return <form onSubmit={event => void submit(event)} className="grid gap-5 p-5 sm:p-6">
     <div className="grid gap-1"><strong className="text-whx-body font-semibold">Create a project</strong><p className="!m-0 text-whx-label text-whx-faint">Set the name and location. Your local Git repository is included.</p></div>
-    <Field label="Project name"><Input className="!h-10 !min-h-10" autoFocus aria-label="Project name" value={name} placeholder={withBrief ? suggested : 'my-project'} onChange={event => setName(event.target.value)} disabled={busy} autoComplete="off"/></Field>
+    <Field label="Project name"><Input autoFocus aria-label="Project name" value={name} placeholder={withBrief ? suggested : 'my-project'} onChange={event => setName(event.target.value)} disabled={busy} autoComplete="off"/></Field>
     <LocationField value={parent} onBrowse={onBrowse} busy={busy}/>
     {onBootstrap && <div className="grid gap-3 border-t border-whx-border-soft pt-4"><label className="flex items-center gap-2 text-whx-label"><input type="checkbox" checked={withBrief} disabled={busy} onChange={event => setWithBrief(event.target.checked)}/>Start with an idea</label>
       {withBrief && <div className="grid gap-3">

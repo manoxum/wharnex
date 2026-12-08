@@ -1,9 +1,13 @@
+import { applyUIPreferences } from '../../../src/lib/workspace/preferences/uiPreferences'
+import { setLocalePreference } from '../../../src/lib/workspace/localization'
 import { createRoot } from 'react-dom/client'
 import { GitDrawer } from '../../../src/components/git/review/GitDrawer'
 import { api } from '../../../src/lib/transport/http/api'
 import type { GitOverview, GitRepository, Session } from '../../../src/types'
 import '../../../src/styles/index.css'
 
+setLocalePreference('pt')
+applyUIPreferences({ theme: 'jetbrains-darcula', scale: 1 })
 const session = { id: 'git-visual-review', project_path: '/workspace/demo', state: 'ready' } as Session
 const repository = (path: string): GitRepository => ({ path, label: path || 'Superprojeto', root: !path, depth: path ? 1 : 0, available: true, initialized: true, detached: false })
 const inventory = [repository(''), repository('frontend'), repository('backend'), repository('docs-clean')]

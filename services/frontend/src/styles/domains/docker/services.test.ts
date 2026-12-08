@@ -9,12 +9,12 @@ import { tabButtonSource, tabBarSource } from '../../cascade/tabStyles'
 describe('Docker resource workbench', () => {
   it('owns its theme, accessible resource hierarchy, detail actions and responsive geometry', () => {
     expect(panel).toContain('@container flex h-full min-h-0 min-w-0 flex-col bg-whx-bg text-whx-text')
-    expect(catalogue).toContain('@min-[960px]:grid-cols-[minmax(0,1fr)_minmax(360px,32%)]')
+    expect(catalogue).toContain('@min-[960px]:grid-cols-[minmax(260px,38%)_minmax(0,1fr)]')
     expect(catalogue).toContain('grid-rows-[minmax(180px,1fr)_minmax(180px,1fr)]')
     expect(catalogue).toContain('@min-[960px]:grid-cols-[280px_minmax(0,1fr)]')
     expect(catalogue).toContain('gap-px bg-whx-border-soft')
     expect(catalogue).toContain('role="table"')
-    expect(catalogue).toContain('aria-label="Resource details"')
+    expect(catalogue).toContain('aria-label={uiText("Resource details")}')
     expect(chrome).toContain('!grid-cols-[12px_16px_minmax(0,1fr)_auto]')
     expect(chrome).toContain('aria-expanded={open}')
     expect(chrome).toContain('focus-visible:!outline-whx-focus')

@@ -1,6 +1,6 @@
 import { EditorSurface } from './presentation'
-import { appendDocument, mergeRestoredDocuments } from './files'
-import { useEditorNavigation } from './search/useEditorNavigation'
+import { appendDocument, loadEditorWorkspaceMemory, mergeRestoredDocuments, saveEditorWorkspaceMemory } from './files'
+import { replaceProjectMatches, useEditorNavigation } from './search'
 import { EditorTabs } from './EditorTabs'
 import { useDocumentActions, useEditorDocumentReorder } from './tabs'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -13,11 +13,12 @@ import { loadEditorGitDiff } from '../../../lib/editor/git'
 import { useEditorWorkingTree } from './git'
 import { EditorDiffDialog } from '../dialogs'
 import { dockerComposeRuntimeMarkers } from '../../../lib/editor/runtime/editorRuntimeMarkers'
-import type { DockerOverview, FileEntry, GitFileDiff, Session, TerminalRunInput, WorkspaceFile } from '../../../types'
+import type { DockerOverview, FileEntry, GitFileDiff, Session, TerminalRunInput, WorkspaceFile, WorkspaceSearchMatch } from '../../../types'
 import { CodeEditor } from './CodeEditor'
 import { ArtifactPreview } from '../../artifacts/explorer/ArtifactPreview'
-import { EditorSearchPalette, type EditorSearchMode } from './EditorSearchPalette'
+import { EditorSearchPalette } from './EditorSearchPalette'
 import { EditorContextBar } from './context'
+import { LocalHistoryDialog } from './history'
 import { EditorWelcomePanel } from './EditorWelcomePanel'
 
 type EditorDocument = WorkspaceFile & { draft: string }
@@ -61,7 +62,8 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
   const [gitDiffScope, setGitDiffScope] = useState<string>()
   const [gitDiffLoading, setGitDiffLoading] = useState(false)
   const [dockerOverview, setDockerOverview] = useState<DockerOverview>()
-  const [searchMode, setSearchMode] = useState<EditorSearchMode>()
+  const workspace = useRef<HTMLElement>(null)
+  const [historyPath, setHistoryPath] = useState<string>()
   const [revealLocation, setRevealLocation] = useState<{ path: string; line: number; column: number; nonce: number }>()
   // This workspace stays mounted (CSS-hidden) whenever another mode is
   // active, so an inline object literal here got a new identity on every one
@@ -145,8 +147,8 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
     setGitLineDiff(undefined)
     setGitDiffScope(undefined)
     setDockerOverview(undefined)
-    setSearchMode(undefined)
     setRevealLocation(undefined)
+    setHistoryPath(undefined)
     setRecentRuns(loadEditorRunHistory(session.project_path))
     failedAutosaveDraftsRef.current.clear()
     return () => {
@@ -192,7 +194,6 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
     window.addEventListener('beforeunload', guard)
     return () => window.removeEventListener('beforeunload', guard)
   }, [dirtyCount])
-
 
   useEffect(() => {
     const onWorkspaceMutation = (event: Event) => {
@@ -245,7 +246,7 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
     setRevealLocation((current) => ({ path, line, column: column || 1, nonce: (current?.nonce || 0) + 1 }))
   }
 
-  useEditorNavigation({ active, searchMode, setSearchMode, openPath, openNonce, openLocation, onOpen: openFile, onOpenAt: openFileAt })
+  const { search, setSearch } = useEditorNavigation({ active, sessionId: session.id, workspace, openPath, openNonce, openLocation, onOpen: openFile, onOpenAt: openFileAt })
 
   const save = useCallback(async (path: string): Promise<boolean> => {
     const saveKey = `${session.id}:${path}`
@@ -287,7 +288,6 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
     savePromisesRef.current.set(saveKey, operation)
     try { return await operation } finally { savePromisesRef.current.delete(saveKey) }
   }, [onError, refreshFiles, refreshGitState, session.id])
-
 
   useEffect(() => {
     const openPaths = new Set(documents.map((document) => document.path))
@@ -357,47 +357,46 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
 
   const documentActions = useDocumentActions({ projectPath: session.project_path, sessionID: session.id, documentsRef, setDocuments, activePath, setActivePath, setPreviewPaths, hiddenPaths: hiddenPathSet, save, reopen: openFile })
 
-  return <section className="editor-workspace !flex !h-full !min-h-0 !min-w-0 !flex-1 !bg-whx-bg">
+  async function replaceMatches(matches: WorkspaceSearchMatch[], replacement: string) {
+    const sessionId = session.id
+    const result = await replaceProjectMatches(sessionId, matches, replacement, {
+      canWrite: (path, sha256) => {
+        const document = documentsRef.current.find((item) => item.path === path)
+        return sessionIDRef.current === sessionId && !savePromisesRef.current.has(`${sessionId}:${path}`) &&
+          (!document || (document.draft === document.content && document.sha256 === sha256))
+      },
+      onSaved: (file, previousSHA) => {
+        if (sessionIDRef.current !== sessionId) return
+        const next = documentsRef.current.map((document) => {
+          if (document.path !== file.path || document.sha256 !== previousSHA || document.draft !== document.content) return document
+          return { ...file, draft: file.content }
+        })
+        documentsRef.current = next
+        setDocuments(next)
+      },
+    })
+    if (result.replaced && sessionIDRef.current === sessionId) {
+      window.dispatchEvent(new CustomEvent('wharnex:git-working-tree-changed'))
+    }
+    return result
+  }
+
+  return <section ref={workspace} className="editor-workspace !flex !h-full !min-h-0 !min-w-0 !flex-1 !bg-whx-bg">
     <EditorSurface>
         {visibleDocuments.length > 0 && !minimalSurface && <EditorTabs documents={visibleDocuments} activePath={activePath} savingPaths={savingPaths} gitByPath={gitByPath} surfaceMode={surfaceMode} onSelect={setActivePath} onClose={documentActions.close} onCloseScope={documentActions.close} pinnedPaths={documentActions.pinned} onTogglePin={documentActions.togglePin} onReopen={documentActions.canReopen ? documentActions.reopen : undefined} projectPath={session.project_path} onLocate={onLocateFile} onError={onError} onSave={save} onDetach={onDetachFile} onSplit={onSplitFile} onReorder={reorderDocuments} />}
         {selected ? <>
-          {!minimalSurface && <EditorContextBar cursor={cursor} byteSize={new Blob([selected.draft]).size} saveState={savingPaths.has(selected.path) ? 'Saving…' : selectedSaved ? 'Saved' : 'Unsaved'} onError={onError} path={selected.path} projectPath={session.project_path} gitFile={selectedGit} gitDiffDisabled={!selectedGit || gitDiffLoading || isBinaryPreview(selected.path) || selectedGit.kind === 'submodule' || selectedGit.kind === 'embedded_repository'} gitDiffLoading={gitDiffLoading} directRunOption={directRunOption} recentRunOptions={recentRunOptions} showPreviewToggle={isRichPreview(selected.path) && !isBinaryPreview(selected.path)} previewing={previewPaths.has(selected.path)} onLocate={onLocateFile ? () => onLocateFile(selected.path) : undefined} onShowGitDiff={() => void showGitDiff()} onRun={runAction} onTogglePreview={() => setPreviewPaths((items) => { const next = new Set(items); if (next.has(selected.path)) next.delete(selected.path); else next.add(selected.path); return next })}/>}
+          {!minimalSurface && <EditorContextBar cursor={cursor} byteSize={new Blob([selected.draft]).size} saveState={savingPaths.has(selected.path) ? 'Saving…' : selectedSaved ? 'Saved' : 'Unsaved'} onError={onError} path={selected.path} projectPath={session.project_path} gitFile={selectedGit} gitDiffDisabled={!selectedGit || gitDiffLoading || isBinaryPreview(selected.path) || selectedGit.kind === 'submodule' || selectedGit.kind === 'embedded_repository'} gitDiffLoading={gitDiffLoading} directRunOption={directRunOption} recentRunOptions={recentRunOptions} showPreviewToggle={isRichPreview(selected.path) && !isBinaryPreview(selected.path)} previewing={previewPaths.has(selected.path)} onLocate={onLocateFile ? () => onLocateFile(selected.path) : undefined} onShowGitDiff={() => void showGitDiff()} onShowHistory={isBinaryPreview(selected.path) ? undefined : () => setHistoryPath(selected.path)} onRun={runAction} onTogglePreview={() => setPreviewPaths((items) => { const next = new Set(items); if (next.has(selected.path)) next.delete(selected.path); else next.add(selected.path); return next })}/>}
           {previewPaths.has(selected.path) ? <div className="editor-rich-preview"><ArtifactPreview sessionId={session.id} path={selected.path} size={selected.size} url={api.filePreviewURL(session.id, selected.path)}/></div> : <CodeEditor path={selected.path} value={selected.draft} viewStateScope={session.project_path} onChange={updateDraft} onSave={() => void save(selected.path)} onCursorChange={setCursor} onRunSelection={runSelection} runActions={runOptions.map(({ id, label, line }) => ({ id, label, line }))} onRunAction={runAction} gitChanges={gitLineChanges} onGitChangeClick={showGitChange} runtimeMarkers={runtimeMarkers} revealLine={revealLocation?.path === selected.path ? revealLocation.line : undefined} revealColumn={revealLocation?.path === selected.path ? revealLocation.column : undefined} revealNonce={revealLocation?.path === selected.path ? revealLocation.nonce : 0} />}
 
-        </> : <EditorWelcomePanel onFindFile={() => setSearchMode('files')} onSearch={() => setSearchMode('project')}/>}
+        </> : <EditorWelcomePanel onFindFile={() => setSearch({ mode: 'files' })} onSearch={() => setSearch({ mode: 'project' })}/>}
     </EditorSurface>
-    {searchMode && <EditorSearchPalette mode={searchMode} sessionId={session.id} files={files} onClose={() => setSearchMode(undefined)} onOpen={(path, line, column) => void openFileAt(path, line, column)} />}
+    {search && <EditorSearchPalette key={search.mode} mode={search.mode} initialQuery={search.query} sessionId={session.id} files={files} onReplace={replaceMatches} onClose={() => setSearch(undefined)} onOpen={(path, line, column) => void openFileAt(path, line, column)} />}
+    {historyPath && <LocalHistoryDialog sessionId={session.id} path={historyPath} onClose={() => setHistoryPath(undefined)}/>}
     {gitDiff && <EditorDiffDialog sessionID={session.id} path={gitDiff.path} file={gitDiffFile} fragmentOnly={Boolean(gitDiffScope)} description={gitDiffScope || (selected?.draft !== selected?.content ? 'The comparison shows the saved file. Save to include your current draft.' : gitDiff.truncated ? 'Diff limited to 512 KiB.' : 'Working tree compared with HEAD.')} onClose={() => setGitDiff(undefined)}/>}
 
   </section>
 }
 
-
-const EDITOR_WORKSPACE_MEMORY_PREFIX = 'whx.editor.workspace.v1:'
-const MAX_PERSISTED_EDITOR_DRAFT = 512 * 1024
-
-type EditorWorkspaceMemory = { activePath: string; documents: Array<{ path: string; draft: string; sha256: string }> }
-
-function loadEditorWorkspaceMemory(projectPath: string): EditorWorkspaceMemory {
-  try {
-    const parsed = JSON.parse(localStorage.getItem(`${EDITOR_WORKSPACE_MEMORY_PREFIX}${projectPath}`) || '{}')
-    const documents = Array.isArray(parsed?.documents) ? parsed.documents.slice(0, 24).flatMap((value: unknown) => {
-      if (!value || typeof value !== 'object') return []
-      const item = value as Record<string, unknown>
-      const path = String(item.path || '').trim()
-      if (!path) return []
-      return [{ path: path.slice(0, 4096), draft: String(item.draft || '').slice(-MAX_PERSISTED_EDITOR_DRAFT), sha256: String(item.sha256 || '').slice(0, 128) }]
-    }) : []
-    return { activePath: String(parsed?.activePath || ''), documents }
-  } catch { return { activePath: '', documents: [] } }
-}
-
-function saveEditorWorkspaceMemory(projectPath: string, documents: EditorDocument[], activePath: string) {
-  try {
-    const persisted = documents.slice(0, 24).map((document) => ({ path: document.path, draft: document.draft.slice(-MAX_PERSISTED_EDITOR_DRAFT), sha256: document.sha256 }))
-    localStorage.setItem(`${EDITOR_WORKSPACE_MEMORY_PREFIX}${projectPath}`, JSON.stringify({ version: 1, activePath, documents: persisted }))
-  } catch { /* storage quota is best-effort */ }
-}
 
 function dockerComposeProjectForFile(overview: DockerOverview | undefined, projectRoot: string, path: string) {
   if (!overview) return undefined
@@ -409,7 +408,6 @@ function normalizeEditorPath(value: string) {
   const normalized = value.replaceAll('\\', '/').replace(/\/{2,}/g, '/')
   return normalized.length > 1 ? normalized.replace(/\/$/, '') : normalized
 }
-
 
 function messageOf(error: unknown) { if (error instanceof APIError || error instanceof Error) return error.message; return 'Erro inesperado' }
 function isRichPreview(path: string) { return /\.(md|mdx|markdown|html?|pdf|png|jpe?g|gif|webp|svg|bmp|avif|mp3|wav|ogg|m4a|aac|flac|mp4|webm|ogv|mov|m4v|docx?|xlsx?|pptx?|odt|ods|odp)$/i.test(path) }

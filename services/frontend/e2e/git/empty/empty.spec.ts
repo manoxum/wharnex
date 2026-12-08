@@ -1,0 +1,66 @@
+import { expect, test } from '@playwright/test'
+
+for (const [width, height] of [[1920, 1080], [1440, 900], [1280, 800], [390, 800]]) {
+  test(`clean Git canvas and review transitions at ${width}px`, async ({ page }, testInfo) => {
+    await page.setViewportSize({ width, height })
+    await page.goto('/e2e/git/empty/fixture.html')
+    await expect(page.getByRole('heading', { name: 'No changes to commit' })).toBeVisible()
+    await expect(page.getByRole('separator')).toHaveCount(0)
+    await expect(page.getByText('Latest commit', { exact: true })).toBeVisible()
+    await expect(page.getByRole('button', { name: 'Project repositories' })).toHaveCount(0)
+    await expect(page.getByRole('button', { name: 'Publish project' })).toBeVisible()
+    await expect(page.getByText('Diff preview', { exact: true })).toHaveCount(0)
+    await page.locator('[data-git-view]').screenshot({ path: testInfo.outputPath(`git-clean-${width}.png`) })
+    await page.getByRole('button', { name: 'Simulate file edit' }).click()
+    await page.getByRole('button', { name: 'Refresh Git status' }).click()
+    await expect(page.getByRole('searchbox')).toBeVisible()
+    await expect(page.getByText('Diff preview', { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: 'No changes to commit' })).toHaveCount(0)
+    if (width >= 880) await expect(page.getByRole('separator')).toBeVisible()
+    await page.locator('[data-git-view]').screenshot({ path: testInfo.outputPath(`git-files-${width}.png`) })
+    await page.getByRole('button', { name: 'Open diff for src/app.ts' }).click()
+    await expect(page.getByRole('dialog', { name: 'Diff de src/app.ts' })).toBeVisible()
+    await page.getByRole('button', { name: 'Simulate local commit' }).click()
+    await page.getByRole('button', { name: 'Refresh Git status' }).click()
+    await expect(page.getByRole('heading', { name: 'No changes to commit' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Diff de src/app.ts' })).toHaveCount(0)
+    await page.getByRole('button', { name: 'Review pending commits' }).click()
+    await expect(page.getByText('Local change 1', { exact: true })).toBeVisible()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width)
+  })
+}
+
+test('clean files keep outgoing commits visible and opening history never publishes them', async ({ page }) => {
+  const writes: string[] = []
+  page.on('request', request => { if (request.method() === 'POST') writes.push(request.url()) })
+  await page.goto('/e2e/git/empty/fixture.html?pending')
+  await expect(page.getByText('2 commit(s) to publish')).toBeVisible()
+  await page.getByRole('button', { name: 'View history' }).click()
+  await expect(page.getByText('Commit history', { exact: true })).toBeVisible()
+  expect(writes).toEqual([])
+})
+
+test('missing repository evidence stays neutral and the clean state follows Portuguese and light palettes', async ({ page }, testInfo) => {
+  await page.goto('/e2e/git/empty/fixture.html?unavailable')
+  await expect(page.getByRole('heading', { name: 'Project status incomplete' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'No changes to commit' })).toHaveCount(0)
+  await page.goto('/e2e/git/empty/fixture.html?lang=pt&light')
+  await expect(page.getByRole('heading', { name: 'Sem alterações por commitar' })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Ver histórico' })).toBeVisible()
+  await page.locator('[data-git-view]').screenshot({ path: testInfo.outputPath('git-clean-light.png') })
+})
+
+test('empty pending commits share the local changes canvas and offer read-only navigation', async ({ page }, testInfo) => {
+  await page.goto('/e2e/git/empty/fixture.html')
+  await page.getByRole('tab', { name: 'Pending commits', exact: true }).click()
+  await expect(page.getByRole('heading', { name: 'No commits to publish' })).toBeVisible()
+  await expect(page.getByText('Latest commit', { exact: true })).toBeVisible()
+  await expect(page.getByRole('button', { name: 'Push all', exact: true })).toHaveCount(0)
+  await expect(page.getByRole('button', { name: /Push selected/ })).toHaveCount(0)
+  await page.locator('[data-git-view]').screenshot({ path: testInfo.outputPath('git-pending-empty.png') })
+  await page.getByRole('button', { name: 'View local changes' }).click()
+  await expect(page.getByRole('heading', { name: 'No changes to commit' })).toBeVisible()
+  await page.getByRole('tab', { name: 'Pending commits', exact: true }).click()
+  await page.getByRole('button', { name: 'View history' }).click()
+  await expect(page.getByText('Commit history', { exact: true })).toBeVisible()
+})

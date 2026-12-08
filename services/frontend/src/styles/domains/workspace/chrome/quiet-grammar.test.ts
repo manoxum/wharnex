@@ -18,7 +18,7 @@ describe('quiet premium workbench design system', () => {
     expect(css).toContain('background: transparent')
     expect(css).toContain('.terminal-workspace:focus-within')
     expect(css).toContain('border-top-color: color-mix(in srgb, var(--theme-accent) 45%, var(--theme-border))')
-    expect(settingsPageSource).toContain('border-t border-whx-border-soft pt-6')
+    expect(settingsPageSource).toContain('gap-2 border-t border-whx-border-soft pt-4 first:border-t-0 first:pt-0')
     expect(roster).toContain('active !bg-whx-selection')
     expect(roster).toContain('!shadow-[inset_2px_0_var(--theme-tab-active)]')
   })

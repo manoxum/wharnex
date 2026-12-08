@@ -1,3 +1,4 @@
+import { interfaceLocale, translate as uiText } from '../../../../lib/workspace/localization'
 import type { GitContributionDay } from '../../../../types'
 
 export const CONTRIBUTION_CALENDAR_WEEKS = 53
@@ -21,7 +22,7 @@ export function buildContributionCalendar(days: GitContributionDay[]) {
   for (let week = 0; week < CONTRIBUTION_CALENDAR_WEEKS; week++) {
     const date = addUTCDays(start, week * 7)
     if (date.getUTCMonth() !== previousMonth) {
-      months.push({ label: new Intl.DateTimeFormat('pt-PT', { month: 'short', timeZone: 'UTC' }).format(date), column: week + 1 })
+      months.push({ label: new Intl.DateTimeFormat(interfaceLocale(), { month: 'short', timeZone: 'UTC' }).format(date), column: week + 1 })
       previousMonth = date.getUTCMonth()
     }
   }
@@ -70,16 +71,16 @@ export function contributorInitials(name: string) {
 }
 
 function formatContributionWeek(value: string) {
-  return new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(value))
+  return new Intl.DateTimeFormat(interfaceLocale(), { day: '2-digit', month: 'short', year: 'numeric', timeZone: 'UTC' }).format(new Date(value))
 }
 
 export function shortContributionDate(value: string) {
-  return new Intl.DateTimeFormat('pt-PT', { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(value))
+  return new Intl.DateTimeFormat(interfaceLocale(), { month: 'short', year: '2-digit', timeZone: 'UTC' }).format(new Date(value))
 }
 
 export function formatCommitDate(value: string) {
-  if (!value) return 'data desconhecida'
+  if (!value) return uiText('data desconhecida')
   const date = new Date(value)
   if (Number.isNaN(date.getTime())) return value
-  return new Intl.DateTimeFormat('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }).format(date)
+  return new Intl.DateTimeFormat(interfaceLocale(), { day: '2-digit', month: 'short', year: 'numeric' }).format(date)
 }

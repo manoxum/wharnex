@@ -1,3 +1,4 @@
+import { formatMessage } from '../../workspace/localization'
 import type { NativeSubagentQuery, NativeSubagentSnapshot } from '../subagents'
 import { desktopBridge } from '../../desktop/bridge/desktop'
 import type { CliEngine } from '../contracts'
@@ -53,9 +54,9 @@ export function formatTokens(value: number): string {
 export function formatReset(resetsAtSeconds: number | null, nowMs = Date.now()): string {
   if (!resetsAtSeconds) return ''
   const minutes = Math.max(0, Math.round((resetsAtSeconds * 1000 - nowMs) / 60_000))
-  if (minutes < 60) return `repõe em ${minutes} min`
-  if (minutes < 2_880) return `repõe em ${Math.round(minutes / 60)} h`
-  return `repõe em ${Math.round(minutes / 1_440)} d`
+  if (minutes < 60) return formatMessage('repõe em {count} min', { count: minutes })
+  if (minutes < 2_880) return formatMessage('repõe em {count} h', { count: Math.round(minutes / 60) })
+  return formatMessage('repõe em {count} d', { count: Math.round(minutes / 1_440) })
 }
 
 export async function listCliAccountsOnDisk(engine: CliEngine): Promise<string[]> {

@@ -16,9 +16,9 @@ async function renderPending() {
 describe('collective actions in pending changes', () => {
   it('hides clean submodules in changes, retains them in the complete inventory and filters pending commits', async () => {
     await renderPending()
-    fireEvent.click(screen.getByRole('button', { name: /Executar operações em/ }))
+    fireEvent.click(screen.getByRole('button', { name: /Repositórios do projeto/ }))
     expect(screen.queryByText('clean')).toBeNull()
-    expect(within(screen.getByLabelText('Repositórios do projeto')).getByText('module')).toBeTruthy()
+    expect(within(screen.getByRole('region', { name: 'Repositórios do projeto' })).getByText('module')).toBeTruthy()
     openChangesTab('Commits pendentes')
     await waitFor(() => expect(api.gitUnpushed).toHaveBeenCalledWith(session.id, 'module'))
     expect(api.gitUnpushed).not.toHaveBeenCalledWith(session.id, 'clean')

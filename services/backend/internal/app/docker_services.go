@@ -2,10 +2,12 @@ package app
 
 import (
 	"bufio"
+
 	"context"
 	"encoding/json"
 	"errors"
 	"fmt"
+	"kernl.local/harness/backend/internal/app/dockerhealth"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -32,21 +34,7 @@ const (
 
 var dockerIdentifierPattern = regexp.MustCompile(`^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$`)
 
-type DockerContainer struct {
-	ID             string `json:"id"`
-	Name           string `json:"name"`
-	Image          string `json:"image"`
-	State          string `json:"state"`
-	Condition      string `json:"condition"`
-	Status         string `json:"status"`
-	Ports          string `json:"ports,omitempty"`
-	Networks       string `json:"networks,omitempty"`
-	ComposeProject string `json:"compose_project,omitempty"`
-	ComposeService string `json:"compose_service,omitempty"`
-	ExitCode       int    `json:"exit_code,omitempty"`
-	Error          string `json:"error,omitempty"`
-	Protected      bool   `json:"protected,omitempty"`
-}
+type DockerContainer = dockerhealth.Container
 
 type DockerComposeService struct {
 	Name           string `json:"name"`
@@ -152,29 +140,7 @@ type dockerNetworkRow struct {
 	Internal any    `json:"Internal"`
 }
 
-type dockerContainerInspect struct {
-	ID     string `json:"Id"`
-	Image  string `json:"Image"`
-	Config struct {
-		Labels map[string]string `json:"Labels"`
-	} `json:"Config"`
-	State struct {
-		Status     string `json:"Status"`
-		Running    bool   `json:"Running"`
-		Paused     bool   `json:"Paused"`
-		Restarting bool   `json:"Restarting"`
-		OOMKilled  bool   `json:"OOMKilled"`
-		Dead       bool   `json:"Dead"`
-		ExitCode   int    `json:"ExitCode"`
-		Error      string `json:"Error"`
-	} `json:"State"`
-	Mounts []struct {
-		Name string `json:"Name"`
-	} `json:"Mounts"`
-	NetworkSettings struct {
-		Networks map[string]json.RawMessage `json:"Networks"`
-	} `json:"NetworkSettings"`
-}
+type dockerContainerInspect = dockerhealth.Inspection
 
 func (s *Service) DockerOverview(ctx context.Context, sessionID string) (DockerOverview, error) {
 	if err := s.requireDockerSession(sessionID); err != nil {
@@ -264,7 +230,7 @@ func buildDockerOverview(containerRows []dockerContainerRow, inspections []docke
 		condition := dockerContainerCondition(inspected, row.State)
 		container := DockerContainer{
 			ID: row.ID, Name: row.Names, Image: row.Image, State: row.State, Condition: condition, Status: row.Status,
-			Ports: row.Ports, Networks: row.Networks, ExitCode: inspected.State.ExitCode, Error: strings.TrimSpace(inspected.State.Error), Protected: protectedDockerTarget(row.ID),
+			ExpectedRunning: dockerhealth.ExpectedRunning(inspected), Ports: row.Ports, Networks: row.Networks, ExitCode: inspected.State.ExitCode, Error: strings.TrimSpace(inspected.State.Error), Protected: protectedDockerTarget(row.ID),
 		}
 		if labels != nil {
 			container.ComposeProject = strings.TrimSpace(labels["com.docker.compose.project"])
@@ -477,33 +443,7 @@ func dockerComposeRuntimeFromInspections(project string, inspections []dockerCon
 	return dockerComposeRuntime{}, fmt.Errorf("%w: %s", ErrDockerRedeployUnavailable, fallbackReason)
 }
 
-func dockerContainerCondition(inspected dockerContainerInspect, fallback string) string {
-	status := strings.ToLower(strings.TrimSpace(inspected.State.Status))
-	if strings.TrimSpace(inspected.State.Error) != "" || inspected.State.OOMKilled || inspected.State.Dead || (status == "exited" && inspected.State.ExitCode != 0) {
-		return "error"
-	}
-	if inspected.State.Restarting || status == "restarting" {
-		return "restarting"
-	}
-	if inspected.State.Paused || status == "paused" {
-		return "paused"
-	}
-	if inspected.State.Running || status == "running" {
-		return "running"
-	}
-	if status == "created" {
-		return "created"
-	}
-	fallback = strings.ToLower(strings.TrimSpace(fallback))
-	switch fallback {
-	case "running", "restarting", "paused", "created":
-		return fallback
-	case "dead":
-		return "error"
-	default:
-		return "stopped"
-	}
-}
+var dockerContainerCondition = dockerhealth.Condition
 
 func (s *Service) DockerContainerLogs(ctx context.Context, sessionID, containerID string, tail int) (DockerLogs, error) {
 	if err := s.requireDockerSession(sessionID); err != nil {

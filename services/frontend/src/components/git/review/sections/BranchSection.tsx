@@ -1,3 +1,4 @@
+import { translate as uiText, formatMessage } from "../../../../lib/workspace/localization"
 import { api } from '../../../../lib/transport/http/api'
 import { useEffect, useState } from 'react'
 import type { GitBranch } from '../../../../types'
@@ -32,14 +33,14 @@ export function BranchSection(props: BranchSectionProps) {
     return () => { alive = false }
   }, [sessionId, repository, remoteMergeTarget, localBranches, remoteBranches])
   const toggleRemoteMergeSource = (ref: string) => onRemoteMergeSourcesChange(remoteMergeSources.includes(ref) ? remoteMergeSources.filter((value) => value !== ref) : [...remoteMergeSources, ref])
-  return <section data-branch-manager className="grid min-w-0 content-start gap-3 p-3 text-whx-text">
-    <header className="flex min-w-0 flex-wrap items-center gap-3 rounded-xl border border-whx-border-soft bg-whx-surface px-4 py-3">
-      <span className="grid size-9 shrink-0 place-items-center rounded-xl bg-whx-accent/10 text-whx-accent"><Icon name="git" size={18}/></span>
-      <div className="grid min-w-0 flex-1 gap-1"><small className="text-whx-caption text-whx-faint">Current branch</small><strong className="truncate text-whx-body font-semibold" title={current}>{detached ? 'Detached HEAD' : current || 'No branch'}</strong><span className="truncate text-whx-caption text-whx-faint">{active?.upstream || 'No upstream configured'}</span></div>
-      {canSync && active && <div className="flex flex-wrap gap-2" role="group" aria-label="Sincronização da branch atual">
-        <Button icon="refresh" disabled={disabled} aria-label={`Fetch de ${defaultRemote}`} onClick={() => onFetch(defaultRemote)}>Fetch</Button>
-        <Button icon="arrow-down" disabled={disabled} aria-label={`Pull de ${active.name}`} onClick={() => onPull(defaultRemote,active.name)}>Pull</Button>
-        <Button icon="arrow-up" tone="primary" disabled={disabled} aria-label={`Push de ${active.name}`} onClick={() => onPush(defaultRemote,active.name,!active.has_upstream)}>Push{active.ahead > 0 ? ` · ${active.ahead}` : ''}</Button>
+  return <section data-branch-manager className="grid min-w-0 content-start gap-4 p-4 text-whx-text">
+    <header className="flex min-w-0 flex-wrap items-center gap-3 border-b border-whx-border-soft pb-3">
+      <span className="grid size-8 shrink-0 place-items-center rounded-md bg-whx-accent/10 text-whx-accent"><Icon name="git" size={18}/></span>
+      <div className="grid min-w-0 flex-1 gap-1"><small className="text-whx-caption text-whx-faint">{uiText("Current branch")}</small><strong className="truncate text-whx-body font-semibold" title={current}>{detached ? uiText('Detached HEAD') : current || uiText('No branch')}</strong><span className="truncate text-whx-caption text-whx-faint">{active?.upstream || uiText('No upstream configured')}</span></div>
+      {canSync && active && <div className="flex flex-wrap gap-1.5 [&_button]:!min-h-7 [&_button]:!px-2 [&_button]:!py-1 [&_button]:!text-whx-caption" role="group" aria-label={uiText("Sincronização da branch atual")}>
+        <Button icon="refresh" disabled={disabled} aria-label={formatMessage('Fetch de {name}', { name: defaultRemote })} onClick={() => onFetch(defaultRemote)}>{uiText("Fetch")}</Button>
+        <Button icon="arrow-down" disabled={disabled} aria-label={formatMessage('Pull de {name}', { name: active.name })} onClick={() => onPull(defaultRemote,active.name)}>{uiText("Pull")}</Button>
+        <Button icon="arrow-up" tone="primary" disabled={disabled} aria-label={formatMessage('Push de {name}', { name: active.name })} onClick={() => onPush(defaultRemote,active.name,!active.has_upstream)}>{uiText("Push")}{active.ahead > 0 ? ` · ${active.ahead}` : ''}</Button>
       </div>}
     </header>
     <BranchDirectory branches={[...localBranches,...remoteBranches]} disabled={disabled} allowCurrentSwitch={allowCurrentSwitch} onSwitch={onSwitch} onDelete={onDeleteBranch} onCopy={onCopyBranch}/>

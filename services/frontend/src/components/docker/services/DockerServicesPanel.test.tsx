@@ -1,3 +1,4 @@
+import { translate as uiText } from '../../../lib/workspace/localization'
 import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { api } from '../../../lib/transport/http/api'
@@ -16,7 +17,7 @@ const overview = {
 }
 
 function sectionButton(name: string) {
-  return screen.getByRole('tab', { name: new RegExp(`^${name}\\b`) })
+  return screen.getByRole('tab', { name: new RegExp(`^${uiText(name)}\\b`) })
 }
 
 function openSection(name: string) {
@@ -118,7 +119,7 @@ describe('DockerServicesPanel', () => {
     const warningMessage = screen.getByText('WARN retrying connection after timeout')
     expect(warningMessage.parentElement?.getAttribute('class') || '').toContain('level-warning')
     expect(document.querySelector('[data-docker-logs-active=true]')).toBeTruthy()
-    const search = screen.getByRole('searchbox', { name: 'Search container logs' })
+    const search = screen.getByRole('searchbox', { name: uiText('Search container logs') })
     fireEvent.change(search, { target: { value: 'database' } })
     expect(screen.queryByText('WARN retrying connection after timeout')).toBeNull()
     expect(screen.getByText('ERROR failed to connect to database')).toBeTruthy()
@@ -144,7 +145,7 @@ describe('DockerServicesPanel', () => {
     render(<DockerServicesPanel session={session} onClose={vi.fn()} onError={vi.fn()}/>)
 
     const tree = await screen.findByLabelText('Recursos Docker')
-    fireEvent.change(screen.getByLabelText('Filtrar recursos Docker'), { target: { value: 'project_data' } })
+    fireEvent.change(screen.getByLabelText(uiText('Filtrar recursos Docker')), { target: { value: 'project_data' } })
     expect(await within(tree).findByRole('button', { name: 'Ver detalhes do volume project_data' })).toBeTruthy()
     expect(within(tree).queryByRole('button', { name: 'Ver detalhes do container web' })).toBeNull()
     expect(screen.getByText('1 resultado')).toBeTruthy()
@@ -154,7 +155,7 @@ describe('DockerServicesPanel', () => {
     expect(screen.getByRole('toolbar', { name: 'Ações do volume project_data' })).toBeTruthy()
 
     fireEvent.click(screen.getByRole('button', { name: 'Limpar filtro' }))
-    fireEvent.change(screen.getByLabelText('Filtrar recursos Docker'), { target: { value: 'compose.yml' } })
+    fireEvent.change(screen.getByLabelText(uiText('Filtrar recursos Docker')), { target: { value: 'compose.yml' } })
     expect(await within(tree).findByRole('button', { name: 'Recolher Compose project' })).toBeTruthy()
     expect(within(tree).queryByText('compose.yml')).toBeNull()
     expect(within(tree).queryByLabelText(/Serviço .*:/)).toBeNull()

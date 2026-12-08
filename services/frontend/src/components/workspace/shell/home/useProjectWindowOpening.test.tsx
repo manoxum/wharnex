@@ -1,5 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
+import { loadProjectOpeningPreference } from '../../../../lib/workspace/preferences/projectOpening'
+import { setLocalePreference } from '../../../../lib/workspace/localization'
 import { useProjectWindowOpening } from './useProjectWindowOpening'
 
 function Fixture() {
@@ -22,7 +24,8 @@ function show() {
   return { open, focusProject, projects }
 }
 
-afterEach(() => { delete window.wharnessDesktop; window.localStorage.clear() })
+beforeEach(() => { localStorage.clear(); setLocalePreference('pt') })
+afterEach(() => { delete window.wharnessDesktop })
 
 it.each([
   ['Substituir a janela atual', true],
@@ -42,22 +45,29 @@ it('allows canceling without opening another window', async () => {
   expect(open).not.toHaveBeenCalled()
 })
 
-it('remembers the choice when "Não perguntar novamente" is ticked and stops asking', async () => {
+it.each([
+  ['Substituir a janela atual', true, 'replace'],
+  ['Abrir numa nova janela', false, 'new-window'],
+] as const)('remembers %s and skips the prompt next time', async (label, replaceCurrent, preference) => {
   const { open } = show()
   await screen.findByRole('alertdialog', { name: 'Abrir projeto' })
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Não perguntar novamente' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Abrir numa nova janela' }))
-  await waitFor(() => expect(open).toHaveBeenCalledExactlyOnceWith({ projectPath: '/work/next', replaceCurrent: false }))
+  fireEvent.click(screen.getByRole('switch', { name: 'Usar esta opção como predefinição' }))
+  fireEvent.click(screen.getByRole('button', { name: label }))
+  await waitFor(() => expect(open).toHaveBeenCalledExactlyOnceWith({ projectPath: '/work/next', replaceCurrent }))
+  expect(loadProjectOpeningPreference()).toBe(preference)
+
   fireEvent.click(screen.getByRole('button', { name: 'Choose project' }))
   await waitFor(() => expect(open).toHaveBeenCalledTimes(2))
-  expect(screen.queryByRole('alertdialog')).toBeNull()
+  expect(open).toHaveBeenLastCalledWith({ projectPath: '/work/next', replaceCurrent })
+  expect(screen.queryByRole('alertdialog', { name: 'Abrir projeto' })).toBeNull()
 })
 
-it('does not remember anything when the dialog is canceled', async () => {
-  show()
+it('does not save the preference when the dialog is canceled', async () => {
+  const { open } = show()
   await screen.findByRole('alertdialog', { name: 'Abrir projeto' })
-  fireEvent.click(screen.getByRole('checkbox', { name: 'Não perguntar novamente' }))
+  fireEvent.click(screen.getByRole('switch', { name: 'Usar esta opção como predefinição' }))
   fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
-  expect(window.localStorage.getItem('whx.project-open.remembered-choice.v1')).toBeNull()
+  expect(loadProjectOpeningPreference()).toBe('ask')
+  expect(open).not.toHaveBeenCalled()
 })

@@ -91,6 +91,8 @@ func Write(root, rel, content, expectedSHA string) (File, error) {
 		}
 	} else if !os.IsNotExist(err) {
 		return File{}, err
+	} else if expectedSHA != "" {
+		return File{}, errors.New("file was removed from disk; reopen before saving")
 	}
 
 	parent := filepath.Dir(path)

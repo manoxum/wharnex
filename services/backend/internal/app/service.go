@@ -103,6 +103,7 @@ const maxRetainedProjectRevisions = 512
 const maxRetainedBaselineNotices = 200
 
 type Service struct {
+	EditorHistory           *workspaceediting.History
 	integrationRecovery     integrationRecoveryLedger
 	store                   *session.Store
 	bus                     *audit.Bus
@@ -3909,19 +3910,11 @@ func (s *Service) OpenFilePreview(sessionID, path string) (*os.File, os.FileInfo
 }
 
 func (s *Service) WriteFile(sessionID, path, content, expectedSHA string) (workspacefs.File, error) {
-	item, err := s.store.Get(sessionID)
+	target, err := s.workspaceEditingTargets(sessionID)
 	if err != nil {
 		return workspacefs.File{}, err
 	}
-	file, err := workspacefs.Write(item.ProjectPath, path, content, expectedSHA)
-	if err != nil {
-		return workspacefs.File{}, err
-	}
-	if workspace, ok := s.devspace(sessionID); ok {
-		_, _ = workspacefs.Write(workspace.Path, path, content, "")
-	}
-	s.bus.Publish(sessionID, "editor.file_saved", map[string]any{"path": path, "sha256": file.SHA256})
-	return file, nil
+	return s.EditorHistory.Save(target, path, content, expectedSHA)
 }
 
 func (s *Service) workspaceEditingTargets(sessionID string) (workspaceediting.Targets, error) {

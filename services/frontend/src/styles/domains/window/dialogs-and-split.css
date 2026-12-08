@@ -36,7 +36,6 @@
 .project-link-empty { min-height: 128px; display: grid; place-items: center; align-content: center; gap: 8px; border: 1px dashed var(--theme-border, #cfd4ca); border-radius: 12px; color: var(--theme-text-muted, #747b70); font-size: calc(9px * var(--ui-font-scale)); }
 .project-link-form { display: grid; align-content: start; gap: 8px; }
 .project-link-form label { color: var(--theme-text-soft, #4d5548); font-size: calc(8.5px * var(--ui-font-scale)); font-weight: 650; }
-.project-link-form > input,.project-link-form .path-picker-row input { min-height: 38px; border: 1px solid var(--theme-border, #cfd4ca); border-radius: 9px; background: var(--theme-bg, #f1f3ed); color: var(--theme-text, #283024); }
 .project-link-form .primary-button { width: fit-content; min-width: 150px; margin-top: 6px; }
 .project-link-error { margin: 0 20px 12px; padding: 8px 10px; border: 1px solid color-mix(in srgb, var(--danger) 40%, var(--theme-border)); border-radius: 8px; background: color-mix(in srgb, var(--danger) 8%, var(--theme-surface)); color: var(--theme-text-soft); font-size: calc(8.4px * var(--ui-font-scale)); }
 .project-link-actions { padding: 11px 14px 14px; display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 8px; border-top: 1px solid var(--theme-border-soft, #e0e3db); background: var(--theme-bg, #f1f3ed); }

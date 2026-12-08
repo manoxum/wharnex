@@ -5,8 +5,8 @@ import { createPortal } from 'react-dom'
 import { Icon, type IconName } from '../chrome/Icon'
 import { Button } from '../workbench'
 export type ConfirmationAction = { label: string; description?: string; icon?: IconName; tone?: 'neutral' | 'primary' | 'danger'; run: () => void }
-export function ConfirmationDialog({ title, description, icon = 'info', busy = false, error, actions, children, onCancel, initialAction = 0, compact = false }: {
-  title: string; description: string; icon?: IconName; busy?: boolean; error?: string; actions: ConfirmationAction[]; children?: ReactNode; onCancel: () => void; initialAction?: number; compact?: boolean
+export function ConfirmationDialog({ title, description, icon = 'info', busy = false, error, actions, children, footerAccessory, onCancel, initialAction = 0, compact = false }: {
+  title: string; description: string; icon?: IconName; busy?: boolean; error?: string; actions: ConfirmationAction[]; children?: ReactNode; footerAccessory?: ReactNode; onCancel: () => void; initialAction?: number; compact?: boolean
 }) {
   const t = useTranslation()
   const root = useRef<HTMLElement>(null)
@@ -43,7 +43,7 @@ export function ConfirmationDialog({ title, description, icon = 'info', busy = f
           {action.icon && <Icon name={action.icon} size={16}/>}<span className="grid gap-1"><strong className="text-whx-label font-medium">{action.label}</strong>{action.description && <small className="text-whx-caption leading-relaxed text-whx-faint">{action.description}</small>}</span>
         </button> : <Button key={action.label} data-confirmation-action tone={action.tone} icon={busy && action.tone === 'primary' ? 'refresh' : action.icon} disabled={busy} onClick={action.run}>{action.label}</Button>)}
       </div>
-      {choices && <div className="flex justify-end border-t border-whx-border-soft pt-2"><Button disabled={busy} onClick={onCancel}>{t('Cancelar')}</Button></div>}
+      {choices && <div className="flex flex-wrap items-center justify-end gap-2 border-t border-whx-border-soft pt-2">{footerAccessory && <div className="mr-auto">{footerAccessory}</div>}<Button disabled={busy} onClick={onCancel}>{t('Cancelar')}</Button></div>}
     </section>
   </div>, document.body)
 }

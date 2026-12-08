@@ -37,7 +37,6 @@ import (
 	"kernl.local/harness/backend/internal/transport/httpapi/workspacetranscript"
 	uitestinghttp "kernl.local/harness/backend/internal/uitesting/httpapi"
 	"kernl.local/harness/backend/internal/utility"
-	"kernl.local/harness/backend/internal/workspacefs"
 )
 
 type API struct {
@@ -233,8 +232,11 @@ func New(service *app.Service, store *session.Store, bus *audit.Bus, cfg config.
 	mux.HandleFunc("PUT /api/sessions/{id}/project-config", a.updateProjectConfig)
 	workspaceediting.MountListing(mux, a.store)
 	workspaceediting.Mount(mux, service)
+	if service != nil {
+		workspaceediting.MountHistory(mux, service.EditorHistory)
+	}
 	mux.HandleFunc("GET /api/sessions/{id}/file", a.readFile)
-	mux.HandleFunc("POST /api/sessions/{id}/search", a.searchWorkspace)
+	workspaceediting.MountSearch(mux, service, decodeJSON)
 	mux.HandleFunc("GET /api/sessions/{id}/file/preview", a.previewFile)
 	mux.HandleFunc("PUT /api/sessions/{id}/file", a.writeFile)
 	a.registerCLIRoutes(mux)
@@ -1612,28 +1614,6 @@ func (a *API) readFile(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	writeJSON(w, http.StatusOK, file)
-}
-
-func (a *API) searchWorkspace(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Query         string `json:"query"`
-		CaseSensitive bool   `json:"case_sensitive"`
-		Regex         bool   `json:"regex"`
-		WholeWord     bool   `json:"whole_word"`
-		Fuzzy         bool   `json:"fuzzy"`
-		Limit         int    `json:"limit"`
-	}
-	if !decodeJSON(w, r, &body) {
-		return
-	}
-	result, err := a.service.SearchWorkspace(r.PathValue("id"), workspacefs.SearchOptions{
-		Query: body.Query, CaseSensitive: body.CaseSensitive, Regex: body.Regex, WholeWord: body.WholeWord, Fuzzy: body.Fuzzy, Limit: body.Limit,
-	})
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "workspace_search_failed", err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, result)
 }
 
 func (a *API) previewFile(w http.ResponseWriter, r *http.Request) {

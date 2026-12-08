@@ -51,3 +51,21 @@ export function runActionDecorations(runActions: RunAction[], lineCount: number)
     }]
   })
 }
+
+export function embeddedCodeDecorations(model: Monaco.editor.ITextModel): Monaco.editor.IModelDeltaDecoration[] {
+  const decorations: Monaco.editor.IModelDeltaDecoration[] = []
+  const expression = /\b(html|sql|css|graphql)\s*`([\s\S]*?)`/gi
+  for (const match of model.getValue().matchAll(expression)) {
+    const offset = match.index + match[0].indexOf('`') + 1
+    const start = model.getPositionAt(offset)
+    const end = model.getPositionAt(offset + match[2].length)
+    decorations.push({
+      range: new monaco.Range(start.lineNumber, start.column, end.lineNumber, end.column),
+      options: {
+        inlineClassName: `embedded-code-scope embedded-code-${match[1].toLowerCase()}`,
+        hoverMessage: { value: `${match[1].toUpperCase()} incorporado` },
+      },
+    })
+  }
+  return decorations
+}

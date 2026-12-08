@@ -12,7 +12,7 @@ it('exposes account export with a named secret-input request and no credential b
   Object.defineProperty(window, 'wharnessDesktop', { configurable: true, value: { cliUsage: { read, accounts: async () => [], exportSession } } })
   render(<CliAccountsDrawer activeEngine="codex"/>)
   fireEvent.click(await screen.findByRole('button', { name: 'Predefinida: detalhes' }))
-  fireEvent.click(await screen.findByRole('button', { name: 'Exportar sessão' }))
+  fireEvent.click(await screen.findByRole('button', { name: 'Gerir sessão' })); fireEvent.click(screen.getByRole('button', { name: 'Exportar sessão' }))
   fireEvent.change(screen.getByLabelText('Palavra-passe do ficheiro'), { target: { value: password } })
   fireEvent.change(screen.getByLabelText('Confirmar palavra-passe'), { target: { value: password } })
   fireEvent.click(screen.getByRole('button', { name: 'Exportar ficheiro' }))

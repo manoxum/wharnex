@@ -1,3 +1,4 @@
+import { composeHealth, composeHealthSummary } from '../presentation/composeHealth'
 import type { DockerComposeProject, DockerComposeService, DockerContainer, DockerImage, DockerNetwork, DockerOverview, DockerVolume } from '../../../../types'
 export type DockerSelection = { kind: 'container' | 'image' | 'volume' | 'network'; key: string }
 export type DockerSectionKey = 'compose' | 'containers' | 'images' | 'volumes' | 'networks'
@@ -75,13 +76,12 @@ export function dockerNetworkBuiltIn(network: DockerNetwork) { return ['bridge',
 
 export function dockerUsageDescription(inUse: boolean, count = 0) { return inUse ? `${count || 1} container${count === 1 ? '' : 's'} associado${count === 1 ? '' : 's'}` : 'Sem containers associados' }
 
-export function dockerComposeTone(project: DockerComposeProject) { if (project.error_count > 0) return 'error'; if (project.container_count > 0 && project.running_count === project.container_count) return 'running'; if (project.running_count > 0) return 'warning'; return 'stopped' }
-
-export function composeSummary(project: DockerComposeProject) { return `${project.running_count}/${project.container_count} running${project.error_count ? ` · ${project.error_count} erro` : ''}` }
+export const dockerComposeTone = composeHealth
+export const composeSummary = composeHealthSummary
 
 export function dockerComposeServiceStatus(service: DockerComposeService): { tone: 'running' | 'warning' | 'error' | 'stopped'; label: string; detail: string } {
   if (service.error_count > 0) return { tone: 'error', label: 'Erro', detail: `${service.error_count} com erro · ${service.container_count} container${service.container_count === 1 ? '' : 's'}` }
-  if (service.running_count > 0) return { tone: service.running_count === service.container_count ? 'running' : 'warning', label: 'Ativo', detail: `${service.running_count}/${service.container_count} container${service.container_count === 1 ? '' : 's'} ativo${service.running_count === 1 ? '' : 's'}` }
+  if (service.running_count > 0) return { tone: 'running', label: 'Ativo', detail: `${service.running_count}/${service.container_count} container${service.container_count === 1 ? '' : 's'} ativo${service.running_count === 1 ? '' : 's'}` }
   if (service.container_count > 0) return { tone: 'stopped', label: 'Parado', detail: `${service.container_count} container${service.container_count === 1 ? '' : 's'} parado${service.container_count === 1 ? '' : 's'}` }
   return { tone: 'stopped', label: 'Sem container', detail: 'Definido no YAML, sem container criado' }
 }

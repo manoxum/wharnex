@@ -1,3 +1,4 @@
+import { ReleaseInventory } from './inventory'
 import { useState } from 'react'
 import { createPortal } from 'react-dom'
 import type { GitBranch, GitOverview } from '../../../types'
@@ -48,13 +49,7 @@ export function GitReleasePanel({ tags, branches, projectVersion, disabled, onCo
   }
 
   return <>
-    <div className="git-release-library">
-      <div className="git-release-library-heading">
-        <div className="git-release-library-title"><span className="git-release-library-icon"><Icon name="package" size={15}/></span><div><span>Publicações</span><strong>Tags e releases</strong><small>Histórico local das tags criadas para este projeto.</small></div></div>
-        <div className="git-release-library-actions">{projectVersion && <span className="git-release-version-chip" title="Versão atual do projeto"><Icon name="package" size={11}/>{projectVersion}</span>}<button type="button" className="git-action primary git-release-new" disabled={disabled} onClick={() => setOpen(true)}><Icon name="plus" size={12}/>Nova release</button></div>
-      </div>
-      {tags.length === 0 ? <div className="git-release-empty"><span><Icon name="package" size={16}/></span><div><strong>Ainda não existem tags</strong><small>Cria uma release para publicar a versão atual e ela aparecerá aqui.</small></div></div> : <ul className="git-release-list">{tags.map((tag) => <li key={tag.name}><span className="git-release-list-icon"><Icon name="package" size={13}/></span><span className="git-release-list-copy"><strong>{tag.name}</strong><small>{tag.created_at ? new Date(tag.created_at).toLocaleDateString('pt-PT', { day: '2-digit', month: 'short', year: 'numeric' }) : 'Tag local'} · {tag.commit_sha.slice(0, 8)}</small></span><span className="git-release-list-state"><Icon name="check" size={10}/>Tag</span><button type="button" className="git-inline-copy git-release-copy" aria-label={`Copiar tag ${tag.name}`} title="Copiar tag" onClick={() => onCopyTag(tag.name)}><Icon name="copy" size={11}/></button></li>)}</ul>}
-    </div>
+    <ReleaseInventory tags={tags} version={projectVersion} disabled={disabled} onNew={() => setOpen(true)} onCopy={onCopyTag}/>
     {open && createPortal(<InternalWindow title="Criar nova release" onClose={() => setOpen(false)} layerClassName="git-diff-backdrop git-release-backdrop">
       <div className="git-release-modal" role="dialog" aria-modal="false" aria-label="Criar nova release">
         <header className="git-release-modal-header"><div><span className="panel-kicker">Publicação</span><strong>Preparar uma nova release</strong><small>A tag nasce da versão do projeto e do commit da branch remota selecionada.</small></div><button type="button" className="agent-drawer-icon" onClick={() => setOpen(false)} aria-label="Fechar criação de release"><Icon name="close" size={13}/></button></header>

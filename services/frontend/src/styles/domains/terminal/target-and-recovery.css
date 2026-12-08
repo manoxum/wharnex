@@ -21,7 +21,6 @@
 .project-picker-button small { color: #83887d; font-size: calc(9px * var(--ui-font-scale)); }
 .provision-form { margin-top: 16px; max-width: 670px; display: grid; grid-template-columns: 1fr; gap: 8px; }
 .provision-form label { margin: 7px 0 0; }
-.provision-form > input, .path-picker-row input { height: 42px; }
 .path-picker-row { display: grid; grid-template-columns: 1fr auto; gap: 7px; }
 .path-picker-row button { min-width: 96px; border: 1px solid #cfd2c7; border-radius: 9px; background: #f0f2eb; color: #474c42; display: inline-flex; align-items: center; justify-content: center; gap: 6px; font-size: calc(10px * var(--ui-font-scale)); cursor: pointer; }
 .optional-label { color: #969b90; font-weight: 400; }

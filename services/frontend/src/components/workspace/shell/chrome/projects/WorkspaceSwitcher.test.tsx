@@ -1,7 +1,7 @@
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { createRef } from 'react'
 import { beforeEach, expect, it, vi } from 'vitest'
-import { LocaleRoot, setLocalePreference } from '../../../../../lib/workspace/localization'
+import { LocaleRoot, setLocalePreference, translate as uiText, formatMessage } from '../../../../../lib/workspace/localization'
 import { WorkspaceSwitcher } from './WorkspaceSwitcher'
 beforeEach(() => { localStorage.clear(); setLocalePreference('pt') })
 function setup() {
@@ -23,7 +23,7 @@ it('persists favorites and separates close, recent removal, opening and other-wi
   const view = setup()
   fireEvent.click(screen.getByRole('button', { name: 'Project actions for two' }))
   fireEvent.click(screen.getByRole('button', { name: 'Fixar projeto two' }))
-  fireEvent.click(screen.getByRole('button', { name: 'Back to projects' }))
+  fireEvent.click(screen.getByRole('button', { name: uiText('Back to projects') }))
   expect(JSON.parse(localStorage.getItem('wharnex.workspace.favorites.v1')!)).toEqual(['/work/two'])
   fireEvent.click(screen.getByRole('button', { name: 'Project actions for one' }))
   fireEvent.click(screen.getByRole('button', { name: 'Desvincular one pelo menu de projetos' }))
@@ -56,7 +56,7 @@ it('copies the original full path from project actions without opening or closin
     const view=setup()
     fireEvent.click(screen.getByRole('button',{name:'Project actions for one'}))
     expect(screen.getByText('/work/one',{selector:'code'})).toBeTruthy()
-    fireEvent.click(screen.getByRole('button',{name:'Copy path for one'}))
+    fireEvent.click(screen.getByRole('button',{name:formatMessage('Copy path for {name}', {name:'one'})}))
     await waitFor(()=>expect(writeText).toHaveBeenCalledWith('/work/one'))
     expect(view.onOpen).not.toHaveBeenCalled();expect(view.onUnbind).not.toHaveBeenCalled()
   }finally{Object.defineProperty(navigator,'clipboard',{configurable:true,value:old})}

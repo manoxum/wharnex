@@ -112,3 +112,32 @@ describe('AgentProjectExplorer', () => {
   })
 
 })
+
+it('moves Explorer selection to the located file without reopening it or stealing later selections', async () => {
+  const files = [
+    { path: 'existing.ts', name: 'existing.ts', kind: 'file' as const, size: 1 },
+    { path: 'src/nested/target.ts', name: 'target.ts', kind: 'file' as const, size: 1 },
+  ]
+  const list = vi.spyOn(api, 'listFiles').mockImplementation(async () => ({ files: [...files] }))
+  vi.spyOn(api, 'gitOverview').mockResolvedValue(overview())
+  const onOpen = vi.fn()
+  const props = { session, onOpen, onError: vi.fn(), onClose: vi.fn() }
+  const view = render(<AgentProjectExplorer {...props}/>)
+  const existing = await screen.findByRole('button', { name: 'Abrir existing.ts' })
+  fireEvent.click(existing)
+  expect(existing.dataset.selected).toBe('true')
+  onOpen.mockClear()
+
+  view.rerender(<AgentProjectExplorer {...props} revealPath="src/nested/target.ts" revealNonce={1}/>)
+  const target = await screen.findByRole('button', { name: 'Abrir src/nested/target.ts' })
+  expect(target.dataset.selected).toBe('true')
+  expect(existing.dataset.selected).toBe('false')
+  await waitFor(() => expect(document.activeElement).toBe(target))
+  expect(onOpen).not.toHaveBeenCalled()
+
+  fireEvent.click(existing)
+  fireEvent.click(screen.getByRole('button', { name: 'Atualizar ficheiros' }))
+  await waitFor(() => expect(list).toHaveBeenCalledTimes(2))
+  expect(existing.dataset.selected).toBe('true')
+  expect(target.dataset.selected).toBe('false')
+})

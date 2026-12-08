@@ -1,5 +1,13 @@
 /** English-authored interface messages, with explicit Portuguese translations. */
 export const accountBrowser: Record<string, string> = {
+  'Usage limits': 'Limites de utilização',
+  'Token activity': 'Atividade em tokens',
+  'Tokens': 'Tokens',
+  'Daily token usage': 'Consumo diário de tokens',
+  'Manage session': 'Gerir sessão',
+  'Resets in {count} min': 'repõe em {count} min',
+  'Resets in {count} h': 'repõe em {count} h',
+  'Resets in {count} d': 'repõe em {count} d',
   'Account list': 'Lista de contas',
   'Find account': 'Procurar conta',
   'Find an account…': 'Procurar uma conta…',

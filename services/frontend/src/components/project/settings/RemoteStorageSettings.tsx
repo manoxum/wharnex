@@ -1,5 +1,5 @@
 import { Button, EmptyState } from '../../presentation/workbench'
-import { ConnectionSettingsFrame, ConnectionSaveBar, ConnectionStatus } from './connections'
+import { ConnectionSettingsFrame, ConnectionSaveBar, ConnectionStatus, ConnectionEmpty } from './connections'
 import { useEffect, useState } from 'react'
 import type { ReactNode } from 'react'
 import { api } from '../../../lib/transport/http/api'
@@ -121,12 +121,12 @@ export function RemoteStorageSettings({ onError }: { onError: (message: string) 
   if (!instances || !providers) return loadingError ? <EmptyState icon="alert" title="Não foi possível carregar os providers" description={loadingError} action={<Button icon="refresh" onClick={() => setRevision((value) => value + 1)}>Tentar novamente</Button>}/>
     : <p className="p-6 text-whx-label text-whx-faint" role="status">A carregar providers…</p>
 
-  return <ConnectionSettingsFrame title="Contas de armazenamento" description="Estas contas permanecem configuradas para funcionalidades de storage. Não participam no transporte de pedidos para o ChatGPT." notice={<>Credenciais ficam na configuração privada do rclone e nunca entram no projeto ou no prompt. Objetos remotos são removidos após <strong>7 dias</strong>.</>} catalogOpen={showCatalog} onCatalog={() => setShowCatalog((value) => !value)}>
+  return <ConnectionSettingsFrame catalogLabel={instances.length ? "Adicionar provider" : "Escolher provider"} title="Contas de armazenamento" description="Estas contas permanecem configuradas para funcionalidades de storage. Não participam no transporte de pedidos para o ChatGPT." notice="As credenciais ficam na configuração privada do rclone e nunca entram no projeto ou no prompt. Objetos remotos são removidos após 7 dias." catalogOpen={showCatalog} onCatalog={() => setShowCatalog((value) => !value)}>
     {saved ? <ConnectionStatus warning>{cleanupWarning ? 'Reinicie para ativar. Algumas credenciais antigas não puderam ser removidas automaticamente.' : 'Reinicie o Wharnex para ativar o novo pool.'}</ConnectionStatus> : null}
     {showCatalog ? <ProviderCatalog providers={providers} onSelect={addInstance}/> : null}
 
     <div className="remote-instance-list">
-      {instances.length === 0 && !showCatalog ? <div className="remote-storage-empty"><Icon name="network" size={26}/><strong>Sem storage remoto configurado</strong><span>Pode adicionar drivers agora e escolher a finalidade deles numa funcionalidade futura.</span><button className="primary-button" onClick={() => setShowCatalog(true)}><Icon name="plus" size={14}/> Escolher provider</button></div> : null}
+      {instances.length === 0 && !showCatalog ? <ConnectionEmpty title="Sem storage remoto configurado" description="Pode adicionar uma conta pelo catálogo de providers."/> : null}
       {instances.map((instance, index) => {
         const provider = providers.find(({ id }) => id === instance.provider) || legacyProvider(instance.provider)
         const connected = Boolean(instance.rclone_remote) || instance.provider === 'http' || instance.provider === 'trycloudflare'

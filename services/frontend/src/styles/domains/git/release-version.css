@@ -63,8 +63,6 @@
   .git-release-fields { grid-template-columns: 1fr; }
 }
 @media (max-width: 820px) {
-  .git-release-library-heading { align-items: flex-start; flex-direction: column; }
-  .git-release-library-actions { width: 100%; justify-content: space-between; }
   .git-release-hero { grid-template-columns: 36px minmax(0, 1fr); }
   .git-release-readiness { grid-column: 2; justify-self: start; }
   .git-release-notes-heading { align-items: flex-start; flex-direction: column; }
@@ -75,9 +73,6 @@
   .git-release-backdrop { padding: 8px; }
   .git-release-modal { max-height: calc(100dvh - 16px); border-radius: 10px; }
   .git-release-modal-header small { display: none; }
-  .git-release-list li { grid-template-columns: 28px minmax(0, 1fr) 26px; }
-  .git-release-list-state { display: none; }
-  .git-release-version-chip { display: none; }
   .git-release-hero { grid-template-columns: 1fr; }
   .git-release-hero-icon { display: none; }
   .git-release-readiness { grid-column: 1; }

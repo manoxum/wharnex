@@ -59,7 +59,7 @@ describe('CliAccountsDrawer', () => {
     const item = document.querySelector('[data-account]:has(button[title])') as HTMLElement
     fireEvent.click(item.querySelector('button[title^="A CLI deste chat passa a usar esta conta no"]') as HTMLButtonElement)
     expect(onUse).toHaveBeenCalledWith(expect.stringMatching(/^account-/))
-    fireEvent.click(Array.from(item.querySelectorAll('button')).find((button) => button.textContent === 'Remover') as HTMLButtonElement)
+    fireEvent.click(screen.getByRole('button', { name: 'Gerir sessão' })); fireEvent.click(screen.getByRole('button', { name: 'Remover' }))
     fireEvent.click(await screen.findByRole('button', { name: 'Confirmar remoção' }))
     await waitFor(() => expect(screen.queryByText('Extra')).toBeNull())
   })
@@ -106,7 +106,7 @@ describe('compact account list', () => {
     expect(screen.queryByRole('button', { name: 'Reentrar' })).toBeNull()
     fireEvent.click(toggle)
     expect(screen.getByRole('button', { name: 'Todas as contas' })).toBeTruthy()
-    expect(await screen.findByRole('button', { name: 'Reentrar' })).toBeTruthy()
+    fireEvent.click(await screen.findByRole('button', { name: 'Gerir sessão' })); expect(screen.getByRole('button', { name: 'Reentrar' })).toBeTruthy()
   })
 
   it('offers a one-click "Usar" for another signed-in account', async () => {
@@ -124,7 +124,7 @@ describe('signing out and removing', () => {
   it('signs an account out only after an inline confirmation, then refreshes its state', async () => {
     render(<CliAccountsDrawer activeEngine="codex"/>)
     await open('Predefinida')
-    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Gerir sessão' })); fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }))
     expect(logout).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar saída' }))
     await waitFor(() => expect(logout).toHaveBeenCalledWith('codex', 'default'))
@@ -135,7 +135,7 @@ describe('signing out and removing', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar conta' })); fireEvent.change(screen.getByPlaceholderText('Nome da conta'), { target: { value: 'Extra' } })
     fireEvent.click(screen.getByRole('button', { name: 'Adicionar' }))
     await open('Extra')
-    fireEvent.click(screen.getByRole('button', { name: 'Remover' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Gerir sessão' })); fireEvent.click(screen.getByRole('button', { name: 'Remover' }))
     expect(logout).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar remoção' }))
     await waitFor(() => expect(logout).toHaveBeenCalledWith('codex', expect.stringMatching(/^account-/)))
@@ -146,7 +146,7 @@ describe('signing out and removing', () => {
     logout.mockResolvedValue({ ok: false, reason: 'failed' } as never)
     render(<CliAccountsDrawer activeEngine="codex"/>)
     await open('Predefinida')
-    fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Gerir sessão' })); fireEvent.click(screen.getByRole('button', { name: 'Sair da conta' }))
     fireEvent.click(screen.getByRole('button', { name: 'Confirmar saída' }))
     expect((await screen.findByRole('alert')).textContent).toContain('recusou terminar a sessão')
     expect(screen.getByRole('button', { name: 'Predefinida: detalhes' })).toBeTruthy()

@@ -21,8 +21,7 @@
 .git-worktree-card,
 .git-pending-list li,
 .git-remote-list li,
-.git-clean-state,
-.git-unpushed-summary {
+.git-clean-state {
   border-color: color-mix(in srgb, var(--theme-border-soft) 90%, transparent);
   border-radius: 10px;
 }

@@ -50,7 +50,7 @@ export function loadTerminalWorkspace(projectPath: string): { activeID: number; 
 
 export type RestoredTerminalTab = PersistedTerminalTab & { session: Session; reconnectNonce: number; status: 'connecting' }
 
-export function freshTerminalTab(session: Session, id: number, label = `Terminal ${id}`, cwd = '.'): RestoredTerminalTab {
+export function freshTerminalTab(session: Session, id: number, label = id === 1 ? 'Terminal' : `Terminal ${id}`, cwd = '.'): RestoredTerminalTab {
   return { id, label, terminalID: '', session, reconnectNonce: 0, status: 'connecting', cwd, history: '', viewportY: 0 }
 }
 

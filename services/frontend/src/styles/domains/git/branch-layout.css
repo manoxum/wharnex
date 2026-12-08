@@ -96,12 +96,6 @@
 }
 
 @media (max-width: 720px) {
-
-
-  .git-unpushed-summary,
-  .git-unpushed-actions { align-items: stretch; flex-direction: column; }
-  .git-unpushed-summary .git-action,
-  .git-unpushed-actions .git-action { align-self: flex-start; }
   .git-diff-backdrop { padding: 8px; }
   .git-diff-modal { width: min(1680px, calc(100vw - clamp(16px, 4vw, 48px))); height: calc(100dvh - 16px); border-radius: 9px; }
   .git-commit-detail-meta { grid-template-columns: 1fr; }
@@ -112,6 +106,4 @@
 .git-line-stats b, .git-line-stats i { font: 700 calc(7px * var(--ui-font-scale))/1 var(--mono-font-family, monospace); font-style: normal; }
 .git-line-stats b { color: var(--success); }
 .git-line-stats i { color: var(--danger, #d96b6b); }
-
-.git-history-open:hover .git-commit-subject { color: var(--theme-accent); }
 .git-history-sentinel { min-height: 24px; display: grid; place-items: center; color: var(--theme-text-muted); font-size: calc(7px * var(--ui-font-scale)); }

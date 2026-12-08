@@ -364,6 +364,19 @@ headings are adjustable without remounting models. File metadata stays in the
 context strip instead of adding another permanent footer. Concurrent file opening
 and workspace restoration deduplicate tabs and preserve active unsaved drafts.
 
+## Local editor history
+
+Successful editor writes retain the previous on-disk version and the newly
+saved content when they differ from the last recorded version. Manual saves,
+autosaves and explicit project-search replacements use the same write boundary.
+The context strip opens a read-only diff between saved versions or a saved
+version and the current disk file. Local history is scoped to the project and
+relative file path. It lives in private backend runtime state, independent of
+Git, sandbox copies and exports. Paths excluded from context for security,
+including editor-only environment files, are not tracked. The retention window
+defaults to 30 days, is configurable under Local Data, and is enforced at
+startup and hourly. Cleanup removes version snapshots only.
+
 ## Header Git and project navigation — 2026-12-04
 
 The header Git popover separates overview, branch selection and measured repository inventory into shared workbench tabs. Only the central region scrolls; branch confirmation and Fetch/Pull/Push remain outside it. Repository inventory is informational: target selection and preflight review still belong to the existing operation flow. Choosing a branch is a draft selection, never a switch until the human requests the operation. Branch search, keyboard navigation, full-path tooltips and copy actions remain available. Background refresh preserves a selected branch while it still exists.
@@ -479,3 +492,69 @@ reconnection must not duplicate a relative path or execute in another package.
 Failure to enter the requested directory must prevent running the command.
 A reused tab retains its PTY startup directory metadata; a run request is not a
 PTY recreation or an observation of the shell's current directory.
+
+### Terminal numbering and compact navigation (2026-12-08)
+
+The first default terminal is labelled `Terminal`, followed by `Terminal 2`,
+`Terminal 3`, and so on. Closing an instance does not reuse its number while
+siblings remain. Closing the final instance leaves no replacement PTY and
+collapses the terminal panel. Reopening starts a fresh `Terminal` sequence.
+Project picker rows use 40px minimum height with 28px icons, compact search
+and footers; project actions and Git quick navigation use compact spacing
+and bounded scrollable inventories while retaining accessible names and
+shared workbench tab primitives.
+
+### Quiet field focus and opening preference (2026-12-08)
+
+Shared workbench text fields and selects show focus through their existing
+one-pixel semantic focus border, without an outer ring or offset. The project
+opening dialog places its optional remember-choice switch in the footer beside
+Cancel, retaining the opening actions as the primary content. The preference
+remains reversible in Settings → Workspace.
+
+### Pending commits and project actions (2026-12-08)
+
+Pending commits use natural content heights with a 42px minimum, anchored at
+the top of their scrollable inventory; free panel height never stretches rows.
+Branch, count and push actions share one wrapping toolbar. Project actions
+use a compact title/back row and a single truncated path with a copy action,
+without repeating the project-list header or enclosing the path in a card.
+
+### Docker lifecycle evidence (2026-12-08)
+
+Docker overview adds optional `expected_running` on containers and the
+`completed` condition for an inspected successful exit. An exit is completion
+of the process, not proof that an arbitrary service was intended to stop.
+Persistent restart policies (`always`, `unless-stopped`) establish service
+intent. An explicit `io.wharnex.lifecycle=task|service` label overrides that
+inference without depending on container names. Nonzero exits, daemon errors,
+OOM, dead and unhealthy states are failures. Missing inspection evidence stays
+neutral; a count mismatch alone must never produce a stack warning. A completed
+process alongside active services does not degrade the stack; a known required
+service stopped or restarting does. Unknown inactive members remain neutral.
+Indicators use small state icons and short localized labels (Active, Finished,
+Stopped, Failed). Compose stop actions are neutral until invoked, not permanent
+warning indicators. The API change is additive; clients without lifecycle
+metadata retain neutral aggregate states rather than guessing intent.
+
+### Git inspection and task capture (2026-12-08)
+
+Git inspection selects one repository's history or contributor dashboard at a
+time. The collapsed inventory describes the main repository and submodules;
+operation destinations still belong to the existing explicit review boundary.
+Branch action tabs preserve creation and merge drafts, and tag rows align the
+version, date and copy action without nested cards. Task lists use a scrolling
+flexible region with a fixed-size add action and bounded bottom capture form,
+including when workbench chrome suppresses the local panel header.
+
+### Git working-file empty state (2026-12-08)
+
+The changes canvas splits into inventory and diff only when files exist.
+Without local changes it presents one concise state with branch and available
+latest-commit context, separately naming known unpublished/incoming commits.
+Read-only history and pending-commit actions do not publish anything. Unknown
+repository state and active Git operations must not be painted as clean.
+The single-repository disclosure and zero-count change-scope badges are omitted.
+Multi-repository operation review, selection and remembered file-pane width
+remain unchanged. A diff selection is cleared when its file leaves the working
+inventory; a late response cannot restore it after that transition or closing.

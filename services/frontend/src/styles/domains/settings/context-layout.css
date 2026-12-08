@@ -19,11 +19,6 @@
 .provider-catalog button strong { color: #e1e1e1; font-size: calc(8.5px * var(--ui-font-scale)); }
 .provider-catalog button small { color: #8e8e8e; font-size: calc(7px * var(--ui-font-scale)); line-height: 1.35; }
 @keyframes settings-catalog-in { from { opacity: 0; transform: translateY(-4px); } }
-.remote-storage-empty { min-height: 235px; padding: 28px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 7px; border: 1px dashed #505050; border-radius: 10px; background: #252525; color: #898989; text-align: center; }
-.remote-storage-empty svg { margin-bottom: 3px; color: #777; }
-.remote-storage-empty strong { color: #e0e0e0; font-size: calc(11px * var(--ui-font-scale)); }
-.remote-storage-empty span { max-width: 430px; font-size: calc(8.5px * var(--ui-font-scale)); line-height: 1.5; }
-.remote-storage-empty button { margin-top: 8px; }
 .remote-instance-card { overflow: hidden; border: 1px solid #494949; border-radius: 9px; background: #282828; }
 .remote-instance-card > header { min-height: 55px; padding: 8px 10px; display: grid; grid-template-columns: 38px minmax(0,1fr) auto auto; align-items: center; gap: 9px; border-bottom: 1px solid #414141; background: #2c2c2c; }
 .provider-mark { width: 36px; height: 36px; display: grid; place-items: center; border: 1px solid #4d5645; border-radius: 9px; background: #293025; color: #c4ed91; font: 800 calc(8px * var(--ui-font-scale)) var(--mono-font-family); letter-spacing: -.03em; }

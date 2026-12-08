@@ -2,16 +2,13 @@
 
 [data-workbench-settings] .provider-catalog strong,
 [data-workbench-settings] .remote-instance-card > header strong,
-[data-workbench-settings] .remote-storage-empty strong,
 [data-workbench-settings] .connect-provider-row strong { color:var(--theme-text); }
 [data-workbench-settings] .provider-catalog > header span,
 [data-workbench-settings] .provider-catalog button small,
 [data-workbench-settings] .remote-instance-card > header span,
-[data-workbench-settings] .remote-storage-empty,
 [data-workbench-settings] .connect-provider-row span { color:var(--theme-text-muted); }
 [data-workbench-settings] .provider-catalog,
-[data-workbench-settings] .remote-instance-card,
-[data-workbench-settings] .remote-storage-empty { border-color:var(--theme-border-soft); background:var(--theme-elevated); }
+[data-workbench-settings] .remote-instance-card { border-color:var(--theme-border-soft); background:var(--theme-elevated); }
 [data-workbench-settings] .provider-catalog > header,
 [data-workbench-settings] .remote-instance-card > header,
 [data-workbench-settings] .provider-connection-panel,

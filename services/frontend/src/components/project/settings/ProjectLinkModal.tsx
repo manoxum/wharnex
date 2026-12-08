@@ -1,6 +1,7 @@
 import { translate as uiText } from '../../../lib/workspace/localization'
 import { FormEvent, useState } from 'react'
 import { desktopBridge, isDesktop } from '../../../lib/desktop/bridge/desktop'
+import { Input } from '../../presentation/workbench'
 import { Icon } from '../../presentation/chrome/Icon'
 import { InternalWindow } from '../../workspace/window/InternalWindow'
 
@@ -68,20 +69,20 @@ export function ProjectLinkModal({ recent, boundProjects, busy, error, onOpen, o
       {mode === 'create' && <form className="project-link-form" onSubmit={create}>
         <div className="project-link-section-heading"><strong>{uiText("Criar novo projeto")}</strong><small>{uiText("O novo projeto é criado e vinculado imediatamente a esta janela.")}</small></div>
         <label>{uiText("Pasta pai")}</label>
-        <div className="path-picker-row"><input value={parent} onChange={(event) => setParent(event.target.value)} placeholder={uiText("Escolha a pasta de destino")} spellCheck={false} readOnly={isDesktop()}/><button type="button" disabled={busy} onClick={() => void chooseParent(uiText('Selecionar pasta pai'))}><Icon name="folder" size={14}/> Procurar</button></div>
+        <div className="path-picker-row"><Input value={parent} onChange={(event) => setParent(event.target.value)} placeholder={uiText("Escolha a pasta de destino")} spellCheck={false} readOnly={isDesktop()}/><button type="button" disabled={busy} onClick={() => void chooseParent(uiText('Selecionar pasta pai'))}><Icon name="folder" size={14}/> Procurar</button></div>
         <label>{uiText("Nome do projeto")}</label>
-        <input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="meu-projeto" spellCheck={false}/>
+        <Input autoFocus value={name} onChange={(event) => setName(event.target.value)} placeholder="meu-projeto" spellCheck={false}/>
         <button className="primary-button" type="submit" disabled={busy || !parent.trim() || !name.trim()}>{busy ? uiText("A criar…") : uiText("Criar e vincular")}</button>
       </form>}
 
       {mode === 'clone' && <form className="project-link-form" onSubmit={clone}>
         <div className="project-link-section-heading"><strong>{uiText("Clonar projeto Git")}</strong><small>{uiText("O clone é preparado e vinculado a esta janela assim que terminar.")}</small></div>
         <label>{uiText("Repositório Git")}</label>
-        <input autoFocus value={repository} onChange={(event) => setRepository(event.target.value)} placeholder="https://github.com/org/projeto.git" spellCheck={false}/>
+        <Input autoFocus value={repository} onChange={(event) => setRepository(event.target.value)} placeholder="https://github.com/org/projeto.git" spellCheck={false}/>
         <label>{uiText("Pasta de destino")}</label>
-        <div className="path-picker-row"><input value={parent} onChange={(event) => setParent(event.target.value)} placeholder={uiText("Escolha a pasta de destino")} spellCheck={false} readOnly={isDesktop()}/><button type="button" disabled={busy} onClick={() => void chooseParent(uiText('Selecionar destino do clone'))}><Icon name="folder" size={14}/> Procurar</button></div>
+        <div className="path-picker-row"><Input value={parent} onChange={(event) => setParent(event.target.value)} placeholder={uiText("Escolha a pasta de destino")} spellCheck={false} readOnly={isDesktop()}/><button type="button" disabled={busy} onClick={() => void chooseParent(uiText('Selecionar destino do clone'))}><Icon name="folder" size={14}/> Procurar</button></div>
         <label>{uiText("Nome da pasta")}{' '}<span className="optional-label">{uiText("opcional")}</span></label>
-        <input value={directory} onChange={(event) => setDirectory(event.target.value)} placeholder={uiText("Derivado do repositório")} spellCheck={false}/>
+        <Input value={directory} onChange={(event) => setDirectory(event.target.value)} placeholder={uiText("Derivado do repositório")} spellCheck={false}/>
         <button className="primary-button" type="submit" disabled={busy || !repository.trim() || !parent.trim()}>{busy ? uiText("A clonar…") : uiText("Clonar e vincular")}</button>
       </form>}
 

@@ -1,3 +1,4 @@
+import { setLocalePreference } from '../../../../lib/workspace/localization'
 import { describe, it, expect } from 'vitest'
 import { formatTokens, formatReset } from '../../../../lib/engine'
 import { registerPortugueseAccountFixture } from '../testing/accountLocaleFixture'
@@ -14,3 +15,10 @@ describe('usage formatting', () => {
 
 
 registerPortugueseAccountFixture()
+
+it('uses the interface language for reset hints', () => {
+  setLocalePreference('en')
+  const now = Date.parse('2026-12-08T12:00:00Z')
+  expect(formatReset((now + 41 * 3600000) / 1000, now)).toBe('Resets in 41 h')
+  setLocalePreference('pt')
+})

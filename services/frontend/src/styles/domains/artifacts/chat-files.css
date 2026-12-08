@@ -73,14 +73,6 @@
 .git-branch-list li { grid-template-columns:18px minmax(90px,auto) minmax(0,1fr) auto; }
 .git-branch-switch { min-width:86px; justify-self:end; display:inline-flex; align-items:center; justify-content:center; gap:5px; border-radius:8px; }
 
-
-.git-history-branch-picker { display:grid; gap:7px; padding:10px; margin:0 0 10px; border:1px solid var(--theme-border-soft); border-radius:10px; background:color-mix(in srgb,var(--theme-elevated) 86%,var(--theme-accent) 3%); }
-.git-history-branch-picker > span { display:flex; align-items:baseline; justify-content:space-between; gap:8px; color:var(--theme-text); font-size:calc(10px * var(--ui-font-scale)); font-weight:700; }
-.git-history-branch-picker > span small { color:var(--theme-text-muted); font-size:calc(8px * var(--ui-font-scale)); font-weight:500; }
-.git-history-branch-picker select { width:100%; min-height:82px; max-height:132px; padding:4px; border:1px solid var(--theme-border); border-radius:8px; background:var(--theme-surface); color:var(--theme-text); font:calc(10px * var(--ui-font-scale))/1.35 var(--mono-font-family); outline:none; }
-.git-history-branch-picker select:focus { border-color:color-mix(in srgb,var(--theme-accent) 60%,var(--theme-border)); box-shadow:0 0 0 2px color-mix(in srgb,var(--theme-accent) 11%,transparent); }
-.git-history-branch-picker option { padding:5px 7px; border-radius:5px; }
-
 .plan-diff-files { margin-top:7px; display:grid; gap:5px; }
 .plan-diff-file { width:100%; min-height:37px; padding:0 9px; display:flex; align-items:center; justify-content:space-between; gap:10px; border:1px solid var(--theme-border-soft); border-radius:8px; background:var(--theme-elevated); color:var(--theme-text); cursor:pointer; text-align:left; }
 .plan-diff-file:hover { border-color:color-mix(in srgb,var(--theme-accent) 35%,var(--theme-border)); background:var(--theme-hover); }

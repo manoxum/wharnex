@@ -150,7 +150,7 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission: savedPe
     {cli && adding && <form className="inline-flex items-center gap-1" onSubmit={(event) => { event.preventDefault(); void saveAccount() }}>
       <input autoFocus aria-label={uiText('Nome da nova conta')} placeholder={uiText('Nome da conta')} value={label} maxLength={80}
         onChange={(event) => { setLabel(event.target.value); setError('') }} onKeyDown={(event) => { if (event.key === 'Escape') { setAdding(false); setLabel(''); setError('') } }}
-        className="h-7 w-32 rounded-md border border-whx-border-soft bg-whx-surface px-2 text-whx-label text-whx-soft"/>
+        className="!h-7 w-32 !rounded-md !border-whx-border-soft !bg-whx-surface !px-2 !text-whx-label !text-whx-soft"/>
       <button type="submit" className="h-7 rounded-md border border-whx-border-soft px-2 text-whx-label text-whx-soft">{uiText('Adicionar')}</button>
       {error && <span role="alert" className="text-whx-caption text-whx-danger">{error}</span>}
     </form>}
@@ -170,7 +170,7 @@ export function EngineControl({ engine = 'whx', onEngine, cliPermission: savedPe
     {cli && customModel !== undefined && <form className="inline-flex items-center gap-1" onSubmit={(event) => { event.preventDefault(); saveCustomModel() }}>
       <input autoFocus aria-label={uiText('Identificador do modelo')} placeholder={uiText('ID do modelo')} value={customModel} maxLength={80}
         onChange={(event) => setCustomModel(event.target.value)} onKeyDown={(event) => { if (event.key === 'Escape') setCustomModel(undefined) }}
-        className="h-7 w-40 rounded-md border border-whx-border-soft bg-whx-surface px-2 text-whx-label text-whx-soft"/>
+        className="!h-7 w-40 !rounded-md !border-whx-border-soft !bg-whx-surface !px-2 !text-whx-label !text-whx-soft"/>
       <button type="submit" className="h-7 rounded-md border border-whx-border-soft px-2 text-whx-label text-whx-soft">{uiText('Usar')}</button>
     </form>}
       </div>

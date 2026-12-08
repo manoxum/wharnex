@@ -1,9 +1,4 @@
 .project-git-badge:hover, .project-git-badge.active { border-color: color-mix(in srgb, var(--theme-accent) 46%, var(--theme-border)); background: color-mix(in srgb, var(--theme-accent) 7%, var(--theme-panel)); }
-
- .git-history-branch-picker button { border: 1px solid var(--theme-border); border-radius: 999px; background: var(--theme-bg); color: var(--theme-muted); min-height: 27px; padding: 0 9px; font-size: 11px; cursor: pointer; }
- .git-history-branch-picker button.active { color: var(--theme-text); border-color: color-mix(in srgb, var(--theme-accent) 60%, var(--theme-border)); background: color-mix(in srgb, var(--theme-accent) 10%, var(--theme-bg)); }
-.git-history-branch-picker { display: flex; flex-wrap: wrap; gap: 5px; padding-bottom: 10px; }
-.git-history-branch-picker button { display: inline-flex; align-items: center; gap: 4px; }
 .conflict-guidance { width: min(620px, 100%); resize: vertical; margin-top: 8px; border: 1px solid var(--theme-border); border-radius: 8px; background: var(--theme-bg); color: var(--theme-text); padding: 8px 9px; font: inherit; font-size: 12px; }
 
 /* Unified chat files + global library */

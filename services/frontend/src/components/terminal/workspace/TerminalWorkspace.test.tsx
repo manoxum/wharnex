@@ -33,7 +33,7 @@ describe('TerminalWorkspace', () => {
     expect(screen.getAllByTestId('terminal-instance')).toHaveLength(2)
     expect(screen.getByRole('tab', { name: /Terminal 2/ }).getAttribute('aria-selected')).toBe('true')
 
-    fireEvent.click(screen.getByRole('tab', { name: /Terminal 1/ }))
+    fireEvent.click(screen.getByRole('tab', { name: 'Terminal' }))
     expect(screen.getAllByTestId('terminal-instance')).toHaveLength(2)
 
     rerender(<TerminalWorkspace session={session} height={300} visible={false} onHeight={() => undefined} onError={() => undefined} />)
@@ -48,24 +48,32 @@ describe('TerminalWorkspace', () => {
     expect(loadTerminalWorkspace(session.project_path).tabs[0]).toMatchObject({ terminalID: '', history: '', viewportY: 0 })
   })
 
-  it('closes only the requested tab and always leaves a terminal available', () => {
-    render(<TerminalWorkspace session={session} height={300} visible={true} onHeight={() => undefined} onError={() => undefined} />)
+  it('keeps increasing numbers until the last terminal closes, then restarts on reopening', () => {
+    const props = { session, height: 300, onHeight: () => undefined, onError: () => undefined }
+    const view = render(<TerminalWorkspace {...props} visible />)
     fireEvent.click(screen.getByLabelText('Nova instância de terminal'))
+    fireEvent.click(screen.getByLabelText('Fechar Terminal'))
+    fireEvent.click(screen.getByLabelText('Nova instância de terminal'))
+    expect(screen.getByRole('tab', { name: /Terminal 3/ })).toBeTruthy()
     fireEvent.click(screen.getByLabelText('Fechar Terminal 2'))
-    expect(screen.getAllByTestId('terminal-instance')).toHaveLength(1)
-    expect(screen.getByRole('tab', { name: /Terminal 1/ })).toBeTruthy()
-    fireEvent.click(screen.getByLabelText('Fechar Terminal 1'))
-    expect(screen.getAllByTestId('terminal-instance')).toHaveLength(1)
+    fireEvent.click(screen.getByLabelText('Fechar Terminal 3'))
+    expect(screen.queryAllByTestId('terminal-instance')).toHaveLength(0)
+    expect(loadTerminalWorkspace(session.project_path).tabs).toEqual([])
+    view.rerender(<TerminalWorkspace {...props} visible={false}/>)
+    view.rerender(<TerminalWorkspace {...props} visible/>)
+    expect(screen.getByLabelText('Fechar Terminal')).toBeTruthy()
+    fireEvent.click(screen.getByLabelText('Nova instância de terminal'))
+    expect(screen.getByLabelText('Fechar Terminal 2')).toBeTruthy()
   })
 
   it('renames a terminal tab by double click without a dedicated edit icon', () => {
     render(<TerminalWorkspace session={session} height={300} visible={true} onHeight={() => undefined} onError={() => undefined} />)
     const terminal = screen.getByTestId('terminal-instance')
-    const tab = screen.getByRole('tab', { name: /Terminal 1/ })
-    expect(screen.queryByRole('button', { name: 'Renomear Terminal 1' })).toBeNull()
+    const tab = screen.getByRole('tab', { name: 'Terminal' })
+    expect(screen.queryByRole('button', { name: 'Renomear Terminal' })).toBeNull()
 
     fireEvent.doubleClick(tab)
-    const input = screen.getByLabelText('Renomear Terminal 1')
+    const input = screen.getByLabelText('Renomear Terminal')
     fireEvent.change(input, { target: { value: 'Servidor API' } })
     fireEvent.keyDown(input, { key: 'Enter' })
 
@@ -110,13 +118,13 @@ describe('TerminalWorkspace', () => {
   it('keeps terminal identity, status and controls on one top line', () => {
     const { container } = render(<TerminalWorkspace session={session} height={300} visible={true} onHeight={() => undefined} onError={() => undefined} />)
     const tabbar = container.querySelector('.terminal-tabbar')
-    const terminalTab = screen.getByRole('tab', { name: /Terminal 1/ })
+    const terminalTab = screen.getByRole('tab', { name: 'Terminal' })
     expect(tabbar?.contains(terminalTab)).toBe(true)
     expect(terminalTab.querySelector('[data-tab-icon] .terminal-status-connecting')).not.toBeNull()
     expect(terminalTab.querySelector('[data-tab-badge]')).toBeNull()
-    expect(terminalTab.getAttribute('title')).toContain('Terminal 1')
-    expect(screen.queryByRole('button', { name: 'Renomear Terminal 1' })).toBeNull()
-    expect(tabbar?.contains(screen.getByLabelText('Fechar Terminal 1'))).toBe(true)
+    expect(terminalTab.getAttribute('title')).toContain('Terminal')
+    expect(screen.queryByRole('button', { name: 'Renomear Terminal' })).toBeNull()
+    expect(tabbar?.contains(screen.getByLabelText('Fechar Terminal'))).toBe(true)
     expect(tabbar?.contains(screen.getByLabelText('Mais ações do terminal'))).toBe(true)
     expect(screen.queryByRole('menu', { name: 'Ações adicionais do terminal' })).toBeNull()
 
