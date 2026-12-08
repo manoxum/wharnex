@@ -28,6 +28,7 @@ export function createProjectWindowOwnership({
     windowState.projects.add(lock.path)
     windowState.activeProject = lock.path
     windowState.window.setTitle(windowTitle(lock.path))
+    windowState.releaseProjectHome?.()
     refreshTray()
     return lock
   }

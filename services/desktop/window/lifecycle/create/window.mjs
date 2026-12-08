@@ -1,5 +1,5 @@
 import { observeWindowMaximized } from './maximized-state.mjs'
-import { projectHomeWindowOptions } from './project-home.mjs'
+import { projectHomeWindowOptions, releaseProjectHomeWindow } from './project-home.mjs'
 import { installLocalEditorContextMenu } from './editor-menu.mjs'
 import { requestLastDesktopWindowClose } from '../last-window.mjs'
 
@@ -59,6 +59,15 @@ export function createDesktopWindowCreator({
       state.projects.add(surface.projectPath)
       state.activeProject = surface.projectPath
       win.setTitle(desktopWindowTitle(surface.projectPath, DESKTOP_INSTANCE))
+    }
+    if (homeOptions) {
+      state.releaseProjectHome = () => {
+        state.releaseProjectHome = undefined
+        const placement = loadWindowPlacement(id)
+        if (!releaseProjectHomeWindow(win, { minSize: MIN_DESKTOP_WINDOW_SIZE, placement })) return
+        if (!browserMonitor) observeWindowMaximized(win)
+        scheduleWindowLayoutPersistence()
+      }
     }
     desktopWindows.set(id, state)
     if (!browserMonitor) setMainWindow(win)
