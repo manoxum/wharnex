@@ -36,7 +36,7 @@ say() { echo "==> $*"; }
 
 if [ "$UNINSTALL" = 1 ]; then
   systemctl --user disable --now wharnex-desk.service 2>/dev/null || true
-  rm -f "$UNIT" "$DESKTOP_FILE" "$BIN_LINK"
+  rm -f "$UNIT" "$DESKTOP_FILE" "$BIN_LINK" "$XDG_DATA/icons/hicolor/scalable/apps/wharnex-desk.svg"
   systemctl --user daemon-reload 2>/dev/null || true
   if [ "$PURGE" = 1 ]; then rm -rf "$ROOT" "$DATA"; say "Removidos $ROOT e $DATA"; else say "Mantidos $ROOT e $DATA (use --purge para os apagar)"; fi
   exit 0
@@ -86,6 +86,11 @@ fi
 mkdir -p "$(dirname "$DESKTOP_FILE")" "$(dirname "$BIN_LINK")"
 sed "s|@ROOT@|$ROOT|g" "$ROOT/installer/wharnex-desk.desktop" > "$DESKTOP_FILE"
 chmod 644 "$DESKTOP_FILE"
+# Ícone próprio (azul, com barra de "desk"): distingue o Desk nativo do Wharnex em Docker no launcher do SO.
+ICON_DIR=$XDG_DATA/icons/hicolor/scalable/apps
+mkdir -p "$ICON_DIR"
+install -m 0644 "$ROOT/installer/wharnex-desk.svg" "$ICON_DIR/wharnex-desk.svg"
+command -v gtk-update-icon-cache >/dev/null && gtk-update-icon-cache -f -t "$XDG_DATA/icons/hicolor" 2>/dev/null || true
 ln -sf "$ROOT/wharnex-desk" "$BIN_LINK"
 command -v update-desktop-database >/dev/null && update-desktop-database "$(dirname "$DESKTOP_FILE")" 2>/dev/null || true
 # Sandbox do Chromium (Electron): sem o helper setuid o Desktop corre com --no-sandbox (só carrega 127.0.0.1)

@@ -366,9 +366,14 @@ Besides the Docker stack above, `desk/` builds installable Windows/Linux package
 make desk-build-linux      # desk/dist/linux + desk/dist/release/wharnex-desk-<ver>-linux-amd64.tar.gz
 make desk-build-windows    # desk/dist/win32 + ...-windows-amd64.zip (SIGN=off skips signing)
 make desk-test
+
+make publish              # build everything and PUBLISH: Docker Hub images + GitHub release (desk packages + compose.yml)
+make release              # publish the available build (same VERSION); builds what is missing first
 ```
 
-Builds never publish; `PUBLISH=1 desk/scripts/release.sh` does (tag `wharnex-desk-v<VERSION>` in this repository). See `desk/README.md` and `adr/ADR-0105-native-desk-distribution.md`.
+`make build` also ends by building the desk for all platforms (cached by source fingerprint; `DESK_FORCE=1` rebuilds, `WHARNEX_DESK_BUILD=0` skips; the dev launcher skips it).
+
+The per-platform builds never publish; only `make publish` and `make release` do (human-invoked; `DRY_RUN=1` previews them). They push `<account>/wharnex-<service>:<VERSION>` to Docker Hub (log in first with `docker login`) and attach a generated `compose.yml` (images pinned, no secrets: variables stay as `${...}`) plus `compose.env.example` to the `wharnex-desk-v<VERSION>` release. See `desk/README.md` and `adr/ADR-0105-native-desk-distribution.md`.
 
 ### Project bootstrap and `whaness.yml`
 

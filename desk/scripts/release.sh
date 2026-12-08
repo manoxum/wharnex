@@ -5,20 +5,39 @@
 # Convenção (lida pelo atualizador do launcher): tag <projeto>-v<versão>; assets
 # <projeto>-<versão>-<so>-<arq>.<zip|tar.gz> + SHA256SUMS. Windows e Linux partilham a release: a segunda
 # plataforma acrescenta o seu asset (e a sua linha no SHA256SUMS) sem tocar nos existentes.
-#   PLATFORM         windows-amd64 | linux-amd64 (omissão: windows-amd64)
+# Sem PLATFORM (ou PLATFORM=all): compila Linux e Windows (build-*.sh), empacota ambos e PUBLICA a release.
+#   PLATFORM         all (omissão) | windows-amd64 | linux-amd64. Com uma plataforma explícita só empacota
+#                    (a pasta já tem de estar construída); publica apenas com PUBLISH=1
 #   OUT              pasta construída (omissão dist/win32 ou dist/linux)
 #   RELEASE_REPO     repositório de releases (omissão manoxum/wharnex)
 #   RELEASE_PROJECT  nome do projeto na tag (omissão wharnex-desk)
-#   PUBLISH=1        publica (requer gh autenticado com escrita). Sem isto só gera dist/release/
+#   PUBLISH=1        publica (requer gh autenticado com escrita). Em modo "all" é a omissão; PUBLISH=0 só gera dist/release/
+#   SKIP_BUILD=1     (modo all) não recompila, usa dist/linux e dist/win32 existentes
 #   GPG_KEY          (opcional) assina o SHA256SUMS → SHA256SUMS.asc
 set -euo pipefail
+SELF=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 cd "$(dirname "$0")/.."
-PLATFORM=${PLATFORM:-windows-amd64}
+PLATFORM=${PLATFORM:-all}
+if [ "$PLATFORM" = all ]; then
+  : "${PUBLISH:=1}"; export PUBLISH
+  [ "$PUBLISH" != 0 ] || unset PUBLISH
+  if [ -z "${SKIP_BUILD:-}" ]; then
+    ./scripts/build-linux.sh
+    ./scripts/build-windows.sh
+  fi
+  for p in linux-amd64 windows-amd64; do PLATFORM=$p "$SELF"; done
+  exit 0
+fi
 case "$PLATFORM" in
   windows-*) EXT=zip; MAIN=wharnex-desk.exe; OUT=${OUT:-dist/win32} ;;
   linux-*)   EXT=tar.gz; MAIN=wharnex-desk; OUT=${OUT:-dist/linux} ;;
   *) echo "PLATFORM desconhecida: $PLATFORM" >&2; exit 1 ;;
 esac
+if [ ! -d "$OUT" ]; then
+  case "$PLATFORM" in windows-*) target=desk-build-windows ;; *) target=desk-build-linux ;; esac
+  echo "Pasta construída '$OUT' não existe para PLATFORM=$PLATFORM. Execute primeiro: make $target (ou defina PLATFORM=linux-amd64 / windows-amd64)." >&2
+  exit 1
+fi
 PROJECT=${RELEASE_PROJECT:-wharnex-desk}
 REPO=${RELEASE_REPO:-manoxum/wharnex}
 VER=$(tr -d ' \r\n' < ../VERSION); VER=${VER#v}
@@ -33,6 +52,7 @@ printf '{"project":"%s","version":"%s","repo":"%s"}\n' "$PROJECT" "$VER" "$REPO"
 # Só o que o atualizador pode substituir (nunca dados, dependências nem segredos: vivem em Data, fora da pasta da app)
 INCLUDE=(bin "$MAIN" version.json VERSION config/supervisor.template.json config/deps.json)
 [ -f "$OUT/config/wharnex-desk-codesign.cer" ] && INCLUDE+=(config/wharnex-desk-codesign.cer)
+[ -f "$OUT/wharnex-uninstall" ] && INCLUDE+=(wharnex-uninstall)
 for d in web desktop installer; do [ -e "$OUT/$d" ] && INCLUDE+=("$d"); done
 if [ "$EXT" = tar.gz ]; then
   tar --owner=0 --group=0 --numeric-owner -C "$OUT" -czf "$REL/$ASSET" "${INCLUDE[@]}"
@@ -60,7 +80,7 @@ grep -v " $ASSET\$" "$REL/SHA256SUMS" > "$REL/SHA256SUMS.new" || true
 echo "Pacote: $REL/$ASSET"; cat "$REL/SHA256SUMS"
 if [ -n "${GPG_KEY:-}" ]; then gpg --batch --yes --local-user "$GPG_KEY" --armor --detach-sign -o "$REL/SHA256SUMS.asc" "$REL/SHA256SUMS"; fi
 
-if [ -z "${PUBLISH:-}" ]; then echo "PUBLISH não definido: release NÃO publicada."; exit 0; fi
+if [ -z "${PUBLISH:-}" ] || [ "$PUBLISH" = 0 ]; then echo "PUBLISH não definido: release NÃO publicada."; exit 0; fi
 command -v gh >/dev/null || { echo "gh (GitHub CLI) em falta." >&2; exit 1; }
 gh api "repos/$REPO" >/dev/null 2>&1 || { echo "Repositório de releases '$REPO' não existe ou sem acesso." >&2; exit 1; }
 # Release atómica e retomável: rascunho → upload (com repetição) → conferência → publicar. Uma release já publicada

@@ -11,6 +11,7 @@ OUT=dist/linux; rm -rf "$OUT"; mkdir -p "$OUT"
 build_go linux amd64 "$OUT" ""
 (cd supervisor && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -o "../$OUT/bin/wharnex-supervisor" .)
 (cd launcher && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -ldflags="-X main.version=$VER" -o "../$OUT/wharnex-desk" .)
+(cd uninstaller && GOOS=linux GOARCH=amd64 CGO_ENABLED=0 go build -trimpath -buildvcs=false -o "../$OUT/wharnex-uninstall" .)
 [ -n "${SKIP_WEB:-}" ] || build_web "$OUT"
 build_config "$OUT"
 if [ -z "${SKIP_DESKTOP:-}" ]; then
@@ -20,6 +21,6 @@ if [ -z "${SKIP_DESKTOP:-}" ]; then
 fi
 # O pacote serve também de instalação inicial
 mkdir -p "$OUT/installer"
-cp installer/install.sh installer/wharnex-desk.desktop installer/wharnex-desk.service "$OUT/installer/"; chmod +x "$OUT/installer/install.sh"
+cp installer/install.sh installer/wharnex-desk.desktop installer/wharnex-desk.svg installer/wharnex-desk.service "$OUT/installer/"; chmod +x "$OUT/installer/install.sh"
 echo "Distribuição em $OUT"
 PLATFORM=linux-amd64 ./scripts/release.sh

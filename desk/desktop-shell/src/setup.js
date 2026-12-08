@@ -14,7 +14,7 @@ const STEPS = [
     id: 'access', title: 'Acesso',
     description: 'Portas locais (apenas 127.0.0.1) e etiqueta desta instância.',
     fields: [
-      { key: 'WHARNEX_PORT_GATEWAY', label: 'Porta da aplicação', type: 'number', default: '6969', required: true,
+      { key: 'WHARNEX_PORT_GATEWAY', label: 'Porta da aplicação', type: 'number', default: '6971', required: true,
         help: 'Endereço: http://127.0.0.1:<porta>.' },
       { key: 'WHARNEX_PORT_REMOTE', label: 'Porta do acesso remoto (webapp)', type: 'number', default: '6970', required: true,
         help: 'Origem usada pelos túneis; continua ligada só a 127.0.0.1.' },

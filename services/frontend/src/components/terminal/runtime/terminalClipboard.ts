@@ -6,9 +6,12 @@ export function terminalClipboardShortcut(terminal: Terminal, reportError: (erro
     const key = event.key.toLowerCase()
     const copy = key === 'c' && ((event.ctrlKey && event.shiftKey) || event.metaKey)
     const paste = key === 'v' && ((event.ctrlKey && event.shiftKey) || event.metaKey)
-    if (!copy && !paste) return
+    // Plain Ctrl+A belongs to the shell (readline: start of line), so select-all uses Ctrl+Shift+A / Cmd+A.
+    const selectAll = key === 'a' && ((event.ctrlKey && event.shiftKey) || event.metaKey)
+    if (!copy && !paste && !selectAll) return
     event.preventDefault()
     event.stopPropagation()
+    if (selectAll) { terminal.selectAll(); return }
     const bridge = desktopBridge()
     if (copy) {
       const text = terminal.getSelection()

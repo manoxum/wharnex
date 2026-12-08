@@ -71,8 +71,8 @@ cat >"$tmp_desktop" <<EOF
 [Desktop Entry]
 Version=1.0
 Type=Application
-Name=Wharnex - $instance
-Comment=Wharnex development instance $instance
+Name=Wharnex - $instance (Docker)
+Comment=Wharnex development instance $instance (Docker)
 Exec=$launcher
 Icon=$desktop_icon
 Terminal=false

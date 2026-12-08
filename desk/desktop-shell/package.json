@@ -1,5 +1,6 @@
 {
   "name": "wharnex-desk-shell",
+  "desktopName": "wharnex-desk.desktop",
   "version": "0.1.0",
   "private": true,
   "description": "Wharnex Desk: splash, assistente de setup e Desktop do Wharnex",

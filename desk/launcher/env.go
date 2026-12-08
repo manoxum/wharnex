@@ -37,9 +37,9 @@ func parseEnvFile(path string) map[string]string {
 	return out
 }
 
-// Portas por omissão (todas em 127.0.0.1). O gateway mantém a porta do compose original (6969).
+// Portas por omissão (todas em 127.0.0.1). O gateway NÃO usa a 6969, que é a do Compose: assim o desk e o stack Compose funcionam em simultâneo.
 var defaultPorts = map[string]string{
-	"WHARNEX_PORT_GATEWAY":       "6969", // frontend + /api
+	"WHARNEX_PORT_GATEWAY":       "6971", // frontend + /api (fora da 6969 do Compose, para as duas stacks coexistirem)
 	"WHARNEX_PORT_REMOTE":        "6970", // webapp + /api (ingress remoto, origem do túnel)
 	"WHARNEX_PORT_BACKEND":       "6980",
 	"WHARNEX_PORT_POSTGRES":      "6981",
@@ -120,7 +120,7 @@ func servicesEnv(p Paths) []string {
 func gatewayPort(p Paths) int {
 	n, err := strconv.Atoi(mergedEnv(p)["WHARNEX_PORT_GATEWAY"])
 	if err != nil || n < 1 || n > 65535 {
-		return 6969
+		return 6971
 	}
 	return n
 }

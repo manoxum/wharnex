@@ -3,6 +3,8 @@
 package main
 
 import (
+	"log"
+	"os"
 	"os/exec"
 	"strconv"
 	"syscall"
@@ -73,4 +75,16 @@ func runElevated(exe, args string) error {
 	defer syscall.CloseHandle(info.hProcess)
 	_, err := syscall.WaitForSingleObject(info.hProcess, syscall.INFINITE)
 	return err
+}
+
+// reexecSelf arranca o launcher (já atualizado em disco) com o marcador definido e termina este processo.
+func reexecSelf(marker string) {
+	c := exec.Command(exePath(), os.Args[1:]...)
+	c.Env = append(os.Environ(), marker+"=1")
+	c.Stdin, c.Stdout, c.Stderr = os.Stdin, os.Stdout, os.Stderr
+	if err := c.Start(); err != nil {
+		log.Printf("não foi possível reiniciar o launcher atualizado (a continuar com este): %v", err)
+		return
+	}
+	os.Exit(0)
 }

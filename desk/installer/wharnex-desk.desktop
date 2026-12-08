@@ -1,9 +1,11 @@
 [Desktop Entry]
 Type=Application
-Name=Wharnex Desk
-Comment=Wharnex Desktop (serviços nativos, sem Docker)
+Name=Wharnex Desk (nativo)
+Comment=Wharnex Desktop com serviços nativos, sem Docker
 Exec=@ROOT@/wharnex-desk
 Path=@ROOT@
+Icon=wharnex-desk
 Terminal=false
-Categories=Development;Utility;
-StartupWMClass=Wharnex Desk
+Categories=Development;
+StartupWMClass=wharnex-desk-shell
+StartupNotify=true

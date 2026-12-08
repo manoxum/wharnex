@@ -3,6 +3,7 @@
 package main
 
 import (
+	"log"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -81,4 +82,11 @@ func runElevated(exe, args string) error {
 		return exec.Command(exe, args).Run()
 	}
 	return exec.Command("pkexec", exe, args).Run()
+}
+
+// reexecSelf substitui este processo pelo launcher (já atualizado em disco), com o marcador definido.
+func reexecSelf(marker string) {
+	if err := syscall.Exec(exePath(), os.Args, append(os.Environ(), marker+"=1")); err != nil {
+		log.Printf("não foi possível reiniciar o launcher atualizado (a continuar com este): %v", err)
+	}
 }

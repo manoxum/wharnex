@@ -1,0 +1,50 @@
+#!/usr/bin/env bash
+# Orquestra os builds do desk para TODAS as plataformas (Linux e Windows).
+#   desk-build.sh ensure    como build, mas só recompila se as fontes mudaram (make build)
+#   desk-build.sh build     compila todas as plataformas e gera os pacotes; NÃO publica        (sem alvo make; uso interno)
+#   desk-build.sh publish   compila todas as plataformas e PUBLICA: imagens Docker Hub + release GitHub + compose.yml   (make publish)
+#   desk-build.sh release   usa o build disponível (a mesma VERSION) e publica; se faltar, compila só o que falta
+#                           e publica (idem)   (make release)
+# Variáveis: DRY_RUN=1 mostra o que faria sem executar nem publicar; as dos scripts de build/release
+# (SIGN=off, SKIP_DESKTOP=1, SKIP_WEB=1, GPG_KEY, RELEASE_REPO…) passam inalteradas.
+# Publicar é uma ação do operador: só os modos publish e release publicam.
+set -euo pipefail
+MODE=${1:-}
+run() { echo "+ $*"; [ -n "${DRY_RUN:-}" ] || "$@"; }
+usage() { sed -n "2,9p" "$0" >&2; exit 2; }
+cd "$(dirname "$0")/.."   # desk/
+VER=$(tr -d ' \r\n' < ../VERSION); VER=${VER#v}
+# Um build está disponível se o launcher existe e foi empacotado com a VERSION atual (version.json).
+built() { [ -f "$1/$2" ] && grep -q "\"version\":\"$VER\"" "$1/version.json" 2>/dev/null; }
+REPO="$(cd .. && pwd)"
+# Impressão digital das fontes e carimbo do último build completo (evita recompilar sem necessidade).
+fingerprint() { { "$REPO/scripts/source-fingerprint.sh" current; find . -type f ! -path "./dist/*" ! -path "*/node_modules/*" -print0 | LC_ALL=C sort -z | xargs -0 -r sha256sum; } | sha256sum | cut -d' ' -f1; }
+STAMP=dist/.desk-fingerprint
+all_built() { built dist/linux wharnex-desk && built dist/win32 wharnex-desk.exe; }
+do_build() {
+    run env -u PUBLISH ./scripts/build-linux.sh
+    run env -u PUBLISH ./scripts/build-windows.sh
+}
+case "$MODE" in
+  build) do_build ;;
+  fingerprint) fingerprint ;;
+  ensure)
+    fp=$(fingerprint)
+    if [ -z "${DESK_FORCE:-}" ] && [ -f "$STAMP" ] && [ "$(cat "$STAMP")" = "$fp" ] && all_built; then
+      echo "Desk já construído para estas fontes (DESK_FORCE=1 força a recompilação)."
+    else
+      do_build
+      if [ -z "${DRY_RUN:-}" ]; then mkdir -p "$(dirname "$STAMP")"; printf '%s\n' "$fp" > "$STAMP"; fi
+    fi ;;
+  publish)
+    run ./scripts/release-docker.sh images build
+    run env PLATFORM=all PUBLISH=1 ./scripts/release.sh
+    run ./scripts/release-docker.sh attach ;;
+  release)
+    built dist/linux wharnex-desk     && echo "Build Linux $VER disponível." || run env -u PUBLISH ./scripts/build-linux.sh
+    built dist/win32 wharnex-desk.exe && echo "Build Windows $VER disponível." || run env -u PUBLISH ./scripts/build-windows.sh
+    run ./scripts/release-docker.sh images reuse
+    run env PLATFORM=all PUBLISH=1 SKIP_BUILD=1 ./scripts/release.sh
+    run ./scripts/release-docker.sh attach ;;
+  *) usage ;;
+esac

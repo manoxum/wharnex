@@ -19,3 +19,6 @@ wharness-bundle-*.zip
 # Project knowledge lives in the local Wharnex database (adr/ADR-0042).
 # A pre-migration backend may still recreate this directory; it is no longer a store.
 /.wharnex/knowledge/
+
+# Docker credentials copied by bin/promote auth copy. Never commit.
+/.promote/

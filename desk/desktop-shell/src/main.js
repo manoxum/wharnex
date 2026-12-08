@@ -8,7 +8,7 @@ const { app, BrowserWindow, ipcMain } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
-const { execFile } = require('child_process');
+const { execFile, spawn } = require('child_process');
 const setup = require('./setup');
 
 // Linux: o launcher passa --no-sandbox quando o helper chrome-sandbox não está configurado (o Chromium decide isso
@@ -144,5 +144,14 @@ app.whenReady().then(async () => {
   }
   openSimple(currentUrl());
 });
+// «Sair» (tray ou fecho explícito) encerra o Desktop completo e, com ele, todos os serviços do desk (supervisor,
+// base de dados, armazenamento, backend). O `--stop` corre desacoplado para sobreviver a este processo. O
+// reinício pós-setup usa app.exit() (sem will-quit), por isso não derruba os serviços que acabou de reiniciar.
+if (fullApp && LAUNCHER) {
+  app.on('will-quit', () => {
+    try { spawn(LAUNCHER, ['--stop'], { detached: true, stdio: 'ignore', windowsHide: true }).unref(); }
+    catch (err) { console.error('Não foi possível parar os serviços ao sair:', err); }
+  });
+}
 // O Desktop completo gere o seu próprio ciclo de vida (janelas internas); o shell só encerra pelas suas janelas.
 if (!fullApp) app.on('window-all-closed', () => app.quit());

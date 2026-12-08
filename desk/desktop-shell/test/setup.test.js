@@ -26,7 +26,7 @@ test('planeador openai exige chave', () => {
 
 test('portas: intervalo, distintas e fora das internas', () => {
   assert.ok(setup.validate({ ...base(), WHARNEX_PORT_GATEWAY: '99999' }).WHARNEX_PORT_GATEWAY);
-  assert.ok(setup.validate({ ...base(), WHARNEX_PORT_REMOTE: '6969' }).WHARNEX_PORT_REMOTE);
+  assert.ok(setup.validate({ ...base(), WHARNEX_PORT_REMOTE: '6971' }).WHARNEX_PORT_REMOTE);
   assert.ok(setup.validate({ ...base(), WHARNEX_PORT_GATEWAY: '6981' }).WHARNEX_PORT_GATEWAY);
   assert.deepStrictEqual(setup.validate({ ...base(), WHARNEX_PORT_GATEWAY: '7000', WHARNEX_PORT_REMOTE: '7001' }), {});
 });
@@ -53,7 +53,7 @@ test('concorrência 1-8', () => {
 test('save/isConfigured/load/gatewayUrl fazem round-trip e o ficheiro é 0600', () => {
   const d = tmp();
   assert.strictEqual(setup.isConfigured(d), false);
-  assert.strictEqual(setup.gatewayUrl(d), 'http://127.0.0.1:6969');
+  assert.strictEqual(setup.gatewayUrl(d), 'http://127.0.0.1:6971');
   setup.save(d, { OPENAI_API_KEY: 'k=ey', WHARNEX_PORT_GATEWAY: '7100', WHARNEX_PORT_REMOTE: '7101' });
   assert.strictEqual(setup.isConfigured(d), true);
   assert.strictEqual(setup.load(d).OPENAI_API_KEY, 'k=ey');

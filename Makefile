@@ -10,7 +10,7 @@ HOST_PTY_BIN := $(DIST_DIR)/bin/wharnex-host-pty
 BUILD_STAMP := $(ROOT_DIR)/.harness/build-success
 BUILD_BASELINE_STAMP := $(ROOT_DIR)/.harness/build-previous-success
 
-.PHONY: reset-data clean-all help deps deps-unlocked deps-status deps-refresh deps-refresh-unlocked build-status build-refresh storage-prune storage-reclaim runner-deps build build-stage build-stage-unlocked build-all build-backend build-frontend build-webapp build-desktop build-runner build-plan stack-build \
+.PHONY: reset-data clean-all help deps deps-unlocked deps-status deps-refresh deps-refresh-unlocked build-status build-refresh storage-prune storage-reclaim runner-deps build build-stage build-stage-unlocked publish release desk-build-all build-all build-backend build-frontend build-webapp build-desktop build-runner build-plan stack-build \
 	stack-up stack-stop stack-down stack-status stack-logs backend-check frontend-check webapp-check desktop-check lifecycle-check domain-layout-check check test start stop restart status logs \
 	electron-runtime-check electron-runtime-install electron-runtime-status \
 	up-link-host-check up-link-host-install up-link-host-status \
@@ -21,7 +21,7 @@ BUILD_BASELINE_STAMP := $(ROOT_DIR)/.harness/build-previous-success
 help:
 	@printf '%s\n' \
 		'Wharnex lifecycle:' \
-		'  make build    Build application/stack/runner images and reconcile backend/frontend/webapp services' \
+		'  make build    Build application/stack/runner images, reconcile services, then the desk for all platforms (cached; WHARNEX_DESK_BUILD=0 skips)' \
 		'  make build-stage  Build artifacts/images without replacing running services (self-evolution)' \
 		'  make deps-status   Show dependency fingerprint cache state' \
 		'  make deps-refresh  Force deterministic dependency re-hydration' \
@@ -52,6 +52,8 @@ help:
 		'  make desk-build-linux    Build desk/dist/linux and the .tar.gz package (never publishes)' \
 		'  make desk-build-windows  Build desk/dist/win32 and the .zip package (SIGN=off skips signing)' \
 		'  make desk-test           Run the desk supervisor/launcher/setup tests and Windows cross-builds' \
+		'  make publish             Build everything and PUBLISH: Docker Hub images + GitHub release (desk packages + compose.yml)' \
+		'  make release             Publish the available build (same VERSION); builds what is missing first' \
 		'' \
 		'Data reset (destructive):' \
 		'  make reset-data   Drop every Wharnex table, empty the artifact bucket and reset' \
@@ -173,6 +175,14 @@ build: build-stage
 	@$(MAKE) --no-print-directory storage-reclaim
 	@WHARNESS_ROOT="$(ROOT_DIR)" "$(ROOT_DIR)/scripts/source-fingerprint.sh" write
 	@printf '\nWharness build complete; backend/frontend/webapp reconciled and durable tunnel/database preserved.\n'
+	@$(MAKE) --no-print-directory desk-build-all
+
+# Final step of `make build`: the native desk for all platforms, reused when the sources are unchanged
+# (DESK_FORCE=1 rebuilds). It runs after the Docker lifecycle is complete and never rolls it back. The dev launcher
+# sets WHARNEX_DESK_BUILD=0 so a source change does not pay for the desk; set it to 0 to skip here as well.
+desk-build-all:
+	@if [ "$(WHARNEX_DESK_BUILD)" = "0" ]; then printf 'Desk build skipped (WHARNEX_DESK_BUILD=0).\n'; \
+	else "$(ROOT_DIR)/desk/scripts/desk-build.sh" ensure; fi
 
 storage-prune:
 	@WHARNESS_ROOT="$(ROOT_DIR)" "$(ROOT_DIR)/scripts/storage-prune.sh"
@@ -368,8 +378,19 @@ desk-build-linux:
 desk-build-windows:
 	@"$(ROOT_DIR)/desk/scripts/build-windows.sh"
 
+
+# Native desk + Docker images, all platforms (human-invoked; see desk/README.md). DRY_RUN=1 previews.
+# publish: build everything and publish (Docker Hub images + GitHub release with desk packages and compose.yml).
+# release: publish the available build (same VERSION); builds what is missing first.
+publish:
+	@"$(ROOT_DIR)/desk/scripts/desk-build.sh" publish
+
+release:
+	@"$(ROOT_DIR)/desk/scripts/desk-build.sh" release
+
 desk-test:
 	cd "$(ROOT_DIR)/desk/supervisor" && go vet ./... && go test ./... && GOOS=windows go build -o /dev/null .
 	cd "$(ROOT_DIR)/desk/launcher" && go vet ./... && go test ./... && GOOS=windows go vet ./...
+	cd "$(ROOT_DIR)/desk/uninstaller" && go vet ./... && go test ./... && GOOS=windows go vet ./...
 	cd "$(ROOT_DIR)/desk/desktop-shell" && node --test test/setup.test.js
 	cd "$(ROOT_DIR)/services/backend" && go build ./... && GOOS=windows GOARCH=amd64 go build ./cmd/...

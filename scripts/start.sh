@@ -3,6 +3,8 @@ set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)}
+# O arranque pelo launcher só precisa da stack: o desk (todas as plataformas) fica para o `make build` manual.
+export WHARNEX_DESK_BUILD=${WHARNEX_DESK_BUILD:-0}
 RUN_DIR="$ROOT/.harness/run"
 LOG_DIR="$ROOT/.harness/logs"
 PID_FILE="$RUN_DIR/coordinator.pid"

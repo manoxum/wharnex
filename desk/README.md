@@ -16,11 +16,11 @@ O código do Wharnex **não é duplicado**: o build nativo compila diretamente `
 | `minio` (pgsty/silo) | `deps/silo` (`RELEASE.2026-10-18T00-00-00Z`) | 6982 (API), 6983 (consola) |
 | `tunnel` | `bin/wharnex-tunnel` (opcional: a falha não derruba a stack) | 6984 |
 | `backend` | `bin/wharnex-backend` (Go, `cmd/harness`) | 6980 (+ pprof 6985) |
-| `frontend` | `web/frontend` servido pelo supervisor | gateway 6969 |
+| `frontend` | `web/frontend` servido pelo supervisor | gateway 6971 |
 | `webapp` | `web/webapp` servido pelo supervisor | gateway remoto 6970 |
-| `gateway` (nginx) | gateway do supervisor (`/api` → backend, SPA, WebSocket/streams, sem timeouts de leitura) | 6969 / 6970 |
+| `gateway` (nginx) | gateway do supervisor (`/api` → backend, SPA, WebSocket/streams, sem timeouts de leitura) | 6971 / 6970 |
 
-O gateway **6969** serve o frontend e `/api/` (apaga o cabeçalho `X-Wharnex-Remote`); o **6970** serve o webapp do
+O gateway **6971** serve o frontend e `/api/` (apaga o cabeçalho `X-Wharnex-Remote`); o **6970** serve o webapp do
 ingress remoto (origem dos túneis) e marca `X-Wharnex-Remote: 1`. O supervisor recusa gateways fora de loopback.
 As portas podem ser mudadas no assistente de setup.
 
@@ -65,6 +65,11 @@ Requisitos (anfitrião; este build nativo é uma exceção deliberada à regra d
 make desk-build-linux       # ou: desk/scripts/build-linux.sh   -> desk/dist/linux + desk/dist/release/wharnex-desk-<ver>-linux-amd64.tar.gz
 make desk-build-windows     # ou: desk/scripts/build-windows.sh -> desk/dist/win32 + desk/dist/release/wharnex-desk-<ver>-windows-amd64.zip (assina; SIGN=off salta)
 make desk-test              # testes do supervisor, launcher e setup + cross-compilação Windows
+make build                  # (raiz) termina com o build do desk para todas as plataformas, reutilizado se as fontes não mudaram
+make publish                # compila tudo e PUBLICA: imagens no Docker Hub + release no GitHub (pacotes do desk + compose.yml)
+make release                # publica o build disponível (VERSION igual); se faltar, compila o que falta e publica
+# DRY_RUN=1 make release  mostra o que faria sem executar nem publicar. Orquestrador: desk/scripts/desk-build.sh
+# (conta Docker Hub: WHARNEX_DOCKERHUB_NAMESPACE, ou a sessão do docker, ou o dono do repositório; o compose.yml gerado não leva segredos, só ${VARIÁVEIS})
 # opções: SKIP_DESKTOP=1  SKIP_WEB=1
 ```
 
@@ -110,3 +115,7 @@ sha256 conferido contra `SHA256SUMS`, aplicação com rollback (`bin/`, `web/`, 
 * O frontend é construído com `VITE_WHARNESS_INSTANCE_ID` vazio (a etiqueta da instância vive só no runtime/Desktop).
 * Releases binárias ainda não publicadas (a publicação é decisão do operador); certificado de assinatura Windows próprio (gerado em `~/.config/wharnex-desk-signing`) a substituir por um de CA pública.
 * `database-init` (`createdb`) regista um erro inofensivo (“already exists”) em cada arranque após o primeiro.
+
+**Coexistência com o Compose.** O stack Compose do checkout publica o seu gateway em `127.0.0.1:6969`
+(`WHARNESS_GATEWAY_PORT`) e o desk usa o bloco 6970–6985, pelo que as duas versões podem correr ao mesmo tempo, cada
+uma com a sua base de dados e o seu armazenamento. O Compose não publica nenhuma outra porta no anfitrião.
