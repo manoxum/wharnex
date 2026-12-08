@@ -22,7 +22,7 @@ function show() {
   return { open, focusProject, projects }
 }
 
-afterEach(() => { delete window.wharnessDesktop })
+afterEach(() => { delete window.wharnessDesktop; window.localStorage.clear() })
 
 it.each([
   ['Substituir a janela atual', true],
@@ -40,4 +40,24 @@ it('allows canceling without opening another window', async () => {
   fireEvent.click(await screen.findByRole('button', { name: 'Cancelar' }))
   await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
   expect(open).not.toHaveBeenCalled()
+})
+
+it('remembers the choice when "Não perguntar novamente" is ticked and stops asking', async () => {
+  const { open } = show()
+  await screen.findByRole('alertdialog', { name: 'Abrir projeto' })
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Não perguntar novamente' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Abrir numa nova janela' }))
+  await waitFor(() => expect(open).toHaveBeenCalledExactlyOnceWith({ projectPath: '/work/next', replaceCurrent: false }))
+  fireEvent.click(screen.getByRole('button', { name: 'Choose project' }))
+  await waitFor(() => expect(open).toHaveBeenCalledTimes(2))
+  expect(screen.queryByRole('alertdialog')).toBeNull()
+})
+
+it('does not remember anything when the dialog is canceled', async () => {
+  show()
+  await screen.findByRole('alertdialog', { name: 'Abrir projeto' })
+  fireEvent.click(screen.getByRole('checkbox', { name: 'Não perguntar novamente' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }))
+  await waitFor(() => expect(screen.queryByRole('alertdialog')).toBeNull())
+  expect(window.localStorage.getItem('whx.project-open.remembered-choice.v1')).toBeNull()
 })

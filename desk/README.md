@@ -82,6 +82,8 @@ Windows: compilar `installer/wharnex-desk.iss` com Inno Setup (`iscc /DVersion=<
 
 **Credenciais do Docker Hub:** `make publish`/`make release` usam o perfil copiado com `./bin/promote auth copy <utilizador>` (fica em `.promote/<utilizador>/`, fora do git). Com um só perfil usam-no; com vários perguntam em qual publicar; sem terminal exigem `DOCKERHUB_PROFILE=<utilizador>`. Sem perfis usam a sessão normal do docker.
 
+**Limpeza:** depois de publicar com sucesso, `make publish`/`make release` apagam sozinhos os artefactos de build do desk (pacotes, builds por plataforma, cópias de trabalho; tudo ignorado pelo git) para poupar espaço; `KEEP_DIST=1` mantém-nos. `make clean` faz essa limpeza à mão (no wharnex, `make clean` também pára a stack e limpa o resto, e `make desk-clean` limpa só o desk). Não apaga `node_modules`; o build seguinte volta a compilar tudo.
+
 ## Instalação
 
 ```bash

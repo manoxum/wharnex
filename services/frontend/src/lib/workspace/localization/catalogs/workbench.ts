@@ -109,6 +109,7 @@ export const workbench: Record<string, string> = {
   "Fecha a janela atual e as vistas dos projetos vinculados.": "Closes the current window and its linked project views.",
   "Abrir numa nova janela": "Open in a new window",
   "Mantém a janela atual aberta.": "Keeps the current window open.",
+  "Não perguntar novamente": "Don't ask again",
   "Não foi possível abrir a janela do projeto.": "Could not open the project window.",
   "Vincular nesta janela": "Link in this window",
   "Nenhum projeto recente.": "No recent projects.",

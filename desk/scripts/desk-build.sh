@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
 # Orquestra os builds do desk para TODAS as plataformas (Linux e Windows).
 #   desk-build.sh ensure    como build, mas só recompila se as fontes mudaram (make build)
+#   desk-build.sh clean     apaga os artefactos de build do desk (feito automaticamente após publicar; KEEP_DIST=1 mantém)
 #   desk-build.sh build     compila todas as plataformas e gera os pacotes; NÃO publica        (sem alvo make; uso interno)
 #   desk-build.sh publish   compila todas as plataformas e PUBLICA: imagens Docker Hub + release GitHub + compose.yml   (make publish)
 #   desk-build.sh release   usa o build disponível (a mesma VERSION) e publica; se faltar, compila só o que falta
@@ -44,8 +45,20 @@ do_build() {
     run env -u PUBLISH ./scripts/build-linux.sh
     run env -u PUBLISH ./scripts/build-windows.sh
 }
+# Artefactos de build do desk (todos ignorados pelo git): pacotes, builds por plataforma e cópias de trabalho. Apaga-se
+# automaticamente depois de publicar com sucesso (KEEP_DIST=1 mantém); `make clean` faz o mesmo à mão.
+clean_artifacts() {
+  local d freed=0
+  for d in dist desktop-shell/dist desktop-shell/wharnex; do
+    [ -e "$d" ] || continue
+    freed=$((freed + $(du -sk "$d" 2>/dev/null | cut -f1)))
+    run rm -rf "$d"
+  done
+  echo "Limpeza do desk: $((freed / 1024)) MB libertados."
+}
 case "$MODE" in
   build) do_build ;;
+  clean) clean_artifacts ;;
   fingerprint) fingerprint ;;
   ensure)
     fp=$(fingerprint)
@@ -58,13 +71,15 @@ case "$MODE" in
   publish)
     run ./scripts/release-docker.sh images build
     run env PLATFORM=all PUBLISH=1 ./scripts/release.sh
-    run ./scripts/release-docker.sh attach ;;
+    run ./scripts/release-docker.sh attach
+    [ -n "${KEEP_DIST:-}" ] || clean_artifacts ;;
   release)
     built dist/linux wharnex-desk     && echo "Build Linux $VER disponível." || run env -u PUBLISH ./scripts/build-linux.sh
     built dist/win32 wharnex-desk.exe && echo "Build Windows $VER disponível." || run env -u PUBLISH ./scripts/build-windows.sh
     run ./scripts/release-docker.sh images reuse
     run env PLATFORM=all PUBLISH=1 SKIP_BUILD=1 SKIP_EXISTING=1 ./scripts/release.sh
-    run ./scripts/release-docker.sh attach ;;
+    run ./scripts/release-docker.sh attach
+    [ -n "${KEEP_DIST:-}" ] || clean_artifacts ;;
   *) usage ;;
 esac
 }

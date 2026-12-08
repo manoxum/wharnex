@@ -10,7 +10,7 @@ HOST_PTY_BIN := $(DIST_DIR)/bin/wharnex-host-pty
 BUILD_STAMP := $(ROOT_DIR)/.harness/build-success
 BUILD_BASELINE_STAMP := $(ROOT_DIR)/.harness/build-previous-success
 
-.PHONY: reset-data clean-all help deps deps-unlocked deps-status deps-refresh deps-refresh-unlocked build-status build-refresh storage-prune storage-reclaim runner-deps build build-stage build-stage-unlocked publish release publish-increment release-increment desk-build-all build-all build-backend build-frontend build-webapp build-desktop build-runner build-plan stack-build \
+.PHONY: reset-data clean-all help deps deps-unlocked deps-status deps-refresh deps-refresh-unlocked build-status build-refresh storage-prune storage-reclaim runner-deps build build-stage build-stage-unlocked publish release publish-increment release-increment desk-clean desk-build-all build-all build-backend build-frontend build-webapp build-desktop build-runner build-plan stack-build \
 	stack-up stack-stop stack-down stack-status stack-logs backend-check frontend-check webapp-check desktop-check lifecycle-check domain-layout-check check test start stop restart status logs \
 	electron-runtime-check electron-runtime-install electron-runtime-status \
 	up-link-host-check up-link-host-install up-link-host-status \
@@ -180,6 +180,10 @@ build: build-stage
 # Final step of `make build`: the native desk for all platforms, reused when the sources are unchanged
 # (DESK_FORCE=1 rebuilds). It runs after the Docker lifecycle is complete and never rolls it back. The dev launcher
 # sets WHARNEX_DESK_BUILD=0 so a source change does not pay for the desk; set it to 0 to skip here as well.
+# Removes the desk build artifacts (desk/dist and the Electron packaging output); also runs automatically after a successful publish/release.
+desk-clean:
+	@"$(ROOT_DIR)/desk/scripts/desk-build.sh" clean
+
 desk-build-all:
 	@if [ "$(WHARNEX_DESK_BUILD)" = "0" ]; then printf 'Desk build skipped (WHARNEX_DESK_BUILD=0).\n'; \
 	else "$(ROOT_DIR)/desk/scripts/desk-build.sh" ensure; fi
@@ -319,6 +323,7 @@ run-desktop:
 # explicitly confirmed target, so rebuilding never costs anyone their sessions.
 clean:
 	@$(MAKE) --no-print-directory stop || true
+	@$(MAKE) --no-print-directory desk-clean
 	rm -rf "$(DIST_DIR)" "$(ROOT_DIR)/services/frontend/dist" "$(ROOT_DIR)/services/webapp/dist" "$(ROOT_DIR)/.harness/run" "$(ROOT_DIR)/.harness/logs" \
 		"$(BUILD_CACHE_DIR)" "$(BUILD_STAMP)" "$(BUILD_BASELINE_STAMP)"
 
