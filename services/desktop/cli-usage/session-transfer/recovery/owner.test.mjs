@@ -35,6 +35,16 @@ test('recovers the exact live native owner from its durable daemon without launc
   const f = await fixture(t); await daemon(t, f, { type: 'cli_owner', id: 'pty_original' })
   assert.equal(await recoverTerminalOwner(f.profile, f.project, id, f), 'pty_original')
 })
+
+test('ignores a long unrelated process name while locating the exact live owner', async (t) => {
+  const f = await fixture(t)
+  const unrelated = path.join(f.procRoot, '43')
+  await mkdir(unrelated)
+  await writeFile(path.join(unrelated, 'comm'), 'codex worker with a long unrelated process name\n')
+  await symlink(f.project, path.join(unrelated, 'cwd'))
+  await daemon(t, f, { type: 'cli_owner', id: 'pty_original' })
+  assert.equal(await recoverTerminalOwner(f.profile, f.project, id, f), 'pty_original')
+})
 test('a live writer outside this daemon never becomes a second resume', async (t) => {
   const f = await fixture(t); await daemon(t, f, { type: 'cli_owner' })
   await assert.rejects(recoverTerminalOwner(f.profile, f.project, id, f), /fora do terminal/)
@@ -59,5 +69,11 @@ test('another profile, project or session cannot be adopted', async (t) => {
 test('an unrelated held flock cannot prove native writer ownership', async (t) => {
   const f = await fixture(t)
   await writeFile(path.join(f.procRoot, '42/fdinfo/4'), 'pos:\t0\n')
+  await assert.rejects(recoverTerminalOwner(f.profile, f.project, id, f), /terminal original/)
+})
+
+test('oversized lock evidence still blocks recovery of a matching native writer', async (t) => {
+  const f = await fixture(t)
+  await writeFile(path.join(f.procRoot, '42/fdinfo/4'), ' '.repeat(8193))
   await assert.rejects(recoverTerminalOwner(f.profile, f.project, id, f), /terminal original/)
 })

@@ -6,11 +6,11 @@ import { historyRelative } from '../paths.mjs'
 
 const defaultSocket = fileURLToPath(new URL('../../../../../.harness/bridge/terminal.sock', import.meta.url))
 const unavailable = () => new Error('Não foi possível religar o terminal original. A sessão foi preservada; atualize o serviço de terminais antes de tentar novamente.')
-async function bounded(file, limit) {
+async function readBounded(file, limit) {
   const handle = await open(file, 'r')
   try {
     const bytes = Buffer.alloc(limit + 1), { bytesRead } = await handle.read(bytes, 0, bytes.length, 0)
-    if (bytesRead > limit) throw unavailable()
+    if (bytesRead > limit) return
     return bytes.subarray(0, bytesRead).toString('utf8')
   } finally { await handle.close() }
 }
@@ -24,20 +24,25 @@ export async function recoverTerminalOwner(profile, project, sessionId, { procRo
   for (const pid of entries.filter((entry) => /^[0-9]+$/.test(entry))) {
     const root = path.join(procRoot, pid)
     try {
-      if ((await bounded(path.join(root, 'comm'), 32)).trim() !== 'codex' || await readlink(path.join(root, 'cwd')) !== project) continue
+      // A longer process name cannot be the expected CLI. Ignore it before inspecting ownership evidence.
+      const name = await readBounded(path.join(root, 'comm'), 32)
+      if (name?.trim() !== 'codex' || await readlink(path.join(root, 'cwd')) !== project) continue
       const fds = await readdir(path.join(root, 'fd'))
       if (fds.length > 4096) throw unavailable()
       let rollout = false, writer
       for (const fd of fds) {
         const target = await readlink(path.join(root, 'fd', fd)).catch(() => '')
-        if (target === path.join(profile, 'thread-writer-locks', `${sessionId}.lock`)) writer = await bounded(path.join(root, 'fdinfo', fd), 8192)
+        if (target === path.join(profile, 'thread-writer-locks', `${sessionId}.lock`)) {
+          writer = await readBounded(path.join(root, 'fdinfo', fd), 8192)
+          if (writer === undefined) throw unavailable()
+        }
         if (target.endsWith(`${sessionId}.jsonl`) || target.endsWith(`${sessionId}.jsonl.zst`)) {
           try { historyRelative(profile, target); rollout = true } catch { /* Different profile. */ }
         }
       }
       if (!rollout && !writer) continue
       if (!rollout || !writer) throw unavailable()
-      const parent = (await bounded(path.join(root, 'status'), 8192)).match(/^PPid:\s*(\d+)$/m)?.[1]
+      const parent = (await readBounded(path.join(root, 'status'), 8192))?.match(/^PPid:\s*(\d+)$/m)?.[1]
       if (!parent || Number(parent) < 2) throw unavailable()
       if (!new RegExp(`^lock:\\s+\\S+\\s+FLOCK\\s+ADVISORY\\s+WRITE\\s+${pid}\\s+`, 'm').test(writer)) throw unavailable()
       owners.push({ parent: Number(parent) })
