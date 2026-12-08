@@ -8,7 +8,13 @@
 # Variáveis: DRY_RUN=1 mostra o que faria sem executar nem publicar; as dos scripts de build/release
 # (SIGN=off, SKIP_DESKTOP=1, SKIP_WEB=1, GPG_KEY, RELEASE_REPO…) passam inalteradas.
 # Publicar é uma ação do operador: só os modos publish e release publicam.
+# corpo em bloco: o bash lê o bloco inteiro antes de executar, por isso alterar este ficheiro durante uma
+# publicação longa não corrompe a execução em curso
+{
 set -euo pipefail
+# gh consulta a cor de fundo do terminal quando há cores; as respostas ficavam coladas no prompt depois do make
+export NO_COLOR=1 GH_PROMPT_DISABLED=1
+PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gh-shim:$PATH"   # gh sem terminal (ver gh-shim/gh)
 MODE=${1:-}
 run() { echo "+ $*"; [ -n "${DRY_RUN:-}" ] || "$@"; }
 usage() { sed -n "2,9p" "$0" >&2; exit 2; }
@@ -57,7 +63,9 @@ case "$MODE" in
     built dist/linux wharnex-desk     && echo "Build Linux $VER disponível." || run env -u PUBLISH ./scripts/build-linux.sh
     built dist/win32 wharnex-desk.exe && echo "Build Windows $VER disponível." || run env -u PUBLISH ./scripts/build-windows.sh
     run ./scripts/release-docker.sh images reuse
-    run env PLATFORM=all PUBLISH=1 SKIP_BUILD=1 ./scripts/release.sh
+    run env PLATFORM=all PUBLISH=1 SKIP_BUILD=1 SKIP_EXISTING=1 ./scripts/release.sh
     run ./scripts/release-docker.sh attach ;;
   *) usage ;;
 esac
+}
+exit $?

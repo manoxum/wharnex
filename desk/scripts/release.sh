@@ -14,7 +14,13 @@
 #   PUBLISH=1        publica (requer gh autenticado com escrita). Em modo "all" é a omissão; PUBLISH=0 só gera dist/release/
 #   SKIP_BUILD=1     (modo all) não recompila, usa dist/linux e dist/win32 existentes
 #   GPG_KEY          (opcional) assina o SHA256SUMS → SHA256SUMS.asc
+# corpo em bloco: o bash lê o bloco inteiro antes de executar, por isso alterar este ficheiro durante uma
+# publicação longa não corrompe a execução em curso
+{
 set -euo pipefail
+# gh consulta a cor de fundo do terminal quando há cores; as respostas ficavam coladas no prompt depois do make
+export NO_COLOR=1 GH_PROMPT_DISABLED=1
+PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gh-shim:$PATH"   # gh sem terminal (ver gh-shim/gh)
 SELF=$(cd "$(dirname "$0")" && pwd)/$(basename "$0")
 cd "$(dirname "$0")/.."
 PLATFORM=${PLATFORM:-all}
@@ -22,8 +28,10 @@ if [ "$PLATFORM" = all ]; then
   : "${PUBLISH:=1}"; export PUBLISH
   [ "$PUBLISH" != 0 ] || unset PUBLISH
   if [ -z "${SKIP_BUILD:-}" ]; then
-    ./scripts/build-linux.sh
-    ./scripts/build-windows.sh
+    # Os build-*.sh só compilam: empacotar e publicar é o ciclo abaixo (herdar PUBLISH publicava cada plataforma
+    # duas vezes e o segundo envio falhava, deixando a publicação a meio e sem o compose.yml)
+    env -u PUBLISH ./scripts/build-linux.sh
+    env -u PUBLISH ./scripts/build-windows.sh
   fi
   for p in linux-amd64 windows-amd64; do PLATFORM=$p "$SELF"; done
   exit 0
@@ -90,6 +98,9 @@ if gh release view "$TAG" --repo "$REPO" >/dev/null 2>&1; then
     echo "Rascunho anterior de $TAG encontrado; a retomar."
   else
     if gh release view "$TAG" --repo "$REPO" --json assets --jq '.assets[].name' | grep -qx "$ASSET"; then
+      if [ -n "${SKIP_EXISTING:-}" ]; then
+        echo "O asset $ASSET já está publicado em $TAG; a saltar (publique outra versão com 'make publish incremente')."; exit 0
+      fi
       echo "O asset $ASSET já existe em $TAG; aumente o VERSION (não se sobrescrevem assets)." >&2; exit 1
     fi
   fi
@@ -104,3 +115,5 @@ done
 gh release view "$TAG" --repo "$REPO" --json assets --jq ".assets[].name" | grep -qx "$ASSET" || { echo "Asset $ASSET em falta; não publicado." >&2; exit 1; }
 gh release edit "$TAG" --repo "$REPO" --draft=false --latest=false
 echo "Publicado: $TAG em $REPO"
+}
+exit $?

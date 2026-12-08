@@ -7,7 +7,7 @@ import { api } from '../../../lib/transport/http/api'
 import { freshTerminalTab, loadTerminalWorkspace, saveTerminalWorkspace, terminalTabsFromMemory, TERMINALS_EXPIRED_EVENT, type PersistedTerminalTab } from './terminalWorkspaceState'
 import { inDirectory } from './terminalWorkspaceHelpers'
 import { publishTerminalRuntime } from '../runtime/terminalRuntime'
-type TerminalTab = PersistedTerminalTab & { session: Session; reconnectNonce: number; status: ConnectionStatus }
+type TerminalTab = PersistedTerminalTab & { session: Session; reconnectNonce: number; status: ConnectionStatus; busy?: boolean }
 export function TerminalWorkspace({ session, height, visible, runRequest, onHeight, onError, fill = false, onDetachTerminal, onSplitTerminal, panelAction }: {
   session: Session
   height: number
@@ -113,6 +113,10 @@ export function TerminalWorkspace({ session, height, visible, runRequest, onHeig
     setTabs((items) => items.map((item) => item.id === activeID ? { ...item, reconnectNonce: item.reconnectNonce + 1, status: 'connecting' } : item))
   }
 
+  function updateBusy(id: number, busy: boolean) {
+    setTabs((items) => items.map((item) => item.id === id && Boolean(item.busy) !== busy ? { ...item, busy } : item))
+  }
+
   function updateStatus(id: number, status: ConnectionStatus) {
     setTabs((items) => items.map((item) => item.id === id && item.status !== status ? { ...item, status } : item))
   }
@@ -130,7 +134,7 @@ export function TerminalWorkspace({ session, height, visible, runRequest, onHeig
   return <section className={`terminal-workspace grid-rows-[34px_minmax(0,1fr)] [:root[data-density=compact]_&]:grid-rows-[26px_minmax(0,1fr)] ${fill ? 'terminal-workspace-fill' : ''} ${visible ? '' : 'terminal-workspace-hidden'}`} style={{ height: fill ? '100%' : height }} aria-hidden={!visible}>
     <div className="terminal-tabbar flex min-h-[34px] min-w-0 items-stretch justify-between border-b border-solid border-[var(--theme-border-soft)] bg-[color-mix(in_srgb,var(--theme-bg)_82%,var(--theme-surface))]">
       <TerminalTabBar tabs={tabs} activeID={activeID} editingID={editingID} editingLabel={editingLabel} onSelect={setActiveID} onBeginRename={beginRename} onEditingLabel={setEditingLabel} onFinishRename={finishRename} onCancelRename={() => { setEditingID(undefined); setEditingLabel('') }} onClose={closeTerminal} onDetach={onDetachTerminal}/>
-      <TerminalSurfaceActions key={session.project_path} status={activeTab?.status} panelAction={panelAction} height={height} onAdd={addTerminal} onReconnect={reconnectActive} onHeight={onHeight} onSplit={onSplitTerminal} onDetach={onDetachTerminal}/>
+      <TerminalSurfaceActions key={session.project_path} status={activeTab?.status} busy={activeTab?.busy} panelAction={panelAction} height={height} onAdd={addTerminal} onReconnect={reconnectActive} onHeight={onHeight} onSplit={onSplitTerminal} onDetach={onDetachTerminal}/>
     </div>
     <div className="terminal-instances">
       {tabs.map((tab) => {
@@ -148,6 +152,7 @@ export function TerminalWorkspace({ session, height, visible, runRequest, onHeig
           initialViewportY={tab.viewportY}
           onSnapshot={(snapshot) => updateSnapshot(tab.id, snapshot)}
           onStatusChange={(status) => updateStatus(tab.id, status)}
+          onBusyChange={(busy) => updateBusy(tab.id, busy)}
           runRequest={runRequest && runTarget?.requestID === runRequest.id && runTarget.tabID === tab.id ? { ...runRequest, command: inDirectory(tab.session.project_path, runRequest.cwd, runRequest.command) } : undefined}
           onError={onError}
         />

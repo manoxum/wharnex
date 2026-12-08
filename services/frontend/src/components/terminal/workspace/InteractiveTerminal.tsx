@@ -20,7 +20,10 @@ import { terminalLinkHandler } from '../runtime/terminalLinks'
 
 export type ConnectionStatus = 'connecting' | 'connected' | 'closed' | 'error'
 
-export function InteractiveTerminal({ enabled = true, controlRef, session, height, onError, visible = true, runRequest, reconnectNonce = 0, onStatusChange, cwd = '.', initialHistory = '', initialViewportY = 0, onSnapshot, terminalID: persistedTerminalID = '', onTerminalIDChange, onOutput }: { enabled?: boolean; controlRef?: Ref<TerminalHumanHandle>; onOutput?: (data: string) => void; session: Session; height: number; onError: (message: string) => void; visible?: boolean; runRequest?: TerminalRunRequest; reconnectNonce?: number; onStatusChange?: (status: ConnectionStatus) => void; cwd?: string; initialHistory?: string; initialViewportY?: number; onSnapshot?: (snapshot: { cwd: string; history: string; viewportY: number }) => void; terminalID?: string; onTerminalIDChange?: (terminalID: string) => void }) {
+/** Quiet period after the last output before the terminal is considered idle again. */
+const TERMINAL_BUSY_QUIET_MS = 1500
+
+export function InteractiveTerminal({ enabled = true, controlRef, session, height, onError, visible = true, runRequest, reconnectNonce = 0, onStatusChange, cwd = '.', initialHistory = '', initialViewportY = 0, onSnapshot, terminalID: persistedTerminalID = '', onTerminalIDChange, onOutput, onBusyChange }: { onBusyChange?: (busy: boolean) => void; enabled?: boolean; controlRef?: Ref<TerminalHumanHandle>; onOutput?: (data: string) => void; session: Session; height: number; onError: (message: string) => void; visible?: boolean; runRequest?: TerminalRunRequest; reconnectNonce?: number; onStatusChange?: (status: ConnectionStatus) => void; cwd?: string; initialHistory?: string; initialViewportY?: number; onSnapshot?: (snapshot: { cwd: string; history: string; viewportY: number }) => void; terminalID?: string; onTerminalIDChange?: (terminalID: string) => void }) {
   const [status, setStatus] = useState<ConnectionStatus>('connecting')
   const statusRef = useRef<ConnectionStatus>('connecting')
   const visibleRef = useRef(visible)
@@ -32,6 +35,8 @@ export function InteractiveTerminal({ enabled = true, controlRef, session, heigh
   useTerminalHumanControls(controlRef, terminalRef, statusRef, visibleRef)
   const onErrorRef = useRef(onError)
   const onStatusChangeRef = useRef(onStatusChange)
+  const onBusyChangeRef = useRef(onBusyChange)
+  onBusyChangeRef.current = onBusyChange
   const onOutputRef = useRef(onOutput)
   onOutputRef.current = onOutput
   const onSnapshotRef = useRef(onSnapshot)
@@ -78,7 +83,19 @@ export function InteractiveTerminal({ enabled = true, controlRef, session, heigh
       setConnectionStatus('error'); terminal.writeln(`\r\n\x1b[38;2;227;106;96m${message}\x1b[0m`); onErrorRef.current(message)
     }
     const input = createTerminalInputQueue((chunk) => api.terminalInput(session.id, terminalID, chunk), () => scheduleReconnect(100))
-    const inputDisposable = terminal.onData(input.push)
+    // Output that keeps arriving after the user stopped typing means a process is running. Echo of
+    // keystrokes is ignored, and the indicator clears once the output goes quiet.
+    let lastInputAt = 0
+    let busy = false
+    let busyTimer: number | undefined
+    const setBusy = (next: boolean) => { if (busy !== next) { busy = next; onBusyChangeRef.current?.(next) } }
+    const noteOutput = () => {
+      if (Date.now() - lastInputAt < 250) return
+      setBusy(true)
+      window.clearTimeout(busyTimer)
+      busyTimer = window.setTimeout(() => setBusy(false), TERMINAL_BUSY_QUIET_MS)
+    }
+    const inputDisposable = terminal.onData((data) => { lastInputAt = Date.now(); input.push(data) })
     const clipboardShortcut = terminalClipboardShortcut(terminal, reportError, () => active)
     root.addEventListener('keydown', clipboardShortcut, true)
     const resizeDisposable = terminal.onResize(({ cols, rows }) => {
@@ -127,7 +144,7 @@ export function InteractiveTerminal({ enabled = true, controlRef, session, heigh
           try {
             const terminalFrame = JSON.parse(event.data) as TerminalFrame
             if (terminalFrame.type === 'ready') { setConnectionStatus('connected'); if (visibleRef.current && canFocusConnectedTerminal()) terminal.focus() }
-            else if (terminalFrame.type === 'output' && terminalFrame.data) { history.append(terminalFrame.data); terminal.write(terminalFrame.data); onOutputRef.current?.(terminalFrame.data) }
+            else if (terminalFrame.type === 'output' && terminalFrame.data) { history.append(terminalFrame.data); terminal.write(terminalFrame.data); noteOutput(); onOutputRef.current?.(terminalFrame.data) }
             else if (terminalFrame.type === 'exit') {
               if (isTerminalTransportExit(terminalFrame)) { source?.close(); scheduleReconnect(250); return }
               setConnectionStatus('closed')
@@ -166,7 +183,7 @@ export function InteractiveTerminal({ enabled = true, controlRef, session, heigh
       input.dispose()
       history.flush()
       window.cancelAnimationFrame(frame); window.clearTimeout(reconnectTimer); window.clearTimeout(resizeTimer)
-      observer?.disconnect(); source?.close(); root.removeEventListener('keydown', clipboardShortcut, true); inputDisposable.dispose(); resizeDisposable.dispose(); scrollDisposable.dispose(); terminalRef.current = null; terminal.dispose()
+      observer?.disconnect(); source?.close(); root.removeEventListener('keydown', clipboardShortcut, true); window.clearTimeout(busyTimer); setBusy(false); inputDisposable.dispose(); resizeDisposable.dispose(); scrollDisposable.dispose(); terminalRef.current = null; terminal.dispose()
       fitRef.current = null
       if (terminalRef.current === terminal) terminalRef.current = null
     }

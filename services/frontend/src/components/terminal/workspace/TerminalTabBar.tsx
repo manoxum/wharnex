@@ -4,7 +4,7 @@ import { TabBar, TabButton, resourceGroupAppearance } from '../../presentation/t
 import type { ConnectionStatus } from './InteractiveTerminal'
 import type { PersistedTerminalTab } from './terminalWorkspaceState'
 import { statusLabel } from './terminalWorkspaceHelpers'
-export function TerminalTabBar<Tab extends PersistedTerminalTab & { status: ConnectionStatus }>({ tabs, activeID, editingID, editingLabel, onSelect, onBeginRename, onEditingLabel, onFinishRename, onCancelRename, onClose, onDetach }: {
+export function TerminalTabBar<Tab extends PersistedTerminalTab & { status: ConnectionStatus; busy?: boolean }>({ tabs, activeID, editingID, editingLabel, onSelect, onBeginRename, onEditingLabel, onFinishRename, onCancelRename, onClose, onDetach }: {
   tabs: Tab[]; activeID: number; editingID?: number; editingLabel: string; onSelect: (id: number) => void
   onBeginRename: (tab: Tab) => void; onEditingLabel: (label: string) => void; onFinishRename: (id: number) => void
   onCancelRename: () => void; onClose: (id: number) => void; onDetach?: () => void
@@ -13,7 +13,7 @@ export function TerminalTabBar<Tab extends PersistedTerminalTab & { status: Conn
     {editingID === tab.id ? <div className="flex min-w-0 flex-1 items-center gap-1 pl-2"><input className="!h-6 !min-h-0 !w-full !min-w-0 !rounded-md !border !border-whx-focus !bg-whx-bg !px-1.5 !py-0 !text-whx-caption !text-whx-text !outline-none" autoFocus aria-label={`Renomear ${tab.label}`} value={editingLabel} onChange={(event) => onEditingLabel(event.target.value)} onBlur={() => onFinishRename(tab.id)} onKeyDown={(event) => {
       if (event.key === 'Enter') { event.preventDefault(); onFinishRename(tab.id) }
       if (event.key === 'Escape') { event.preventDefault(); onCancelRename() }
-    }}/></div> : <TabButton label={tab.label} appearance="terminal" icon={<span className={`terminal-status-${tab.status} size-[6px] shrink-0 rounded-full bg-current opacity-85`} aria-hidden="true"/>} selected={tab.id === activeID} onClick={() => onSelect(tab.id)} onDoubleClick={() => onBeginRename(tab)} title={`${tab.label} · ${statusLabel(tab.status)} · duplo clique para renomear`}/>}
+    }}/></div> : <TabButton label={tab.label} appearance="terminal" icon={<span className={`terminal-status-${tab.status} ${tab.status === 'connected' && tab.busy ? 'terminal-status-busy' : ''} size-[6px] shrink-0 rounded-full bg-current opacity-85`} aria-hidden="true"/>} selected={tab.id === activeID} onClick={() => onSelect(tab.id)} onDoubleClick={() => onBeginRename(tab)} title={`${tab.label} · ${statusLabel(tab.status)} · duplo clique para renomear`}/>}
     <button type="button" className="mr-px grid size-[var(--toolbar-hit)] flex-[0_0_19px] place-items-center rounded-md border border-solid border-transparent bg-transparent px-1.5 py-px text-whx-faint opacity-0 transition-[background-color,color,opacity] duration-[var(--motion-fast)] group-data-[selected=true]/terminal:opacity-72 group-hover/terminal:opacity-100 focus-visible:opacity-100 hover:border-[var(--theme-border-soft)] hover:bg-whx-hover hover:text-whx-text [&>svg]:size-[var(--icon-xs)]" title={`Fechar ${tab.label}`} aria-label={`Fechar ${tab.label}`} onClick={() => onClose(tab.id)}><Icon name="close" size={14}/></button>
   </div>)}</TabBar>
 }

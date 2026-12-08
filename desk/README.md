@@ -80,6 +80,8 @@ Windows: compilar `installer/wharnex-desk.iss` com Inno Setup (`iscc /DVersion=<
 
 **Windows e antivírus:** os `.exe` próprios levam recurso de versão e manifest `asInvoker`, não são empacotados (sem UPX nem `-s -w`) e são assinados (Authenticode + carimbo de tempo). `scripts/verify-windows.py` audita-os no fim do build (`VERIFY=off` salta). Um certificado autoassinado não evita avisos do SmartScreen/Defender: use `SIGN_PFX` com um certificado de CA pública (OV/EV) e submeta os binários em https://www.microsoft.com/wdsi/filesubmission.
 
+**Credenciais do Docker Hub:** `make publish`/`make release` usam o perfil copiado com `./bin/promote auth copy <utilizador>` (fica em `.promote/<utilizador>/`, fora do git). Com um só perfil usam-no; com vários perguntam em qual publicar; sem terminal exigem `DOCKERHUB_PROFILE=<utilizador>`. Sem perfis usam a sessão normal do docker.
+
 ## Instalação
 
 ```bash

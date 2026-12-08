@@ -99,6 +99,10 @@ body.terminal-resizing { cursor: ns-resize; user-select: none; }
 .terminal-status-connected { color: #95cf50 !important; }
 .terminal-status-error { color: #e36a60 !important; }
 .terminal-status-closed { color: #d6a56b !important; }
+/* A process is running: the green "connected" dot pulses instead of staying solid. */
+.terminal-status-busy { animation: terminal-status-busy 1s ease-in-out infinite; }
+@keyframes terminal-status-busy { 0%, 100% { opacity: 1; } 50% { opacity: 0.2; } }
+@media (prefers-reduced-motion: reduce) { .terminal-status-busy { animation: none; } }
 .ide-terminal-entry { margin-bottom: 11px; }
 .terminal-prompt { color: #d2d8cb; white-space: pre-wrap; overflow-wrap: anywhere; }
 .terminal-prompt span, .terminal-input-row > span { color: #8db94b; }
