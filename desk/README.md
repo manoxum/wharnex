@@ -76,6 +76,10 @@ make release                # publica o build disponível (VERSION igual); se fa
 Os scripts **não publicam**. Para publicar uma release (requer `gh` com escrita): `PUBLISH=1 desk/scripts/release.sh` (variáveis `PLATFORM`, `RELEASE_REPO`, `RELEASE_PROJECT`).
 Windows: compilar `installer/wharnex-desk.iss` com Inno Setup (`iscc /DVersion=<ver>`) → `WharnexDesk-Setup-<ver>.exe`.
 
+**Incrementar a versão antes de publicar:** `make publish INCREMENT=1` ou `make release INCREMENT=1` (também `make publish incremente`) somam 1 ao último número da `VERSION` (ex.: `v1.3.44.12` → `v1.3.44.13`) antes de compilar e publicar; sem isto, publicar uma versão cujos assets já existem falha (os assets nunca se sobrescrevem). `DRY_RUN=1` mostra a nova versão sem a gravar. O `make` recusa `--incremente` (rejeita opções que não conhece antes de ler o Makefile), por isso use `INCREMENT=1`, a palavra `incremente` ou os atalhos `make publish-increment` / `make release-increment`.
+
+**Windows e antivírus:** os `.exe` próprios levam recurso de versão e manifest `asInvoker`, não são empacotados (sem UPX nem `-s -w`) e são assinados (Authenticode + carimbo de tempo). `scripts/verify-windows.py` audita-os no fim do build (`VERIFY=off` salta). Um certificado autoassinado não evita avisos do SmartScreen/Defender: use `SIGN_PFX` com um certificado de CA pública (OV/EV) e submeta os binários em https://www.microsoft.com/wdsi/filesubmission.
+
 ## Instalação
 
 ```bash

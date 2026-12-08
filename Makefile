@@ -10,7 +10,7 @@ HOST_PTY_BIN := $(DIST_DIR)/bin/wharnex-host-pty
 BUILD_STAMP := $(ROOT_DIR)/.harness/build-success
 BUILD_BASELINE_STAMP := $(ROOT_DIR)/.harness/build-previous-success
 
-.PHONY: reset-data clean-all help deps deps-unlocked deps-status deps-refresh deps-refresh-unlocked build-status build-refresh storage-prune storage-reclaim runner-deps build build-stage build-stage-unlocked publish release desk-build-all build-all build-backend build-frontend build-webapp build-desktop build-runner build-plan stack-build \
+.PHONY: reset-data clean-all help deps deps-unlocked deps-status deps-refresh deps-refresh-unlocked build-status build-refresh storage-prune storage-reclaim runner-deps build build-stage build-stage-unlocked publish release publish-increment release-increment desk-build-all build-all build-backend build-frontend build-webapp build-desktop build-runner build-plan stack-build \
 	stack-up stack-stop stack-down stack-status stack-logs backend-check frontend-check webapp-check desktop-check lifecycle-check domain-layout-check check test start stop restart status logs \
 	electron-runtime-check electron-runtime-install electron-runtime-status \
 	up-link-host-check up-link-host-install up-link-host-status \
@@ -382,11 +382,21 @@ desk-build-windows:
 # Native desk + Docker images, all platforms (human-invoked; see desk/README.md). DRY_RUN=1 previews.
 # publish: build everything and publish (Docker Hub images + GitHub release with desk packages and compose.yml).
 # release: publish the available build (same VERSION); builds what is missing first.
+increment incremente:
+	@:
+
+# Atalhos: sobem a VERSION (+1 no último número) e publicam. O make recusa opções como --incremente.
+publish-increment:
+	@$(MAKE) --no-print-directory publish INCREMENT=1
+
+release-increment:
+	@$(MAKE) --no-print-directory release INCREMENT=1
+
 publish:
-	@"$(ROOT_DIR)/desk/scripts/desk-build.sh" publish
+	@"$(ROOT_DIR)/desk/scripts/desk-build.sh" publish $(if $(or $(INCREMENT),$(filter increment incremente,$(MAKECMDGOALS))),--increment)
 
 release:
-	@"$(ROOT_DIR)/desk/scripts/desk-build.sh" release
+	@"$(ROOT_DIR)/desk/scripts/desk-build.sh" release $(if $(or $(INCREMENT),$(filter increment incremente,$(MAKECMDGOALS))),--increment)
 
 desk-test:
 	cd "$(ROOT_DIR)/desk/supervisor" && go vet ./... && go test ./... && GOOS=windows go build -o /dev/null .

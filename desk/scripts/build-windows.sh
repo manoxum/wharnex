@@ -26,6 +26,8 @@ if [ -z "${SKIP_DESKTOP:-}" ]; then
   rm -rf "$OUT/desktop" && cp -r desktop-shell/dist/win-unpacked "$OUT/desktop"
 fi
 ./scripts/sign-windows.sh "$OUT"
+# Auditoria anti falsos positivos (versão, manifest, sem empacotadores, assinatura); VERIFY=off salta
+[ "${VERIFY:-on}" = off ] || python3 -I ./scripts/verify-windows.py "$OUT"
 mkdir -p "$OUT/installer"; cp installer/install.ps1 installer/wharnex-desk.iss "$OUT/installer/"
 echo "Distribuição em $OUT"
 PLATFORM=windows-amd64 ./scripts/release.sh

@@ -14,6 +14,19 @@ run() { echo "+ $*"; [ -n "${DRY_RUN:-}" ] || "$@"; }
 usage() { sed -n "2,9p" "$0" >&2; exit 2; }
 cd "$(dirname "$0")/.."   # desk/
 VER=$(tr -d ' \r\n' < ../VERSION); VER=${VER#v}
+# Incremento da versão antes de publicar: INCREMENT=1 (make publish INCREMENT=1) ou o argumento --increment/--incremente.
+# Soma 1 ao último número da VERSION (v1.3.44.12 → v1.3.44.13), mantendo o prefixo e o número de partes.
+VFILE=../VERSION
+INC=${INCREMENT:-}
+for a in "$@"; do case $a in --increment|--incremente|increment|incremente) INC=1 ;; esac; done
+if [ -n "$INC" ] && { [ "$MODE" = publish ] || [ "$MODE" = release ]; }; then
+  cur=$(tr -d ' \r\n' < "$VFILE")
+  nv=$(python3 -I -c 'import re,sys; v=sys.argv[1]; m=re.fullmatch(r"(v?)((?:\d+\.)*)(\d+)",v); print(m.group(1)+m.group(2)+str(int(m.group(3))+1)) if m else sys.exit(1)' "$cur") \
+    || { echo "VERSION '$cur' não é numérica: não é possível incrementar" >&2; exit 1; }
+  echo "Versão: $cur → $nv"
+  [ -n "${DRY_RUN:-}" ] || printf '%s\n' "$nv" > "$VFILE"
+  VER=${nv#v}
+fi
 # Um build está disponível se o launcher existe e foi empacotado com a VERSION atual (version.json).
 built() { [ -f "$1/$2" ] && grep -q "\"version\":\"$VER\"" "$1/version.json" 2>/dev/null; }
 REPO="$(cd .. && pwd)"

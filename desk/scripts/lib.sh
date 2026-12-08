@@ -12,6 +12,18 @@ build_go() {
   local os=$1 arch=$2 out=$3 x=$4
   mkdir -p "$out/bin"; out=$(cd "$out" && pwd)
   # Compila diretamente a partir de services/backend do próprio repositório (sem cópias)
+  # No Windows, versão/manifest "asInvoker" embutidos (executáveis sem metadados são vistos com desconfiança pelos
+  # antivírus). O .syso tem de estar na pasta do pacote main: gera-se, compila-se e remove-se (a árvore fica limpa).
+  local -a res=()
+  if [ "$os" = windows ]; then
+    for c in "harness:wharnex-backend:Wharnex Backend" "tunnel:wharnex-tunnel:Wharnex Tunnel"; do
+      IFS=: read -r dir name desc <<<"$c"
+      "$DESK_DIR/scripts/winres.sh" "$REPO_DIR/services/backend/cmd/$dir" "$desc" "$name.exe" "$VER"
+      res+=("$REPO_DIR/services/backend/cmd/$dir")
+    done
+  fi
+  cleanup_res() { for d in "${res[@]}"; do rm -rf "$d/winres" "$d"/rsrc_windows_amd64.syso; done; }
+  trap cleanup_res RETURN
   ( export GOOS=$os GOARCH=$arch CGO_ENABLED=0
     cd "$REPO_DIR/services/backend"
     go build -trimpath -buildvcs=false -tags timetzdata -o "$out/bin/wharnex-backend$x" ./cmd/harness
