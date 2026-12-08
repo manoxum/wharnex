@@ -1,0 +1,43 @@
+name: influxdb
+category: TimeSeries
+description: InfluxDB time-series database
+
+versions:
+  default: latest
+  available:
+    - latest
+    - 2.7
+    - 1
+
+service:
+  image: influxdb:__VERSION__
+  environment:
+    DOCKER_INFLUXDB_INIT_MODE: setup
+    DOCKER_INFLUXDB_INIT_USERNAME: ${INFLUXDB_USER:-admin}
+    DOCKER_INFLUXDB_INIT_PASSWORD: ${INFLUXDB_PASSWORD:-adminpass}
+    DOCKER_INFLUXDB_INIT_ORG: ${INFLUXDB_ORG:-app}
+    DOCKER_INFLUXDB_INIT_BUCKET: ${INFLUXDB_BUCKET:-default}
+  volumes:
+    - influxdbdata_app:/var/lib/influxdb2
+  healthcheck:
+    test: ["CMD", "influx", "ping"]
+    interval: 5s
+    timeout: 5s
+    retries: 10
+  networks:
+    domains:
+      aliases:
+        - influxdb.dom
+    dbnet:
+      aliases:
+        - "${STAGE}.influxdb.app.dbnet"
+
+ports:
+  - "${INFLUXDB_PORT:-8086}:8086"
+
+env:
+  INFLUXDB_PORT=8086
+  INFLUXDB_USER=admin
+  INFLUXDB_PASSWORD=change_me_influxdb_password
+  INFLUXDB_ORG=app
+  INFLUXDB_BUCKET=default

@@ -1,0 +1,35 @@
+name: nginx
+category: Proxy
+description: Nginx reverse proxy and web server
+
+versions:
+  default: latest
+  available:
+    - latest
+    - alpine
+    - stable
+
+service:
+  image: nginx:__VERSION__
+  volumes:
+    - ./nginx/conf.d:/etc/nginx/conf.d
+  healthcheck:
+    test: ["CMD", "curl", "-f", "http://localhost:80/"]
+    interval: 5s
+    timeout: 5s
+    retries: 10
+  networks:
+    domains:
+      aliases:
+        - nginx.dom
+    wnet:
+      aliases:
+        - "${STAGE}.nginx.app.wnet"
+
+ports:
+  - "${NGINX_HTTP_PORT:-80}:80"
+  - "${NGINX_HTTPS_PORT:-443}:443"
+
+env:
+  NGINX_HTTP_PORT=80
+  NGINX_HTTPS_PORT=443

@@ -1,0 +1,40 @@
+name: rabbitmq
+category: Cache/Queue
+description: RabbitMQ message broker with management UI
+
+versions:
+  default: latest
+  available:
+    - latest
+    - 3-management
+    - 3
+
+service:
+  image: rabbitmq:__VERSION__
+  environment:
+    RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-rabbit_user}
+    RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD:-rabbit_pass}
+  volumes:
+    - rabbitmqdata_app:/var/lib/rabbitmq
+  healthcheck:
+    test: ["CMD", "rabbitmq-diagnostics", "check_running"]
+    interval: 10s
+    timeout: 10s
+    retries: 10
+  networks:
+    domains:
+      aliases:
+        - rabbitmq.dom
+    dbnet:
+      aliases:
+        - "${STAGE}.rabbitmq.app.dbnet"
+
+ports:
+  - "${RABBITMQ_PORT:-5672}:5672"
+  - "${RABBITMQ_MGMT_PORT:-15672}:15672"
+
+env:
+  RABBITMQ_PORT=5672
+  RABBITMQ_MGMT_PORT=15672
+  RABBITMQ_USER=rabbit_user
+  RABBITMQ_PASSWORD=change_me_rabbitmq_password

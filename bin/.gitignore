@@ -1,0 +1,4 @@
+# Per-project Docker credential profiles created by `promote auth copy`.
+.promote/
+__pycache__/
+*.pyc

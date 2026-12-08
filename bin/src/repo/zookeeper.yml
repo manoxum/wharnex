@@ -1,0 +1,37 @@
+name: zookeeper
+category: Streaming
+description: Apache Zookeeper coordination service (Kafka dependency)
+
+versions:
+  default: latest
+  available:
+    - latest
+    - 7.5.0
+    - 7
+    - 3
+
+service:
+  image: confluentinc/cp-zookeeper:__VERSION__
+  environment:
+    ZOOKEEPER_CLIENT_PORT: 2181
+  volumes:
+    - zookeeperdata_app:/var/lib/zookeeper/data
+    - zookeeperlog_app:/var/lib/zookeeper/log
+  healthcheck:
+    test: ["CMD", "nc", "-z", "localhost", "2181"]
+    interval: 5s
+    timeout: 5s
+    retries: 10
+  networks:
+    domains:
+      aliases:
+        - zookeeper.dom
+    dbnet:
+      aliases:
+        - "${STAGE}.zookeeper.app.dbnet"
+
+ports:
+  - "${ZOOKEEPER_PORT:-2181}:2181"
+
+env:
+  ZOOKEEPER_PORT=2181

@@ -1,0 +1,41 @@
+name: kafka
+category: Streaming
+description: Apache Kafka event streaming platform
+
+versions:
+  default: latest
+  available:
+    - latest
+    - 7.5.0
+    - 7
+    - 3
+
+service:
+  image: confluentinc/cp-kafka:__VERSION__
+  depends_on:
+    - zookeeper
+  environment:
+    KAFKA_BROKER_ID: 1
+    KAFKA_ZOOKEEPER_CONNECT: zookeeper:2181
+    KAFKA_ADVERTISED_LISTENERS: PLAINTEXT://kafka:9092
+    KAFKA_OFFSETS_TOPIC_REPLICATION_FACTOR: 1
+  volumes:
+    - kafkadata_app:/var/lib/kafka/data
+  healthcheck:
+    test: ["CMD", "kafka-topics", "--bootstrap-server", "localhost:9092", "--list"]
+    interval: 10s
+    timeout: 10s
+    retries: 10
+  networks:
+    domains:
+      aliases:
+        - kafka.dom
+    dbnet:
+      aliases:
+        - "${STAGE}.kafka.app.dbnet"
+
+ports:
+  - "${KAFKA_PORT:-9092}:9092"
+
+env:
+  KAFKA_PORT=9092

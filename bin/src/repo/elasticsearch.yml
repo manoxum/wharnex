@@ -1,0 +1,38 @@
+name: elasticsearch
+category: Search/Analytics
+description: Elasticsearch search and analytics engine
+
+versions:
+  default: latest
+  available:
+    - latest
+    - 8.12.0
+    - 8
+    - 7
+
+service:
+  image: elasticsearch:__VERSION__
+  environment:
+    discovery.type: single-node
+    ES_JAVA_OPTS: "-Xms512m -Xmx512m"
+    xpack.security.enabled: "false"
+  volumes:
+    - esdata_app:/usr/share/elasticsearch/data
+  healthcheck:
+    test: ["CMD-SHELL", "curl -sf http://localhost:9200/_cluster/health || exit 1"]
+    interval: 10s
+    timeout: 5s
+    retries: 20
+  networks:
+    domains:
+      aliases:
+        - elasticsearch.dom
+    dbnet:
+      aliases:
+        - "${STAGE}.elasticsearch.app.dbnet"
+
+ports:
+  - "${ELASTICSEARCH_PORT:-9200}:9200"
+
+env:
+  ELASTICSEARCH_PORT=9200

@@ -1,0 +1,33 @@
+name: mailpit
+category: Mail
+description: Mailpit email testing tool for development
+
+versions:
+  default: latest
+  available:
+    - latest
+    - v1.15.0
+    - v1.14
+
+service:
+  image: axllent/mailpit:__VERSION__
+  healthcheck:
+    test: ["CMD", "wget", "-q", "--spider", "http://localhost:8025/"]
+    interval: 5s
+    timeout: 5s
+    retries: 10
+  networks:
+    domains:
+      aliases:
+        - mailpit.dom
+    wnet:
+      aliases:
+        - "${STAGE}.mailpit.app.wnet"
+
+ports:
+  - "${MAILPIT_SMTP_PORT:-1025}:1025"
+  - "${MAILPIT_WEB_PORT:-8025}:8025"
+
+env:
+  MAILPIT_SMTP_PORT=1025
+  MAILPIT_WEB_PORT=8025

@@ -1,0 +1,37 @@
+name: grafana
+category: Monitoring
+description: Grafana analytics and visualization platform
+
+versions:
+  default: latest
+  available:
+    - latest
+    - 10.0.0
+    - 9
+    - 8
+
+service:
+  image: grafana/grafana:__VERSION__
+  environment:
+    GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_PASSWORD:-admin}
+  volumes:
+    - grafanadata_app:/var/lib/grafana
+  healthcheck:
+    test: ["CMD", "wget", "-q", "--spider", "http://localhost:3000/api/health"]
+    interval: 5s
+    timeout: 5s
+    retries: 10
+  networks:
+    domains:
+      aliases:
+        - grafana.dom
+    wnet:
+      aliases:
+        - "${STAGE}.grafana.app.wnet"
+
+ports:
+  - "${GRAFANA_PORT:-3001}:3000"
+
+env:
+  GRAFANA_PORT=3001
+  GRAFANA_PASSWORD=change_me_grafana_password

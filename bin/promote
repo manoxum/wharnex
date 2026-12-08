@@ -1,0 +1,282 @@
+#!/bin/bash
+# promote - Unified promotion management tool
+#
+# Bash completion: source bin/promote-completion.bash
+# Or add to ~/.bashrc: source /path/to/bin/promote-completion.bash
+#
+# Refactored into modular components:
+#   bin/src/promote-utils.sh   - Utility functions and logging
+#   bin/src/promote-core.sh    - Core stage and version management
+#   bin/src/promote-plan.sh    - Plan generation logic
+#   bin/src/promote-exec.sh    - Execution logic
+#   bin/src/promote-commands.sh - Command implementations
+#   bin/src/promote-help.sh    - Help functions
+
+set -e
+
+# Get script directory
+DOCKER_CLI_HOME="$(dirname "$(readlink -f "$0")")"
+cd "${DOCKER_CLI_HOME}/.." || exit 1
+
+# Source environment and dependencies
+source bin/src/env.sh
+
+# Promote builds must validate tests, including when the caller/env disables them.
+export BUILD_WITH_TEST=true
+source bin/src/compose-files.sh
+
+# Source promote modules
+source bin/src/promote-utils.sh
+source bin/src/promote-core.sh
+source bin/src/promote-plan.sh
+source bin/src/promote-exec.sh
+source bin/src/promote-commands.sh
+source bin/src/promote-help.sh
+source bin/src/promote-normalize.sh
+source bin/src/promote-install.sh
+source bin/src/promote-env.sh
+source bin/src/promote-init.sh
+source bin/src/promote-stage.sh
+source bin/src/promote-publish.sh
+source bin/src/promote-build.sh
+source bin/src/promote-auth.sh
+source bin/src/promote-dockerfile.sh
+source bin/src/promote-declare.sh
+source bin/src/promote-run.sh
+source bin/src/promote-watch.sh
+source bin/src/promote-check.sh
+source bin/src/promote-context.sh
+
+# A command can target more than one Docker Hub account.  Run each target in
+# its own process so DOCKERHUB and PROMOTE_DOCKER_CONFIG never leak between
+# accounts.  A literal `*` means every credential profile copied to this
+# repository's .promote/ directory (not the user's global credential store).
+run_dockerhub_fanout() {
+    local command="${1:-}"
+    local -a forwarded_args=() requested_accounts=() accounts=()
+    local -a expanded_paths=()
+    local argument account profile path_index
+    local has_fanout=false skip_version_increment=false status=0
+    local promote_executable="${PROMOTE_FANOUT_EXECUTABLE:-$0}"
+
+    case "$command" in
+        plan|stage|promote|publish|main|republish|build|downgrade) ;;
+        *) return 2 ;;
+    esac
+
+    shift
+    while [[ $# -gt 0 ]]; do
+        argument="$1"
+        if [ "$argument" = "--dockerhub" ]; then
+            if [ $# -lt 2 ] || [ -z "${2:-}" ] || [[ "$2" == --* ]]; then
+                log_error "--dockerhub requires a Docker Hub account/namespace"
+                exit 1
+            fi
+            if [ "$2" != "*" ] && ! is_valid_dockerhub_account "$2"; then
+                # O shell expande um * sem aspas antes de iniciar este script.
+                # Reconhecemos a sequência completa dessa expansão para tornar
+                # `--dockerhub *` seguro, mesmo quando o escape se perde numa
+                # camada intermediária de terminal ou automação.
+                expanded_paths=(*)
+                if [ "${#expanded_paths[@]}" -gt 0 ] && [ $# -ge "$(( ${#expanded_paths[@]} + 1 ))" ]; then
+                    for ((path_index = 0; path_index < ${#expanded_paths[@]}; path_index++)); do
+                        [ "${@:path_index + 2:1}" = "${expanded_paths[$path_index]}" ] || break
+                    done
+                    if [ "$path_index" -eq "${#expanded_paths[@]}" ]; then
+                        log_warning "Interpretando a expansão de ficheiros após --dockerhub como o curinga '*'."
+                        requested_accounts+=("*")
+                        shift $(( ${#expanded_paths[@]} + 1 ))
+                        continue
+                    fi
+                fi
+                log_error "Conta Docker Hub inválida: '$2'"
+                log_info "Para usar todos os perfis locais, passe: --dockerhub '*'"
+                log_info "As aspas impedem o shell de expandir * em nomes de ficheiros."
+                exit 1
+            fi
+            requested_accounts+=("$2")
+            shift 2
+            continue
+        fi
+        forwarded_args+=("$argument")
+        shift
+    done
+
+    [ "${#requested_accounts[@]}" -gt 1 ] && has_fanout=true
+    for account in "${requested_accounts[@]}"; do
+        [ "$account" = "*" ] && has_fanout=true
+    done
+    [ "$has_fanout" = true ] || return 2
+
+    for account in "${requested_accounts[@]}"; do
+        if [ "$account" = "*" ]; then
+            while IFS= read -r profile; do
+                [ -n "$profile" ] && accounts+=("$profile")
+            done < <(get_project_dockerhub_profiles)
+        else
+            accounts+=("$account")
+        fi
+    done
+
+    # Preserve declaration order while making repeated values harmless.
+    local -a unique_accounts=()
+    for account in "${accounts[@]}"; do
+        for profile in "${unique_accounts[@]}"; do
+            [ "$profile" = "$account" ] && continue 2
+        done
+        unique_accounts+=("$account")
+    done
+
+    if [ "${#unique_accounts[@]}" -eq 0 ]; then
+        log_error "--dockerhub '*' found no copied profiles in $(pwd)/.promote"
+        log_info "Copy one first with: bin/promote auth copy <username>"
+        exit 1
+    fi
+
+    log_info "Running '$command' for ${#unique_accounts[@]} Docker Hub account(s): ${unique_accounts[*]}"
+    for account in "${unique_accounts[@]}"; do
+        log_header "Docker Hub account: $account"
+        if [ "$skip_version_increment" = true ]; then
+            if ! PROMOTE_DOCKERHUB_FANOUT=1 PROMOTE_FANOUT_SKIP_VERSION_INCREMENT=1 "$promote_executable" "$command" "${forwarded_args[@]}" --dockerhub "$account"; then
+                status=1
+            fi
+        elif ! PROMOTE_DOCKERHUB_FANOUT=1 "$promote_executable" "$command" "${forwarded_args[@]}" --dockerhub "$account"; then
+            status=1
+        fi
+        # `build --next` and `publish next` mutate VERSION. Do that once, then
+        # build/publish the same resolved version for the remaining accounts.
+        skip_version_increment=true
+    done
+
+    return "$status"
+}
+
+if [ "${PROMOTE_DOCKERHUB_FANOUT:-}" != "1" ]; then
+    if run_dockerhub_fanout "$@"; then
+        exit 0
+    else
+        fanout_status=$?
+    fi
+    # 2 means there is no multi-target request; any other result is a command
+    # failure that must not fall through to normal dispatch.
+    [ "$fanout_status" -eq 2 ] || exit "$fanout_status"
+fi
+
+# Help must be available without Docker. Compose commands need Docker and Git,
+# while image inspection and promotion commands also need jq.
+help_requested=false
+for argument in "$@"; do
+    if [[ "$argument" == "--help" || "$argument" == "-h" ]]; then
+        help_requested=true
+        break
+    fi
+done
+
+if [ "$help_requested" != true ]; then
+    case "${1:-}" in
+        context|-h|--help|help|""|normalize|env|declare|stages|auth)
+            ;;
+        run|stop|dev|watch|check)
+            check_prerequisites false
+            ;;
+        *)
+            check_prerequisites
+            ;;
+    esac
+fi
+
+# Main command parser
+case "${1:-}" in
+    init)
+        shift
+        cmd_init "$@"
+        ;;
+    plan)
+        shift
+        cmd_plan "$@"
+        ;;
+    stage|promote)
+        shift
+        cmd_stage "$@"
+        ;;
+    publish|main)
+        shift
+        cmd_publish "$@"
+        ;;
+    republish)
+        shift
+        cmd_republish "$@"
+        ;;
+    build)
+        shift
+        cmd_build "$@"
+        ;;
+    pull)
+        shift
+        cmd_pull "$@"
+        ;;
+    downgrade)
+        shift
+        cmd_downgrade "$@"
+        ;;
+    status)
+        shift
+        cmd_status "$@"
+        ;;
+    stages)
+        shift
+        handle_stages "$@"
+        ;;
+    normalize)
+        shift
+        cmd_normalize "$@"
+        ;;
+    auth)
+        shift
+        cmd_auth "$@"
+        ;;
+    install)
+        shift
+        cmd_install "$@"
+        ;;
+    env)
+        shift
+        cmd_env "$@"
+        ;;
+    declare)
+        shift
+        cmd_declare "$@"
+        ;;
+    run)
+        shift
+        cmd_run "$@"
+        ;;
+    stop)
+        shift
+        cmd_stop "$@"
+        ;;
+    dev)
+        shift
+        cmd_dev "$@"
+        ;;
+    watch)
+        shift
+        cmd_watch "$@"
+        ;;
+    check)
+        shift
+        cmd_check "$@"
+        ;;
+    context)
+        shift
+        cmd_context "$@"
+        ;;
+    -h|--help|help|"")
+        show_usage
+        ;;
+    *)
+        log_error "Unknown command: $1"
+        show_usage
+        exit 1
+        ;;
+esac

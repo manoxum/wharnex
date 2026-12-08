@@ -1,0 +1,42 @@
+name: mongodb
+category: Databases
+description: MongoDB document database
+
+versions:
+  default: latest
+  available:
+    - latest
+    - 7
+    - 6
+    - 5
+
+service:
+  image: mongo:__VERSION__
+  environment:
+    MONGO_INITDB_ROOT_USERNAME: ${MONGO_INITDB_ROOT_USERNAME:-mongo_user}
+    MONGO_INITDB_ROOT_PASSWORD: ${MONGO_INITDB_ROOT_PASSWORD:-mongo_pass}
+    MONGO_INITDB_DATABASE: ${MONGO_INITDB_DATABASE:-app_audit}
+  volumes:
+    - mongodata_app:/data/db
+  healthcheck:
+    test: ["CMD-SHELL", "echo 'db.runCommand({ ping: 1 }).ok' | mongosh localhost:27017/test --quiet"]
+    interval: 5s
+    timeout: 10s
+    retries: 20
+  networks:
+    domains:
+      aliases:
+        - mongodb.dom
+    dbnet:
+      aliases:
+        - "${STAGE}.mongodb.app.dbnet"
+
+ports:
+  - "${MONGODB_PORT:-3152}:27017"
+
+env:
+  MONGODB_PORT=3152
+  MONGO_INITDB_ROOT_USERNAME=mongo_user
+  MONGO_INITDB_ROOT_PASSWORD=change_me_mongo_password
+  MONGO_INITDB_DATABASE=app_audit
+  MONGO_DATABASE=app_audit

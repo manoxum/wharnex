@@ -1,0 +1,322 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://github.com/BrainsoftGIt/docker-cli/blob/main/promote.schema.json",
+  "title": "promote.yml",
+  "description": "Configuration file for the bin/promote CLI tool (docker-cli submodule).",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["stages", "current_stage"],
+  "properties": {
+
+    "stages": {
+      "type": "array",
+      "description": "Ordered list of promotion stages. The first stage is the entry point (usually 'main'). Promotions flow left-to-right through this list.",
+      "minItems": 1,
+      "uniqueItems": true,
+      "items": {
+        "type": "string",
+        "description": "Stage name. Must be a valid identifier (no spaces).",
+        "pattern": "^[a-zA-Z0-9_-]+$"
+      },
+      "examples": [
+        ["main", "dev", "test", "prod"]
+      ]
+    },
+
+    "current_stage": {
+      "type": "string",
+      "description": "The currently active stage. Used to resolve the .env.<current_stage> file for 'bin/promote run' and 'bin/promote dev'. Must match one of the entries in 'stages'.",
+      "pattern": "^[a-zA-Z0-9_-]+$",
+      "examples": ["main", "dev"]
+    },
+
+    "profile": {
+      "type": "string",
+      "description": "Docker Compose profile to activate when running build and publish commands. Passed as --profile to docker compose.",
+      "default": "build",
+      "examples": ["build", "production", "ci"]
+    },
+
+    "project": {
+      "type": "string",
+      "description": "Project name. Used as the prefix for Docker image tags (e.g. '<dockerhub>/private:<project>-<service>-<stage>-<version>') and as the docker compose -p project name.",
+      "pattern": "^[a-zA-Z0-9_-]+$",
+      "examples": ["flowdocs", "flowcore-be", "myapp"]
+    },
+
+    "compose_files": {
+      "type": "array",
+      "description": "Docker Compose files loaded by build, publish, pull, and status commands (NOT by 'bin/promote run' — that command has its own file selection logic). If omitted the default fallback is docker-compose.yml + docker-compose.build.yml.",
+      "items": {
+        "type": "string",
+        "description": "Path to a docker-compose file, relative to the project root.",
+        "examples": [
+          "docker-compose.yml",
+          "docker-compose.assets.build.yml"
+        ]
+      },
+      "examples": [
+        ["docker-compose.yml"],
+        ["docker-compose.yml", "docker-compose.assets.build.yml"]
+      ]
+    },
+
+    "dev": {
+      "type": "object",
+      "description": "Development mode settings used by 'bin/promote dev'. These configure which Dockerfile and which compose overlays are used when starting the project for local development.",
+      "additionalProperties": false,
+      "properties": {
+
+        "dockerfile": {
+          "type": "string",
+          "description": "Name of the Dockerfile to build from when running 'bin/promote dev' or 'bin/promote build --dev'. The value is exported as the DOCKERFILE environment variable consumed by docker-compose build contexts.",
+          "default": "dev.dockerfile",
+          "examples": ["dev.dockerfile", "Dockerfile.dev"]
+        },
+
+        "compose_files": {
+          "type": "array",
+          "description": "Additional compose overlay files applied on top of the base compose files when running 'bin/promote dev'.",
+          "items": {
+            "type": "string",
+            "description": "Path to a compose overlay file, relative to the project root.",
+            "examples": [
+              "docker-compose.assets.dev.yml"
+            ]
+          },
+          "default": [],
+          "examples": [
+            [
+              "docker-compose.assets.dev.yml"
+            ]
+          ]
+        },
+
+        "watch": {
+          "type": "object",
+          "description": "Named watcher configurations for 'bin/promote watch [name]'. Each key is the compose service name. Mirrors the Docker Compose develop.watch format with an additional per-entry 'exec' field. Run 'bin/promote watch' (no name) to start all watchers in parallel.",
+          "additionalProperties": {
+            "type": "array",
+            "description": "List of watch entries for this service (same structure as Docker Compose develop.watch).",
+            "items": {
+              "type": "object",
+              "description": "A single watch entry.",
+              "required": ["path", "action"],
+              "additionalProperties": false,
+              "properties": {
+
+                "path": {
+                  "type": "string",
+                  "description": "Host file or directory to watch, relative to the project root.",
+                  "examples": [
+                    "./services/be/pnpm-lock.yaml",
+                    "./services/be/src",
+                    "./services/be/prisma/schema.prisma"
+                  ]
+                },
+
+                "action": {
+                  "type": "string",
+                  "description": "What to do when the watched path changes.",
+                  "enum": ["sync", "sync+restart", "sync+exec", "exec", "rebuild"],
+                  "examples": ["sync", "exec", "rebuild"]
+                },
+
+                "target": {
+                  "type": "string",
+                  "description": "Container destination path for sync-type actions (sync, sync+restart, sync+exec). Not required for exec or rebuild.",
+                  "examples": ["/app/services/be/src", "/app/services/app/src"]
+                },
+
+                "exec": {
+                  "type": "array",
+                  "description": "Shell commands to run inside the container when this entry's action is 'exec' or 'sync+exec'. Commands run in order. Only the exec commands for the matched entry run — other entries' execs are not triggered.",
+                  "items": {
+                    "type": "string",
+                    "examples": [
+                      "pnpm install --frozen-lockfile",
+                      "pnpm exec prisma generate",
+                      "pnpm run lint"
+                    ]
+                  }
+                }
+              }
+            }
+          },
+          "examples": [
+            {
+              "backend": [
+                {
+                  "path": "./services/be/pnpm-lock.yaml",
+                  "action": "exec",
+                  "exec": ["pnpm install --frozen-lockfile", "pnpm exec prisma generate"]
+                },
+                {
+                  "path": "./services/be/prisma/schema.prisma",
+                  "action": "exec",
+                  "exec": ["pnpm exec prisma generate"]
+                },
+                {
+                  "path": "./services/be/src",
+                  "action": "sync",
+                  "target": "/app/services/be/src"
+                }
+              ],
+              "frontend": [
+                {
+                  "path": "./services/app/package-lock.json",
+                  "action": "exec",
+                  "exec": ["npm ci --no-audit --no-fund"]
+                }
+              ]
+            }
+          ]
+        }
+      }
+    },
+
+    "context_export": {
+      "type": "object",
+      "description": "Configuration for `bin/promote context export`, which produces bounded text volumes and/or a project-structured ZIP for AI context.",
+      "additionalProperties": false,
+      "required": ["output_dir", "max_volume_size", "assets", "services"],
+      "properties": {
+        "output_dir": {
+          "type": "string",
+          "description": "Directory where README.md and every flat context volume are published, relative to the project root."
+        },
+        "max_volume_size": {
+          "type": "string",
+          "pattern": "^[0-9]+\\s*(B|KB|MB|KiB|MiB)$",
+          "description": "Maximum size for each generated volume, for example 3MiB."
+        },
+        "formats": {
+          "type": "array",
+          "description": "Output formats to publish. `text` publishes flat text volumes; `zip` publishes selected source files in context.zip with their project-relative paths. Formats can be combined.",
+          "items": {
+            "type": "string",
+            "enum": ["text", "zip"]
+          },
+          "minItems": 1,
+          "uniqueItems": true,
+          "default": ["text"],
+          "examples": [["text"], ["zip"], ["text", "zip"]]
+        },
+        "ignore": {
+          "type": "array",
+          "description": "Glob or relative path patterns ignored for every export target.",
+          "items": { "type": "string" },
+          "default": []
+        },
+        "assets": {
+          "type": "array",
+          "description": "Required literal files or directories relative to the project root, exported together as assets volumes.",
+          "minItems": 1,
+          "items": { "type": "string" }
+        },
+        "services": {
+          "type": "object",
+          "description": "Explicit map of service names to source roots.",
+          "minProperties": 1,
+          "additionalProperties": {
+            "type": "object",
+            "additionalProperties": false,
+            "required": ["path"],
+            "properties": {
+              "path": {
+                "type": "string",
+                "description": "Service root relative to the project root."
+              },
+              "ignore": {
+                "type": "array",
+                "description": "Extra glob or relative path patterns ignored only for this service.",
+                "items": { "type": "string" },
+                "default": []
+              }
+            }
+          }
+        }
+      }
+    },
+
+    "secrets": {
+      "type": "object",
+      "description": "Secrets declared via 'bin/promote declare secret <NAME>'. Each key is the secret name (typically an env-var name). The 'bin/promote env generate' command uses these definitions to produce .env.<stage> files with generated values.",
+      "additionalProperties": {
+        "type": "object",
+        "description": "Definition of a single declared secret.",
+        "required": ["type", "length"],
+        "additionalProperties": false,
+        "properties": {
+
+          "type": {
+            "type": "string",
+            "description": "How the secret value is generated. 'password' produces an alphanumeric string; 'secret' produces a longer cryptographic token.",
+            "enum": ["password", "secret"],
+            "default": "password"
+          },
+
+          "length": {
+            "type": "integer",
+            "description": "Character length of the generated secret value.",
+            "minimum": 8,
+            "maximum": 512,
+            "default": 32,
+            "examples": [32, 64, 128]
+          }
+        }
+      },
+      "examples": [
+        {
+          "POSTGRES_PASSWORD": { "type": "password", "length": 32 },
+          "JWT_SECRET":        { "type": "secret",   "length": 64 },
+          "MINIO_SECRET_KEY":  { "type": "password", "length": 32 }
+        }
+      ]
+    }
+  },
+
+  "examples": [
+    {
+      "stages": ["main", "dev", "test", "prod"],
+      "current_stage": "main",
+      "profile": "build",
+      "project": "flowdocs",
+      "compose_files": [
+        "docker-compose.yml",
+        "docker-compose.assets.build.yml"
+      ],
+      "dev": {
+        "dockerfile": "dev.dockerfile",
+        "compose_files": [
+          "docker-compose.assets.dev.yml"
+        ]
+      },
+      "watch": {
+        "backend": [
+          {
+            "path": "./services/be/pnpm-lock.yaml",
+            "action": "exec",
+            "exec": ["pnpm install --frozen-lockfile", "pnpm exec prisma generate"]
+          },
+          {
+            "path": "./services/be/prisma/schema.prisma",
+            "action": "exec",
+            "exec": ["pnpm exec prisma generate"]
+          }
+        ],
+        "frontend": [
+          {
+            "path": "./services/app/package-lock.json",
+            "action": "exec",
+            "exec": ["npm ci --no-audit --no-fund"]
+          }
+        ]
+      },
+      "secrets": {
+        "POSTGRES_PASSWORD": { "type": "password", "length": 32 },
+        "JWT_SECRET":        { "type": "secret",   "length": 64 }
+      }
+    }
+  ]
+}

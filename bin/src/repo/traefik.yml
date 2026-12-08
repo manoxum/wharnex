@@ -1,0 +1,40 @@
+name: traefik
+category: Proxy
+description: Traefik cloud native API gateway
+
+versions:
+  default: latest
+  available:
+    - latest
+    - v3.0
+    - v2
+
+service:
+  image: traefik:__VERSION__
+  command:
+    - "--api.insecure=true"
+    - "--providers.docker=true"
+    - "--providers.docker.exposedbydefault=false"
+    - "--entrypoints.web.address=:80"
+  volumes:
+    - /var/run/docker.sock:/var/run/docker.sock:ro
+  healthcheck:
+    test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/api/rawdata"]
+    interval: 5s
+    timeout: 5s
+    retries: 10
+  networks:
+    domains:
+      aliases:
+        - traefik.dom
+    wnet:
+      aliases:
+        - "${STAGE}.traefik.app.wnet"
+
+ports:
+  - "${TRAEFIK_HTTP_PORT:-80}:80"
+  - "${TRAEFIK_DASHBOARD_PORT:-8080}:8080"
+
+env:
+  TRAEFIK_HTTP_PORT=80
+  TRAEFIK_DASHBOARD_PORT=8080

@@ -1,0 +1,37 @@
+name: redis
+category: Cache/Queue
+description: Redis in-memory cache and message broker
+
+versions:
+  default: latest
+  available:
+    - latest
+    - 7-alpine
+    - 7
+    - 6-alpine
+    - 6
+
+service:
+  image: redis:__VERSION__
+  command: redis-server --requirepass ${REDIS_PASSWORD:-app_redis_pass} --appendonly yes --appendfsync everysec
+  volumes:
+    - redisdata_app:/data
+  healthcheck:
+    test: ["CMD", "redis-cli", "-a", "${REDIS_PASSWORD:-app_redis_pass}", "PING"]
+    interval: 5s
+    timeout: 5s
+    retries: 20
+  networks:
+    domains:
+      aliases:
+        - redis.dom
+    dbnet:
+      aliases:
+        - "${STAGE}.redis.app.dbnet"
+
+ports:
+  - "${REDIS_PORT:-3253}:6379"
+
+env:
+  REDIS_PORT=3253
+  REDIS_PASSWORD=change_me_redis_password

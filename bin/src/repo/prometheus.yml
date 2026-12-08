@@ -1,0 +1,34 @@
+name: prometheus
+category: Monitoring
+description: Prometheus monitoring and alerting system
+
+versions:
+  default: latest
+  available:
+    - latest
+    - v2.50.0
+    - v2
+
+service:
+  image: prom/prometheus:__VERSION__
+  volumes:
+    - ./prometheus:/etc/prometheus
+    - prometheusdata_app:/prometheus
+  healthcheck:
+    test: ["CMD", "wget", "-q", "--spider", "http://localhost:9090/-/healthy"]
+    interval: 5s
+    timeout: 5s
+    retries: 10
+  networks:
+    domains:
+      aliases:
+        - prometheus.dom
+    wnet:
+      aliases:
+        - "${STAGE}.prometheus.app.wnet"
+
+ports:
+  - "${PROMETHEUS_PORT:-9090}:9090"
+
+env:
+  PROMETHEUS_PORT=9090

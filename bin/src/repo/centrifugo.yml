@@ -1,0 +1,46 @@
+name: centrifugo
+category: Real-time
+description: Centrifugo real-time messaging server
+
+versions:
+  default: v6
+  available:
+    - latest
+    - v6
+    - v5
+    - v4
+
+service:
+  image: centrifugo/centrifugo:__VERSION__
+  environment:
+    CENTRIFUGO_CLIENT_TOKEN_HMAC_SECRET_KEY: ${CENTRIFUGO_TOKEN_HMAC_SECRET:-${CENTRIFUGO_TOKEN_SECRET:-app-centrifugo-secret}}
+    CENTRIFUGO_HTTP_API_KEY: ${CENTRIFUGO_API_KEY:-app-api-key}
+    CENTRIFUGO_CLIENT_ALLOWED_ORIGINS: ${CENTRIFUGO_CLIENT_ALLOWED_ORIGINS:-https://multimarket.st https://www.multimarket.st http://localhost http://localhost:80 http://localhost:3110 http://localhost:8080}
+    CENTRIFUGO_HTTP_STREAM_ENABLED: "true"
+    CENTRIFUGO_SSE_ENABLED: "true"
+  volumes:
+    - centrifugo_data:/centrifugo/data
+  command: centrifugo
+  healthcheck:
+    test: ["CMD-SHELL", "wget -q --spider http://localhost:8000/ || exit 1"]
+    interval: 5s
+    timeout: 3s
+    retries: 10
+  networks:
+    domains:
+      aliases:
+        - centrifugo.dom
+    wnet:
+      aliases:
+        - "${STAGE}.centrifugo.app.wnet"
+
+ports:
+  - "${CENTRIFUGO_PORT:-3256}:8000"
+
+env:
+  CENTRIFUGO_PORT=3256
+  CENTRIFUGO_TOKEN_SECRET=change_me_centrifugo_token_secret
+  CENTRIFUGO_TOKEN_HMAC_SECRET=change_me_centrifugo_token_secret
+  CENTRIFUGO_TOKEN_EXPIRES_IN=10m
+  CENTRIFUGO_CLIENT_ALLOWED_ORIGINS="https://multimarket.st https://www.multimarket.st http://localhost http://localhost:80 http://localhost:3110 http://localhost:8080"
+  CENTRIFUGO_API_KEY=change_me_api_key

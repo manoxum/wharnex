@@ -1,0 +1,42 @@
+name: minio
+category: Storage
+description: MinIO S3-compatible object storage
+
+versions:
+  default: latest
+  available:
+    - latest
+    - RELEASE.2024-01-01
+
+service:
+  image: minio/minio:__VERSION__
+  command: server /data --console-address ":9001"
+  environment:
+    MINIO_ROOT_USER: ${MINIO_ACCESS_KEY:-minio_user}
+    MINIO_ROOT_PASSWORD: ${MINIO_SECRET_KEY:-minio_pass}
+  volumes:
+    - miniodata_app:/data
+  healthcheck:
+    test: ["CMD", "curl", "-f", "http://localhost:9000/minio/health/live"]
+    interval: 5s
+    timeout: 5s
+    retries: 20
+  networks:
+    domains:
+      aliases:
+        - minio.dom
+    wnet:
+      aliases:
+        - "${STAGE}.minio.app.wnet"
+
+ports:
+  - "${MINIO_PORT:-3154}:9000"
+  - "${MINIO_CONSOLE_PORT:-3155}:9001"
+
+env:
+  MINIO_PORT=3154
+  MINIO_CONSOLE_PORT=3155
+  MINIO_ACCESS_KEY=minio_user
+  MINIO_SECRET_KEY=change_me_minio_secret
+  MINIO_USE_SSL=false
+  MINIO_BUCKET=app

@@ -1,0 +1,33 @@
+name: qdrant
+category: Vector
+description: Qdrant vector similarity search engine
+
+versions:
+  default: latest
+  available:
+    - latest
+    - 1.7.0
+    - 1.6
+
+service:
+  image: qdrant/qdrant:__VERSION__
+  volumes:
+    - qdrantdata_app:/qdrant/storage
+  healthcheck:
+    test: ["CMD", "curl", "-f", "http://localhost:6333/healthz"]
+    interval: 5s
+    timeout: 5s
+    retries: 10
+  networks:
+    domains:
+      aliases:
+        - qdrant.dom
+    dbnet:
+      aliases:
+        - "${STAGE}.qdrant.app.dbnet"
+
+ports:
+  - "${QDRANT_PORT:-6333}:6333"
+
+env:
+  QDRANT_PORT=6333

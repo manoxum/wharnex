@@ -1,0 +1,42 @@
+name: mariadb
+category: Databases
+description: MariaDB relational database
+
+versions:
+  default: latest
+  available:
+    - latest
+    - 11
+    - 10
+
+service:
+  image: mariadb:__VERSION__
+  environment:
+    MARIADB_ROOT_PASSWORD: ${MARIADB_ROOT_PASSWORD:-root_pass}
+    MARIADB_DATABASE: ${MARIADB_DATABASE:-app_db}
+    MARIADB_USER: ${MARIADB_USER:-app_user}
+    MARIADB_PASSWORD: ${MARIADB_PASSWORD:-app_pass}
+  volumes:
+    - mariadbdata_app:/var/lib/mysql
+  healthcheck:
+    test: ["CMD", "healthcheck.sh", "--connect"]
+    interval: 5s
+    timeout: 5s
+    retries: 20
+  networks:
+    domains:
+      aliases:
+        - mariadb.dom
+    dbnet:
+      aliases:
+        - "${STAGE}.mariadb.app.dbnet"
+
+ports:
+  - "${MARIADB_PORT:-3307}:3306"
+
+env:
+  MARIADB_PORT=3307
+  MARIADB_ROOT_PASSWORD=change_me_mariadb_root_password
+  MARIADB_DATABASE=app_db
+  MARIADB_USER=app_user
+  MARIADB_PASSWORD=change_me_mariadb_password
