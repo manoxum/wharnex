@@ -1,9 +1,4 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
-### Chat 96dd970d-5803-49bd-a719-a26a6e5d363d (2026-12-09)
-
-_(reserved — no entries yet)_
-
-
 ### Chat df5e5041-add7-4f2e-bcee-46992249ea87 (2026-12-08)
 
 _(reserved — no entries yet)_
