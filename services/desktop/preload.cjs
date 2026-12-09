@@ -48,6 +48,11 @@ const subscribeMirror = (channel, request, onFrame) => {
 
 contextBridge.exposeInMainWorld('wharnessDesktop', Object.freeze({
   platform: process.platform,
+  nativeRuntime: Object.freeze({
+    status: (configuration) => invoke('wharnex:native-runtime:status', configuration),
+    save: (configuration) => invoke('wharnex:native-runtime:save', configuration),
+    restart: () => invoke('wharnex:native-runtime:restart'),
+  }),
   cliUsage: Object.freeze({
     setDefaultAccount: (engine, accountId) => invoke('wharnex:cli-accounts:set-default', { engine, accountId }),
     accountProfiles: (engine, seed) => invoke('wharnex:cli-accounts:profiles', { engine, seed }),

@@ -54,6 +54,12 @@ function render() {
   } else {
     const s = steps[cur];
     body.append(el('h2', { textContent: s.title }), el('p', { className: 'desc', textContent: s.description }));
+    if (s.id === 'terminal' || s.id === 'docker') body.append(el('button', { type: 'button', className: 'ghost', textContent: 'Testar terminal e Docker', onclick: async (event) => {
+      readStep(); event.target.disabled = true; say('A verificar…');
+      try { const result = await api.diagnose(values); say(`Terminal: ${result.terminal.available ? result.terminal.backend : 'instale Git for Windows ou configure bash.exe'} · Codex: ${result.codex.installed ? 'detetado' : 'não encontrado'} · Docker: ${result.docker.available ? 'ligado' : 'indisponível; as ferramentas ficam ocultas'}`); }
+      catch { say('Verifique os caminhos e a ligação ao Docker. Pode ajustar em Definições → Workspace → Runtime nativo.', true); }
+      finally { event.target.disabled = false; }
+    } }));
     for (const f of s.fields) {
       const wrap = el('div', { className: 'field' });
       if (f.type === 'select') {

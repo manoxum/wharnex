@@ -1,6 +1,8 @@
 package main
 
 import (
+	"kernl.local/harness/backend/internal/gitops/hostbridge"
+
 	"context"
 	"flag"
 	"fmt"
@@ -28,7 +30,7 @@ func main() {
 		servers = append(servers, func() error { return sandbox.ServeHostPTYBridge(ctx, *socket) })
 	}
 	if strings.TrimSpace(*gitSocket) != "" {
-		servers = append(servers, func() error { return sandbox.ServeHostGitBridge(ctx, *gitSocket) })
+		servers = append(servers, func() error { return hostbridge.ServeHostGitBridge(ctx, *gitSocket) })
 	}
 	errors := make(chan error, len(servers))
 	for _, serve := range servers {

@@ -8,10 +8,12 @@ import (
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/hostrepo"
 	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
+	"kernl.local/harness/backend/internal/sandbox/requestsnapshot"
 )
 
 func (s *Service) mergeIntegrationBranches(ctx context.Context, sessionID, projectPath string, pending []domain.PendingHostChange) (integrated []integratedCandidate, preMergeSHA string, failedPlanID string, err error) {
-	originalHead, err := sandbox.CurrentHeadSHA(ctx, projectPath)
+	originalHead, err := repositoryhistory.CurrentHeadSHA(ctx, projectPath)
 	if err != nil {
 		return nil, "", "", fmt.Errorf("resolve host HEAD before merge: %w", err)
 	}
@@ -27,7 +29,7 @@ func (s *Service) mergeIntegrationBranches(ctx context.Context, sessionID, proje
 		planID := pending[index].Plan.PlanID
 		// A missing anchor is intentionally harmless: BaseContinuationPaths
 		// degrades to the ordinary merge path when the ref cannot be read.
-		requestBaseRef := sandbox.RequestBaseRef(pending[index].Plan.RequestID)
+		requestBaseRef := requestsnapshot.RequestBaseRef(pending[index].Plan.RequestID)
 		s.bus.Publish(sessionID, "integration.merge_started", map[string]any{"plan_id": planID, "branch": branch})
 		// Ask Git whether this merge can succeed before letting it touch the
 		// host at all. A doomed merge would otherwise still commit the host's
@@ -68,7 +70,7 @@ func (s *Service) mergeIntegrationBranches(ctx context.Context, sessionID, proje
 		if mergeErr != nil {
 			return integrated, preMergeSHA, planID, mergeErr
 		}
-		afterSHA, headErr := sandbox.CurrentHeadSHA(ctx, projectPath)
+		afterSHA, headErr := repositoryhistory.CurrentHeadSHA(ctx, projectPath)
 		if headErr != nil {
 			return integrated, preMergeSHA, planID, fmt.Errorf("resolve host HEAD after merge: %w", headErr)
 		}
@@ -103,7 +105,7 @@ func (s *Service) preflightIntegrationBatch(ctx context.Context, sessionID, proj
 		}
 		candidates = append(candidates, sandbox.ChainCandidate{
 			Branch:           pending[index].IntegrationBranch,
-			RequestBaseRef:   sandbox.RequestBaseRef(pending[index].Plan.RequestID),
+			RequestBaseRef:   requestsnapshot.RequestBaseRef(pending[index].Plan.RequestID),
 			IntegratingUnits: submoduleIntegrationPaths(pending[index].SubmoduleIntegrations),
 		})
 		owners = append(owners, index)

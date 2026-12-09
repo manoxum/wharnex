@@ -11,6 +11,8 @@ import (
 	"sync/atomic"
 	"time"
 
+	"kernl.local/harness/backend/internal/app/executionqueue"
+	"kernl.local/harness/backend/internal/app/gitremote"
 	"kernl.local/harness/backend/internal/app/normativecontext"
 	"kernl.local/harness/backend/internal/app/projectprovision"
 	"kernl.local/harness/backend/internal/app/repairprompt"
@@ -40,6 +42,7 @@ import (
 	"kernl.local/harness/backend/internal/projectlaunch/identity"
 	"kernl.local/harness/backend/internal/protocol"
 	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 	"kernl.local/harness/backend/internal/sandboxenv"
 	"kernl.local/harness/backend/internal/selfevolution"
 	"kernl.local/harness/backend/internal/session"
@@ -103,6 +106,7 @@ const maxRetainedProjectRevisions = 512
 const maxRetainedBaselineNotices = 200
 
 type Service struct {
+	gitRemote               gitremote.Client
 	EditorHistory           *workspaceediting.History
 	integrationRecovery     integrationRecoveryLedger
 	store                   *session.Store
@@ -126,7 +130,7 @@ type Service struct {
 	terminals               map[string]*terminalSessionState
 	applyMu                 sync.Mutex
 	projectApplyLocks       map[string]*sync.Mutex
-	executionQueue          *projectExecutionQueue
+	executionQueue          *executionqueue.Queue
 	artifactStore           ArtifactObjectStore
 	environment             *sandboxenv.Prober
 	artifactRetentionDays   atomic.Int64
@@ -180,7 +184,7 @@ func (s *Service) TunnelProviders() []TunnelProviderDescriptor {
 
 func NewService(store *session.Store, bus *audit.Bus, builder *contextbundle.Builder, planner planner.Planner, policies *policy.Engine, runner sandbox.Runner) *Service {
 	manager := selfevolution.New(selfevolution.DiscoverRoot())
-	service := &Service{store: store, bus: bus, context: builder, planner: planner, policy: policies, runner: runner, hostRunner: sandbox.NewHostRunner(), selfEvolution: manager, devspaces: make(map[string]sandbox.Workspace), terminals: make(map[string]*terminalSessionState), projectApplyLocks: make(map[string]*sync.Mutex), executionQueue: newProjectExecutionQueue(), remoteLeases: make(map[string]map[string]remoteInputLease), remoteChannels: make(map[string]*remoteInputChannelState), interactiveDB: make(map[string]PostgresConnection), interactiveCancels: make(map[string]context.CancelFunc)}
+	service := &Service{store: store, bus: bus, context: builder, planner: planner, policy: policies, runner: runner, hostRunner: sandbox.NewHostRunner(), selfEvolution: manager, devspaces: make(map[string]sandbox.Workspace), terminals: make(map[string]*terminalSessionState), projectApplyLocks: make(map[string]*sync.Mutex), executionQueue: executionqueue.New(), remoteLeases: make(map[string]map[string]remoteInputLease), remoteChannels: make(map[string]*remoteInputChannelState), interactiveDB: make(map[string]PostgresConnection), interactiveCancels: make(map[string]context.CancelFunc)}
 	runStartupRecovery(service)
 	return service
 }
@@ -1938,17 +1942,11 @@ func (s *Service) executeRecordedForPlan(ctx context.Context, sessionID string, 
 	if expectedPlanID != "" && item.Plan.PlanID != expectedPlanID {
 		return domain.ExecutionResult{}, item, fmt.Errorf("interrupted plan %s is no longer the active plan", expectedPlanID)
 	}
-	queuedPlanID := item.Plan.PlanID
-	ticket, err := s.executionQueue.acquire(ctx, item.ProjectPath, sessionID, func(position int) {
-		s.bus.Publish(sessionID, "execution.queued", map[string]any{"plan_id": queuedPlanID, "position": position})
-	})
+	ticket, err := s.executionQueue.AcquireExecution(ctx, item.ProjectPath, sessionID, item.Plan.PlanID, s.bus)
 	if err != nil {
 		return domain.ExecutionResult{}, item, fmt.Errorf("wait for project execution queue: %w", err)
 	}
-	if ticket.queued {
-		s.bus.Publish(sessionID, "execution.dequeued", map[string]any{"plan_id": queuedPlanID, "position": ticket.position})
-	}
-	defer ticket.release()
+	defer ticket.Release()
 	item, err = s.store.Get(sessionID)
 	if err != nil {
 		return domain.ExecutionResult{}, item, err
@@ -3378,7 +3376,7 @@ func (s *Service) applyToHostLocked(ctx context.Context, sessionID string) (doma
 
 	versionBeforeHead := ""
 	if useIntegrationBranches {
-		versionBeforeHead, err = sandbox.CurrentHeadSHA(ctx, item.ProjectPath)
+		versionBeforeHead, err = repositoryhistory.CurrentHeadSHA(ctx, item.ProjectPath)
 		if err != nil {
 			return item, failApply(fmt.Errorf("resolve host HEAD before VERSION increment: %w", err))
 		}
@@ -4161,4 +4159,9 @@ func knowledgeStageSkipReason(revisionConflict bool) string {
 		return "concurrent_catalog_revision"
 	}
 	return "invalid_knowledge_payload"
+}
+
+// SetGitTransport wires the host Git port before the service starts serving.
+func (s *Service) SetGitTransport(transport gitremote.Transport) {
+	s.gitRemote = gitremote.New(transport)
 }

@@ -5,6 +5,7 @@ RUN go mod download
 COPY . .
 # The Go build cache is a BuildKit cache mount, so an edit recompiles only what changed. The module cache is not
 # mounted: the final image copies /go/pkg/mod from this stage.
+RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 go build -trimpath -o /out/wharnex-db ./cmd/wharnex-db
 RUN --mount=type=cache,target=/root/.cache/go-build CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/wharness-backend ./cmd/harness \
  && CGO_ENABLED=0 go build -trimpath -ldflags='-s -w' -o /out/wharnex-terminald ./cmd/terminald
 
@@ -50,6 +51,7 @@ RUN apk add --no-cache \
  && addgroup -g "${WHARNESS_GID}" wharness \
  && adduser -D -u "${WHARNESS_UID}" -G wharness wharness
 COPY --from=build /out/wharness-backend /usr/local/bin/wharness-backend
+COPY --from=build /out/wharnex-db /usr/local/bin/wharnex-db
 COPY --from=build /out/wharnex-terminald /usr/local/bin/wharnex-terminald
 # The build stage already downloaded every module in go.sum. Discarding that
 # cache made each self-evolution host build re-fetch the identical bytes from

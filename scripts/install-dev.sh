@@ -95,5 +95,5 @@ fi
 
 printf 'Wharnex development launcher installed.\n'
 printf '  launcher: %s\n' "$launcher"
-printf '  shortcut: Wharnex - %s\n' "$instance"
+printf '  shortcut: Wharnex - %s (Docker)\n' "$instance"
 printf '  desktop:  %s\n' "$desktop_path"

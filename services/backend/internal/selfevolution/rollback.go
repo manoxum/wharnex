@@ -5,7 +5,8 @@ import (
 	"context"
 	"errors"
 	"fmt"
-	"kernl.local/harness/backend/internal/sandbox"
+
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 	"os"
 	"os/exec"
 	"strings"
@@ -31,7 +32,7 @@ func (tx Transaction) Rollback(ctx context.Context) error {
 		return errors.New("invalid self-evolution rollback transaction")
 	}
 	if tx.PreTransactionSHA != "" {
-		currentSHA, shaErr := sandbox.CurrentHeadSHA(ctx, tx.Root)
+		currentSHA, shaErr := repositoryhistory.CurrentHeadSHA(ctx, tx.Root)
 		if shaErr == nil && currentSHA != tx.PreTransactionSHA {
 			backups, backupErr := tx.readSourceBackups()
 			changed, diffErr := tx.foreignChangedPaths(ctx, tx.PreTransactionSHA, currentSHA)
@@ -69,7 +70,7 @@ func (tx Transaction) rewindOwnIntegrationCommits(ctx context.Context) error {
 	if tx.PreTransactionSHA == "" {
 		return nil
 	}
-	current, err := sandbox.CurrentHeadSHA(ctx, tx.Root)
+	current, err := repositoryhistory.CurrentHeadSHA(ctx, tx.Root)
 	if err != nil || current == tx.PreTransactionSHA {
 		return nil
 	}

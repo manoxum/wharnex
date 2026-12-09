@@ -18,6 +18,8 @@ import (
 	"context"
 	"database/sql"
 	"fmt"
+	"kernl.local/harness/backend/internal/persistence"
+	"kernl.local/harness/backend/internal/persistence/filelease"
 	"time"
 )
 
@@ -40,13 +42,25 @@ type Hooks struct {
 
 // Lease is this process's ownership of the runtime.
 type Lease struct {
-	db   *sql.DB
-	conn *sql.Conn
+	local *filelease.Lease
+	db    *sql.DB
+	conn  *sql.Conn
 }
 
 // Acquire returns once this process owns the runtime, waiting in standby while
 // another backend does. It fails only when ctx ends or the database fails.
 func Acquire(ctx context.Context, databaseURL string, hooks Hooks) (*Lease, error) {
+	if persistence.IsSQLite(databaseURL) {
+		path, err := persistence.SQLitePath(databaseURL)
+		if err != nil {
+			return nil, err
+		}
+		local, err := filelease.Acquire(ctx, path, hooks.Standby, hooks.Handover)
+		if err != nil {
+			return nil, err
+		}
+		return &Lease{local: local}, nil
+	}
 	db, err := sql.Open("pgx", databaseURL)
 	if err != nil {
 		return nil, fmt.Errorf("open runtime leadership connection: %w", err)
@@ -110,6 +124,9 @@ func (l *Lease) try(ctx context.Context, key int64) (bool, error) {
 // handoverWait when there is none, so the caller can close its own listener
 // without leaving a moment in which no backend accepts connections.
 func (l *Lease) Drain(ctx context.Context) error {
+	if l != nil && l.local != nil {
+		return l.local.Drain(ctx)
+	}
 	if l == nil {
 		return nil
 	}
@@ -134,6 +151,10 @@ func (l *Lease) Drain(ctx context.Context) error {
 
 // Release gives up ownership; closing the connection releases both locks.
 func (l *Lease) Release() {
+	if l != nil && l.local != nil {
+		l.local.Release()
+		return
+	}
 	if l == nil {
 		return
 	}

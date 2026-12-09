@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { revealStatusControl } from './statusControls'
 
 test('CLI completion updates pause and the correct conversation, including hidden terminals', async ({ page }) => {
   await page.goto('/e2e/cli/fixture.html')
@@ -18,12 +19,12 @@ test('CLI completion updates pause and the correct conversation, including hidde
   await signal('A', '\x1b]7501;state=done:app=codex\x07')
   await expect(dot('a')).toHaveAttribute('data-cli-activity', 'idle')
   await expect(dot('b')).toHaveAttribute('data-cli-activity', 'working')
-  await page.getByRole('button', { name: 'Pausar a CLI' }).click()
+  await (await revealStatusControl(page, 'Pausar a CLI')).click()
   await expect(page.getByRole('button', { name: 'Retomar a CLI' })).toBeVisible()
   await expect(dot('b')).toHaveAttribute('data-cli-activity', 'idle')
   await signal('B', '\x1b]2;WHARNEX:idle\x07')
   await expect(page.getByRole('button', { name: 'Retomar a CLI' })).toBeVisible()
-  await page.getByRole('button', { name: 'Retomar a CLI' }).click()
+  await (await revealStatusControl(page, 'Retomar a CLI')).click()
   await signal('B', '\x1b]2;WHARNEX:working\x07')
   await expect(dot('b')).toHaveAttribute('data-cli-activity', 'working')
   await signal('B', '\x1b]2;WHARNEX:idle\x07')

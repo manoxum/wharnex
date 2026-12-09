@@ -1,5 +1,6 @@
+import { setLocalePreference } from '../../../../lib/workspace/localization'
 import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { afterEach, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { CliReviewDialog } from '../ReviewDialog'
 import { CliWorkCompletion } from '../WorkCompletion'
 import { loadCliReview } from '../../../../lib/engine/work/review'
@@ -13,7 +14,8 @@ vi.mock('../../../git/review', () => ({
   WorktreeDiffModal: ({ embedded }: { embedded: boolean }) => <div>File diff {embedded ? 'embedded' : 'separate'}</div>,
   GitDiffReview: () => <div>Committed diff</div>,
 }))
-afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks() })
+beforeEach(() => setLocalePreference('en'))
+afterEach(() => { vi.useRealTimers(); vi.restoreAllMocks(); setLocalePreference('pt') })
 
 it('keeps summary, pending files, file diffs and commit diffs in the same bounded dialog', async () => {
   vi.mocked(loadCliReview).mockResolvedValue([{path:'',label:'Root',files:[{path:'a.ts',kind:'change',status:'modified'}],beforeDirty:['existing.ts'],committed:{from:'a'.repeat(40),to:'b'.repeat(40),diff:'patch',truncated:true}}])

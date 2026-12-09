@@ -8,6 +8,7 @@ ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
 . "$ROOT/scripts/stack/activation.sh"
 . "$ROOT/scripts/stack/recovery.sh"
 . "$ROOT/scripts/stack/frontend-mode.sh"
+. "$ROOT/scripts/stack/storage/index.sh"
 STATE_DIR="$ROOT/.harness/state"
 BRIDGE_DIR="$ROOT/.harness/bridge"
 STACK_ENV="$STATE_DIR/stack.env"
@@ -81,65 +82,13 @@ secret_hex() {
   od -An -N 32 -tx1 /dev/urandom | tr -d ' \n'
 }
 
-ensure_credentials() {
-  mkdir -p "$STATE_DIR" "$BRIDGE_DIR/tmp"
-  chmod 700 "$STATE_DIR" "$BRIDGE_DIR" "$BRIDGE_DIR/tmp"
-  if [ ! -f "$POSTGRES_ENV" ]; then
-    umask 077
-    {
-      printf 'POSTGRES_USER=wharness\n'
-      printf 'POSTGRES_DB=wharness\n'
-      printf 'POSTGRES_PASSWORD=%s\n' "$(secret_hex)"
-    } >"$POSTGRES_ENV"
-  fi
-  chmod 600 "$POSTGRES_ENV"
-
-  user=$(sed -n 's/^POSTGRES_USER=//p' "$POSTGRES_ENV" | head -n 1)
-  database=$(sed -n 's/^POSTGRES_DB=//p' "$POSTGRES_ENV" | head -n 1)
-  password=$(sed -n 's/^POSTGRES_PASSWORD=//p' "$POSTGRES_ENV" | head -n 1)
-  [ "$user" = wharness ] && [ "$database" = wharness ] && [ -n "$password" ] || {
-    echo 'Wharnex PostgreSQL credentials are incomplete or incompatible.' >&2
-    exit 1
-  }
-
-  token=$(sed -n 's/^WHARNESS_TUNNEL_API_TOKEN=//p' "$STACK_ENV" 2>/dev/null | head -n 1 || true)
-  [ -n "$token" ] || token=$(secret_hex)
-  minio_user=$(sed -n 's/^WHARNESS_MINIO_ROOT_USER=//p' "$STACK_ENV" 2>/dev/null | head -n 1 || true)
-  [ -n "$minio_user" ] || minio_user=wharness
-  minio_password=$(sed -n 's/^WHARNESS_MINIO_ROOT_PASSWORD=//p' "$STACK_ENV" 2>/dev/null | head -n 1 || true)
-  [ -n "$minio_password" ] || minio_password=$(secret_hex)
-  docker_gid=$(stat -c '%g' /var/run/docker.sock 2>/dev/null || true)
-  [ -n "$docker_gid" ] || { echo 'Cannot resolve Docker socket group id.' >&2; exit 1; }
-
-  umask 077
-  stack_env_tmp=$(mktemp "$STATE_DIR/stack.env.tmp.XXXXXX")
-  {
-    printf 'COMPOSE_PROJECT_NAME=%s\n' "$PROJECT"
-    printf 'WHARNESS_STACK_ID=%s\n' "$PROJECT"
-    printf 'WHARNESS_ROOT=%s\n' "$ROOT"
-    printf 'WHARNESS_HOME=%s\n' "$HOME"
-    printf 'WHARNESS_UID=%s\n' "$(id -u)"
-    printf 'WHARNESS_GID=%s\n' "$(id -g)"
-    printf 'WHARNESS_DOCKER_GID=%s\n' "$docker_gid"
-    printf 'WHARNESS_STATE_DIR=%s\n' "$STATE_DIR"
-    printf 'WHARNESS_BRIDGE_DIR=%s\n' "$BRIDGE_DIR"
-    printf 'WHARNESS_POSTGRES_VOLUME=%s\n' "$POSTGRES_VOLUME"
-    printf 'WHARNESS_TUNNEL_VOLUME=%s\n' "$TUNNEL_VOLUME"
-    printf 'WHARNESS_MINIO_VOLUME=%s\n' "$MINIO_VOLUME"
-    printf 'WHARNESS_DATABASE_PASSWORD=%s\n' "$password"
-    printf 'WHARNESS_TUNNEL_API_TOKEN=%s\n' "$token"
-    printf 'WHARNESS_MINIO_ROOT_USER=%s\n' "$minio_user"
-    printf 'WHARNESS_MINIO_ROOT_PASSWORD=%s\n' "$minio_password"
-    printf 'WHARNESS_GATEWAY_PORT=%s\n' "$GATEWAY_PORT"
-    printf 'WHARNESS_INSTANCE_ID=%s\n' "$INSTANCE_ID"
-    printf 'VITE_WHARNEX_DEVELOPMENT_MODE=%s\n' "$(frontend_diagnostics_mode "$ROOT/.env")"
-  } >"$stack_env_tmp"
-  mv -f "$stack_env_tmp" "$STACK_ENV"
-  chmod 600 "$STACK_ENV"
-}
 
 compose() {
-  docker compose --project-name "$PROJECT" --env-file "$STACK_ENV" -f "$ROOT/compose.yml" "$@"
+  if database_enabled; then
+    docker compose --profile legacy-postgres --project-name "$PROJECT" --env-file "$STACK_ENV" -f "$ROOT/compose.yml" "$@"
+  else
+    docker compose --project-name "$PROJECT" --env-file "$STACK_ENV" -f "$ROOT/compose.yml" "$@"
+  fi
 }
 
 volume_empty() {
@@ -382,14 +331,15 @@ build_images() {
 }
 
 ensure_durable_services() {
-  migrate_legacy_postgres_if_needed
+  if database_enabled; then migrate_legacy_postgres_if_needed; fi
   migrate_legacy_tunnel_state_if_needed
   images_ready || build_images
 
   # Database and MinIO retain their containers. The tunnel daemon also retains
   # its named state volume, but must adopt a newly built tunnel image so changes
   # to its adapters are actually deployed by the normal build/start cycle.
-  compose up -d --no-recreate database minio
+  if database_enabled; then compose up -d --no-recreate database minio
+  else compose up -d --no-recreate minio; fi
   ensure_terminal_service
   desired_tunnel=$(docker image inspect -f '{{.Id}}' "$TUNNEL_IMAGE")
   tunnel_container=$(compose ps -q tunnel 2>/dev/null || true)
@@ -400,11 +350,13 @@ ensure_durable_services() {
   else
     compose up -d --no-recreate tunnel
   fi
-  wait_service database 120
+  if database_enabled; then wait_service database 120; fi
   wait_service minio 120
-  reconcile_legacy_postgres_if_needed
+  if database_enabled; then reconcile_legacy_postgres_if_needed; fi
   wait_service tunnel 180
-  [ -f "$MIGRATION_MARKER" ] || { umask 077; printf 'postgres17-stack-v1\n' >"$MIGRATION_MARKER"; }
+  if database_enabled; then
+    [ -f "$MIGRATION_MARKER" ] || { umask 077; printf 'postgres17-stack-v1\n' >"$MIGRATION_MARKER"; }
+  fi
 }
 
 ensure_stack() {
@@ -428,7 +380,7 @@ case ${1:-} in
   prepare)
     require_docker
     ensure_credentials
-    migrate_legacy_postgres_if_needed
+    if database_enabled; then migrate_legacy_postgres_if_needed; fi
     ;;
   build)
     require_docker

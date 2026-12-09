@@ -4,7 +4,7 @@ import (
 	"strings"
 
 	"kernl.local/harness/backend/internal/domain"
-	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/failurediagnostics"
 )
 
 // This file recognizes the one execution failure class the repair loop was
@@ -39,7 +39,7 @@ func detectResourceExhaustion(result domain.ExecutionResult) (resourceExhaustion
 			continue
 		}
 		diagnostic := commandResultDiagnostic(command)
-		if !sandbox.IsResourceExhaustionDiagnostic(diagnostic) {
+		if !failurediagnostics.IsResourceExhaustionDiagnostic(diagnostic) {
 			continue
 		}
 		return resourceExhaustionEvidence{
@@ -65,7 +65,7 @@ func detectMissingExecutable(result domain.ExecutionResult) (resourceExhaustionE
 			continue
 		}
 		diagnostic := commandResultDiagnostic(command)
-		if !sandbox.IsMissingExecutableDiagnostic(command.ExitCode, diagnostic) {
+		if !failurediagnostics.IsMissingExecutableDiagnostic(command.ExitCode, diagnostic) {
 			continue
 		}
 		return resourceExhaustionEvidence{

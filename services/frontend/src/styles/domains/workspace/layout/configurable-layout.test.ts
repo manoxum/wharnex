@@ -1,7 +1,9 @@
 import navigationSource from '../../../../components/workspace/shell/navigation/WorkspaceNavigation.tsx?raw'
 import editorSource from '../../../../components/editor/canvas/EditorWorkspace.tsx?raw'
 import editorSurface from '../../../../components/editor/canvas/presentation/EditorSurface.tsx?raw'
-import appearanceSource from '../../../../components/workspace/shell/appearance/AppearanceChoices.tsx?raw'
+import appearanceChoicesSource from '../../../../components/workspace/shell/appearance/AppearanceChoices.tsx?raw'
+import accentChoicesSource from '../../../../components/workspace/shell/appearance/AccentChoices.tsx?raw'
+const appearanceSource = appearanceChoicesSource + accentChoicesSource
 import rightRailSource from '../../../../components/workspace/shell/WorkspaceRightRail.tsx?raw'
 import statusBarSource from '../../../../components/workspace/shell/WorkbenchStatusBar.tsx?raw'
 import settingsFrameSource from '../../../../components/project/settings/navigation/SettingsFrame.tsx?raw'
@@ -44,7 +46,7 @@ describe('configurable workbench CSS', () => {
     expect(settingsFrameSource).toContain("section === item.id ? '!bg-whx-accent-soft !text-whx-text'")
     expect(settingsFrameSource).toContain('!border-0')
     expect(appearanceSource).toContain('aria-pressed={preferences.accent === item.id}')
-    expect(appearanceSource).toContain("preferences.accent === item.id ? 'border-whx-accent ring-1 ring-whx-accent'")
+    expect(appearanceSource).toContain("preferences.accent === item.id ? '!border-whx-accent ring-1 ring-whx-accent !bg-whx-accent/8'")
   })
 
   it('uses a theme-aware scrollbar and keeps the terminal between vertical rails', () => {

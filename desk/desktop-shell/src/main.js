@@ -108,6 +108,10 @@ function openSetup() {
   const own = (e) => e.sender === win.webContents;
   ipcMain.handle('setup:init', (e) => (own(e) ? { steps: setup.STEPS, values: { ...setup.defaults(), ...setup.load(DATA) } } : null));
   ipcMain.handle('setup:validate', (e, values) => (own(e) ? setup.validate({ ...setup.defaults(), ...values }) : {}));
+  ipcMain.handle('setup:diagnose', async (event, values) => {
+    if (!own(event)) throw new Error('Origem inválida.');
+    return require('./setup/diagnostics.cjs').diagnose(values);
+  });
   ipcMain.handle('setup:save', async (e, values) => {
     if (!own(e)) return { ok: false, error: 'origem inválida' };
     let file;

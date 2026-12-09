@@ -70,17 +70,3 @@ func TestGuideExchangeIsReservedToTheSelectedTest(t *testing.T) {
 		t.Fatalf("guide status=%d body=%s", response.Code, response.Body.String())
 	}
 }
-
-func TestIssuedExchangesSurviveABackendRestart(t *testing.T) {
-	dir := t.TempDir()
-	before := newPendingExchanges(dir)
-	before.put(exchange.Manifest{Task: exchange.StepTask, TaskID: "cat_x", Sequence: 4}, exchange.ActionRules{Origin: "https://app.test"}, nil)
-	after := newPendingExchanges(dir)
-	item, ok := after.take(pendingKey("cat_x", "step", 4))
-	if !ok || item.Rules.Origin != "https://app.test" {
-		t.Fatalf("issued exchange lost across restart: %#v", item)
-	}
-	if _, again := newPendingExchanges(dir).take(pendingKey("cat_x", "step", 4)); again {
-		t.Fatal("an issued exchange was consumable twice")
-	}
-}

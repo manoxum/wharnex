@@ -11,6 +11,7 @@ import (
 	"kernl.local/harness/backend/internal/app/verification"
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 )
 
 var errHostVerificationDependencyNetwork = errors.New("host verification could not download a build dependency")
@@ -97,7 +98,7 @@ func (s *Service) captureHostTypecheckBaseline(ctx context.Context, sessionID st
 			continue
 		}
 		if baseline.runs == nil {
-			head, err := sandbox.CurrentHeadSHA(ctx, workspace.Path)
+			head, err := repositoryhistory.CurrentHeadSHA(ctx, workspace.Path)
 			if err != nil || head == "" {
 				return hostTypecheckBaseline{}
 			}

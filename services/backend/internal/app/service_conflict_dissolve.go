@@ -5,6 +5,7 @@ import (
 
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/requestsnapshot"
 )
 
 // integrationConflictDissolved reports an idle conflict record that the live
@@ -35,7 +36,7 @@ func (s *Service) integrationConflictDissolved(ctx context.Context, item domain.
 			}
 			continue
 		}
-		requestBaseRef := sandbox.RequestBaseRef(change.Plan.RequestID)
+		requestBaseRef := requestsnapshot.RequestBaseRef(change.Plan.RequestID)
 		units := submoduleIntegrationPaths(change.SubmoduleIntegrations)
 		if !sandbox.MergeIntoHostProvenClean(ctx, item.ProjectPath, change.IntegrationBranch, requestBaseRef, units) {
 			return false

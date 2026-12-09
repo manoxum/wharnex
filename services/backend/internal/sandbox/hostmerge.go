@@ -7,6 +7,8 @@ import (
 	"strings"
 
 	"kernl.local/harness/backend/internal/hostrepo"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
+	"kernl.local/harness/backend/internal/sandbox/requestsnapshot"
 )
 
 // HostMerge reports everything one integration merge did to the host beyond
@@ -61,7 +63,7 @@ func mergeBranchOnHost(ctx context.Context, hostPath, branch, requestBaseRef str
 		return HostMerge{}, err
 	}
 	result := HostMerge{Preservation: preservation}
-	result.PreMergeSHA, err = CurrentHeadSHA(ctx, hostPath)
+	result.PreMergeSHA, err = repositoryhistory.CurrentHeadSHA(ctx, hostPath)
 	if err != nil {
 		return result, err
 	}
@@ -76,7 +78,7 @@ func mergeBranchOnHost(ctx context.Context, hostPath, branch, requestBaseRef str
 		preMerge = topology
 	}
 	merge := treeMerge{hostPath: hostPath, topology: topology, identity: identity, branch: branch, ours: result.PreMergeSHA, gitlinks: gitlinkResolutions}
-	merge.base = candidateMergeBaseOrRef(ctx, hostPath, branch, requestBaseRef)
+	merge.base = requestsnapshot.MergeBaseOrRef(ctx, hostPath, branch, requestBaseRef)
 	err = merge.integrate(ctx)
 	if errors.Is(err, errMergeTreeUnsupported) {
 		err = legacyMergeBranch(ctx, hostPath, topology, identity, branch, requestBaseRef, result.PreMergeSHA, gitlinkResolutions)

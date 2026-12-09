@@ -117,7 +117,9 @@ sha256 conferido contra `SHA256SUMS`, aplicação com rollback (`bin/`, `web/`, 
 ## Estado / por validar
 
 * **Validado em Linux** (build + stack real com Postgres 17 e Silo: bootstrap, arranque, gateways, `/api/health`, `--restart`, `--stop`). **Não testado em Windows nem em Electron com ecrã**: só cross-compilação e testes unitários.
-* Backend no Windows compila, mas funcionalidades dependentes de Unix (PTY/terminais, git bridge, alguns recuperadores) não foram validadas.
+* Os terminais Windows usam ConPTY (Windows 10 1809+) e Git for Windows (`bash.exe`); a execução real em Windows ainda exige validação num PC Windows. O assistente e Definições → Workspace → Runtime nativo permitem testar/dar o caminho do Git Bash, uma pasta adicional de CLIs e o contexto ou endpoint local do Docker. Instale Codex/Claude separadamente.
+* As ferramentas Docker ficam ocultas quando a integração está desativada ou o daemon não responde, reaparecendo quando estiver disponível. Isto não altera a escolha Protected nem ativa execução local. A imagem do runner deve existir no daemon selecionado.
+* Guardar alterações nativas preserva as restantes definições. Aplicar requer um reinício explícito dos serviços, que fecha os PTYs nativos; as conversas guardadas podem ser retomadas. A reconexão de um terminal inexistente nunca abre uma shell vazia como se o CLI tivesse sido recuperado.
 * Pacote PostgreSQL para Windows (theseus-rs, MSVC) pode precisar do runtime VC++ instalado.
 * O Desktop completo do Wharnex é carregado dentro do shell Electron; o empacotamento e o arranque real precisam de validação em máquina com ambiente gráfico (há fallback `WHARNEX_DESK_SHELL=simple`).
 * O frontend é construído com `VITE_WHARNESS_INSTANCE_ID` vazio (a etiqueta da instância vive só no runtime/Desktop).
@@ -127,3 +129,13 @@ sha256 conferido contra `SHA256SUMS`, aplicação com rollback (`bin/`, `web/`, 
 **Coexistência com o Compose.** O stack Compose do checkout publica o seu gateway em `127.0.0.1:6969`
 (`WHARNESS_GATEWAY_PORT`) e o desk usa o bloco 6970–6985, pelo que as duas versões podem correr ao mesmo tempo, cada
 uma com a sua base de dados e o seu armazenamento. O Compose não publica nenhuma outra porta no anfitrião.
+
+### Base de dados SQLite
+
+As instalações novas usam SQLite embutido, sem descarregar nem arrancar PostgreSQL.
+O mesmo modo é usado pelo arranque Docker/servidor canónico. Instalações antigas
+mantêm a sua base PostgreSQL até uma migração offline verificada; os volumes e
+clusters antigos são preservados. O pacote inclui `bin/wharnex-db` para migração,
+backup consistente e reset explicitamente confirmado. Consulte
+[SQLite e migração](../docs/storage/sqlite-migration.md) antes de mudar uma instalação
+com dados. O ficheiro, WAL e locks precisam de disco local partilhado pelos backends.

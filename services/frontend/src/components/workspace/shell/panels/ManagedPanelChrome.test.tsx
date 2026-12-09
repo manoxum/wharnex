@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { beforeEach, expect, it, vi } from 'vitest'
 import { setLocalePreference } from '../../../../lib/workspace/localization'
 import { ManagedPanelChrome } from './ManagedPanelChrome'
@@ -44,4 +44,21 @@ it('removes destination title rows and keeps actions in the component tabs', () 
   view.rerender(<ManagedPanelChrome preserveTitle label="Project explorer" options={<button>Explorer options</button>}><section>Files</section></ManagedPanelChrome>)
   expect(screen.getByText('Project explorer')).toBeTruthy()
   expect(screen.getByRole('toolbar').contains(screen.getByText('Project explorer'))).toBe(true)
+})
+
+it('preserves an open options menu when a lazy tool supplies its toolbar slot', async () => {
+  const maximize = vi.fn()
+  const tool = (loaded: boolean) => <ManagedPanelChrome label="UI Lab" options={<PanelOptions label="UI Lab" scale={1} onScale={vi.fn()} onMaximize={maximize}/>}>
+    <section>{loaded ? <WorkbenchTabs label="UI Lab areas" value="tests" onChange={vi.fn()} items={[{ id: 'tests', label: 'Tests', icon: 'flask' }]}/> : <p>Loading tests</p>}</section>
+  </ManagedPanelChrome>
+  const view = render(tool(false))
+  const trigger = screen.getByRole('button', { name: 'Opções do painel UI Lab' })
+  fireEvent.click(trigger)
+  const dialog = screen.getByRole('dialog', { name: 'Opções do painel UI Lab' })
+  view.rerender(tool(true))
+  await waitFor(() => expect(view.container.querySelector('[data-panel-toolbar-slot]')?.contains(screen.getByRole('button', { name: 'Opções do painel UI Lab' }))).toBe(true))
+  expect(screen.getByRole('dialog', { name: 'Opções do painel UI Lab' })).toBe(dialog)
+  expect(screen.getByRole('button', { name: 'Opções do painel UI Lab' })).toBe(trigger)
+  fireEvent.click(within(dialog).getByRole('button', { name: 'Maximizar painel' }))
+  expect(maximize).toHaveBeenCalledOnce()
 })

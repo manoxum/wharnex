@@ -11,7 +11,8 @@ import (
 	"kernl.local/harness/backend/internal/hostrepo"
 	"kernl.local/harness/backend/internal/ids"
 	"kernl.local/harness/backend/internal/planner"
-	"kernl.local/harness/backend/internal/sandbox"
+
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 )
 
 // gitConflictRequest describes a host Git merge that could not auto-merge and
@@ -151,7 +152,7 @@ func (s *Service) gitConflictIntent(ctx context.Context, item domain.Session, re
 		Attempt:     item.ConflictAttempt + 1,
 		MaxAttempts: policyForEffort(item.EffortLevel).MaxAttempts,
 	}
-	if summaries, err := sandbox.CommitsTouching(ctx, item.ProjectPath, request.sides.BaseSHA, request.sides.OursSHA, paths); err == nil {
+	if summaries, err := repositoryhistory.CommitsTouching(ctx, item.ProjectPath, request.sides.BaseSHA, request.sides.OursSHA, paths); err == nil {
 		for _, summary := range summaries {
 			intent.LocalChanges = append(intent.LocalChanges, conflictCapsuleChange{
 				Commit: summary.SHA, Purpose: summary.Subject, Message: truncateRepairText(summary.Body, 6000), RequestID: summary.RequestID,
@@ -159,7 +160,7 @@ func (s *Service) gitConflictIntent(ctx context.Context, item domain.Session, re
 			})
 		}
 	}
-	if summaries, err := sandbox.CommitsTouching(ctx, item.ProjectPath, request.sides.BaseSHA, request.sides.TheirsSHA, paths); err == nil {
+	if summaries, err := repositoryhistory.CommitsTouching(ctx, item.ProjectPath, request.sides.BaseSHA, request.sides.TheirsSHA, paths); err == nil {
 		for _, summary := range summaries {
 			intent.IncomingChanges = append(intent.IncomingChanges, conflictCapsuleChange{
 				Commit: summary.SHA, Purpose: summary.Subject, Message: truncateRepairText(summary.Body, 6000), RequestID: summary.RequestID,

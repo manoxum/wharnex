@@ -69,7 +69,7 @@ export function CliTerminal({ chatId, title, session, engine, visible = true, pe
     setRecoveryError('')
     if (!attachOnly) setPreparing(true)
     try {
-      const connection = resume ? await resolveNativeConnection({ chatId, engine, accountId, projectPath: session.project_path, sessionId: selectedId || sessionId, title, pinned: Boolean(selectedId) || resumeRequired, ...(recoverOwner ? { recoverOwner: true as const } : {}) }) : { session_id: sessionId }
+      const connection = resume ? await resolveNativeConnection({ chatId, engine, accountId, projectPath: session.project_path, sessionId: selectedId || sessionId, title, pinned: Boolean(selectedId) || resumeRequired, ...(recoverOwner && !(attachOnly && window.wharnessDesktop?.platform === 'win32') ? { recoverOwner: true as const } : {}) }) : { session_id: sessionId }
       // A Claude chat without a reserved id would never be found by the usage and cache meters, so one is reserved before launching.
       let nativeId = connection.session_id
       if (engine === 'claude' && !nativeId && !attachOnly) { nativeId = crypto.randomUUID(); onReserveSession?.(nativeId) }

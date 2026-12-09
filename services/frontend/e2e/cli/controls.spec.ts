@@ -3,6 +3,7 @@ import { expect, test } from '@playwright/test'
 test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1400, height: 1100 })
   await page.goto('/e2e/cli/fixture.html')
+  await expect(page.getByRole('status').filter({ hasText: /^Ligado$/ })).toBeVisible()
 })
 
 test('Whx engine selector stays reachable and the divider occupies the panel row', async ({ page }) => {
@@ -24,7 +25,8 @@ test('CLI history scrolls, accepts a click and preserves its screen across chat 
   await expect(terminal).toBeVisible()
   const owner = await page.locator('#terminal-owner').boundingBox()
   const canvas = await terminal.boundingBox()
-  expect(canvas!.height).toBeGreaterThan(owner!.height - 24)
+  const header = await page.getByRole('region', { name: 'Codex CLI', exact: true }).locator('header').first().boundingBox()
+  expect(canvas!.height).toBeGreaterThan(owner!.height - header!.height - 24)
   await expect(page.locator('.xterm-rows')).toContainText('A history line 179')
   await terminal.click({ position: { x: 100, y: 100 } })
   await page.keyboard.type('clicked')
@@ -39,22 +41,24 @@ test('CLI history scrolls, accepts a click and preserves its screen across chat 
   await page.mouse.move(thumb!.x + thumb!.width / 2, canvas!.y, { steps: 8 })
   await page.mouse.up()
   await expect(page.locator('.xterm-rows')).toContainText('A history line 000')
-  await page.getByRole('button', { name: 'Chat B' }).click()
+  await page.getByRole('button', { name: 'Chat B', exact: true }).click()
   await expect(page.locator('[data-cli-chat="b"] .xterm-rows')).toContainText('B history line 179')
-  await page.getByRole('button', { name: 'Chat A' }).click()
+  await page.getByRole('button', { name: 'Chat A', exact: true }).click()
   await expect(page.locator('[data-cli-chat="a"] .xterm-rows')).toContainText('A history line 000')
 })
 
-test('the composer folds to its footer and restores its draft', async ({ page }) => {
-  const before = await page.locator('form.composer').boundingBox()
+test('the composer folds to its pane launcher and restores its draft', async ({ page }) => {
+  const pane = page.getByRole('region', { name: 'Painel do chat', exact: true })
+  const before = await pane.boundingBox()
   await page.getByRole('button', { name: 'Recolher composer' }).click()
   await expect(page.getByRole('textbox', { name: 'Rascunho' })).toBeHidden()
-  const folded = await page.locator('form.composer').boundingBox()
+  const folded = await pane.boundingBox()
   expect(folded!.height).toBeLessThan(before!.height / 2)
-  await expect(page.getByRole('button', { name: 'Enviar' })).toBeVisible()
-  await page.getByRole('button', { name: 'Expandir composer' }).click()
+  await expect(page.getByRole('button', { name: 'Enviar' })).toBeHidden()
+  await expect(page.getByRole('button', { name: 'Expandir painel do chat', exact: true })).toBeVisible()
+  await page.getByRole('button', { name: 'Expandir painel do chat', exact: true }).click()
   await expect(page.getByRole('textbox', { name: 'Rascunho' })).toHaveValue('Mensagem preservada ao recolher')
-  await expect.poll(async () => (await page.locator('form.composer').boundingBox())!.height).toBe(before!.height)
+  await expect.poll(async () => (await pane.boundingBox())!.height).toBe(before!.height)
 })
 
 test('account creation and editing use a compact popup and preserve the profile', async ({ page }) => {
@@ -62,12 +66,13 @@ test('account creation and editing use a compact popup and preserve the profile'
   await page.getByRole('button', { name: 'Adicionar conta', exact: true }).click()
   await page.getByRole('textbox', { name: 'Nome da conta' }).fill('Trabalho')
   await page.getByRole('button', { name: 'Adicionar', exact: true }).click()
-  await page.getByRole('button', { name: 'Trabalho: detalhes' }).click()
+  // Creating an account selects its detail pane, hiding the list in this narrow dock.
+  await expect(page.getByRole('region', { name: 'Detalhes da conta' })).toBeVisible()
   await page.getByRole('button', { name: 'Editar conta', exact: true }).click()
   await page.getByRole('textbox', { name: 'Nome da conta' }).fill('Pessoal')
   await page.screenshot({ path: '/tmp/wharnex-account-edit.png' })
   await page.getByRole('button', { name: 'Guardar', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Pessoal: detalhes' })).toBeVisible()
+  await expect(page.getByRole('region', { name: 'Detalhes da conta' }).getByRole('button', { name: 'Pessoal: account' })).toBeVisible()
 })
 
 for (const theme of ['dark', 'light']) {
@@ -88,6 +93,7 @@ for (const theme of ['dark', 'light']) {
     await expect(page.locator('[data-engine-option="claude"] [data-brand="claude"]')).toBeVisible()
     await page.screenshot({ path: `/tmp/wharnex-cli-engines-${theme}.png` })
     await page.keyboard.press('Escape')
+    await page.getByRole('button', { name: 'Configurações da CLI', exact: true }).click()
     for (const name of ['Permissões da CLI', 'Modelo da CLI', 'Esforço da CLI']) {
       await page.getByRole('button', { name, exact: true }).click()
       await expect(page.getByRole('listbox', { name })).toBeVisible()
@@ -95,18 +101,18 @@ for (const theme of ['dark', 'light']) {
       await page.screenshot({ path: `/tmp/wharnex-cli-${name.split(' ')[0]}-${theme}.png` })
       await page.keyboard.press('Escape')
     }
-    await page.getByRole('button', { name: 'Conta e atualização da CLI' }).click()
     await page.getByRole('button', { name: 'Atualização da CLI', exact: true }).click()
     await page.getByRole('option', { name: /Automática/ }).click()
-    await expect(page.getByRole('dialog', { name: 'Conta e atualização da CLI' })).toBeVisible()
+    await expect(page.getByRole('dialog', { name: 'Configurações da CLI' })).toBeVisible()
     await page.screenshot({ path: `/tmp/wharnex-cli-settings-${theme}.png` })
     await page.keyboard.press('Escape')
     await options.click()
     await close.click()
     await page.setViewportSize({ width: 540, height: 850 })
+    await page.getByRole('button', { name: 'Configurações da CLI', exact: true }).click()
     await page.getByRole('button', { name: 'Permissões da CLI' }).click()
-    const menu = await page.getByRole('listbox').boundingBox()
-    expect(menu!.x).toBeGreaterThanOrEqual(0)
-    expect(menu!.x + menu!.width).toBeLessThanOrEqual(540)
+    const permissionMenuBounds = await page.getByRole('listbox').boundingBox()
+    expect(permissionMenuBounds!.x).toBeGreaterThanOrEqual(0)
+    expect(permissionMenuBounds!.x + permissionMenuBounds!.width).toBeLessThanOrEqual(540)
   })
 }

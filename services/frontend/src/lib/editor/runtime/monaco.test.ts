@@ -20,6 +20,7 @@ describe('Monaco build surface', () => {
     expect(themes).toContain("defineWorkbenchTheme(monaco, 'wharnex-vscode-dark'")
 
     const viteConfig = readFileSync(resolve(process.cwd(), 'vite.config.ts'), 'utf8')
+      + readFileSync(resolve(process.cwd(), 'tooling/monaco/runtimePlugin.ts'), 'utf8')
     expect(viteConfig).toContain('monaco-editor/min/vs')
     expect(viteConfig).toContain("resolve(outputDirectory, 'monaco/vs')")
   })

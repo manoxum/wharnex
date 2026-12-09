@@ -13,6 +13,7 @@ import (
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/policy"
 	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/requestsnapshot"
 	"kernl.local/harness/backend/internal/session"
 )
 
@@ -253,12 +254,12 @@ func TestPrepareBaseRootedWorkspaceCanUseReplacementRequestBase(t *testing.T) {
 	gitIn(t, root, "add", "a.txt")
 	gitIn(t, root, "-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-qm", "base")
 
-	originalBase, err := sandbox.CaptureRequestBase(context.Background(), root, "req-original")
+	originalBase, err := requestsnapshot.CaptureRequestBase(context.Background(), root, "req-original")
 	if err != nil {
 		t.Fatal(err)
 	}
 	peerIntegration(t, root, "a.txt", "resolution base\n")
-	resolutionBase, err := sandbox.CaptureRequestBase(context.Background(), root, "req-resolution")
+	resolutionBase, err := requestsnapshot.CaptureRequestBase(context.Background(), root, "req-resolution")
 	if err != nil {
 		t.Fatal(err)
 	}

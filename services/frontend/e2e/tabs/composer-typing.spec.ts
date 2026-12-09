@@ -9,7 +9,7 @@ test('typing in the owned project frame starts and refreshes the project pulse',
     </script>`,
   }))
   await page.goto('/e2e/tabs/typing.html')
-  const project = page.getByRole('tab', { name: 'alpha', exact: true })
+  const project = page.getByRole('button', { name: 'Switch project: alpha', exact: true })
   await expect(project).toBeVisible()
   const animation = () => project.evaluate((tab) => getComputedStyle(tab).animationName)
   expect(await animation()).toBe('none')

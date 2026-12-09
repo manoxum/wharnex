@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { openProjectSettings, selectWorkspaceMode } from '../projects/openExplorer'
 
 async function openTool(page: Page, name: string) {
   const launcher = page.getByRole('button', { name: 'Pesquisar e executar comandos' })
@@ -16,12 +17,12 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1440, height: 900 },
     await page.goto('/e2e/workbench/fixture.html?palette=original&professional=1&reference=1')
     await expect(page.getByRole('tab', { name: /app.ts/ })).toBeVisible()
 
-    await page.getByRole('button', { name: 'Alternar terminal', exact: true }).click()
+    await page.getByRole('tab', { name: 'Terminal', exact: true }).click()
     await expect(page.getByTestId('fixture-terminal')).toBeVisible()
     await page.screenshot({ path: testInfo.outputPath('editor-terminal.png') })
     await page.getByRole('button', { name: 'Recolher ferramentas operacionais', exact: true }).click()
 
-    await page.getByRole('button', { name: 'Agent', exact: true }).click()
+    await selectWorkspaceMode(page, 'Agent')
     await openTool(page, 'Tarefas do projeto')
     await expect(page.getByRole('heading', { name: 'Tarefas do projeto', exact: true })).toBeVisible()
     await expect(page.getByRole('group', { name: 'Ações do navegador' })).toBeVisible()
@@ -34,7 +35,10 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1440, height: 900 },
     const composer = page.locator('form.composer')
     const toolbar = composer.getByRole('group', { name: 'Configuração da conversa' })
     const send = composer.getByRole('button', { name: 'Enviar ao agente' })
-    await expect(toolbar.getByRole('combobox', { name: 'Automação de execução' })).toBeInViewport()
+    await page.getByRole('button', { name: 'WHX settings', exact: true }).click()
+    await expect(page.getByRole('combobox', { name: 'Automação de execução' })).toBeInViewport()
+    await page.keyboard.press('Escape')
+    await expect(toolbar).toBeVisible()
     await expect(send).toBeInViewport()
     const composerBounds = (await composer.boundingBox())!
     const sendBounds = (await send.boundingBox())!
@@ -42,7 +46,7 @@ for (const size of [{ width: 1920, height: 1080 }, { width: 1440, height: 900 },
 
     await page.screenshot({ path: testInfo.outputPath('workspace-chat-fifo.png') })
 
-    await page.getByRole('button', { name: 'Configuração do projeto', exact: true }).click()
+    await openProjectSettings(page)
     await page.getByRole('dialog', { name: 'Configurações', exact: true }).getByRole('button', { name: /^Contexto/ }).click()
     await expect(page.getByRole('heading', { name: 'Contexto do projeto', exact: true })).toBeVisible()
     await expect(page.getByRole('list', { name: 'Ficheiros do contexto' }).getByText('src/app.ts')).toBeVisible()

@@ -390,3 +390,42 @@ Chat does not create a new grant, waive a Policy gate, repeat a completed plan,
 or introduce a second Protected host integration approval. A stale chat/session
 binding, denied Policy, completed plan or running interrupted execution MUST
 not expose this action. Sudo input stays ephemeral and clears after the attempt.
+
+## Native Windows terminals and optional Docker — 2026-12-08
+
+The native Windows distribution owns human terminals through ConPTY (Windows 10
+1809 or later). It discovers Git Bash or uses the explicitly selected bash.exe.
+CLI launch scripts and project-scoped shell history retain the existing Bash
+contract. A missing Bash executable is an actionable configuration state.
+Terminal creation, input and resize remain human-only session operations.
+Native Windows backend restart ends its in-process terminals; exact native CLI
+history remains the recovery identity. An existing terminal is reattached before
+attempting native-session recovery. Ambiguous live Windows CLI owners block a
+second launch.
+
+The packaged Desktop exposes a human-only native configuration surface at setup
+and under Settings. Docker may use its default local context, a named context or
+an explicit local endpoint. Diagnostics probe the selected daemon with bounded
+argv commands. No registry credentials or context contents cross the bridge.
+Docker tools are visible only while the selected daemon answers successfully.
+Unavailable Docker never changes a project's execution mode or enables local
+execution implicitly. Applying saved runtime configuration requires an explicit restart
+action and reports that active terminals will close. Configuration writes retain
+unrelated setup values and secrets without returning those secrets to the UI.
+On Windows, the replacement file ACL must be restricted to the current user
+before any existing secret bytes are copied into it.
+
+Docker Desktop uses Linux containers. When the native host has no Unix uid/gid (Windows), the runner uses `1000:1000`; Unix hosts retain their existing identity mapping. Invalid `-1:-1` identities and automatic privilege elevation are forbidden.
+
+## Embedded durable storage — 2026-12-08 (ADR-0106)
+
+New native and canonical single-host Docker/server installations use embedded
+SQLite with WAL, FULL synchronization, foreign keys and immediate write
+transactions. Existing PostgreSQL installations do not change authority until a
+verified offline migration succeeds. The legacy server/volume remains intact.
+Runtime leadership is a crash-released local kernel file lease for SQLite;
+transaction-scoped claim/transcript/CAS exclusivity is the immediate writer lock.
+Replacement processes share the same local durable state directory. An established
+missing database fails closed instead of selecting an empty file or stale backup.
+The internal SQL handle retains its approval boundary, uses the selected SQL
+dialect, enforces read-only transactions and cannot attach files or load extensions.

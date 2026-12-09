@@ -2,20 +2,17 @@ package sandbox
 
 import (
 	"context"
+	"errors"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"kernl.local/harness/backend/internal/sandbox/repositoryfixture"
+	"kernl.local/harness/backend/internal/sandbox/requestsnapshot"
 )
 
 const tenLines = "l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\n"
-
-func writeTestFile(t *testing.T, root, name, content string) {
-	t.Helper()
-	if err := os.WriteFile(filepath.Join(root, name), []byte(content), 0o600); err != nil {
-		t.Fatal(err)
-	}
-}
 
 func readTestFile(t *testing.T, root, name string) string {
 	t.Helper()
@@ -32,19 +29,19 @@ func readTestFile(t *testing.T, root, name string) string {
 func verifyBaseRootedCandidate(t *testing.T, host, requestID, path, content string) (branch, base string) {
 	t.Helper()
 	ctx := context.Background()
-	base, err := CaptureRequestBase(ctx, host, requestID)
+	base, err := requestsnapshot.CaptureRequestBase(ctx, host, requestID)
 	if err != nil {
 		t.Fatal(err)
 	}
-	workspace := cloneSandbox(t, host)
+	workspace := repositoryfixture.Clone(t, host)
 	branch = "whx/" + requestID
-	if err := FetchRefFromHost(ctx, workspace, host, RequestBaseRef(requestID)); err != nil {
+	if err := requestsnapshot.FetchRefFromHost(ctx, workspace, host, requestsnapshot.RequestBaseRef(requestID)); err != nil {
 		t.Fatal(err)
 	}
-	if err := CheckoutRequestBase(ctx, workspace, branch, base); err != nil {
+	if err := requestsnapshot.CheckoutRequestBase(ctx, workspace, branch, base); err != nil {
 		t.Fatal(err)
 	}
-	writeTestFile(t, workspace, path, content)
+	repositoryfixture.Write(t, workspace, path, content)
 	if _, err := CommitBaseRootedPatch(ctx, workspace, "fix: candidate edit", []string{path}); err != nil {
 		t.Fatal(err)
 	}
@@ -59,13 +56,13 @@ func verifyBaseRootedCandidate(t *testing.T, host, requestID, path, content stri
 // bare HEAD (which lacks the file) this was an add/add conflict on work that
 // never diverged; merged from the request base both edits simply combine.
 func TestMergeBranchOnHostCombinesCandidateWithEvolvingOperatorWork(t *testing.T) {
-	requireGit(t)
-	host := newTestHostRepo(t, "a.txt", "committed\n")
-	writeTestFile(t, host, "wip.go", tenLines)
+	repositoryfixture.Require(t)
+	host := repositoryfixture.New(t, "a.txt", "committed\n")
+	repositoryfixture.Write(t, host, "wip.go", tenLines)
 	branch, base := verifyBaseRootedCandidate(t, host, "req_evolving", "wip.go", strings.Replace(tenLines, "l2\n", "candidate\n", 1))
-	writeTestFile(t, host, "wip.go", strings.Replace(tenLines, "l9\n", "operator\n", 1))
+	repositoryfixture.Write(t, host, "wip.go", strings.Replace(tenLines, "l9\n", "operator\n", 1))
 
-	if got := CandidateMergeBase(context.Background(), host, branch); got != base {
+	if got := requestsnapshot.CandidateMergeBase(context.Background(), host, branch); got != base {
 		t.Fatalf("candidate merge base = %q, want request base %q", got, base)
 	}
 	if _, err := MergeBranchOnHost(context.Background(), host, branch); err != nil {
@@ -75,10 +72,10 @@ func TestMergeBranchOnHostCombinesCandidateWithEvolvingOperatorWork(t *testing.T
 	if got := readTestFile(t, host, "wip.go"); got != want {
 		t.Fatalf("wip.go = %q, want %q", got, want)
 	}
-	if status := mustGit(t, host, "status", "--porcelain"); status != "" {
+	if status := repositoryfixture.Git(t, host, "status", "--porcelain"); status != "" {
 		t.Fatalf("host must be clean after integration, got %q", status)
 	}
-	if parents := strings.Fields(mustGit(t, host, "log", "-1", "--format=%P")); len(parents) != 2 {
+	if parents := strings.Fields(repositoryfixture.Git(t, host, "log", "-1", "--format=%P")); len(parents) != 2 {
 		t.Fatalf("integration must be a two-parent merge commit, got parents %v", parents)
 	}
 }
@@ -87,11 +84,11 @@ func TestMergeBranchOnHostCombinesCandidateWithEvolvingOperatorWork(t *testing.T
 // discarded, must stay discarded. Merged from the bare HEAD the candidate
 // side appeared to have made that edit, and the merge silently restored it.
 func TestMergeBranchOnHostDoesNotResurrectDiscardedOperatorEdit(t *testing.T) {
-	requireGit(t)
-	host := newTestHostRepo(t, "a.txt", "committed\n")
-	writeTestFile(t, host, "a.txt", "operator experiment\n")
+	repositoryfixture.Require(t)
+	host := repositoryfixture.New(t, "a.txt", "committed\n")
+	repositoryfixture.Write(t, host, "a.txt", "operator experiment\n")
 	branch, _ := verifyBaseRootedCandidate(t, host, "req_discard", "b.txt", "candidate\n")
-	mustGit(t, host, "checkout", "--", "a.txt")
+	repositoryfixture.Git(t, host, "checkout", "--", "a.txt")
 
 	if _, err := MergeBranchOnHost(context.Background(), host, branch); err != nil {
 		t.Fatalf("expected a clean merge, got %v", err)
@@ -108,16 +105,16 @@ func TestMergeBranchOnHostDoesNotResurrectDiscardedOperatorEdit(t *testing.T) {
 // base, so the capsule's BASE side is what both sides really started from,
 // and the checkout is never left mid-merge.
 func TestMergeBranchOnHostReportsRealConflictAgainstRequestBase(t *testing.T) {
-	requireGit(t)
-	host := newTestHostRepo(t, "a.txt", "committed\n")
-	writeTestFile(t, host, "wip.go", tenLines)
+	repositoryfixture.Require(t)
+	host := repositoryfixture.New(t, "a.txt", "committed\n")
+	repositoryfixture.Write(t, host, "wip.go", tenLines)
 	branch, base := verifyBaseRootedCandidate(t, host, "req_collide", "wip.go", strings.Replace(tenLines, "l5\n", "candidate\n", 1))
 	operator := strings.Replace(tenLines, "l5\n", "operator\n", 1)
-	writeTestFile(t, host, "wip.go", operator)
+	repositoryfixture.Write(t, host, "wip.go", operator)
 
 	_, err := MergeBranchOnHost(context.Background(), host, branch)
 	var conflict *MergeConflictError
-	if !isMergeConflictError(err, &conflict) {
+	if !errors.As(err, &conflict) {
 		t.Fatalf("expected *MergeConflictError, got %v", err)
 	}
 	if conflict.MergeBaseSHA != base || len(conflict.Paths) != 1 || conflict.Paths[0] != "wip.go" {
@@ -132,15 +129,29 @@ func TestMergeBranchOnHostReportsRealConflictAgainstRequestBase(t *testing.T) {
 }
 
 func TestCandidateMergeBaseIsEmptyForCandidateWithoutRequestBase(t *testing.T) {
-	requireGit(t)
-	host := newTestHostRepo(t, "a.txt", "committed\n")
-	workspace := cloneSandbox(t, host)
-	writeTestFile(t, workspace, "a.txt", "changed\n")
+	repositoryfixture.Require(t)
+	host := repositoryfixture.New(t, "a.txt", "committed\n")
+	workspace := repositoryfixture.Clone(t, host)
+	repositoryfixture.Write(t, workspace, "a.txt", "changed\n")
 	sha, err := CommitVerifiedPatch(context.Background(), workspace, "whx/legacy", "fix: legacy candidate", []string{"a.txt"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	if got := CandidateMergeBase(context.Background(), workspace, sha); got != "" {
+	if got := requestsnapshot.CandidateMergeBase(context.Background(), workspace, sha); got != "" {
 		t.Fatalf("expected no request base for a legacy candidate, got %q", got)
+	}
+}
+
+func TestWithoutIntegratingUnitsFiltersOnlyExactGitlinkPaths(t *testing.T) {
+	paths := []string{"README.md", "modules/api", "modules/api/config.yml", "./modules/web"}
+	got := withoutIntegratingUnits(paths, []string{"modules/api", "modules/web"})
+	want := []string{"README.md", "modules/api/config.yml"}
+	if len(got) != len(want) {
+		t.Fatalf("filtered conflicts = %#v, want %#v", got, want)
+	}
+	for index := range want {
+		if got[index] != want[index] {
+			t.Fatalf("filtered conflicts = %#v, want %#v", got, want)
+		}
 	}
 }

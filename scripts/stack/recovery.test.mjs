@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
 
 const recoveryScript = fileURLToPath(new URL('./recovery.sh', import.meta.url))
 
-function recover(t, { missingContainers = false } = {}) {
+function recover(t, { missingContainers = false, sqlite = false } = {}) {
   const directory = mkdtempSync(join(tmpdir(), 'wharnex-recovery-'))
   t.after(() => rmSync(directory, { recursive: true, force: true }))
   const envFile = join(directory, 'stack.env')
@@ -16,13 +16,14 @@ function recover(t, { missingContainers = false } = {}) {
   return spawnSync('sh', ['-ec', `
     . "$1"
     STACK_ENV=$2
-    compose() { printf 'compose %s\\n' "$*"; [ "$3" = minio ] && [ "$MISSING" = 0 ]; }
+    storage_durable_services() { if [ "$SQLITE" = 1 ]; then echo minio; else echo "database minio"; fi; }
+    compose() { printf 'compose %s\\n' "$*"; [ "$1" = start ] && [ "$MISSING" = 0 ]; }
     ensure_terminal_service() { echo 'terminal'; }
     wait_service() { printf 'wait %s\\n' "$1"; }
     ensure_previous_stack
   `, 'recovery', recoveryScript, envFile], {
     encoding: 'utf8',
-    env: { ...process.env, MISSING: missingContainers ? '1' : '0' },
+    env: { ...process.env, MISSING: missingContainers ? '1' : '0', SQLITE: sqlite ? '1' : '0' },
   })
 }
 
@@ -72,4 +73,13 @@ test('direct make start selects the existing stack with a stale build while offl
   assert.equal(result.status, 23, result.stderr)
   assert.match(result.stdout, /Sem acesso à rede/)
   assert.match(result.stdout, /^stack ensure-previous$/m)
+})
+
+test('SQLite recovery starts the existing stack without starting a legacy PostgreSQL container', t => {
+ const result=recover(t,{sqlite:true})
+ assert.equal(result.status,0,result.stderr)
+ assert.deepEqual(result.stdout.trim().split('\n'),[
+  'compose start minio tunnel backend frontend webapp gateway',
+  'terminal','wait minio','wait tunnel','wait backend','wait frontend','wait webapp','wait gateway',
+ ])
 })

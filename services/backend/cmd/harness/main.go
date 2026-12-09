@@ -10,12 +10,12 @@ import (
 	"syscall"
 	"time"
 
+	"kernl.local/harness/backend/cmd/harness/runtimewiring"
 	"kernl.local/harness/backend/internal/app"
 	"kernl.local/harness/backend/internal/artifactstore"
 	"kernl.local/harness/backend/internal/audit"
 	"kernl.local/harness/backend/internal/config"
 	contextbundle "kernl.local/harness/backend/internal/contextbundle"
-	"kernl.local/harness/backend/internal/pendingcommit"
 	"kernl.local/harness/backend/internal/planner"
 	"kernl.local/harness/backend/internal/planner/manual"
 	openaiadapter "kernl.local/harness/backend/internal/planner/openai"
@@ -33,14 +33,14 @@ func main() {
 	cfg := config.Load()
 	startup := newStartupTimer()
 	if cfg.DatabaseURL == "" {
-		log.Fatal("HARNESS_DATABASE_URL is required; start Wharnex with the canonical Docker-backed lifecycle")
+		log.Fatal("Database configuration is missing for an existing installation; configure HARNESS_DATABASE_URL or complete the offline SQLite migration. Existing data was preserved.")
 	}
 	handover := beginRuntime(cfg.DatabaseURL, cfg.Addr)
 	defer handover.release()
 	startup.phase("runtime leadership")
 	runner, sandboxReady := newSandboxRunner(cfg)
 	storeCtx, storeCancel := context.WithTimeout(context.Background(), 30*time.Second)
-	store, err := session.NewPostgresStore(storeCtx, cfg.DatabaseURL, cfg.StateFile)
+	store, err := session.NewSQLStore(storeCtx, cfg.DatabaseURL, cfg.StateFile)
 	storeCancel()
 	if err != nil {
 		log.Fatalf("session store: %v", err)
@@ -68,7 +68,7 @@ func main() {
 	sandboxReady()
 	startup.phase("sandbox runner")
 	service := app.NewService(store, bus, builder, p, policies, runner)
-	if err := service.SetInternalPostgresConnectionURL(cfg.DatabaseURL); err != nil {
+	if err := service.SetInternalDatabaseURL(cfg.DatabaseURL); err != nil {
 		log.Fatalf("interactive database handle: %v", err)
 	}
 	executionSettings, err := config.ReadExecutionSettings(cfg.ExecutionSettingsFile, service.ExecutionConcurrency())
@@ -76,7 +76,7 @@ func main() {
 		log.Fatalf("execution settings: %v", err)
 	}
 	service.SetExecutionConcurrency(executionSettings.ProjectConcurrency)
-	service.SetGitSurface(cfg.GitSettingsFile, pendingcommit.NewStore(cfg.GitPendingCommitsFile))
+	runtimewiring.ConfigureGit(service, cfg.GitSettingsFile, cfg.GitPendingCommitsFile)
 	service.SetRuntimeInstanceID(cfg.InstanceID)
 	service.SetEnvironmentProber(sandboxenv.NewProber(cfg.RunnerImage, cfg.Sandbox))
 	history, stopEditorHistory := configureEditorHistory(cfg.StateFile, store)

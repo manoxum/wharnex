@@ -25,7 +25,7 @@ export function BrowserEngineFallback({ config, session, manualPrompt, manualJSO
     <details className="rounded-lg border border-whx-border bg-whx-surface p-4"><summary className="cursor-pointer text-whx-label font-medium text-whx-soft">Manual plan import</summary><section className="mt-4 grid gap-3">
       <label className="text-whx-body font-semibold" htmlFor="manual-json">Plano JSON recebido</label>
       <textarea id="manual-json" className="!min-h-32 !w-full !resize-y !rounded-xl !border !border-whx-border !bg-whx-surface !p-4 !font-mono !text-whx-label !text-whx-text focus:!outline-whx-focus" spellCheck={false} value={manualJSON} onChange={(event) => setManualJSON(event.target.value)} placeholder={'{\n  "protocol": "harness.execution/v1",\n  ...\n}'}/>
-      <div className="flex justify-end"><Button tone="primary" disabled={busy || !manualJSON.trim()} onClick={() => void onManualPlan(manualJSON)}>Validar plano no Harness</Button></div>
+      <div className="flex justify-end"><Button tone="primary" disabled={busy || !manualJSON.trim()} onClick={() => void onManualPlan(manualJSON)}>Validar plano no Wharnex</Button></div>
     </section></details>
   </div>
 }

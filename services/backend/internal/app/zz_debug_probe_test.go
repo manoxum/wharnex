@@ -12,6 +12,7 @@ import (
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/policy"
 	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 	"kernl.local/harness/backend/internal/session"
 )
 
@@ -101,7 +102,7 @@ func TestZZDebugArchivedResolution(t *testing.T) {
 	resolvedCandidate := resolved.PendingHostChanges[len(resolved.PendingHostChanges)-1]
 	baseRef := "refs/wharnex/base/" + resolvedCandidate.Plan.RequestID
 	for _, ref := range []string{"HEAD", baseRef, resolvedCandidate.IntegrationBranch} {
-		content, exists, readErr := sandbox.ReadFileAtRef(context.Background(), root, ref, "api.go")
+		content, exists, readErr := repositoryhistory.ReadFileAtRef(context.Background(), root, ref, "api.go")
 		t.Logf("api.go @ %-46s exists=%v err=%v => %q", ref, exists, readErr, content)
 	}
 

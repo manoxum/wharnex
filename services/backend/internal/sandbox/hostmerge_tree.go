@@ -8,7 +8,10 @@ import (
 	"os/exec"
 	"strings"
 
+	"kernl.local/harness/backend/internal/gitops/indexwait"
 	"kernl.local/harness/backend/internal/hostrepo"
+	"kernl.local/harness/backend/internal/sandbox/patchreplay"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 )
 
 // errMergeTreeUnsupported means this Git build cannot compute a merge from an
@@ -36,7 +39,7 @@ type treeMerge struct {
 }
 
 func (m treeMerge) integrate(ctx context.Context) error {
-	theirs, err := ResolveRef(ctx, m.hostPath, m.branch)
+	theirs, err := repositoryhistory.ResolveRef(ctx, m.hostPath, m.branch)
 	if err != nil {
 		return err
 	}
@@ -50,7 +53,7 @@ func (m treeMerge) integrate(ctx context.Context) error {
 		return fmt.Errorf("record integration merge commit: %s", commit)
 	}
 	forwardArgs := append(hostrepo.InternalGitArgs(m.topology, m.identity), "merge", "--ff-only", "-q", commit)
-	if output, err := runGitWaitingForIndexLock(ctx, m.hostPath, forwardArgs...); err != nil {
+	if output, err := indexwait.Run(ctx, m.hostPath, forwardArgs...); err != nil {
 		if blocked := hostrepo.HostGitBlocked(ctx, m.hostPath, output); blocked != nil {
 			return blocked
 		}
@@ -156,4 +159,24 @@ func (m treeMerge) message(ctx context.Context) string {
 		message += " into " + current
 	}
 	return message
+}
+
+// ThreeWayReplayPatch replays a verified candidate onto an isolated workspace.
+func ThreeWayReplayPatch(ctx context.Context, workspacePath, hostPath, branch, commit string) (string, error) {
+	return patchreplay.Replay(ctx, replayTreeMerger{}, workspacePath, hostPath, branch, commit)
+}
+
+type replayTreeMerger struct{}
+
+func (replayTreeMerger) MergeTree(ctx context.Context, workspacePath, branch, ours, base, commit string) (string, error) {
+	topology, err := hostrepo.Inspect(ctx, workspacePath)
+	if err != nil {
+		return "", err
+	}
+	merge := treeMerge{hostPath: workspacePath, topology: topology, branch: branch, ours: ours, base: base}
+	tree, err := merge.mergedTree(ctx, commit)
+	if errors.Is(err, errMergeTreeUnsupported) {
+		return "", patchreplay.ErrUnavailable
+	}
+	return tree, err
 }

@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/manoxum/wharnex/desk/launcher/runtimeenv"
 	"log"
 	"os"
 	"os/exec"
@@ -64,6 +65,19 @@ func renderSupervisorConfig(p Paths) error {
 	if err := json.Unmarshal(b, &doc); err != nil {
 		return fmt.Errorf("%s: %w", p.Template, err)
 	}
+	if runtimeenv.DatabaseEngine(p.Data, mergedEnv(p)) == "sqlite" {
+		if procs, ok := doc["procs"].([]any); ok {
+			filtered := make([]any, 0, len(procs))
+			for _, proc := range procs {
+				record, _ := proc.(map[string]any)
+				name, _ := record["name"].(string)
+				if name != "postgres" && name != "database-init" {
+					filtered = append(filtered, proc)
+				}
+			}
+			doc["procs"] = filtered
+		}
+	}
 	doc["root"] = filepath.ToSlash(p.Root)
 	doc["data"] = filepath.ToSlash(p.Data)
 	out, err := json.MarshalIndent(doc, "", "  ")
@@ -96,8 +110,10 @@ func bootstrap(p Paths, progress func(string)) error {
 		return fmt.Errorf("dependências: %w", err)
 	}
 	progress("A preparar a base de dados…")
-	if err := initPostgres(p, parseEnvFile(p.Secrets)["WHARNESS_DATABASE_PASSWORD"]); err != nil {
-		return err
+	if runtimeenv.DatabaseEngine(p.Data, mergedEnv(p)) == "postgres" {
+		if err := initPostgres(p, parseEnvFile(p.Secrets)["WHARNESS_DATABASE_PASSWORD"]); err != nil {
+			return err
+		}
 	}
 	return renderSupervisorConfig(p)
 }

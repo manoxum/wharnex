@@ -8,7 +8,7 @@ import { QuickSwitcher } from './QuickSwitcher'
 describe('QuickSwitcher', () => {
   beforeEach(() => { localStorage.clear(); setLocalePreference('pt') })
 
-  it('keeps primary appearance choices compact and exposes advanced layout controls on demand', () => {
+  it('saves theme, accent and content scheme without toolbar placement controls', () => {
     render(<QuickSwitcher />)
     fireEvent.click(screen.getByRole('button', { name: 'Aparência rápida' }))
 
@@ -18,15 +18,15 @@ describe('QuickSwitcher', () => {
     expect(screen.queryByRole('button', { name: 'Flutuantes' })).toBeNull()
     expect(screen.queryByRole('button', { name: 'Densidade: Compacta' })).toBeNull()
 
-    fireEvent.click(screen.getByText('Mais opções'))
-    fireEvent.click(screen.getByRole('button', { name: 'Cantos inferiores' }))
+    expect(screen.queryByText('Barras de ferramentas')).toBeNull()
+    expect(screen.queryByRole('button', { name: 'Cantos inferiores' })).toBeNull()
     fireEvent.change(screen.getByRole('combobox', { name: 'Esquema do conteúdo' }), { target: { value: 'light' } })
 
     const preferences = loadUIPreferences()
     expect(preferences.theme).toBe('jetbrains-darcula')
     expect(preferences.accent).toBe('blue')
     expect('toolWindowMode' in preferences).toBe(false)
-    expect(preferences.toolRailPlacement).toBe('bottom')
+    expect(preferences.toolRailPlacement).toBe('sides')
     expect(preferences.contentScheme).toBe('light')
     expect(preferences.density).toBe('default')
   })

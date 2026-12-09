@@ -183,3 +183,15 @@ commit. Ignore repair MUST preserve existing rules and be idempotent.
   semantic subdomain then. Reviewers verify actual ownership and
   extract-on-touch for legacy flat files, which path checks alone cannot
   determine.
+
+## Embedded database migration (ADR-0106)
+
+SQLite storage changes must pass the persistence, session/sqlitecontracts,
+application database runtime, native launcher and stack/storage behavior tests.
+Coverage must include independent-connection queue claim exclusivity, JSON null
+and integer preservation, durable history after restart, immutable hold/vault
+identities, read-only SQL and local-file isolation, live backups and offline resets.
+Run the PostgreSQL→SQLite→PostgreSQL integration fixture against a disposable
+PostgreSQL instance (`WHARNEX_MIGRATION_TEST_POSTGRES`), including legacy column
+order/history. Verify count/content parity, active-owner refusal, unknown-schema
+refusal and no overwrite. Never use a live application's data as a destructive test.

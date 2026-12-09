@@ -50,7 +50,7 @@ func (s *Service) PushBranch(ctx context.Context, sessionID, remote, branch stri
 	defer lock.Unlock()
 
 	s.bus.Publish(sessionID, "git.push_started", map[string]any{"remote": remote, "branch": branch, "repository": repoPath})
-	push, err := gitRemotePush(ctx, repoRoot, remote, branch, setUpstream)
+	push, err := s.gitRemote.Push(ctx, repoRoot, remote, branch, setUpstream)
 	if err != nil {
 		return GitPushResult{}, err
 	}
@@ -60,7 +60,7 @@ func (s *Service) PushBranch(ctx context.Context, sessionID, remote, branch stri
 		return result, nil
 	}
 
-	if err := gitRemoteFetch(ctx, repoRoot, remote); err != nil {
+	if err := s.gitRemote.Fetch(ctx, repoRoot, remote); err != nil {
 		result.Detail = err.Error()
 		return result, nil
 	}
@@ -90,7 +90,7 @@ func (s *Service) PushBranch(ctx context.Context, sessionID, remote, branch stri
 	}
 
 	result.Integrated = true
-	retry, err := gitRemotePush(ctx, repoRoot, remote, branch, setUpstream)
+	retry, err := s.gitRemote.Push(ctx, repoRoot, remote, branch, setUpstream)
 	if err != nil {
 		return result, err
 	}
@@ -176,7 +176,7 @@ func (s *Service) PushSelectedCommits(ctx context.Context, sessionID string, com
 	}
 	target := oldestFirst[count-1]
 	s.bus.Publish(sessionID, "git.push_selected_started", map[string]any{"remote": remote, "branch": remoteBranch, "commits": count, "target": target.SHA, "repository": repoPath})
-	push, err := gitRemotePushCommit(ctx, repoRoot, remote, remoteBranch, target.SHA)
+	push, err := s.gitRemote.PushCommit(ctx, repoRoot, remote, remoteBranch, target.SHA)
 	if err != nil {
 		return GitPushResult{}, err
 	}
@@ -264,7 +264,7 @@ func (s *Service) FetchRemote(ctx context.Context, sessionID, remote string) (Gi
 	lock := s.projectApplyLock(item.ProjectPath)
 	lock.Lock()
 	defer lock.Unlock()
-	if err := gitRemoteFetch(ctx, repoRoot, remote); err != nil {
+	if err := s.gitRemote.Fetch(ctx, repoRoot, remote); err != nil {
 		return GitBranchActionResult{}, err
 	}
 	s.bus.Publish(sessionID, "git.fetch_completed", map[string]any{"remote": remote, "repository": repoPath})
@@ -394,7 +394,7 @@ func (s *Service) MergeRemoteBranches(ctx context.Context, sessionID, targetRef 
 		}
 	}
 	for remote := range remotes {
-		if err := gitRemoteFetch(ctx, repoRoot, remote); err != nil {
+		if err := s.gitRemote.Fetch(ctx, repoRoot, remote); err != nil {
 			return hostrepo.RemoteBranchMergeResult{}, err
 		}
 	}
@@ -430,7 +430,7 @@ func (s *Service) MergeRemoteBranches(ctx context.Context, sessionID, targetRef 
 		}
 	}
 	s.bus.Publish(sessionID, "git.remote_merge_started", map[string]any{"target": targetRef, "sources": sourceRefs, "repository": repoPath})
-	result, err := hostrepo.MergeRemoteBranchesWithPush(ctx, repoRoot, targetRef, sourceRefs, gitRemotePushCommit, s.projectCommitIdentity(ctx, repoRoot))
+	result, err := hostrepo.MergeRemoteBranchesWithPush(ctx, repoRoot, targetRef, sourceRefs, s.gitRemote.PushCommit, s.projectCommitIdentity(ctx, repoRoot))
 	if err != nil {
 		return result, err
 	}
@@ -475,7 +475,7 @@ func (s *Service) PullBranch(ctx context.Context, sessionID, remote, branch stri
 	if current == "" || current != branch {
 		return GitBranchActionResult{}, fmt.Errorf("pull is available only for the checked-out branch")
 	}
-	if err := gitRemoteFetch(ctx, repoRoot, remote); err != nil {
+	if err := s.gitRemote.Fetch(ctx, repoRoot, remote); err != nil {
 		return GitBranchActionResult{}, err
 	}
 	ref := remote + "/" + branch

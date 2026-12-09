@@ -6,6 +6,8 @@ import (
 
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
+	"kernl.local/harness/backend/internal/sandbox/requestsnapshot"
 )
 
 // extendConflictWithLiveDrift asks Git itself — via an offline merge-tree
@@ -44,7 +46,7 @@ func extendConflictWithLiveDrift(ctx context.Context, repoPath, hostSHA string, 
 	}
 	// Measured from the candidate's own request base, as the real merge is, so
 	// operator work that predates the candidate is never counted as drift.
-	mergeBase := sandbox.CandidateMergeBase(ctx, repoPath, candidateSHA)
+	mergeBase := requestsnapshot.CandidateMergeBase(ctx, repoPath, candidateSHA)
 	preflight, err := sandbox.PreflightMergeFrom(ctx, repoPath, mergeBase, hostSHA, candidateSHA)
 	if err != nil || !preflight.Supported || preflight.Clean {
 		return conflict
@@ -89,7 +91,7 @@ func (s *Service) conflictNeedsCapsuleExtension(ctx context.Context, item domain
 	if conflict == nil {
 		return false
 	}
-	hostSHA, err := sandbox.ResolveRef(ctx, item.ProjectPath, "HEAD")
+	hostSHA, err := repositoryhistory.ResolveRef(ctx, item.ProjectPath, "HEAD")
 	if err != nil {
 		return false
 	}

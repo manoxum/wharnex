@@ -11,40 +11,14 @@ import (
 	"time"
 
 	_ "github.com/jackc/pgx/v5/stdlib"
+	"kernl.local/harness/backend/internal/app/database"
 )
 
-type PostgresConnection struct {
-	Host     string `json:"host"`
-	Port     int    `json:"port"`
-	Database string `json:"database"`
-	User     string `json:"user"`
-	Password string `json:"password"`
-	SSLMode  string `json:"sslmode"`
-}
-
-type PostgresColumn struct {
-	Name     string `json:"name"`
-	DataType string `json:"data_type"`
-	Nullable bool   `json:"nullable"`
-}
-type PostgresTable struct {
-	Schema  string           `json:"schema"`
-	Name    string           `json:"name"`
-	Type    string           `json:"type"`
-	Columns []PostgresColumn `json:"columns"`
-}
-type PostgresCatalog struct {
-	Database string          `json:"database"`
-	Version  string          `json:"version"`
-	Tables   []PostgresTable `json:"tables"`
-}
-type PostgresQueryResult struct {
-	Columns    []string `json:"columns"`
-	Rows       [][]any  `json:"rows"`
-	RowCount   int      `json:"row_count"`
-	Truncated  bool     `json:"truncated"`
-	DurationMS int64    `json:"duration_ms"`
-}
+type PostgresConnection = database.Connection
+type PostgresColumn = database.Column
+type PostgresTable = database.Table
+type PostgresCatalog = database.Catalog
+type PostgresQueryResult = database.QueryResult
 
 func (s *Service) TestPostgres(ctx context.Context, connection PostgresConnection) error {
 	db, err := openPostgres(connection)
@@ -58,6 +32,9 @@ func (s *Service) TestPostgres(ctx context.Context, connection PostgresConnectio
 }
 
 func (s *Service) InspectPostgres(ctx context.Context, connection PostgresConnection) (PostgresCatalog, error) {
+	if connection.LocalSQLiteURL != "" {
+		return database.InspectSQLite(ctx, connection.LocalSQLiteURL)
+	}
 	db, err := openPostgres(connection)
 	if err != nil {
 		return PostgresCatalog{}, err
@@ -141,15 +118,7 @@ func (s *Service) queryPostgresWithLimits(ctx context.Context, connection Postgr
 		return PostgresQueryResult{}, err
 	}
 	defer tx.Rollback()
-	if readOnly {
-		if _, err := tx.ExecContext(queryCtx, `SET LOCAL default_transaction_read_only = on`); err != nil {
-			return PostgresQueryResult{}, err
-		}
-	}
-	if _, err := tx.ExecContext(queryCtx, fmt.Sprintf(`SET LOCAL statement_timeout = %d`, timeout.Milliseconds())); err != nil {
-		return PostgresQueryResult{}, err
-	}
-	if _, err := tx.ExecContext(queryCtx, `SET LOCAL lock_timeout = 3000`); err != nil {
+	if err := database.ConfigureTransaction(queryCtx, db, tx, readOnly, timeout); err != nil {
 		return PostgresQueryResult{}, err
 	}
 	started := time.Now()
@@ -199,22 +168,17 @@ func (s *Service) queryPostgresWithLimits(ctx context.Context, connection Postgr
 // interactive/v2 through a stable handle. The DSN and password never cross the
 // planner protocol; only the literal handle "wharnex-internal" does.
 func (s *Service) SetInternalPostgresConnectionURL(raw string) error {
-	parsed, err := url.Parse(strings.TrimSpace(raw))
+	return s.SetInternalDatabaseURL(raw)
+}
+func (s *Service) SetInternalDatabaseURL(raw string) error {
+	connection, err := database.ParseInternal(raw)
 	if err != nil {
 		return err
 	}
-	password, _ := parsed.User.Password()
-	port, _ := strconv.Atoi(parsed.Port())
-	ssl := parsed.Query().Get("sslmode")
-	if ssl == "" {
-		ssl = "prefer"
-	}
-	connection := PostgresConnection{
-		Host: parsed.Hostname(), Port: port, Database: strings.TrimPrefix(parsed.Path, "/"),
-		User: parsed.User.Username(), Password: password, SSLMode: ssl,
-	}
-	if _, err := postgresDSN(connection); err != nil {
-		return fmt.Errorf("internal postgres handle: %w", err)
+	if connection.LocalSQLiteURL == "" {
+		if _, err = postgresDSN(connection); err != nil {
+			return fmt.Errorf("internal database handle: %w", err)
+		}
 	}
 	s.interactiveDBMu.Lock()
 	s.interactiveDB["wharnex-internal"] = connection
@@ -244,6 +208,9 @@ func (s *Service) interactivePostgresConnection(id string) (PostgresConnection, 
 }
 
 func openPostgres(connection PostgresConnection) (*sql.DB, error) {
+	if connection.LocalSQLiteURL != "" {
+		return database.OpenSQLite(connection.LocalSQLiteURL)
+	}
 	dsn, err := postgresDSN(connection)
 	if err != nil {
 		return nil, err

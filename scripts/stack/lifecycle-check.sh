@@ -1,7 +1,7 @@
 #!/usr/bin/env sh
 # Sourced by the lifecycle gate with its existing root/service paths.
 # stack.sh sources its activation helpers; guards read them together.
-STACK_SOURCES="$STACK $ROOT/scripts/stack/activation.sh $ROOT/scripts/stack/rolling.sh"
+STACK_SOURCES="$STACK $ROOT/scripts/stack/activation.sh $ROOT/scripts/stack/rolling.sh $ROOT/scripts/stack/storage/index.sh $ROOT/scripts/stack/storage/credentials.sh"
 
 if ! grep -Fq -- '--no-recreate database minio' $STACK_SOURCES; then
   echo 'lifecycle regression: normal stack reconciliation must preserve database and MinIO containers' >&2

@@ -4,8 +4,10 @@ import (
 	"context"
 	"strings"
 
+	"kernl.local/harness/backend/internal/app/executionqueue"
 	"kernl.local/harness/backend/internal/domain"
-	"kernl.local/harness/backend/internal/sandbox"
+
+	"kernl.local/harness/backend/internal/sandbox/requestsnapshot"
 )
 
 // maxRetainedRequestBases bounds how many anchored base refs one session keeps
@@ -27,7 +29,7 @@ func (s *Service) captureRequestBase(ctx context.Context, sessionID, projectPath
 	if requestID == "" || strings.TrimSpace(projectPath) == "" {
 		return ""
 	}
-	commit, err := sandbox.CaptureRequestBase(ctx, projectPath, requestID)
+	commit, err := requestsnapshot.CaptureRequestBase(ctx, projectPath, requestID)
 	if err != nil {
 		s.bus.Publish(sessionID, "request.base_capture_degraded", map[string]any{"request_id": requestID, "error": err.Error()})
 		return ""
@@ -39,18 +41,18 @@ func (s *Service) captureRequestBase(ctx context.Context, sessionID, projectPath
 // ExecutionConcurrency reports how many plans one project may verify at a
 // time. Concurrency is per canonical project: unrelated projects have always
 // executed independently.
-func (s *Service) ExecutionConcurrency() int { return s.executionQueue.currentCapacity() }
+func (s *Service) ExecutionConcurrency() int { return s.executionQueue.Capacity() }
 
 // SetExecutionConcurrency changes that limit at runtime and returns the value
 // actually applied after clamping. Raising it is not free — each concurrent
 // runner claims a full container memory allowance and a complete project
 // clone — so the ceiling is deliberately small.
 func (s *Service) SetExecutionConcurrency(capacity int) int {
-	return s.executionQueue.setCapacity(capacity)
+	return s.executionQueue.SetCapacity(capacity)
 }
 
 // MaxExecutionConcurrency is the ceiling the UI presents for that knob.
-func (s *Service) MaxExecutionConcurrency() int { return maxProjectExecutionConcurrency }
+func (s *Service) MaxExecutionConcurrency() int { return executionqueue.MaxCapacity }
 
 // recordRequestBaseCommit stores one request's anchored base and evicts the
 // oldest anchors beyond the retention bound, releasing their host refs so the
@@ -108,7 +110,7 @@ func (s *Service) releaseRequestBaseRefs(ctx context.Context, sessionID, project
 		if strings.TrimSpace(requestID) == "" {
 			continue
 		}
-		if err := sandbox.DeleteRequestBaseRef(ctx, projectPath, requestID); err != nil {
+		if err := requestsnapshot.DeleteRequestBaseRef(ctx, projectPath, requestID); err != nil {
 			s.bus.Publish(sessionID, "request.base_release_failed", map[string]any{"request_id": requestID, "error": err.Error()})
 		}
 	}
@@ -147,13 +149,13 @@ func (s *Service) prepareBaseRootedWorkspaceAtRequest(ctx context.Context, sessi
 	if baseCommit == "" {
 		return "", "", false
 	}
-	ref := sandbox.RequestBaseRef(baseRequestID)
-	if err := sandbox.FetchRefFromHost(ctx, workspacePath, item.ProjectPath, ref); err != nil {
+	ref := requestsnapshot.RequestBaseRef(baseRequestID)
+	if err := requestsnapshot.FetchRefFromHost(ctx, workspacePath, item.ProjectPath, ref); err != nil {
 		s.bus.Publish(sessionID, "execution.base_root_degraded", map[string]any{"plan_id": plan.PlanID, "request_id": plan.RequestID, "base_request_id": baseRequestID, "error": err.Error()})
 		return "", "", false
 	}
 	branch = integrationBranchName(plan.RequestID)
-	if err := sandbox.CheckoutRequestBase(ctx, workspacePath, branch, baseCommit); err != nil {
+	if err := requestsnapshot.CheckoutRequestBase(ctx, workspacePath, branch, baseCommit); err != nil {
 		s.bus.Publish(sessionID, "execution.base_root_degraded", map[string]any{"plan_id": plan.PlanID, "request_id": plan.RequestID, "base_request_id": baseRequestID, "error": err.Error()})
 		return "", "", false
 	}

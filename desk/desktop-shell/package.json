@@ -9,7 +9,7 @@
   "scripts": {
     "stage": "node scripts/stage-wharnex.mjs",
     "start": "electron .",
-    "test": "node --test test/setup.test.js",
+    "test": "node --test test/setup.test.js test/native-runtime/*.test.js",
     "pack:win": "npm run stage && electron-builder --win dir",
     "pack:linux": "npm run stage && electron-builder --linux dir"
   },

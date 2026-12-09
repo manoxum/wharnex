@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openProjectSettings } from './projects/openExplorer'
 
 for (const theme of ['light', 'dark']) {
   test(`${theme}: monitor prioritizes the browser and restores contextual panels`, async ({ page }) => {
@@ -22,7 +23,7 @@ for (const theme of ['light', 'dark']) {
 test('administration retains safe data actions and readable bundle and language controls', async ({ page }) => {
   await page.setViewportSize({ width: 720, height: 800 })
   await page.goto('/e2e/workbench/fixture.html?theme=light')
-  await page.getByRole('button', { name: 'Configuração do projeto', exact: true }).click()
+  await openProjectSettings(page)
   const categories = page.getByRole('combobox', { name: 'Categoria das configurações' })
   await categories.selectOption('limits')
   await expect(page.getByRole('spinbutton', { name: 'Tamanho máximo por bundle', exact: true })).toBeVisible()
@@ -42,7 +43,7 @@ test('native select options inherit the active light and dark palette', async ({
   for (const theme of ['light', 'dark']) {
     await page.setViewportSize({ width: 720, height: 800 })
     await page.goto(`/e2e/workbench/fixture.html?theme=${theme}`)
-    await page.getByRole('button', { name: 'Configuração do projeto', exact: true }).click()
+    await openProjectSettings(page)
     const categories = page.getByRole('combobox', { name: 'Categoria das configurações' })
     const palette = await page.locator('html').evaluate((root) => {
       const probe = document.createElement('span')
@@ -64,17 +65,17 @@ test('native select options inherit the active light and dark palette', async ({
 test('bottom tools retain their terminal surface across diagnostics, output and collapse', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/e2e/workbench/fixture.html')
-  await page.getByRole('button', { name: 'Alternar terminal', exact: true }).click()
+  await page.getByRole('tab', { name: 'Terminal', exact: true }).click()
   const terminal = page.getByTestId('fixture-terminal')
   await expect(terminal).toBeVisible()
-  await page.getByRole('button', { name: 'Problemas', exact: true }).click()
+  await page.getByRole('tab', { name: /^Problemas/ }).click()
   await expect(terminal).toBeHidden()
   await expect(terminal).toHaveCount(1)
-  await page.getByRole('button', { name: 'Saída de execução', exact: true }).click()
-  await expect(page.getByText('Sem saída de execução', { exact: true })).toBeVisible()
+  await page.getByRole('tab', { name: 'Saída de execução', exact: true }).click()
+  await expect(page.getByText('Ainda não há saída de execução.', { exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Recolher ferramentas operacionais' }).click()
-  await page.getByRole('button', { name: 'Alternar terminal', exact: true }).click()
-  await expect(page.getByRole('button', { name: 'Fechar terminal', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await page.getByRole('tab', { name: 'Terminal', exact: true }).click()
+  await expect(page.getByRole('tab', { name: 'Terminal', exact: true })).toHaveAttribute('aria-selected', 'true')
   await expect(terminal).toBeVisible()
   await expect(terminal).toHaveCount(1)
 })

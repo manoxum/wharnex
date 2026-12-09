@@ -4,6 +4,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 )
 
 const BashInitName = "bash-init.sh"
@@ -110,14 +111,15 @@ fi
 `
 
 func IsBashShell(shell string) bool {
-	return filepath.Base(shell) == "bash"
+	name := strings.ToLower(filepath.Base(shell))
+	return name == "bash" || name == "bash.exe"
 }
 
 // BashArgs keeps GNU long options ahead of single-letter ones: bash
 // rejects a long option that follows a short one and exits 2 before any
 // prompt, which surfaced as every Host PTY closing immediately.
 func BashArgs(initFile string) []string {
-	return []string{"--rcfile", initFile, "-i"}
+	return []string{"--rcfile", filepath.ToSlash(initFile), "-i"}
 }
 
 // PrepareBash writes the rcfile inside the already-validated

@@ -17,6 +17,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"time"
+
+	"github.com/manoxum/wharnex/desk/launcher/runtimeenv"
 )
 
 // version é injetada no build (-X main.version=…).
@@ -25,7 +27,7 @@ var version = "dev"
 const startTimeout = 240 * time.Second
 
 func desktopEnv(p Paths) []string {
-	return append(hermeticEnv(os.Environ()), "WHARNEX_DESK_ROOT="+p.Root, "WHARNEX_DESK_DATA="+p.Data, "WHARNEX_DESK_LAUNCHER="+exePath())
+	return runtimeenv.Enhance(append(hermeticEnv(os.Environ()), "WHARNEX_DESK_ROOT="+p.Root, "WHARNEX_DESK_DATA="+p.Data, "WHARNEX_DESK_LAUNCHER="+exePath()), mergedEnv(p))
 }
 
 func exePath() string {

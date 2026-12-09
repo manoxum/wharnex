@@ -1,7 +1,8 @@
 import { ComposerTerminal } from '../../src/components/agent/workspace/cli/ComposerTerminal'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import type { Session } from '../../src/types'
-import type { WorkspaceChat } from '../../src/lib/chat/history/workspaceMemory'
+import { loadWorkspaceChats, saveWorkspaceChats, type WorkspaceChat } from '../../src/lib/chat/history/workspaceMemory'
+import { ScopedLimitBanner } from '../../src/components/engine/holds'
 import { InspectorEngineSurface } from '../../src/components/editor/inspector/engine/InspectorEngineSurface'
 import { EngineControl } from '../../src/components/engine/EngineControl'
 import { CliComposerActivity } from '../../src/components/engine/activity'
@@ -15,18 +16,24 @@ import { Button, IconButton } from '../../src/components/presentation/workbench/
 const base: Session = { id: 'ses-a', project_path: '/fixture/wharnex', state: 'ready', execution_mode: 'protected', automation_mode: 'manual', created_at: '2026-12-02T08:00:00Z',
   context: { id: 'ctx', manifest: { id: 'ctx', project_root: '/fixture/wharnex', sha256: '', files: [], excluded: [], text_truncated: false } } }
 const initialChats = ['a', 'b'].map((id) => ({ id, sessionId: `ses-${id}`, title: `Chat ${id.toUpperCase()}`, engine: id === 'a' ? 'codex' : 'claude',
-  cliTerminalId: `pty-${id}`, cliSessionStarted: true, cliAccount: 'default', cliSessionId: `123e4567-e89b-12d3-a456-42661417400${id === 'a' ? '0' : '1'}`, items: [] } as WorkspaceChat))
+  createdAt: base.created_at, updatedAt: base.created_at, cliTerminalId: `pty-${id}`, cliSessionStarted: true, cliAccount: 'default', cliSessionId: `123e4567-e89b-12d3-a456-42661417400${id === 'a' ? '0' : '1'}`, items: [] } as WorkspaceChat))
 const noop = async () => undefined
 
 export function CliFixture() {
-  const [chats, setChats] = useState(initialChats)
+  const [chats, setChats] = useState(() => location.search.includes('persist') ? loadWorkspaceChats(base.project_path).length ? loadWorkspaceChats(base.project_path) : initialChats : initialChats)
+  useEffect(() => { if (location.search.includes('persist')) saveWorkspaceChats(base.project_path, chats) }, [chats])
+  useEffect(() => {
+    const update = (event: Event) => {
+      const { id, patch } = (event as CustomEvent<{ id: string; patch: Partial<WorkspaceChat> }>).detail
+      setChats(current => current.map(chat => chat.id === id ? { ...chat, ...patch } : chat))
+    }
+    window.addEventListener('fixture-cli-chat', update)
+    return () => window.removeEventListener('fixture-cli-chat', update)
+  }, [])
   const [active, setActive] = useState('a')
   const [drawer, setDrawer] = useState<'cli-accounts' | ''>('cli-accounts')
   const [height, setHeight] = useState(180)
-  const [permission, setPermission] = useState<'ask' | 'plan' | 'auto' | 'full'>('full')
-  const [model, setModel] = useState('')
   const [queueOpen, setQueueOpen] = useState(false)
-  const [effort, setEffort] = useState('medium')
   const chat = chats.find((item) => item.id === active)!
   const session = { ...base, id: chat.sessionId! }
   return <div style={{ display: 'flex', height: '100vh', gap: 8, padding: 8, boxSizing: 'border-box', background: 'var(--theme-bg)', color: 'var(--theme-text)' }}>
@@ -42,11 +49,12 @@ export function CliFixture() {
           onChatGPTURL={() => true} onPlanFile={async () => ''} onBundleFile={async () => ''}
           onChatPatch={(patch) => setChats((current) => current.map((item) => item.id === active ? { ...item, ...patch } : item))}/>
       </div>
+      <ScopedLimitBanner engine={chat.engine === 'claude' ? 'claude' : 'codex'} accountId={chat.cliAccount || 'default'} hold={chat.cliHold} auto={Boolean(chat.cliAutoResume)} onResume={() => setChats(current => current.map(item => item.id === active ? { ...item, cliHold: undefined } : item))} onAuto={enabled => setChats(current => current.map(item => item.id === active ? { ...item, cliAutoResume: enabled } : item))}/>
       <ComposerTerminal session={session}><ComposerFrame height={height} onHeight={setHeight} contentKey="fixture" onSubmit={(event) => event.preventDefault()}>
         <div className="composer-scroll-area"><textarea aria-label="Rascunho" defaultValue="Mensagem preservada ao recolher" className="!m-0 !min-h-24 !w-full !resize-none !border-0 !bg-transparent !p-4 !text-whx-text"/></div>
         <ComposerToolbar singleLine attachments={<button type="button" aria-label="Anexar"><Icon name="plus" size={16}/></button>}
           configuration={<EngineControl engine={chat.engine === 'claude' ? 'claude' : 'codex'} onEngine={(engine) => setChats((current) => current.map((item) => item.id === active ? { ...item, engine } : item))}
-            cliPermission={permission} onCliPermission={setPermission} cliModel={model} cliEffort={effort} onCliSettings={async (settings) => { setModel(settings.model); setEffort(settings.effort) }} onCliUpdate={() => undefined}/>}
+            cliPermission={chat.cliPermission || 'full'} cliAccount={chat.cliAccount} cliModel={chat.cliModel ?? ''} cliEffort={chat.cliEffort ?? 'medium'} onCliSettings={async (settings) => { setChats(current => current.map(item => item.id === active ? { ...item, cliAccount: settings.account, cliModel: settings.model, cliEffort: settings.effort, cliPermission: settings.permission || 'full' } : item)) }} onCliUpdate={() => undefined}/>}
           status={<CliComposerActivity chatId={chat.id} sessionId={session.id} cliSessionId={chat.cliSessionId} engine={chat.engine === 'claude' ? 'claude' : 'codex'} hold={chat.cliHold}
             queue={<IconButton label="Fila de espera" icon="clipboard" aria-pressed={queueOpen} onClick={() => setQueueOpen(!queueOpen)}/>}
             onPause={() => setChats((current) => current.map((item) => item.id === active ? { ...item, cliHold: { kind: 'paused', since: Date.now() } } : item))}

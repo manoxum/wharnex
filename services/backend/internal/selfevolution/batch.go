@@ -4,10 +4,11 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"kernl.local/harness/backend/internal/selfevolution/activation"
 	"os"
 	"path/filepath"
 
-	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 	"kernl.local/harness/backend/internal/selfevolution/buildhost"
 )
 
@@ -27,12 +28,12 @@ func (m *Manager) prepareNewBatch(base, lockPath, stageLockPath, sessionID, plan
 	if err := os.Mkdir(dir, 0o700); err != nil {
 		return Transaction{}, fmt.Errorf("create transaction: %w", err)
 	}
-	tx := Transaction{ID: id, Root: m.root, Dir: dir, Worker: filepath.Join(dir, "worker.sh"), RollbackScript: filepath.Join(dir, "rollback.sh"), ActivationImpacts: activationImpacts(patches), lockPath: lockPath, stageLockPath: stageLockPath}
+	tx := Transaction{ID: id, Root: m.root, Dir: dir, Worker: filepath.Join(dir, "worker.sh"), RollbackScript: filepath.Join(dir, "rollback.sh"), ActivationImpacts: activation.FromPatches(patches), lockPath: lockPath, stageLockPath: stageLockPath}
 	// Best-effort: a host with no Git repository (development-only local
 	// sandbox mode) leaves PreTransactionSHA empty, which simply disables
 	// the overlap safety check in Rollback below rather than blocking
 	// self-evolution.
-	if sha, shaErr := sandbox.CurrentHeadSHA(context.Background(), m.root); shaErr == nil {
+	if sha, shaErr := repositoryhistory.CurrentHeadSHA(context.Background(), m.root); shaErr == nil {
 		tx.PreTransactionSHA = sha
 	}
 	if err := m.RecordStatus(tx, sessionID, planID, "preparing", "capturing rollback baseline for pending self-evolution batch"); err != nil {
@@ -100,7 +101,7 @@ func (m *Manager) extendPendingBatch(base, lockPath, stageLockPath, sessionID, p
 	tx.lockPath = lockPath
 	tx.stageLockPath = stageLockPath
 	tx.Extended = true
-	tx.ActivationImpacts = mergeActivationImpacts(tx.ActivationImpacts, activationImpacts(patches))
+	tx.ActivationImpacts = activation.Merge(tx.ActivationImpacts, activation.FromPatches(patches))
 	tx.PreviousPending = PendingPlan{SessionID: latest.SessionID, PlanID: latest.PlanID}
 	if plans, plansErr := tx.PendingPlans(); plansErr == nil {
 		tx.ExtensionAddedPlan = true

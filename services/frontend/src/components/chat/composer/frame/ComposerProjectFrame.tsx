@@ -17,9 +17,9 @@ export function ComposerProjectFrame({ projectPath, typing, children, className 
   const compact = useEditorAssistant()
   const projectName = projectDisplayName(projectPath)
   const { highlight, onFocusCapture } = useComposerFocus()
-  return <ComposerFrame {...frame} onFocusCapture={onFocusCapture} style={{ '--composer-project-hue': stableProjectHue(projectPath) } as CSSProperties} className={`${typing ? 'composer-typing-attention' : ''} ${className} [--composer-surface:color-mix(in_srgb,oklch(0.62_0.12_var(--composer-project-hue))_16%,var(--theme-surface))] [&:not(:focus-within)]:border-[color-mix(in_srgb,oklch(0.62_0.12_var(--composer-project-hue))_45%,var(--theme-border))]! [&[data-collapsed=true]>.composer-project-identity]:hidden`}>
+  return <ComposerFrame {...frame} onFocusCapture={onFocusCapture} style={{ '--composer-project-hue': stableProjectHue(projectPath) } as CSSProperties} className={`${typing ? 'composer-typing-attention' : ''} ${className} [--composer-surface:color-mix(in_srgb,var(--theme-accent)_16%,var(--theme-surface))] [&:not(:focus-within)]:border-[color-mix(in_srgb,oklch(0.62_0.12_var(--composer-project-hue))_45%,var(--theme-border))]! [&[data-collapsed=true]>.composer-project-identity]:hidden`}>
     <span ref={highlight} aria-hidden="true" className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] border border-whx-accent/50 opacity-0"/>
-    {(!compact || typing) && <div className={`composer-project-identity pointer-events-none flex h-6 shrink-0 items-center px-3 pt-1 ${compact ? 'justify-end' : 'justify-start'}`}>
+    {(!compact || typing) && <div className={`composer-project-identity pointer-events-none flex min-h-6 shrink-0 items-center px-3 pt-1 ${compact ? 'justify-end' : 'justify-start'}`}>
       {typing && <span className={badge} role="status" aria-live="polite" aria-label={`Projeto ativo: ${projectName}`}>
         <span className="shrink-0 text-whx-accent"><Icon name="workspace" size={11}/></span>
         <span className="shrink-0 text-whx-faint">{uiText('A escrever em')}</span>

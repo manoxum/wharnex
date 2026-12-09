@@ -6,6 +6,8 @@ for (const theme of ['dark', 'light']) {
       await page.setViewportSize({ width, height: 900 })
       await page.route('**/api/**', (route) => route.fulfill({ json: {} }))
       await page.goto(`/e2e/workbench/fixture.html?theme=${theme}&scale=1.25`)
+      const leftToggle = page.getByRole('button', { name: 'Alternar painel esquerdo', exact: true })
+      if (await leftToggle.getAttribute('aria-pressed') === 'true') await leftToggle.click()
       await page.getByRole('button', { name: 'Fechar src/app.ts', exact: true }).click()
       const welcome = page.getByRole('region', { name: 'Editor sem ficheiro aberto' })
       await expect(welcome).toBeVisible()

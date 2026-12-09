@@ -8,6 +8,8 @@ import (
 
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
+	"kernl.local/harness/backend/internal/sandbox/requestsnapshot"
 )
 
 // integrationRecoveryLedger remembers which (session, host HEAD, candidates)
@@ -80,7 +82,7 @@ func (s *Service) RecoverBlockedIntegrations(ctx context.Context) int {
 // resumeParkedIntegration re-applies one proven session, once per host state
 // (and, for a session the self-evolution lock parked, once per lock state).
 func (s *Service) resumeParkedIntegration(ctx context.Context, item domain.Session, pending []domain.PendingHostChange, stateKey string) bool {
-	head, err := sandbox.CurrentHeadSHA(ctx, item.ProjectPath)
+	head, err := repositoryhistory.CurrentHeadSHA(ctx, item.ProjectPath)
 	if err != nil || !s.integrationRecovery.claim(integrationRecoveryKey(item.ID, head, pending)+"|"+stateKey) {
 		return false
 	}
@@ -125,7 +127,7 @@ func pendingBatchProvenClean(ctx context.Context, projectPath string, pending []
 			continue
 		}
 		chain = append(chain, sandbox.ChainCandidate{
-			Branch: change.IntegrationBranch, RequestBaseRef: sandbox.RequestBaseRef(change.Plan.RequestID),
+			Branch: change.IntegrationBranch, RequestBaseRef: requestsnapshot.RequestBaseRef(change.Plan.RequestID),
 			IntegratingUnits: submoduleIntegrationPaths(change.SubmoduleIntegrations),
 		})
 	}

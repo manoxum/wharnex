@@ -10,7 +10,9 @@ import (
 	"time"
 
 	"kernl.local/harness/backend/internal/domain"
+	"kernl.local/harness/backend/internal/gitops/indexwait"
 	"kernl.local/harness/backend/internal/hostrepo"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 	"kernl.local/harness/backend/internal/sandbox/repositorytree"
 )
 
@@ -152,13 +154,13 @@ func repositoryGitlinkResolutions(ctx context.Context, hostRoot string, integrat
 // being rolled back, and refuses to move a branch whose HEAD changed meanwhile.
 func RevertRepositoryTreeMerge(ctx context.Context, hostRoot, preMergeSHA string, integrations []domain.RepositoryIntegration) (hostrepo.SyncResult, error) {
 	before, inspectErr := hostrepo.Inspect(ctx, hostRoot)
-	if output, err := runGitWaitingForIndexLock(ctx, hostRoot, "reset", "--hard", preMergeSHA); err != nil {
+	if output, err := indexwait.Run(ctx, hostRoot, "reset", "--hard", preMergeSHA); err != nil {
 		return hostrepo.SyncResult{}, fmt.Errorf("revert host merge to %s: %s", preMergeSHA, output)
 	}
 	if inspectErr != nil {
 		return hostrepo.SyncResult{}, fmt.Errorf("inspect repository tree before rollback: %w", inspectErr)
 	}
-	if head, err := CurrentHeadSHA(ctx, hostRoot); err != nil || head != preMergeSHA {
+	if head, err := repositoryhistory.CurrentHeadSHA(ctx, hostRoot); err != nil || head != preMergeSHA {
 		return hostrepo.SyncResult{}, fmt.Errorf("repository rollback HEAD is %s, expected %s: %v", head, preMergeSHA, err)
 	}
 	synced := repositorytree.Sync(ctx, hostRoot, before.Submodules, integrations, true)

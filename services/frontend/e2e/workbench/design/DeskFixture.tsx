@@ -1,7 +1,7 @@
 import { useState } from 'react'
 import type { WorkspaceMode } from '../../../src/types'
 import type { WorkspaceRailSide } from '../../../src/lib/workspace/layout/workspaceRailLayout'
-import { WorkbenchDesk, selectDeskMode, selectDeskTool, WorkspaceSideRail, WorkbenchStatusBar, WorkspaceTopbar, useWorkbenchLayout, workbenchPresentation, OperationalWorkbench, type Drawer } from '../../../src/components/workspace'
+import { WorkbenchDesk, WorkbenchCommandCenter, useWorkbenchAssistant, selectDeskMode, selectDeskTool, WorkspaceSideRail, WorkbenchStatusBar, WorkspaceTopbar, useWorkbenchLayout, workbenchPresentation, OperationalWorkbench, type Drawer } from '../../../src/components/workspace'
 import { DeferredEditorWorkspace } from '../../../src/components/editor'
 import { ProjectSettings } from '../../../src/components/project/settings/ProjectSettings'
 import { ReferenceAgent } from './ReferenceAgent'
@@ -15,7 +15,7 @@ const chats = [{ id: 'chat-fixture', sessionId: session.id, title: 'Rever o proj
 export function DeskFixture() {
   const layout = useWorkbenchLayout(projectPath, projectPath)
   const [mode, setMode] = useState<WorkspaceMode>('agent')
-  const [assistant, setAssistant] = useState(true)
+  const assistant = useWorkbenchAssistant(mode, layout.sideDrawer, layout.rightDrawer, layout.focusMode, layout.zenMode)
   const [settings, setSettings] = useState(false)
   const [path, setPath] = useState('src/app.ts')
   const [openNonce, bumpOpen] = useState(1)
@@ -35,15 +35,16 @@ export function DeskFixture() {
   const side = (origin: WorkspaceRailSide) => <WorkspaceSideRail session={session} busy={false} side={origin}
     drawer={origin === 'left' ? layout.sideDrawer : layout.rightDrawer} companionDrawer={origin === 'left' ? layout.rightDrawer : layout.sideDrawer}
     onDrawer={origin === 'left' ? layout.setSideDrawer : layout.setRightDrawer} onNavigate={(tool) => onTool(tool, origin)}
-    tools={layout.railLayout[origin]} pinnedTools={layout.railLayout.pinned[origin]} drawerWidth={origin === 'left' ? layout.leftDrawerWidth : layout.rightDrawerWidth}
+    moreTools={origin === 'left' ? layout.railLayout.more : []} tools={layout.railLayout[origin]} pinnedTools={layout.railLayout.pinned[origin]} drawerWidth={origin === 'left' ? layout.leftDrawerWidth : layout.rightDrawerWidth}
     chats={chats} archivedChats={[]} activeChatId={chats[0].id} activeEvents={[]} attentionItems={[]} executionFIFO={referenceQueue}
     activeExecutionCount={0} onOpenAttention={done} onAttentionAction={done} onRestoreChat={done} onDeleteArchivedChat={done}
     onOpenFile={onOpenFile} onError={setError} terminalOpen={layout.terminalOpen} onToggleTerminal={layout.toggleTerminal}
   />
   return <main className={workbenchPresentation(false)}>
     <WorkspaceTopbar session={session} mode={mode} executionMode="protected" automationMode="manual" busy={false} onMode={onMode} onSettings={() => setSettings(true)} onClose={noop}/>
+    <WorkbenchCommandCenter zenMode={layout.zenMode} onZen={() => layout.setZenMode(value => !value)} session={session} onMode={onMode} onTool={tool => onTool(tool, 'left')} onOpenFile={onOpenFile} onSettings={() => setSettings(true)} onTerminal={layout.toggleTerminal} onFocus={() => layout.setFocusMode(value => !value)} onRestore={layout.restoreLayout}/>
     <div className={`workspace-body ${layout.sideDrawer || layout.rightDrawer ? 'drawer-open' : ''}`}>
-      <WorkbenchDesk mode={mode} assistant={assistant} allowAssistant={!layout.rightDrawer && layout.sideDrawer !== 'git'} onToggleAssistant={() => setAssistant(!assistant)}
+      <WorkbenchDesk mode={mode} assistant={assistant.visible} activeTool={assistant.tool} allowAssistant={assistant.allowed} taskCanvas onToggleAssistant={assistant.toggle}
         left={side('left')} right={side('right')}
         editor={<DeferredEditorWorkspace session={session} active={mode === 'editor'} openPath={path} openNonce={openNonce} onError={setError} onRunInTerminal={noop}/>}
         agent={<ReferenceAgent chatProps={chatProps} deskChrome singlePane={mode === 'editor' || layout.rightDrawer === 'library' || Boolean(layout.sideDrawer && layout.rightDrawer) || layout.sideDrawer === 'knowledge' || layout.sideDrawer === 'cli-accounts'}/>}

@@ -41,7 +41,7 @@ export const UI_THEME_REGISTRY: readonly ThemeDescriptor[] = [
 ]
 
 export const UI_ACCENT_REGISTRY: readonly AccentDescriptor[] = [
-  { id: 'brand', label: 'Tema' },
+  { id: 'brand', label: 'Sistema' },
   { id: 'blue', label: 'Azul' },
   { id: 'violet', label: 'Violeta' },
   { id: 'orange', label: 'Laranja' },

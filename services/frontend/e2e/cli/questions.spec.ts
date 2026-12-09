@@ -1,11 +1,12 @@
 import { expect, test } from '@playwright/test'
+import { revealStatusControl } from './statusControls'
 
 test('opens Codex queued questions, sends native selection and text, and preserves the chat draft', async ({ page }) => {
   await page.goto('/e2e/cli/fixture.html')
   await expect(page.getByLabel('Terminal interactivo')).toBeVisible()
-  await page.getByRole('button', { name: 'Responder perguntas na CLI', exact: true }).click()
+  await (await revealStatusControl(page, 'Responder perguntas na CLI')).click()
   await expect(page.getByRole('group', { name: 'Teclas da pergunta na CLI' })).toBeVisible()
-  await expect(page.locator('#terminal-input')).toContainText('\x1b[1;2A')
+  await expect(page.locator('#terminal-input')).toContainText('\x1b[1;2D')
   await page.getByRole('button', { name: 'Opção seguinte' }).click()
   await expect(page.locator('#terminal-input')).toContainText('\x1b[B')
   await page.getByLabel('Resposta à pergunta da CLI').fill('a segunda opção')
@@ -14,7 +15,7 @@ test('opens Codex queued questions, sends native selection and text, and preserv
   await expect(page.getByLabel('Resposta à pergunta da CLI')).toHaveValue('')
   await expect(page.getByRole('textbox', { name: 'Rascunho', exact: true })).toHaveValue('Mensagem preservada ao recolher')
   await page.getByRole('button', { name: 'Chat B', exact: true }).click()
-  await page.getByRole('button', { name: 'Responder perguntas na CLI', exact: true }).click()
+  await (await revealStatusControl(page, 'Responder perguntas na CLI')).click()
   await expect(page.locator('[data-cli-chat="b"]').getByLabel('Resposta à pergunta da CLI')).toBeVisible()
   await expect(page.locator('[data-cli-chat="b"] .xterm-helper-textarea')).toBeFocused()
 })
@@ -50,6 +51,7 @@ test('independent panes keep surfaces beside each other and persist disclosure a
 
 
 test('context values keep their natural width beside the composer icons', async ({ page }) => {
+  await page.setViewportSize({ width: 1650, height: 950 })
   await page.goto('/e2e/cli/fixture.html')
   const context = page.getByRole('button', { name: 'Compactar contexto da CLI' })
   const questions = page.getByRole('button', { name: 'Responder perguntas na CLI' })

@@ -5,8 +5,9 @@ import { projectPath, session } from './catalog'
 export function installPolishData(params: URLSearchParams) {
   if (params.get('context-loading') === '1') {
     const original = api.projectConfig
+    const ready = new Promise<void>(resolve => window.addEventListener('fixture:release-context-config', () => resolve(), { once: true }))
     Object.assign(api, { projectConfig: async (...args: Parameters<typeof api.projectConfig>) => {
-      await new Promise((resolve) => window.setTimeout(resolve, 2500))
+      await ready
       return original(...args)
     } })
   }
@@ -25,6 +26,7 @@ export function installPolishData(params: URLSearchParams) {
   }
   Object.assign(api, {
     executionErrors: async () => ({ errors }), dockerOverview: async () => docker,
+    gitFileDiff: async (_session: string, path: string) => ({ path, diff: `diff --git a/${path} b/${path}\n--- a/${path}\n+++ b/${path}\n@@ -1 +1 @@\n-export const project = "Old"\n+export const project = "Atlas"\n`, truncated: false }),
     chatAgentTasks: async () => ({ tasks: [] }),
   })
   if (params.get('changes') === '1') {

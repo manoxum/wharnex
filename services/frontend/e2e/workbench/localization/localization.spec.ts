@@ -19,12 +19,12 @@ test('English task actions preserve content and deletion confirmation works end 
 
 test('language selection persists without resetting live composer state', async ({ page }) => {
   await page.goto('/e2e/workbench/fixture.html?surface=localization&lang=pt')
-  await page.getByTestId('composer').getByRole('button', { name: 'Auto + Aprovar', exact: true }).click()
+  await page.getByTestId('composer').getByRole('combobox', { name: 'Automação de execução', exact: true }).selectOption('auto_approve')
   await page.getByRole('combobox', { name: 'Idioma da interface' }).selectOption('en')
   await page.getByRole('button', { name: 'Guardar idiomas', exact: true }).click()
   await expect(page.locator('html')).toHaveAttribute('lang', 'en')
   await expect(page.getByRole('combobox', { name: 'Interface language' })).toHaveValue('en')
-  await expect(page.getByTestId('composer').getByRole('button', { name: 'Auto + Approve', exact: true })).toHaveAttribute('aria-pressed', 'true')
+  await expect(page.getByTestId('composer').getByRole('combobox', { name: 'Execution automation', exact: true })).toHaveValue('auto_approve')
   await expect(page.getByText('Guardar alterações', { exact: true })).toBeVisible()
   expect(await page.evaluate(() => localStorage.getItem('wharnex.interface-language.v1'))).toBe('en')
   await page.goto('/e2e/workbench/fixture.html?surface=localization')

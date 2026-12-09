@@ -1,9 +1,11 @@
 import { expect, test } from '@playwright/test'
+import { openProjectExplorer } from './projects/openExplorer'
 
 test('document order supports keyboard and drag and survives a reload', async ({ page }) => {
   await page.setViewportSize({ width: 1440, height: 900 })
   await page.goto('/e2e/workbench/fixture.html')
   await expect(page.getByRole('tab', { name: 'app.ts', exact: true })).toBeVisible()
+  await openProjectExplorer(page)
   await page.getByRole('button', { name: 'Abrir README.md', exact: true }).click()
   const tabs = page.getByRole('tablist', { name: 'Ficheiros abertos', exact: true }).getByRole('tab')
   await expect(tabs).toHaveCount(2)
