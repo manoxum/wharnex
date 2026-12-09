@@ -1,32 +1,40 @@
-import { useSyncExternalStore, type CSSProperties } from 'react'
+import { useId, useSyncExternalStore, type CSSProperties } from 'react'
 import { translate as uiText } from '../../../../lib/workspace/localization'
 import { UI_ACCENT_REGISTRY, type UIAccent, type UIPreferences } from '../../../../lib/workspace/preferences/uiPreferences'
 import { currentSystemAccent, subscribeSystemAccent } from '../../../../lib/workspace/preferences/systemAccent'
 import { Icon } from '../../../presentation/chrome/Icon'
 
-const accentButton = '!min-w-0 !rounded-md !border !border-transparent !shadow-none transition-colors motion-reduce:transition-none focus-visible:!outline-2 focus-visible:!outline-whx-focus !bg-transparent hover:!bg-whx-hover aria-pressed:!border-whx-accent aria-pressed:!bg-whx-accent/8'
+const accentButton = '!grid !size-[calc(28px*var(--ui-font-scale))] !min-w-0 !justify-self-center !place-items-center !rounded-full !border !border-transparent !p-0 !shadow-none transition-colors motion-reduce:transition-none focus-visible:!outline-2 focus-visible:!outline-offset-2 focus-visible:!outline-whx-focus !bg-transparent hover:!bg-whx-hover'
+
 export function AccentChoices({ preferences, onChange }: { preferences: Pick<UIPreferences, 'accent'>; onChange: (accent: UIAccent) => void }) {
   const systemAccent = useSyncExternalStore(subscribeSystemAccent, currentSystemAccent)
-  const selected = preferences.accent === 'brand'
+  const helpId = useId()
+  const systemHelp = uiText(systemAccent ? 'Usa a cor de destaque do sistema operativo.' : 'Sem cor do sistema disponível; usa a cor do tema.')
+  const current = UI_ACCENT_REGISTRY.find(item => item.id === preferences.accent)
   return <fieldset className="m-0 min-w-0 border-0 p-0">
-    <legend className="mb-0.5 p-0 text-whx-label font-medium leading-tight text-whx-soft">{uiText('Cor de destaque')}</legend>
-    <div className="grid gap-0.5 rounded-lg border border-whx-border-soft bg-whx-surface p-0.5">
-      <button type="button" aria-label={`${uiText('Destaque')}: ${uiText('Sistema')}`} aria-pressed={selected} onClick={() => onChange('brand')}
-        className={`${accentButton} !flex !w-full !items-center !gap-2 !px-1.5 !py-0.5 !text-left`}>
-        <span aria-hidden="true" className="grid size-5 shrink-0 place-items-center rounded-md bg-[var(--system-accent,var(--theme-accent))] text-[var(--system-accent-foreground,var(--theme-on-primary))]"><Icon name="monitor" size={13}/></span>
-        <span className="min-w-0 flex-1">
-          <strong className="block text-whx-label font-medium leading-tight text-whx-text">{uiText('Sistema')}</strong>
-          <small className="block text-whx-caption leading-tight text-whx-soft">{uiText(systemAccent ? 'Usa a cor de destaque do sistema operativo.' : 'Sem cor do sistema disponível; usa a cor do tema.')}</small>
+    <legend className="mb-1 w-full p-0 text-whx-label font-medium leading-tight text-whx-soft">
+      <span className="flex items-baseline justify-between gap-2">
+        <span>{uiText('Cor de destaque')}</span>
+        <span aria-hidden="true" className="max-w-[45%] truncate text-whx-caption font-normal text-whx-faint">
+          {uiText(current?.id === 'brand' ? 'Sistema' : current?.label || '')}
         </span>
-        {selected && <span className="shrink-0 text-whx-accent" aria-hidden="true"><Icon name="check" size={14}/></span>}
-      </button>
-      <div className="grid grid-cols-[repeat(auto-fit,minmax(min(100%,calc(41px*var(--ui-font-scale))),1fr))] gap-0.5 border-t border-whx-border-soft pt-0.5">
-        {UI_ACCENT_REGISTRY.filter(item => item.id !== 'brand').map(item => <button key={item.id} type="button" aria-label={`${uiText('Destaque')}: ${uiText(item.label)}`} aria-pressed={preferences.accent === item.id} onClick={() => onChange(item.id)}
-          className={`${accentButton} !flex !min-h-9 !flex-col !items-center !justify-center !gap-0.5 !px-0.5 !py-0.5`}>
-          <span aria-hidden="true" className="grid size-4 place-items-center rounded-full bg-[var(--swatch)] text-black supports-[color:contrast-color(red)]:text-[color:contrast-color(var(--swatch))]" style={{ '--swatch': `var(--theme-accent-${item.id})` } as CSSProperties}>{preferences.accent === item.id && <Icon name="check" size={11}/>}</span>
-          <span className="max-w-full break-words text-whx-caption leading-tight text-whx-text">{uiText(item.label)}</span>
-        </button>)}
-      </div>
+      </span>
+    </legend>
+    <div className="grid min-w-0 grid-cols-[repeat(auto-fit,minmax(min(100%,calc(28px*var(--ui-font-scale))),1fr))] items-center gap-1 rounded-lg bg-whx-surface px-1 py-1">
+      {UI_ACCENT_REGISTRY.map(item => {
+        const system = item.id === 'brand'
+        const label = uiText(system ? 'Sistema' : item.label)
+        const selected = preferences.accent === item.id
+        return <button key={item.id} type="button" aria-label={`${uiText('Destaque')}: ${label}`} aria-pressed={preferences.accent === item.id}
+          aria-describedby={system ? helpId : undefined} title={system ? `${label} · ${systemHelp}` : label} onClick={() => onChange(item.id)}
+          className={`${accentButton} ${preferences.accent === item.id ? '!border-whx-accent ring-1 ring-whx-accent !bg-whx-accent/8' : ''}`}>
+          <span aria-hidden="true" className="grid size-[calc(18px*var(--ui-font-scale))] place-items-center rounded-full bg-[var(--swatch)] text-[var(--theme-on-primary)]"
+            style={{ '--swatch': system ? 'var(--system-accent,var(--theme-accent))' : `var(--theme-accent-${item.id})` } as CSSProperties}>
+            {system ? <Icon name="monitor" size={12}/> : selected ? <Icon name="check" size={12}/> : null}
+          </span>
+        </button>
+      })}
     </div>
+    <span id={helpId} className="sr-only">{systemHelp}</span>
   </fieldset>
 }

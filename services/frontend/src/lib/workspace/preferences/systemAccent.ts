@@ -1,3 +1,4 @@
+import { accentForeground, syncAccentForeground } from './accentForeground'
 import { desktopBridge } from '../../desktop/bridge/desktop'
 
 const SYSTEM_ACCENT_EVENT = 'wharnex:system-accent'
@@ -13,20 +14,16 @@ export function applySystemAccent(color?: string) {
     root.removeAttribute('data-system-accent')
     root.style.removeProperty('--system-accent')
     root.style.removeProperty('--system-accent-foreground')
+    syncAccentForeground()
     window.dispatchEvent(new Event(SYSTEM_ACCENT_EVENT))
     return
   }
 
   root.style.setProperty('--system-accent', color)
-  const channels = [1, 3, 5].map(start => {
-    const value = parseInt(color.slice(start, start + 2), 16) / 255
-    return value <= 0.04045 ? value / 12.92 : ((value + 0.055) / 1.055) ** 2.4
-  })
-  const luminance = channels[0] * 0.2126 + channels[1] * 0.7152 + channels[2] * 0.0722
-  // Equal contrast against black and white at sqrt(1.05 * 0.05) - 0.05.
-  const crossover = Math.sqrt(1.05 * 0.05) - 0.05
-  root.style.setProperty('--system-accent-foreground', luminance >= crossover ? '#000000' : '#ffffff')
+  const channels = [1, 3, 5].map(start => parseInt(color.slice(start, start + 2), 16))
+  root.style.setProperty('--system-accent-foreground', accentForeground(channels))
   root.dataset.systemAccent = 'true'
+  syncAccentForeground()
   window.dispatchEvent(new Event(SYSTEM_ACCENT_EVENT))
 }
 

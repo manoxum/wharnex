@@ -4,6 +4,7 @@ node_modules/
 *.syso
 **/winres/winres.json
 desktop-shell/wharnex/
+desktop-shell/shared/
 *.exe
 supervisor.json
 secrets.env

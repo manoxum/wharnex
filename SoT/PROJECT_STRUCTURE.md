@@ -167,3 +167,12 @@ conflict and unsupported-Git fallback contracts remain at that composition.
 port for socket and credential-owned release operations. Command startup wires
 `gitops/hostbridge.Transport`; application orchestration neither opens a socket
 nor resolves credentials. A configured bridge failure never retries locally.
+
+### Shared appearance contract
+
+`services/shared/appearance` owns the pure primary-fill and foreground resolver
+used by the Desktop frontend and native bootstrap/setup. It imports no service,
+transport or runtime concerns. Desk staging includes this same module, keeping
+colour decisions consistent without a frontend build at installation time. The
+frontend image receives this narrow source directory as a named build context;
+frontend/Desktop build fingerprints and the source fingerprint include it.

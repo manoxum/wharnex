@@ -33,8 +33,8 @@ export function ToolToolbar({ children, label }: { children: ReactNode; label?: 
 }
 
 export function ToolSearch({ label, value, onChange, placeholder = label, clearLabel }: { label: string; value: string; onChange: (value: string) => void; placeholder?: string; clearLabel?: string }) {
-  return <div className="relative min-w-0 flex-[1_1_160px]">
-    <span className="pointer-events-none absolute left-2.5 top-1/2 z-[1] -translate-y-1/2 text-whx-faint"><Icon name="search" size={14}/></span>
+  return <div className="relative grid min-w-0 flex-[1_1_160px]">
+    <span className="pointer-events-none absolute flex items-center justify-center left-2.5 top-1/2 z-[1] -translate-y-1/2 text-whx-faint"><Icon name="search" size={14}/></span>
     <Input type="search" aria-label={label} placeholder={placeholder} value={value} onChange={(event) => onChange(event.target.value)} className="!w-full !appearance-none !pl-8 !pr-9 [&::-webkit-search-cancel-button]:appearance-none"/>
     {value && <IconButton icon="close" label={clearLabel || `Limpar ${label.toLocaleLowerCase()}`} onClick={() => onChange('')} className="!absolute !right-0.5 !top-1/2 !size-7 !min-h-7 !-translate-y-1/2"/>}
   </div>

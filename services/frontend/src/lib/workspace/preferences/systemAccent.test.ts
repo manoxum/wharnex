@@ -15,8 +15,8 @@ it('accepts native RGB metadata and selects readable foreground colors', () => {
 
 it.each([
   ['#757575', '#ffffff'],
-  ['#767676', '#000000'],
-])('picks the higher-contrast fallback foreground for %s', (background, foreground) => {
+  ['#767676', '#ffffff'],
+])('prefers white on medium native accents for %s', (background, foreground) => {
   applySystemAccent(background)
   expect(document.documentElement.style.getPropertyValue('--system-accent-foreground')).toBe(foreground)
 })

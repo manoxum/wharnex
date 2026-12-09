@@ -1,3 +1,4 @@
+import { syncAccentForeground } from './accentForeground'
 import { request } from '../../transport/http/api'
 
 const UI_PREFERENCES_KEY = 'kernl.ui.preferences.v1'
@@ -127,6 +128,7 @@ export function applyUIPreferences(value: UIPreferencesInput) {
   root.removeAttribute('data-tool-window')
   root.dataset.toolRail = normalized.toolRailPlacement
   root.style.colorScheme = resolvedTheme
+  syncAccentForeground()
   const themeColor = normalized.theme === 'high-contrast' ? '#000000' : resolvedTheme === 'dark' ? '#1e1f22' : '#f3f4f5'
   document.querySelector<HTMLMetaElement>('meta[name="theme-color"]')?.setAttribute('content', themeColor)
 }

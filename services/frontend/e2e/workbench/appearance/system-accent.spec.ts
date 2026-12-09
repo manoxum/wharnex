@@ -54,10 +54,15 @@ test('quick appearance follows native changes while retaining a manual accent an
   const compactBounds = (await popup.boundingBox())!
   expect(compactBounds.width).toBeLessThanOrEqual(300)
   expect(compactBounds.height).toBeLessThan(240)
+  expect(compactBounds.height).toBeLessThan(200)
   const theme = popup.getByRole('combobox', { name: 'Interface theme' })
   const content = popup.getByRole('combobox', { name: 'Content color scheme' })
   const accents = popup.getByRole('group', { name: 'Accent color', exact: true })
   await expect(accents).toBeVisible()
+  const swatches = await accents.getByRole('button').all()
+  expect(swatches).toHaveLength(6)
+  const swatchBounds = await Promise.all(swatches.map(button => button.boundingBox()))
+  for (const bounds of swatchBounds) expect(bounds!.y).toBeCloseTo(swatchBounds[0]!.y, 1)
   await expect(content).toBeVisible()
   const themeBounds = (await theme.boundingBox())!
   const contentBounds = (await content.boundingBox())!
@@ -68,12 +73,16 @@ test('quick appearance follows native changes while retaining a manual accent an
   await system.click()
   const accent = () => page.evaluate(() => getComputedStyle(document.documentElement).getPropertyValue('--theme-accent').trim())
   await expect.poll(accent).toBe('#336699')
-  await expect(popup.getByText('Uses your operating system’s accent color.')).toBeVisible()
+  await expect(system).toHaveAccessibleDescription('Uses your operating system’s accent color.')
+  const selectedName = accents.getByText('System', { exact: true })
+  const selectedNameBounds = (await selectedName.boundingBox())!
+  expect(selectedNameBounds.y + selectedNameBounds.height).toBeLessThanOrEqual(swatchBounds[0]!.y)
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('fixture-system-accent', { detail: '#cc5500' })))
   await expect.poll(accent).toBe('#cc5500')
   const blue = accents.getByRole('button', { name: 'Accent: Blue', exact: true })
   await blue.click()
   await expect(blue).toHaveAttribute('aria-pressed', 'true')
+  await expect(accents.getByText('Blue', { exact: true })).toBeVisible()
   await expect(system).toHaveAttribute('aria-pressed', 'false')
   const manual = await accent()
   await page.evaluate(() => window.dispatchEvent(new CustomEvent('fixture-system-accent', { detail: '#22aa77' })))

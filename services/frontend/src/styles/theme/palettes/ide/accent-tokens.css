@@ -6,27 +6,17 @@
 :root:not([data-ui-theme='high-contrast'])[data-ui-accent='cyan'] { --theme-accent:var(--theme-accent-cyan); --theme-accent-soft:color-mix(in srgb,var(--theme-accent-cyan) 15%,var(--theme-surface)); --acid:var(--theme-accent-cyan); --acid-dark:var(--theme-accent-cyan); }
 
 :root[data-theme][data-ui-theme] {
-  --theme-primary: var(--theme-accent);
+  --theme-primary: var(--resolved-primary-color, var(--theme-accent));
+  --theme-on-primary: var(--resolved-accent-foreground, #ffffff);
   --theme-primary-soft: var(--theme-accent-soft);
   --theme-tab-active: var(--theme-accent);
   --theme-focus: var(--theme-accent);
   --acid: var(--theme-accent);
   --acid-dark: var(--theme-accent);
 }
-:root:not([data-ui-theme='high-contrast'])[data-ui-accent]:not([data-ui-accent='brand']) { --theme-on-primary: #000; }
-:root[data-ui-theme='high-contrast'] { --theme-on-primary: #000; }
 
 /* Theme follows the operating system's accent across all presets. */
 :root[data-ui-theme][data-ui-accent='brand'][data-system-accent='true'] {
   --theme-accent: var(--system-accent);
   --theme-accent-soft: color-mix(in srgb, var(--system-accent) 15%, var(--theme-surface));
-  --theme-on-primary: var(--system-accent-foreground);
-}
-
-/* Derive the ink from the resolved fill for both preset and custom accents. */
-@supports (color: contrast-color(red)) {
-  :root[data-theme][data-ui-theme],
-  :root[data-ui-theme][data-ui-accent='brand'][data-system-accent='true'] {
-    --theme-on-primary: contrast-color(var(--theme-primary));
-  }
 }

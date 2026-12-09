@@ -13,7 +13,7 @@ const fieldLabel = 'basis-[calc(55px*var(--ui-font-scale))] text-whx-soft'
 const fieldSelect = 'grow basis-[min(100%,calc(115px*var(--ui-font-scale)))]'
 
 export function AppearanceChoices({ preferences, onChange }: { preferences: UIPreferences; onChange: (value: Partial<UIPreferences>) => void }) {
-  return <div className="grid min-w-0 gap-1 px-0.5">
+  return <div className="grid min-w-0 gap-2.5 px-0.5">
     <label className={field}><span className={fieldLabel}>{uiText('Tema')}</span>
       <Select aria-label={uiText("Tema da interface")} className={fieldSelect} value={preferences.theme}
         onChange={event => onChange({ theme: event.target.value as ThemePreference })}>

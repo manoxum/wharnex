@@ -153,6 +153,8 @@ services:
     image: "wharness-frontend:${WHARNESS_STACK_ID}"
     build:
       context: ./services/frontend
+      additional_contexts:
+        wharnex_appearance: ./services/shared/appearance
       args:
         VITE_API_URL: ""
         VITE_WHARNEX_DEVELOPMENT_MODE: "${VITE_WHARNEX_DEVELOPMENT_MODE:-false}"
