@@ -4,7 +4,6 @@
   --theme-rail: color-mix(in srgb, var(--theme-bg) 86%, var(--theme-text));
   --theme-side: color-mix(in srgb, var(--theme-bg) 95%, var(--theme-text));
   --theme-tool-selected: color-mix(in srgb, var(--theme-rail) 68%, var(--theme-accent));
-  --theme-on-primary: #ffffff;
   --theme-panel-heading: color-mix(in srgb, var(--theme-elevated) 72%, var(--theme-surface));
 }
 :root[data-theme='dark']:not([data-ui-theme]),
@@ -29,7 +28,6 @@
   --theme-navigation-muted: #fff; --theme-navigation-hover: #222;
 }
 :root[data-theme='dark'][data-ui-theme='original'] {
-  --theme-on-primary: #102923;
   --theme-panel-heading: var(--theme-surface);
   --theme-control: var(--theme-elevated);
   --theme-overlay: rgba(0,0,0,.58);

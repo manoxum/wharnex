@@ -1,5 +1,6 @@
 services:
   database:
+    profiles: [legacy-postgres]
     image: postgres:17-alpine
     restart: unless-stopped
     environment:
@@ -96,7 +97,7 @@ services:
       HARNESS_PLANNER: "${HARNESS_PLANNER:-manual}"
       HARNESS_SANDBOX: "docker"
       HARNESS_RUNNER_IMAGE: "${HARNESS_RUNNER_IMAGE:-kernl-runner:local}"
-      HARNESS_DATABASE_URL: "postgres://wharness:${WHARNESS_DATABASE_PASSWORD}@database:5432/wharness?sslmode=disable"
+      HARNESS_DATABASE_URL: "${HARNESS_DATABASE_URL:-postgres://wharness:${WHARNESS_DATABASE_PASSWORD}@database:5432/wharness?sslmode=disable}"
       HARNESS_STATE_FILE: "${WHARNESS_STATE_DIR}/sessions.json"
       HARNESS_HOST_PTY_SOCKET: "${WHARNESS_BRIDGE_DIR}/terminal.sock"
       HARNESS_HOST_GIT_SOCKET: "${WHARNESS_BRIDGE_DIR}/host-git.sock"
@@ -130,8 +131,6 @@ services:
       - "${WHARNESS_BRIDGE_DIR}:${WHARNESS_BRIDGE_DIR}"
       - /var/run/docker.sock:/var/run/docker.sock
     depends_on:
-      database:
-        condition: service_healthy
       tunnel:
         condition: service_healthy
       minio:
@@ -154,6 +153,8 @@ services:
     image: "wharness-frontend:${WHARNESS_STACK_ID}"
     build:
       context: ./services/frontend
+      additional_contexts:
+        wharnex_appearance: ./services/shared/appearance
       args:
         VITE_API_URL: ""
         VITE_WHARNEX_DEVELOPMENT_MODE: "${VITE_WHARNEX_DEVELOPMENT_MODE:-false}"

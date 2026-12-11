@@ -1,18 +1,37 @@
 import { translate as uiText } from '../../../../lib/workspace/localization'
-import { UI_ACCENT_REGISTRY, UI_THEME_REGISTRY, type UIPreferences, type ThemePreference, type ContentSchemePreference } from '../../../../lib/workspace/preferences/uiPreferences'
-import { Icon } from '../../../presentation/chrome/Icon'
-import { Field, Select } from '../../../presentation/workbench'
-const choice = 'inline-flex items-center justify-center gap-1.5 min-h-8 flex-1 rounded-md border px-2 py-1 text-whx-label transition-colors focus-visible:outline-2 focus-visible:outline-whx-accent'
+import {
+  UI_THEME_REGISTRY,
+  type ContentSchemePreference,
+  type ThemePreference,
+  type UIPreferences,
+} from '../../../../lib/workspace/preferences/uiPreferences'
+import { Select } from '../../../presentation/workbench'
+import { AccentChoices } from './AccentChoices'
+
+const field = 'flex min-w-0 flex-wrap items-center gap-x-2 gap-y-0.5 text-whx-label font-medium leading-tight'
+const fieldLabel = 'basis-[calc(55px*var(--ui-font-scale))] text-whx-soft'
+const fieldSelect = 'grow basis-[min(100%,calc(115px*var(--ui-font-scale)))]'
+
 export function AppearanceChoices({ preferences, onChange }: { preferences: UIPreferences; onChange: (value: Partial<UIPreferences>) => void }) {
-  const accent = UI_ACCENT_REGISTRY.find((item) => item.id === preferences.accent)
-  return <div className="grid gap-4">
-    <Field label={uiText("Tema")}><Select aria-label={uiText("Tema da interface")} value={preferences.theme} onChange={(event) => onChange({ theme: event.target.value as ThemePreference })}>{UI_THEME_REGISTRY.map((theme) => <option key={theme.id} value={theme.id}>{uiText(theme.family)} · {uiText(theme.label)}{theme.id === 'original' ? ' · System' : ''}</option>)}</Select></Field>
-    <section className="grid gap-2" aria-label={uiText("Destaque")}><div className="flex justify-between text-whx-label"><span>{uiText("Destaque")}</span><small className="text-whx-faint">{accent && uiText(accent.label)}</small></div>
-      <div className="flex flex-wrap gap-1.5" role="group" aria-label={uiText("Cor de destaque")}>{UI_ACCENT_REGISTRY.map((item) => <button key={item.id} type="button" aria-label={`${uiText('Destaque')}: ${uiText(item.label)}`} aria-pressed={preferences.accent === item.id} title={uiText(item.label)} className={`grid size-8 place-items-center rounded-md border bg-whx-surface focus-visible:outline-2 focus-visible:outline-whx-accent ${preferences.accent === item.id ? 'border-whx-accent ring-1 ring-whx-accent' : 'border-whx-border-soft hover:bg-whx-hover'}`} onClick={() => onChange({ accent: item.id })}>{item.id === 'brand' ? <Icon name="monitor" size={14}/> : <span className={`accent-${item.id} size-3 rounded-full`} style={{ background: ({ blue: 'var(--accent-blue, #3574f0)', violet: 'var(--accent-violet, #8b5cf6)', orange: 'var(--accent-orange, #d97706)', rose: 'var(--accent-rose, #e11d48)', cyan: 'var(--accent-cyan, #0891b2)' })[item.id] }}/>}</button>)}</div>
-    </section>
-    <details className="border-t border-whx-border-soft pt-2 text-whx-label text-whx-soft"><summary className="cursor-pointer py-1">{uiText("Mais opções")}</summary><div className="grid gap-3 pt-3">
-      <section className="grid gap-2"><span>{uiText("Barras de ferramentas")}</span><div className="flex gap-2">{(['sides', 'bottom'] as const).map((placement) => <button key={placement} type="button" aria-pressed={preferences.toolRailPlacement === placement} className={`${choice} border-whx-border bg-whx-surface hover:bg-whx-hover`} onClick={() => onChange({ toolRailPlacement: placement })}>{placement === 'sides' ? uiText("Laterais") : uiText("Cantos inferiores")}</button>)}</div></section>
-      <Field label={uiText("Conteúdo")}><Select aria-label={uiText("Esquema do conteúdo")} value={preferences.contentScheme} onChange={(event) => onChange({ contentScheme: event.target.value as ContentSchemePreference })}>{[{ id: 'follow-ui', label: uiText("Seguir interface") }, { id: 'original', label: 'Original' }, { id: 'dark', label: uiText("Escuro") }, { id: 'light', label: uiText("Claro") }, { id: 'high-contrast', label: uiText("Alto contraste") }].map((scheme) => <option key={scheme.id} value={scheme.id}>{scheme.label}</option>)}</Select></Field>
-    </div></details>
+  return <div className="grid min-w-0 gap-2.5 px-0.5">
+    <label className={field}><span className={fieldLabel}>{uiText('Tema')}</span>
+      <Select aria-label={uiText("Tema da interface")} className={fieldSelect} value={preferences.theme}
+        onChange={event => onChange({ theme: event.target.value as ThemePreference })}>
+        {UI_THEME_REGISTRY.map(theme => <option key={theme.id} value={theme.id}>
+          {uiText(theme.family)} · {uiText(theme.label)}{theme.id === 'original' ? ` · ${uiText('Sistema')}` : ''}
+        </option>)}
+      </Select>
+    </label>
+    <AccentChoices preferences={preferences} onChange={accent => onChange({ accent })}/>
+    <label className={field}><span className={fieldLabel}>{uiText('Conteúdo')}</span>
+      <Select aria-label={uiText('Esquema do conteúdo')} className={fieldSelect} value={preferences.contentScheme}
+        onChange={event => onChange({ contentScheme: event.target.value as ContentSchemePreference })}>
+        <option value="follow-ui">{uiText('Seguir interface')}</option>
+        <option value="original">Original</option>
+        <option value="dark">{uiText('Escuro')}</option>
+        <option value="light">{uiText('Claro')}</option>
+        <option value="high-contrast">{uiText('Alto contraste')}</option>
+      </Select>
+    </label>
   </div>
 }

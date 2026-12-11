@@ -1,7 +1,6 @@
 package app
 
 import (
-	"archive/zip"
 	"context"
 	"encoding/json"
 	"errors"
@@ -12,75 +11,29 @@ import (
 	"time"
 
 	"kernl.local/harness/backend/internal/app/conflict"
+	"kernl.local/harness/backend/internal/app/executionbase"
 	"kernl.local/harness/backend/internal/changeset"
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/ids"
 	"kernl.local/harness/backend/internal/planner"
 	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 )
 
 func canReconcilePlanFromArchive(item domain.Session, plan *domain.ExecutionPlan) bool {
 	if plan == nil || len(actualPatchFiles(plan)) == 0 {
 		return false
 	}
-	archive := requestContextArchive(item, plan.RequestID)
-	if archive == "" {
-		return false
-	}
-	info, err := os.Stat(archive)
-	if err != nil || !info.Mode().IsRegular() {
-		return false
-	}
-	reader, err := zip.OpenReader(archive)
-	if err != nil {
-		return false
-	}
-	defer reader.Close()
-	entries := make(map[string]bool, len(reader.File))
-	for _, entry := range reader.File {
-		if !entry.FileInfo().IsDir() {
-			entries[filepath.ToSlash(strings.TrimPrefix(entry.Name, "./"))] = true
-		}
-	}
 	required := append(actualPatchFiles(plan), plan.ReadFiles...)
 	required = append(required, plan.BarrierFiles...)
-	// A file the patch CREATES cannot be in the archive: the archive is the
-	// project as it stood when the request was planned, and the file did not
-	// exist then. Demanding it made reconciliation structurally impossible for
-	// every change that adds a file, which then fell through to the legacy
-	// rebase that retargets the plan onto a tree it was not authored against —
-	// the dead end adr/ADR-0035 forbids — or, for a command-bearing plan, threw
-	// the whole verified bundle away at ingestion (see adr/ADR-0045).
-	created := make(map[string]bool)
-	for _, path := range planCreatedFiles(plan) {
-		created[path] = true
-	}
-	for _, path := range normalizedPaths(required) {
-		if entries[path] || created[path] {
-			continue
-		}
-		return false
-	}
-	return true
+	return executionbase.CanReconcile(requestContextArchive(item, plan.RequestID), normalizedPaths(required), planCreatedFiles(plan))
 }
 
 func executionBase(item domain.Session, plan *domain.ExecutionPlan, stale bool) (string, func(), error) {
 	if !stale {
-		return item.ProjectPath, func() {}, nil
+		return executionbase.Prepare(item.ProjectPath, "", nil, false)
 	}
-	archive := requestContextArchive(item, plan.RequestID)
-	if archive == "" {
-		return "", func() {}, errors.New("immutable request base is unavailable")
-	}
-	root, cleanup, err := changeset.ExtractArchive(archive)
-	if err != nil {
-		return "", func() {}, err
-	}
-	if err := sandbox.HydrateMissingProjectFilesExcept(root, item.ProjectPath, planCreatedFiles(plan)); err != nil {
-		cleanup()
-		return "", func() {}, fmt.Errorf("hydrate immutable request base: %w", err)
-	}
-	return root, cleanup, nil
+	return executionbase.Prepare(item.ProjectPath, requestContextArchive(item, plan.RequestID), planCreatedFiles(plan), true)
 }
 
 // bindExecutionDependencySource points dependency resolution at the real
@@ -752,7 +705,7 @@ func (s *Service) refreshConflictCapsule(ctx context.Context, sessionID string, 
 		return s.exhaustConflictResolution(sessionID, item, conflict.ID, conflict.Paths)
 	}
 	repoPath := item.ProjectPath
-	hostSHA, err := sandbox.ResolveRef(ctx, repoPath, "HEAD")
+	hostSHA, err := repositoryhistory.ResolveRef(ctx, repoPath, "HEAD")
 	if err != nil {
 		return item, fmt.Errorf("resolve host HEAD: %w", err)
 	}
@@ -767,15 +720,15 @@ func (s *Service) refreshConflictCapsule(ctx context.Context, sessionID string, 
 			source := conflict.PathSources[path]
 			baseRef, resultRef = source.MergeBaseSHA, source.CandidateSHA
 		}
-		base, baseExists, err := sandbox.ReadFileAtRef(ctx, repoPath, baseRef, path)
+		base, baseExists, err := repositoryhistory.ReadFileAtRef(ctx, repoPath, baseRef, path)
 		if err != nil {
 			return item, fmt.Errorf("read merge-base content for %s: %w", path, err)
 		}
-		hostContent, currentExists, err := sandbox.ReadFileAtRef(ctx, repoPath, hostSHA, path)
+		hostContent, currentExists, err := repositoryhistory.ReadFileAtRef(ctx, repoPath, hostSHA, path)
 		if err != nil {
 			return item, fmt.Errorf("read host content for %s: %w", path, err)
 		}
-		result, resultExists, err := sandbox.ReadFileAtRef(ctx, repoPath, resultRef, path)
+		result, resultExists, err := repositoryhistory.ReadFileAtRef(ctx, repoPath, resultRef, path)
 		if err != nil {
 			return item, fmt.Errorf("read candidate content for %s: %w", path, err)
 		}
@@ -924,7 +877,7 @@ func retireConflictingMutations(ctx context.Context, projectPath, replacementBas
 		if len(keptPaths) == 0 {
 			continue
 		}
-		patch, err := sandbox.CommitDiffPaths(ctx, projectPath, change.IntegrationCommit, keptPaths)
+		patch, err := repositoryhistory.CommitDiffPaths(ctx, projectPath, change.IntegrationCommit, keptPaths)
 		if err != nil {
 			return nil, nil, fmt.Errorf("materialize non-conflicting part of candidate %s: %w", change.Plan.PlanID, err)
 		}

@@ -82,3 +82,12 @@ Compatibility adapters may continue to accept existing string identifiers at
 the external boundary and map them to `sid`. Any future public use of `uid` is
 additive. An API/schema change MUST document which identifiers it accepts and
 return, and tests MUST prove the numeric ID is never required from a caller.
+
+## Embedded application storage (ADR-0106, 2026-12-08)
+
+SQLite is the default for new native and single-host Docker/server installations.
+Its compatibility schema preserves shipped session/chat/task identifiers exactly;
+tables already using numeric id, sid and uid preserve all three during migration
+and upserts. Existing PostgreSQL databases remain authoritative until a verified
+offline migration is completed. SQLite never silently replaces an inaccessible
+PostgreSQL database. See ADR-0106 for concurrency, durability, leadership and rollback.

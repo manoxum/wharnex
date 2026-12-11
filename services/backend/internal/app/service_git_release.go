@@ -82,7 +82,7 @@ func (s *Service) DeleteBranch(ctx context.Context, sessionID, branch string) (G
 		}
 	} else {
 		remoteBranch := strings.TrimPrefix(branch, target.Remote+"/")
-		push, err := gitRemoteDeleteBranch(ctx, repoRoot, target.Remote, remoteBranch)
+		push, err := s.gitRemote.DeleteBranch(ctx, repoRoot, target.Remote, remoteBranch)
 		if err != nil {
 			return GitBranchMutationResult{}, err
 		}
@@ -93,7 +93,7 @@ func (s *Service) DeleteBranch(ctx context.Context, sessionID, branch string) (G
 			}
 			return GitBranchMutationResult{}, fmt.Errorf("delete remote branch %s: %s", branch, detail)
 		}
-		_ = gitRemoteFetch(ctx, repoRoot, target.Remote)
+		_ = s.gitRemote.Fetch(ctx, repoRoot, target.Remote)
 	}
 	s.bus.Publish(sessionID, "git.branch_deleted", map[string]any{"branch": branch, "repository": repoPath})
 	return GitBranchMutationResult{Outcome: "deleted", Branch: branch}, nil
@@ -159,7 +159,7 @@ func (s *Service) CreateGitRelease(ctx context.Context, sessionID, branch, tagSu
 	if err != nil {
 		return GitReleaseResult{}, err
 	}
-	push, err := gitRemotePushTag(ctx, repoRoot, remote, tag)
+	push, err := s.gitRemote.PushTag(ctx, repoRoot, remote, tag)
 	if err != nil {
 		return GitReleaseResult{}, err
 	}
@@ -170,7 +170,7 @@ func (s *Service) CreateGitRelease(ctx context.Context, sessionID, branch, tagSu
 		}
 		return GitReleaseResult{}, fmt.Errorf("publish tag %s: %s", tag, detail)
 	}
-	releaseURL, err := gitRemoteCreateGitHubRelease(ctx, repoRoot, remote, tag, title, body)
+	releaseURL, err := s.gitRemote.CreateGitHubRelease(ctx, repoRoot, remote, tag, title, body)
 	if err != nil {
 		return GitReleaseResult{}, err
 	}

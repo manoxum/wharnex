@@ -34,6 +34,11 @@ type DesktopChatAgentLifecycleRequest = { cacheKey: string; url: string; session
 type DesktopChatAgentLifecycleResult = { ok: boolean; state: string; task_id: string; type: string }
 
 interface WharnessDesktopBridge {
+  nativeRuntime?: {
+    status(configuration?: import('../lib/desktop/native-runtime').NativeConfiguration): Promise<import('../lib/desktop/native-runtime').NativeStatus>
+    save(configuration: import('../lib/desktop/native-runtime').NativeConfiguration): Promise<{ ok: boolean; restartRequired: boolean }>
+    restart(): Promise<{ ok: boolean }>
+  }
   platform: string
   projects: {
     pickDirectory(request?: { title?: string; defaultPath?: string }): Promise<{ cancelled: boolean; path: string }>

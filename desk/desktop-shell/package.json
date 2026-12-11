@@ -9,7 +9,7 @@
   "scripts": {
     "stage": "node scripts/stage-wharnex.mjs",
     "start": "electron .",
-    "test": "node --test test/setup.test.js",
+    "test": "node --test test/setup.test.js test/native-runtime/*.test.js test/startup/*.test.js",
     "pack:win": "npm run stage && electron-builder --win dir",
     "pack:linux": "npm run stage && electron-builder --linux dir"
   },
@@ -20,7 +20,7 @@
   "build": {
     "appId": "io.github.manoxum.wharnexdesk",
     "productName": "Wharnex Desk",
-    "files": ["src/**", "wharnex/**", "package.json"],
+    "files": ["src/**", "wharnex/**", "shared/**", "package.json"],
     "asar": true,
     "win": { "signAndEditExecutable": false },
     "linux": { "executableName": "wharnex-desk-app", "category": "Development" }

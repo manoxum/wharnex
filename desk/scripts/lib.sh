@@ -16,7 +16,7 @@ build_go() {
   # antivírus). O .syso tem de estar na pasta do pacote main: gera-se, compila-se e remove-se (a árvore fica limpa).
   local -a res=()
   if [ "$os" = windows ]; then
-    for c in "harness:wharnex-backend:Wharnex Backend" "tunnel:wharnex-tunnel:Wharnex Tunnel"; do
+    for c in "harness:wharnex-backend:Wharnex Backend" "wharnex-db:wharnex-db:Wharnex Database Migration" "tunnel:wharnex-tunnel:Wharnex Tunnel"; do
       IFS=: read -r dir name desc <<<"$c"
       "$DESK_DIR/scripts/winres.sh" "$REPO_DIR/services/backend/cmd/$dir" "$desc" "$name.exe" "$VER"
       res+=("$REPO_DIR/services/backend/cmd/$dir")
@@ -27,6 +27,7 @@ build_go() {
   ( export GOOS=$os GOARCH=$arch CGO_ENABLED=0
     cd "$REPO_DIR/services/backend"
     go build -trimpath -buildvcs=false -tags timetzdata -o "$out/bin/wharnex-backend$x" ./cmd/harness
+    go build -trimpath -buildvcs=false -tags timetzdata -o "$out/bin/wharnex-db$x" ./cmd/wharnex-db
     go build -trimpath -buildvcs=false -tags timetzdata -o "$out/bin/wharnex-tunnel$x" ./cmd/tunnel )
 }
 

@@ -45,9 +45,19 @@ const STEPS = [
     ],
   },
   {
-    id: 'docker', title: 'Docker (opcional)',
-    description: 'O Docker só é usado para monitorizar contentores (e no modo de execução "docker"). A aplicação liga-se ao daemon do anfitrião; nada corre dentro do Docker.',
+    id: 'terminal', title: 'Terminal e CLI',
+    description: 'No Windows, os terminais usam ConPTY e Git Bash. Pode concluir agora e ajustar estes caminhos em Definições → Workspace → Runtime nativo.',
     fields: [
+      { key: 'WHARNEX_TERMINAL_SHELL', label: 'Git Bash (bash.exe)', type: 'text', default: '', help: 'Vazio deteta Git for Windows automaticamente. Instale Git for Windows para usar o Codex e o terminal.' },
+      { key: 'WHARNEX_TOOLS_DIR', label: 'Pasta adicional de ferramentas', type: 'text', default: '', help: 'Opcional. Pasta que contém codex.cmd, claude.exe ou docker.exe.' },
+    ],
+  },
+  {
+    id: 'docker', title: 'Docker (opcional)',
+    description: 'Para usar Docker no Windows, instale e inicie Docker Desktop com contentores Linux. Sem ligação, as ferramentas Docker ficam ocultas. Pode configurar depois nas Definições.',
+    fields: [
+      { key: 'WHARNEX_DOCKER_ENABLED', label: 'Ativar integração Docker quando o daemon responder', type: 'bool', default: 'true' },
+      { key: 'WHARNEX_DOCKER_CONTEXT', label: 'Contexto Docker', type: 'text', default: '', help: 'Ex.: desktop-linux. Vazio usa o contexto local predefinido.' },
       { key: 'WHARNEX_DOCKER_HOST', label: 'DOCKER_HOST', type: 'text', default: '', placeholder: 'vazio = predefinição do sistema',
         help: 'unix:///…, npipe://… ou tcp://127.0.0.1:2375. Deixe vazio para usar o daemon local por omissão.' },
     ],
@@ -116,6 +126,14 @@ function validate(values) {
   if (img && !IMAGE.test(img)) errors.HARNESS_RUNNER_IMAGE = 'Nome de imagem inválido.';
   const dh = get('WHARNEX_DOCKER_HOST');
   if (dh && !DOCKER_HOST_OK.test(dh)) errors.WHARNEX_DOCKER_HOST = 'Use unix:///…, npipe://… ou tcp://127.0.0.1:<porta>.';
+  const context = get('WHARNEX_DOCKER_CONTEXT');
+  if (context && !/^[A-Za-z0-9][A-Za-z0-9_.-]{0,127}$/.test(context)) errors.WHARNEX_DOCKER_CONTEXT = 'Contexto inválido.';
+  if (context && dh) errors.WHARNEX_DOCKER_CONTEXT = 'Escolha contexto ou DOCKER_HOST.';
+  for (const key of ['WHARNEX_TERMINAL_SHELL', 'WHARNEX_TOOLS_DIR']) {
+    const value = get(key);
+    if (value && !path.isAbsolute(value) && !path.win32.isAbsolute(value)) errors[key] = 'Use um caminho absoluto.';
+  }
+  if (process.platform === 'win32' && get('WHARNEX_TERMINAL_SHELL') && path.win32.basename(get('WHARNEX_TERMINAL_SHELL')).toLowerCase() !== 'bash.exe') errors.WHARNEX_TERMINAL_SHELL = 'Escolha bash.exe do Git for Windows.';
   const gw = get('WHARNEX_PORT_GATEWAY'), rm = get('WHARNEX_PORT_REMOTE');
   if (gw && rm && gw === rm) errors.WHARNEX_PORT_REMOTE = 'Tem de ser diferente da porta da aplicação.';
   for (const k of ['WHARNEX_PORT_GATEWAY', 'WHARNEX_PORT_REMOTE']) {

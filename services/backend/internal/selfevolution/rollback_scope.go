@@ -7,7 +7,7 @@ import (
 	"sort"
 	"strings"
 
-	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 )
 
 // foreignChangedPaths returns the paths the host changed between the
@@ -29,7 +29,7 @@ import (
 func (tx Transaction) foreignChangedPaths(ctx context.Context, baseline, current string) ([]string, error) {
 	metadata, err := tx.readMetadataUnchecked()
 	if err != nil || len(metadata.Plans) == 0 {
-		return sandbox.ChangedPathsBetween(ctx, tx.Root, baseline, current)
+		return repositoryhistory.ChangedPathsBetween(ctx, tx.Root, baseline, current)
 	}
 	own := make(map[string]bool, len(metadata.Plans))
 	for _, plan := range metadata.Plans {
@@ -37,14 +37,14 @@ func (tx Transaction) foreignChangedPaths(ctx context.Context, baseline, current
 	}
 	chain, err := firstParentChain(ctx, tx.Root, baseline, current)
 	if err != nil || len(chain) == 0 || chain[len(chain)-1].parents[0] != baseline {
-		return sandbox.ChangedPathsBetween(ctx, tx.Root, baseline, current)
+		return repositoryhistory.ChangedPathsBetween(ctx, tx.Root, baseline, current)
 	}
 	changed := map[string]struct{}{}
 	for _, commit := range chain {
 		if len(commit.parents) == 2 && own[commitPlanID(ctx, tx.Root, commit.parents[1])] {
 			continue
 		}
-		paths, err := sandbox.ChangedPathsBetween(ctx, tx.Root, commit.parents[0], commit.sha)
+		paths, err := repositoryhistory.ChangedPathsBetween(ctx, tx.Root, commit.parents[0], commit.sha)
 		if err != nil {
 			return nil, err
 		}

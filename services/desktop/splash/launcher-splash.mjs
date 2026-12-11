@@ -1,4 +1,4 @@
-import { app, BrowserWindow, nativeImage, clipboard, nativeTheme } from 'electron'
+import { app, BrowserWindow, nativeImage, clipboard, nativeTheme, systemPreferences } from 'electron'
 import { readFileSync, writeFileSync, existsSync, rmSync } from 'node:fs'
 import { readProjectVersion } from './splash-version.mjs'
 
@@ -6,13 +6,14 @@ import { basename, resolve } from 'node:path'
 import { resolveSplashIcon, splashIdentity } from './splash-icon.mjs'
 import { createSplashOutputReader, copySplashOutput } from './output/index.mjs'
 import { splashPage } from './view/index.mjs'
+import { readStartupAppearance } from './appearance/index.mjs'
+import { readSystemAccent } from '../window/appearance/index.mjs'
 import { COLLAPSED_HEIGHT, SPLASH_WIDTH, resizeSplashWindow } from './window/index.mjs'
 
 const rootName = basename(process.env.WHARNESS_ROOT || resolve(import.meta.dirname, '../../..'))
 const SPLASH_ICON = resolveSplashIcon(nativeImage, process.env, rootName)
 const identity = splashIdentity(process.env, rootName)
 if (process.platform === 'linux') app.setDesktopName(identity.desktopName)
-const page = splashPage(readProjectVersion())
 const statusFile = process.env.WHARNESS_SPLASH_STATUS_FILE || ''
 const readyFile = process.env.WHARNESS_SPLASH_READY_FILE || ''
 const outputFile = process.env.WHARNEX_SPLASH_OUTPUT_FILE || ''
@@ -29,9 +30,11 @@ function readStatus() {
 }
 
 app.whenReady().then(async () => {
+  const appearance = readStartupAppearance({ root: process.env.WHARNESS_ROOT || resolve(import.meta.dirname, '../../..'), dark: nativeTheme.shouldUseDarkColors, systemAccent: await readSystemAccent(systemPreferences) })
+  const page = splashPage(readProjectVersion(), appearance)
   splash = new BrowserWindow({
     width: SPLASH_WIDTH, height: COLLAPSED_HEIGHT, show: false, frame: false, resizable: false,
-    transparent: false, alwaysOnTop: true, skipTaskbar: false, backgroundColor: nativeTheme.shouldUseDarkColors ? '#13161b' : '#f3f5f4',
+    transparent: false, alwaysOnTop: true, skipTaskbar: false, backgroundColor: appearance.dark ? '#13161b' : '#f3f5f4',
     title: 'Wharnex · Arranque', icon: SPLASH_ICON,
     webPreferences: { contextIsolation: true, nodeIntegration: false, sandbox: true },
   })

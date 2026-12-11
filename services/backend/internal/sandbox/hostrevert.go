@@ -7,7 +7,9 @@ import (
 	"strings"
 	"time"
 
+	"kernl.local/harness/backend/internal/gitops/indexwait"
 	"kernl.local/harness/backend/internal/hostrepo"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 )
 
 // RevertHostMerge resets the host's checked-out branch back to preMergeSHA.
@@ -48,11 +50,11 @@ func RevertHostMergeKeepingLater(ctx context.Context, hostPath, preMergeSHA, int
 	rescueRef := ""
 	if len(foreign) > 0 {
 		rescueRef = "refs/wharnex/revert-rescue/" + time.Now().UTC().Format("20060102T150405")
-		if output, err := runGitWaitingForIndexLock(ctx, hostPath, "update-ref", rescueRef, "HEAD"); err != nil {
+		if output, err := indexwait.Run(ctx, hostPath, "update-ref", rescueRef, "HEAD"); err != nil {
 			return hostrepo.SyncResult{}, fmt.Errorf("revert host merge: could not keep later commits before the reset: %s", output)
 		}
 	}
-	if output, err := runGitWaitingForIndexLock(ctx, hostPath, "reset", "--hard", preMergeSHA); err != nil {
+	if output, err := indexwait.Run(ctx, hostPath, "reset", "--hard", preMergeSHA); err != nil {
 		if blocked := hostrepo.HostGitBlocked(ctx, hostPath, output); blocked != nil {
 			return hostrepo.SyncResult{}, fmt.Errorf("revert host merge to %s: %w", preMergeSHA, blocked)
 		}
@@ -60,12 +62,12 @@ func RevertHostMergeKeepingLater(ctx context.Context, hostPath, preMergeSHA, int
 	}
 	// A revert that reports success but leaves HEAD elsewhere is the failure
 	// that matters most here, so it is measured rather than assumed.
-	if head, err := CurrentHeadSHA(ctx, hostPath); err != nil || head != preMergeSHA {
+	if head, err := repositoryhistory.CurrentHeadSHA(ctx, hostPath); err != nil || head != preMergeSHA {
 		return hostrepo.SyncResult{}, fmt.Errorf("revert host merge: HEAD is %s after reset, expected %s", head, preMergeSHA)
 	}
 	for _, commit := range foreign {
-		if output, err := runGitWaitingForIndexLock(ctx, hostPath, "cherry-pick", "--allow-empty", "--keep-redundant-commits", commit); err != nil {
-			_, _ = runGitWaitingForIndexLock(ctx, hostPath, "cherry-pick", "--abort")
+		if output, err := indexwait.Run(ctx, hostPath, "cherry-pick", "--allow-empty", "--keep-redundant-commits", commit); err != nil {
+			_, _ = indexwait.Run(ctx, hostPath, "cherry-pick", "--abort")
 			return hostrepo.SyncResult{}, fmt.Errorf("revert host merge: restored %s, but a later commit %s could not be replayed on it and is kept at %s: %s", preMergeSHA, commit, rescueRef, strings.TrimSpace(output))
 		}
 	}
@@ -79,7 +81,7 @@ func RevertHostMergeKeepingLater(ctx context.Context, hostPath, preMergeSHA, int
 // commitsAfter lists, oldest first, the commits after tip on the checked-out
 // branch. A merge cannot be replayed, so it stops the revert before any reset.
 func commitsAfter(ctx context.Context, hostPath, tip string) ([]string, error) {
-	output, err := runGitWaitingForIndexLock(ctx, hostPath, "log", "--reverse", "--format=%H%x09%P%x09%an", tip+"..HEAD")
+	output, err := indexwait.Run(ctx, hostPath, "log", "--reverse", "--format=%H%x09%P%x09%an", tip+"..HEAD")
 	if err != nil {
 		return nil, fmt.Errorf("list commits after %s: %s", tip, strings.TrimSpace(output))
 	}

@@ -131,3 +131,13 @@ it('applies a profile restart on first mount without trying to reattach the old 
   expect(read).toHaveBeenCalledWith({ engine: 'codex', accountId: 'other', projectPath: '/project', sessionId: ID })
   expect(screen.queryByText(/Não foi possível religar/)).toBeNull()
 })
+
+it('reattaches a known Windows terminal without a Unix owner lookup and never launches another writer', async () => {
+  const read=vi.fn().mockResolvedValue({session_id:ID,title:''}); bridge(read)
+  Object.assign(window.wharnessDesktop!,{platform:'win32'})
+  render(<CliTerminal {...props} terminalId="pty_windows_live"/> )
+  await waitFor(()=>expect(read).toHaveBeenCalledTimes(1))
+  expect(read.mock.calls[0][0]).not.toHaveProperty('recoverOwner')
+  expect(screen.getByTestId('terminal').textContent).toBe('pty_windows_live')
+  expect(captured.requests.every(item=>!item.runRequest)).toBe(true)
+})

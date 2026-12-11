@@ -13,6 +13,9 @@
 set -eu
 
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
+
+. "$ROOT/scripts/stack/storage/maintenance.sh"
+DATABASE_ENGINE=$(sed -n 's/^WHARNEX_DATABASE_ENGINE=//p' "$ROOT/.harness/state/stack.env" 2>/dev/null | head -n 1 || true)
 KEEP_BROWSER_SESSION=1
 BACKUP=1
 
@@ -54,7 +57,9 @@ if [ "${WHARNESS_RESET_CONFIRM:-}" != "RESET WHARNEX" ]; then
   [ "$answer" = "RESET WHARNEX" ] || { printf 'reset-data: confirmation mismatch; nothing was changed.\n' >&2; exit 1; }
 fi
 
-if [ "$BACKUP" -eq 1 ] && running "$DB_CONTAINER"; then
+if [ "$BACKUP" -eq 1 ] && [ "$DATABASE_ENGINE" = sqlite ]; then
+  sqlite_reset_backup
+elif [ "$BACKUP" -eq 1 ] && running "$DB_CONTAINER"; then
   backup_dir="$HOME/wharnex-reset-backup-$(date +%Y%m%d-%H%M%S)"
   mkdir -p "$backup_dir"
   printf 'Backing up PostgreSQL to %s/postgres.sql.gz\n' "$backup_dir"
@@ -64,7 +69,9 @@ fi
 printf 'Stopping Wharnex processes\n'
 "$ROOT/scripts/stop.sh" >/dev/null 2>&1 || true
 
-if running "$DB_CONTAINER"; then
+if [ "$DATABASE_ENGINE" = sqlite ]; then
+  sqlite_reset_records
+elif running "$DB_CONTAINER"; then
   printf 'Dropping Wharnex tables\n'
   # Drop by name-space rather than a hardcoded list, so a table added later is
   # still removed instead of silently surviving a "reset".

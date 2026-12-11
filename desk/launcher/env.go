@@ -7,6 +7,8 @@ import (
 	"sort"
 	"strconv"
 	"strings"
+
+	"github.com/manoxum/wharnex/desk/launcher/runtimeenv"
 )
 
 // parseEnvFile lê KEY=VALUE (ignora comentários/linhas vazias, remove aspas simples/duplas).
@@ -52,14 +54,18 @@ var defaultPorts = map[string]string{
 // serviceDefaults são os valores quando nem o segredo nem o assistente os definem.
 func serviceDefaults(p Paths) map[string]string {
 	m := map[string]string{
-		"WHARNEX_DESK_ROOT":   p.Root,
-		"WHARNEX_DESK_DATA":   p.Data,
-		"WHARNESS_ROOT":       p.Root, // lê VERSION na raiz
-		"HARNESS_PLANNER":     "manual",
-		"HARNESS_SANDBOX":     "docker", // omissão segura; o assistente pode escolher "local" com consentimento
-		"OPENAI_MODEL":        "gpt-5.6-sol",
-		"OPENAI_BASE_URL":     "https://api.openai.com/v1",
-		"WHARNEX_DOCKER_HOST": "",
+		"WHARNEX_DESK_ROOT":      p.Root,
+		"WHARNEX_DESK_DATA":      p.Data,
+		"WHARNESS_ROOT":          p.Root, // lê VERSION na raiz
+		"HARNESS_PLANNER":        "manual",
+		"HARNESS_SANDBOX":        "docker", // omissão segura; o assistente pode escolher "local" com consentimento
+		"OPENAI_MODEL":           "gpt-5.6-sol",
+		"OPENAI_BASE_URL":        "https://api.openai.com/v1",
+		"WHARNEX_DOCKER_HOST":    "",
+		"WHARNEX_DOCKER_CONTEXT": "",
+		"WHARNEX_DOCKER_ENABLED": "true",
+		"WHARNEX_TERMINAL_SHELL": "",
+		"WHARNEX_TOOLS_DIR":      "",
 	}
 	for k, v := range defaultPorts {
 		m[k] = v
@@ -67,17 +73,21 @@ func serviceDefaults(p Paths) map[string]string {
 	return m
 }
 
-// mergedEnv: defaults < secrets.env < setup.env (o assistente tem sempre a última palavra; vazios não substituem).
+// mergedEnv: defaults < secrets.env < setup.env (o assistente tem sempre a última palavra; só os campos opcionais do runtime podem apagar overrides anteriores).
 func mergedEnv(p Paths) map[string]string {
 	merged := serviceDefaults(p)
 	for k, v := range parseEnvFile(p.Secrets) {
 		merged[k] = v
 	}
 	for k, v := range parseEnvFile(p.SetupEnv) {
-		if v != "" {
+		if v != "" || runtimeenv.Owns(k) {
 			merged[k] = v
 		}
 	}
+	if merged["HARNESS_DATABASE_URL"] == "" {
+		merged["HARNESS_DATABASE_URL"] = runtimeenv.DatabaseURL(p.Data, merged)
+	}
+	merged["WHARNEX_DATABASE_ENGINE"] = runtimeenv.DatabaseEngine(p.Data, merged)
 	// URL pública da aplicação: segue a porta do gateway quando não foi definida explicitamente.
 	if merged["WHARNEX_URL"] == "" {
 		merged["WHARNEX_URL"] = "http://127.0.0.1:" + merged["WHARNEX_PORT_GATEWAY"]
@@ -113,7 +123,7 @@ func servicesEnv(p Paths) []string {
 	for _, k := range keys {
 		env = append(env, k+"="+merged[k])
 	}
-	return env
+	return runtimeenv.Enhance(env, merged)
 }
 
 // gatewayPort devolve a porta do gateway (do ambiente mesclado; WHARNEX_DESK_URL só afeta o URL aberto).

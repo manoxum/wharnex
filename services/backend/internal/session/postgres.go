@@ -3,7 +3,6 @@ package session
 import (
 	"context"
 	"crypto/sha256"
-	"database/sql"
 	"encoding/hex"
 	"encoding/json"
 	"errors"
@@ -15,6 +14,7 @@ import (
 
 	_ "github.com/jackc/pgx/v5/stdlib"
 	"kernl.local/harness/backend/internal/domain"
+	"kernl.local/harness/backend/internal/persistence"
 )
 
 const postgresSchema = `
@@ -297,35 +297,29 @@ FROM harness_project_knowledge
 WHERE btrim(content) <> ''
 ON CONFLICT (project_path) DO NOTHING;`
 
+// NewPostgresStore remains the shipped compatibility constructor.
 func NewPostgresStore(ctx context.Context, databaseURL, legacyPath string) (*Store, error) {
-	if databaseURL == "" {
-		return nil, errors.New("PostgreSQL database URL is required")
-	}
-	db, err := sql.Open("pgx", databaseURL)
+	return NewSQLStore(ctx, databaseURL, legacyPath)
+}
+
+func NewSQLStore(ctx context.Context, databaseURL, legacyPath string) (*Store, error) {
+	db, err := persistence.OpenSession(ctx, databaseURL, postgresSchema)
 	if err != nil {
-		return nil, errors.New("open PostgreSQL session store: invalid database configuration")
-	}
-	db.SetMaxOpenConns(8)
-	db.SetMaxIdleConns(4)
-	if err := db.PingContext(ctx); err != nil {
-		db.Close()
-		return nil, errors.New("connect PostgreSQL session store: database is unavailable or rejected the credentials")
+		return nil, err
 	}
 	store := &Store{
 		db: db, path: legacyPath, items: make(map[string]domain.Session), projectTodos: make(map[string][]domain.ProjectTodo),
 		workspaceChats: make(map[string][]domain.WorkspaceChat), workspaceChatItems: make(map[string][]domain.WorkspaceChatItem),
 	}
-	if _, err := db.ExecContext(ctx, postgresSchema); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("initialize PostgreSQL session schema: %w", err)
-	}
 	if err := ensureUnifiedTaskLedgerIndexes(ctx, db); err != nil {
 		db.Close()
 		return nil, err
 	}
-	if err := ensureOperationalLogSchema(ctx, db); err != nil {
-		db.Close()
-		return nil, err
+	if !persistence.IsSQLite(databaseURL) {
+		if err := ensureOperationalLogSchema(ctx, db); err != nil {
+			db.Close()
+			return nil, err
+		}
 	}
 	if err := store.migrateLegacySnapshot(ctx, legacyPath); err != nil {
 		db.Close()

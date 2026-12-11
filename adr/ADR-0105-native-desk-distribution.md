@@ -43,3 +43,19 @@ the same instance outside Docker. It was migrated from the standalone
   split by concern.
 - Host-only limitations of the native mode (no Docker-stack self-evolution, no
   `terminald`/`hostpty` bridge helpers) are documented in `desk/README.md`.
+
+## Windows terminal and runtime configuration amendment — 2026-12-08
+
+Native Windows human terminals use ConPTY with Git Bash, selected automatically
+from Git for Windows or explicitly through the native settings surface. Linux
+keeps its existing PTY implementation. No WSL path translation or new host-direct
+planner authority is introduced. Optional Docker configuration and diagnostics
+remain available after first setup. A successful daemon probe controls Docker
+navigation visibility independently from the selected execution sandbox.
+
+## Embedded storage amendment — 2026-12-08
+
+ADR-0106 replaces the PostgreSQL process in new native installations with embedded
+SQLite. Existing clusters are retained in compatibility mode until verified offline
+migration. The launcher selects required dependencies and supervisor processes for
+the chosen engine; the migration/backup tool is packaged on both platforms.

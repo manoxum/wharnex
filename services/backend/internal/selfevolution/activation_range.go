@@ -2,6 +2,7 @@ package selfevolution
 
 import (
 	"fmt"
+	"kernl.local/harness/backend/internal/selfevolution/activation"
 	"os/exec"
 	"strings"
 )
@@ -28,7 +29,7 @@ func (m *Manager) WidenActivationImpacts(tx Transaction) (Transaction, error) {
 		return tx, fmt.Errorf("list host changes since %s: %w", tx.PreTransactionSHA, err)
 	}
 	paths := strings.Fields(strings.TrimSpace(string(output)))
-	widened := mergeActivationImpacts(tx.ActivationImpacts, impactsForPaths(paths))
+	widened := activation.Merge(tx.ActivationImpacts, activation.FromPaths(paths))
 	if len(widened) == len(tx.ActivationImpacts) {
 		return tx, nil
 	}
@@ -36,7 +37,7 @@ func (m *Manager) WidenActivationImpacts(tx Transaction) (Transaction, error) {
 	if err != nil {
 		return tx, err
 	}
-	metadata.ActivationImpacts = mergeActivationImpacts(metadata.ActivationImpacts, widened)
+	metadata.ActivationImpacts = activation.Merge(metadata.ActivationImpacts, widened)
 	if err := tx.saveMetadata(metadata); err != nil {
 		return tx, err
 	}

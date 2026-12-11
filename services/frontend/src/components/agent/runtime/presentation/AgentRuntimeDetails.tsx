@@ -22,7 +22,7 @@ type Props = {
 function Row({ label, children }: { label: string; children: React.ReactNode }) {
   return <div className="grid min-w-0 grid-cols-[minmax(4rem,.65fr)_minmax(0,1.35fr)] items-start gap-x-2 border-b border-[var(--theme-border-soft)] py-2.5 last:border-b-0">
     <dt className="text-whx-caption leading-4 text-[var(--theme-text-muted)]">{label}</dt>
-    <dd className="m-0 min-w-0 whitespace-normal [overflow-wrap:anywhere] select-text font-mono text-whx-label leading-4 text-[var(--theme-text-soft)]">{children}</dd>
+    <dd className="m-0 min-w-0 whitespace-normal [overflow-wrap:anywhere] select-text font-mono text-whx-body leading-4 text-[var(--theme-text-soft)]">{children}</dd>
   </div>
 }
 

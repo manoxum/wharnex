@@ -115,3 +115,64 @@ Writing a CSS file at all is the fallback — styling expressible as Tailwind
 utilities belongs on the component.
 
 Every linked project root also has an engine-owned `/VERSION` file. Wharnex creates it when missing and is the sole writer; planner patches must never target it. The canonical stored form is four numeric components prefixed by `v` (`vA.B.C.D`).
+
+## Backend domain extraction — 2026-12-08
+
+`selfevolution/activation` owns pure patch/path-to-runtime-component
+classification; transaction orchestration calls its named API. Terminal runtime
+subdomains and history changes activate the durable terminal sidecar as well as
+the backend, including paths reported with Windows separators.
+
+`uitesting/httpapi/exchangequeue` owns pending issued exchange storage and
+consume-once restart recovery. HTTP routes compose that API without moving
+request decoding, browser authority or credentials into the storage package.
+The persisted JSON and filenames remain compatible. ADR-0107 governs the
+remaining incremental package extractions.
+
+HTTP transport composes browser-task lifecycle, Git, bounded event/PTY streams,
+paired remote Desktop controls and knowledge through their own route entry
+points. HTTP response envelopes, request observation, origin policy, snapshot
+validators and preview headers stay in their owning transport subdomains.
+Pairing authorization remains outside the composed routes. Moving controls to a
+lazy tool's final toolbar must preserve their React identity and open menus;
+the shared panel chrome moves one stable portal host instead of remounting it.
+Primary tool canvases and task canvases do not use supporting-panel overlays.
+
+### Sandbox runtime domains
+
+`internal/sandbox/contracts` owns workspace and human-terminal contracts and
+the shared containment check. `hostshell` prepares native commands and scoped
+history; `ptybridge` owns the sidecar connection, generation and ephemeral
+replay. `workspacecopy` builds the isolated source tree; `filecopy` enforces
+the bounded dependency-copy boundary; `godependencies` owns offline module
+inventory, hydration and private-cache merging. Runner composition remains in
+`sandbox`; dependency acquisition and human PTY authority remain separate.
+
+`terminalcontainers` owns transient Docker-terminal reclamation and ownership
+proofs; it cannot delete the durable Compose sidecar. `app/executionbase` owns
+archive evidence and missing-file hydration for immutable request execution.
+The application resolves session/plan metadata before calling that narrow API.
+
+`app/executionqueue` owns per-project FIFO admission, capacity and cancellation,
+including queue lifecycle reporting through its event-sink port. It schedules
+Agent work without receiving a runner, planner or policy implementation. The
+application revalidates session/approval state after obtaining a slot.
+
+`repositoryhistory` owns commit/ref/file/delta queries; `requestsnapshot` owns
+immutable request-base captures and anchors. `patchreplay` computes exact replay
+patches through a tree-merger port composed by sandbox. The existing structured
+conflict and unsupported-Git fallback contracts remain at that composition.
+
+`app/gitremote` composes ordinary local Git operations through a host transport
+port for socket and credential-owned release operations. Command startup wires
+`gitops/hostbridge.Transport`; application orchestration neither opens a socket
+nor resolves credentials. A configured bridge failure never retries locally.
+
+### Shared appearance contract
+
+`services/shared/appearance` owns the pure primary-fill and foreground resolver
+used by the Desktop frontend and native bootstrap/setup. It imports no service,
+transport or runtime concerns. Desk staging includes this same module, keeping
+colour decisions consistent without a frontend build at installation time. The
+frontend image receives this narrow source directory as a named build context;
+frontend/Desktop build fingerprints and the source fingerprint include it.

@@ -1,3 +1,4 @@
+import { NativeRuntimeSettings } from '../runtime'
 import { useEffect, useState } from 'react'
 import { translate as uiText } from '../../../../lib/workspace/localization'
 import { loadProjectOpeningPreference, saveProjectOpeningPreference, subscribeProjectOpeningPreference, type ProjectOpeningPreference } from '../../../../lib/workspace/preferences/projectOpening'
@@ -31,5 +32,6 @@ export function WorkspaceSettings({ directory, onDirectory, canBrowse, onBrowse,
         </div>
       </SettingsRow>
     </SettingsGroup>
+    <NativeRuntimeSettings/>
   </SettingsPage>
 }

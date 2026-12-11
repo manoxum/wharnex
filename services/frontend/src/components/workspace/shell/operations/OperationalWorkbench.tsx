@@ -10,8 +10,9 @@ import { useOperationalTab, type OperationalTab } from './useOperationalTab'
 import { registerStatusOutlet } from './statusOutlet'
 import { useUtilityPanel } from './useUtilityPanel'
 import { publishUtilityState, subscribeUtilitySelection } from './utilityNavigation'
+import { useCodeProblems } from './diagnostics'
 
-const Problems = lazy(() => import('../../../execution/history/ExecutionErrorsDrawer').then(m => ({ default: m.ExecutionErrorsDrawer })))
+const Problems = lazy(() => import('./diagnostics/ProblemsPane').then(m => ({ default: m.ProblemsPane })))
 const Output = lazy(() => import('./OperationalOutput').then(m => ({ default: m.OperationalOutput })))
 const TOOLS: { id: OperationalTab; label: string }[] = [{ id: 'terminal', label: 'Terminal' }, { id: 'problems', label: 'Problemas' }, { id: 'output', label: 'Saída de execução' }]
 
@@ -21,8 +22,10 @@ export function OperationalWorkbench({ session, chats, activeChatId, events, vis
   runRequestId?: number; terminalActivation?: number; terminal: (active: boolean) => ReactNode
 }) {
   const { tab, select, visited } = useOperationalTab(session.project_path, runRequestId, terminalActivation)
-  const [problemCount, setProblemCount] = useState<number | null>(null)
-  useEffect(() => setProblemCount(null), [session.id])
+  const [executionProblemCount, setExecutionProblemCount] = useState<number | null>(null)
+  const codeProblems = useCodeProblems(session.project_path)
+  const problemCount = executionProblemCount === null ? (codeProblems.length || null) : executionProblemCount + codeProblems.length
+  useEffect(() => setExecutionProblemCount(null), [session.id])
   const panel = useUtilityPanel({ projectPath: session.project_path, visible, tab, problemCount, height, onHeight, onOpen, onClose })
   useEffect(() => subscribeUtilitySelection(next => { select(next); panel.expand() }), [select, panel.expand])
   useEffect(() => { publishUtilityState({ tool: tab, visible: panel.expanded, problems: problemCount || 0 }) }, [tab, panel.expanded, problemCount])
@@ -55,7 +58,7 @@ export function OperationalWorkbench({ session, chats, activeChatId, events, vis
       {panel.expanded && <IconButton label={panel.maximized ? 'Restaurar painel inferior' : 'Ampliar painel inferior'} icon={panel.maximized ? 'collapse' : 'monitor'} className="!size-6 !min-h-6" aria-pressed={panel.maximized} onClick={panel.toggleMaximize}/>}
     </div>
     <div id="operational-terminal-pane" role="tabpanel" aria-labelledby="operational-terminal-tab" className={`min-h-0 flex-1 flex-col [&>.terminal-workspace]:!min-h-0 ${panel.expanded && tab === 'terminal' ? 'flex' : 'hidden'}`}>{terminal(panel.expanded && tab === 'terminal')}</div>
-    {visited.has('problems') && <div id="operational-problems-pane" role="tabpanel" aria-labelledby="operational-problems-tab" className={`min-h-0 flex-1 flex-col overflow-auto ${panel.expanded && tab === 'problems' ? 'flex' : 'hidden'}`}><Suspense fallback={<ContentSkeleton label="A abrir painel" rows={3}/>}><Problems chats={chats} currentSession={session} activeChatId={activeChatId} onClose={panel.collapse} onSummary={setProblemCount} embedded/></Suspense></div>}
+    {visited.has('problems') && <div id="operational-problems-pane" role="tabpanel" aria-labelledby="operational-problems-tab" className={`min-h-0 flex-1 flex-col overflow-auto ${panel.expanded && tab === 'problems' ? 'flex' : 'hidden'}`}><Suspense fallback={<ContentSkeleton label="A abrir painel" rows={3}/>}><Problems chats={chats} currentSession={session} activeChatId={activeChatId} onClose={panel.collapse} onSummary={setExecutionProblemCount} codeProblems={codeProblems} executionCount={executionProblemCount}/></Suspense></div>}
     {visited.has('output') && <div id="operational-output-pane" role="tabpanel" aria-labelledby="operational-output-tab" className={`min-h-0 flex-1 overflow-auto ${panel.expanded && tab === 'output' ? 'block' : 'hidden'}`}><Suspense fallback={<ContentSkeleton label="A abrir painel" rows={3}/>}><Output session={session} events={events} active={panel.expanded && tab === 'output'}/></Suspense></div>}
   </section>
 }

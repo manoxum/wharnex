@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"errors"
 	"html/template"
+	"kernl.local/harness/backend/internal/uitesting/httpapi/exchangequeue"
 	"net/http"
 	"strings"
 
@@ -72,7 +73,7 @@ func (h *Routes) guideRequest(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, err)
 		return
 	}
-	h.pending.put(request.Manifest, exchange.ActionRules{}, request.Guide)
+	h.pending.Put(request.Manifest, exchange.ActionRules{}, request.Guide)
 	writeExchangeRequest(w, request)
 }
 
@@ -85,13 +86,13 @@ func (h *Routes) guideAnswer(w http.ResponseWriter, r *http.Request) {
 	if !ok || !decodeBody(w, r, 8<<20, &input) {
 		return
 	}
-	pending, found := h.pending.take(pendingKey(task.TaskID, "guide", 0))
+	pending, found := h.pending.Take(exchangequeue.Key(task.TaskID, "guide", 0))
 	bundle, err := base64.StdEncoding.DecodeString(strings.TrimSpace(input.BundleBase64))
 	if !found || err != nil {
 		writeErr(w, 409, errors.New("UI guide answer has no matching request"))
 		return
 	}
-	result, err := exchange.ParseGuideAnswer(strings.TrimSpace(input.Filename), bundle, pending.Manifest, pending.guideBinding())
+	result, err := exchange.ParseGuideAnswer(strings.TrimSpace(input.Filename), bundle, pending.Manifest, pending.GuideBinding())
 	if err != nil {
 		writeErr(w, 400, err)
 		return

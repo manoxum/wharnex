@@ -1,3 +1,4 @@
+import { useNativeDockerAvailable } from '../../../../lib/desktop/native-runtime'
 import { useNavigationWidth } from './useNavigationWidth'
 import { translate as uiText } from '../../../../lib/workspace/localization'
 import { selectUtility, useUtilityState } from '../operations/utilityNavigation'
@@ -32,14 +33,16 @@ export function WorkspaceNavigation({ side, tools, moreTools, pinnedTools, drawe
   onSettings?: () => void
   onMoveTool?: (tool: WorkspaceTool, side: WorkspaceRailSide | 'more', before?: WorkspaceTool, pinned?: boolean) => void
 }) {
+  const dockerAvailable = useNativeDockerAvailable()
+  const allowed = (tool: WorkspaceTool) => tool !== 'docker' || dockerAvailable
   const utility = useUtilityState()
   const navigation = useNavigationWidth()
   const labelsExpanded = !navigation.collapsed
   const named = deskLabelsVisible && side === 'left'
   const primary = new Set<WorkspaceTool>(['tasks', 'project', 'git', 'knowledge', 'library', 'cli-accounts', 'docker'])
   const operationalOnly = new Set<WorkspaceTool>(['terminal', 'problems', 'output', 'errors'])
-  const pinned = [...new Set(pinnedTools)].filter(tool => !operationalOnly.has(tool))
-  const navigableTools = [...new Set([...tools, ...(side === 'left' ? moreTools || [] : [])])].filter(tool => !operationalOnly.has(tool) && !pinned.includes(tool))
+  const pinned = [...new Set(pinnedTools)].filter(tool => allowed(tool) && !operationalOnly.has(tool))
+  const navigableTools = [...new Set([...tools, ...(side === 'left' ? moreTools || [] : [])])].filter(tool => allowed(tool) && !operationalOnly.has(tool) && !pinned.includes(tool))
   const advanced = named ? navigableTools.filter(tool => moreTools ? moreTools.includes(tool) : !primary.has(tool)) : []
   function drop(event: DragEvent, before?: WorkspaceTool, pinned = false, destination: WorkspaceRailSide | 'more' = side) {
     if (!onMoveTool) return

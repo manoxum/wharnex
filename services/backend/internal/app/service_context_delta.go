@@ -9,7 +9,8 @@ import (
 
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/projectknowledge"
-	"kernl.local/harness/backend/internal/sandbox"
+
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 )
 
 const (
@@ -76,7 +77,7 @@ func (s *Service) computeContextDelta(ctx context.Context, item domain.Session, 
 	if delta.BaseCommit != "" && delta.CurrentCommit != "" {
 		probeCtx, cancel := context.WithTimeout(ctx, contextDeltaProbeTimeout)
 		defer cancel()
-		if files, err := sandbox.DiffBetween(probeCtx, item.ProjectPath, delta.BaseCommit, delta.CurrentCommit); err == nil {
+		if files, err := repositoryhistory.DiffBetween(probeCtx, item.ProjectPath, delta.BaseCommit, delta.CurrentCommit); err == nil {
 			delta.Source = domain.ContextDeltaSourceGit
 			delta.Files, delta.Truncated = boundedDeltaFiles(files)
 			delta.Unchanged = len(delta.Files) == 0 && !delta.Truncated
@@ -94,9 +95,9 @@ func (s *Service) computeContextDelta(ctx context.Context, item domain.Session, 
 	// planner two opaque fingerprints and letting it guess what moved.
 	if changed, complete := requestSnapshotDelta(item, delta.BaseRequestID, delta.BaseManifestSHA256, delta.CurrentManifestSHA); complete {
 		delta.Source = domain.ContextDeltaSourceManifest
-		files := make([]sandbox.DeltaFile, 0, len(changed))
+		files := make([]repositoryhistory.DeltaFile, 0, len(changed))
 		for _, path := range changed {
-			files = append(files, sandbox.DeltaFile{Path: path, Status: "changed"})
+			files = append(files, repositoryhistory.DeltaFile{Path: path, Status: "changed"})
 		}
 		delta.Files, delta.Truncated = boundedDeltaFiles(files)
 		delta.Unchanged = len(delta.Files) == 0 && !delta.Truncated
@@ -112,7 +113,7 @@ func (s *Service) computeContextDelta(ctx context.Context, item domain.Session, 
 // reason given for the missing content invites the planner to assume the
 // changes were cosmetic.
 func (s *Service) attachDeltaPatch(ctx context.Context, projectPath string, delta *domain.ContextDelta) {
-	patch, ok, err := sandbox.DiffPatchBetween(ctx, projectPath, delta.BaseCommit, delta.CurrentCommit, maxContextDeltaPatchBytes, []string{projectknowledge.DirectoryName})
+	patch, ok, err := repositoryhistory.DiffPatchBetween(ctx, projectPath, delta.BaseCommit, delta.CurrentCommit, maxContextDeltaPatchBytes, []string{projectknowledge.DirectoryName})
 	switch {
 	case err != nil:
 		delta.PatchOmittedReason = "diff could not be produced: " + truncateRepairText(err.Error(), 400)
@@ -123,7 +124,7 @@ func (s *Service) attachDeltaPatch(ctx context.Context, projectPath string, delt
 	}
 }
 
-func boundedDeltaFiles(files []sandbox.DeltaFile) ([]domain.ContextDeltaFile, bool) {
+func boundedDeltaFiles(files []repositoryhistory.DeltaFile) ([]domain.ContextDeltaFile, bool) {
 	sort.Slice(files, func(i, j int) bool { return files[i].Path < files[j].Path })
 	truncated := len(files) > maxContextDeltaFiles
 	if truncated {

@@ -1,13 +1,14 @@
+import { registerNativeRuntimeIPC } from '../../native-runtime/index.mjs'
 import * as electron from 'electron'
 import { randomUUID } from 'node:crypto'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
 import { createProjectWindowOpening, projectWindowToReplace } from './open-project.mjs'
 import { canonicalProjectPath } from './project-window-registry.mjs'
-import { systemLanguages, systemAccentColor, observeSystemAccent } from '../appearance/index.mjs'
+import { systemLanguages, readSystemAccent, observeSystemAccent } from '../appearance/index.mjs'
 import { desktopWindowTitle } from '../../identity/desktop-identity.mjs'
 
-const { app, BrowserWindow, dialog, screen, shell, systemPreferences } = electron
+const { app, BrowserWindow, dialog, screen, shell, systemPreferences, nativeTheme } = electron
 
 export function registerWindowIPC({
   ipcMain, trustedSender, desktopWindows, acquireProjectForWindow,
@@ -15,8 +16,9 @@ export function registerWindowIPC({
   normalizedWorkspaceSurface, desktopWindowAtScreenPoint, sendToWindowState,
   desktopWindowClose, DESKTOP_INSTANCE,
 }) {
+  registerNativeRuntimeIPC({ ipcMain, trustedSender })
   const projectWindows = createProjectWindowOpening({ desktopWindows, createWindow, acquireProjectForWindow, releaseProjectForWindow, sendToWindowState })
-  observeSystemAccent(systemPreferences, desktopWindows)
+  observeSystemAccent(systemPreferences, desktopWindows, { app, nativeTheme })
   ipcMain.handle('wharness:projects:pick-directory', async (event, request) => {
     const windowState = trustedSender(event)
     const requestedDefaultPath = typeof request?.defaultPath === 'string' && path.isAbsolute(request.defaultPath) ? request.defaultPath : undefined
@@ -65,9 +67,9 @@ export function registerWindowIPC({
     const windowState = trustedSender(event)
     return { windowId: windowState.id, projects: [...windowState.projects] }
   })
-  ipcMain.handle('wharness:windows:info', (event) => {
+  ipcMain.handle('wharness:windows:info', async (event) => {
     const windowState = trustedSender(event)
-    return { windowId: windowState.id, windowCount: desktopWindows.size, maximized: windowState.window.isMaximized(), systemLanguages: systemLanguages(app), systemAccent: systemAccentColor(systemPreferences) }
+    return { windowId: windowState.id, windowCount: desktopWindows.size, maximized: windowState.window.isMaximized(), systemLanguages: systemLanguages(app), systemAccent: await readSystemAccent(systemPreferences) }
   })
   ipcMain.handle('wharness:windows:recovery', (event) => {
     const windowState = trustedSender(event)

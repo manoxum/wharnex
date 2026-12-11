@@ -14,6 +14,7 @@ import (
 	"kernl.local/harness/backend/internal/planner"
 	"kernl.local/harness/backend/internal/protocol"
 	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 )
 
 // integrationBranchName is the Git branch Wharnex creates inside a
@@ -375,7 +376,7 @@ func (s *Service) deleteSubmoduleIntegrationBranches(ctx context.Context, sessio
 // it was measured in has moved on.
 func (s *Service) accumulateConflictPaths(ctx context.Context, item domain.Session, repoPath, failedPlanID string, conflict *sandbox.MergeConflictError, paths []string, continuing bool) ([]string, map[string]domain.ConflictPathSource, []string) {
 	candidateSHA := conflict.Branch
-	if resolved, err := sandbox.ResolveRef(ctx, repoPath, conflict.Branch); err == nil && resolved != "" {
+	if resolved, err := repositoryhistory.ResolveRef(ctx, repoPath, conflict.Branch); err == nil && resolved != "" {
 		candidateSHA = resolved
 	}
 	sources := make(map[string]domain.ConflictPathSource, len(paths))
@@ -463,18 +464,18 @@ func (s *Service) prepareConflictResolutionFromMerge(ctx context.Context, sessio
 	files := make([]conflictCapsuleFile, 0, len(paths))
 	for _, path := range paths {
 		source := sources[path]
-		base, baseExists, err := sandbox.ReadFileAtRef(ctx, repoPath, source.MergeBaseSHA, path)
+		base, baseExists, err := repositoryhistory.ReadFileAtRef(ctx, repoPath, source.MergeBaseSHA, path)
 		if err != nil {
 			return item, fmt.Errorf("read merge-base content for %s: %w", path, err)
 		}
 		// CURRENT is always the host as it is now, for every path: there is one
 		// host, and a carried path's own older host SHA would show the resolver
 		// content that has since moved.
-		current, currentExists, err := sandbox.ReadFileAtRef(ctx, repoPath, conflict.HostSHA, path)
+		current, currentExists, err := repositoryhistory.ReadFileAtRef(ctx, repoPath, conflict.HostSHA, path)
 		if err != nil {
 			return item, fmt.Errorf("read host content for %s: %w", path, err)
 		}
-		result, resultExists, err := sandbox.ReadFileAtRef(ctx, repoPath, source.CandidateSHA, path)
+		result, resultExists, err := repositoryhistory.ReadFileAtRef(ctx, repoPath, source.CandidateSHA, path)
 		if err != nil {
 			return item, fmt.Errorf("read candidate content for %s: %w", path, err)
 		}

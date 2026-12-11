@@ -28,10 +28,19 @@ import (
 	"kernl.local/harness/backend/internal/session"
 	"kernl.local/harness/backend/internal/transport/httpapi/automationholds"
 	monitorhttp "kernl.local/harness/backend/internal/transport/httpapi/browsermonitor"
+	"kernl.local/harness/backend/internal/transport/httpapi/browsertasks"
+	gitapi "kernl.local/harness/backend/internal/transport/httpapi/git"
+	"kernl.local/harness/backend/internal/transport/httpapi/knowledge"
+	"kernl.local/harness/backend/internal/transport/httpapi/observability"
+	"kernl.local/harness/backend/internal/transport/httpapi/originpolicy"
 	"kernl.local/harness/backend/internal/transport/httpapi/postintegration"
+	"kernl.local/harness/backend/internal/transport/httpapi/previews"
 	"kernl.local/harness/backend/internal/transport/httpapi/projectlaunch"
 	"kernl.local/harness/backend/internal/transport/httpapi/readcache"
+	"kernl.local/harness/backend/internal/transport/httpapi/remotedesk"
+	"kernl.local/harness/backend/internal/transport/httpapi/response"
 	"kernl.local/harness/backend/internal/transport/httpapi/settings"
+	"kernl.local/harness/backend/internal/transport/httpapi/streams"
 	"kernl.local/harness/backend/internal/transport/httpapi/taskclaim"
 	"kernl.local/harness/backend/internal/transport/httpapi/workspaceediting"
 	"kernl.local/harness/backend/internal/transport/httpapi/workspacetranscript"
@@ -39,18 +48,19 @@ import (
 	"kernl.local/harness/backend/internal/utility"
 )
 
+const TraceHeader = observability.TraceHeader
+
 type API struct {
-	service      *app.Service
-	store        *session.Store
-	bus          *audit.Bus
-	cfg          config.Config
-	pairingStore *pairing.Store
-	gitHub       *gitlive.Hub
-	overviews    *readcache.Cache
+	service   *app.Service
+	store     *session.Store
+	bus       *audit.Bus
+	cfg       config.Config
+	gitHub    *gitlive.Hub
+	overviews *readcache.Cache
 }
 
 func New(service *app.Service, store *session.Store, bus *audit.Bus, cfg config.Config) http.Handler {
-	a := &API{service: service, store: store, bus: bus, cfg: cfg, pairingStore: pairing.NewStore(filepath.Join(filepath.Dir(cfg.StateFile), "remote-pairing.json")), overviews: readcache.New(overviewCacheTTL)}
+	a := &API{service: service, store: store, bus: bus, cfg: cfg, overviews: readcache.New(gitapi.OverviewCacheTTL)}
 	a.gitHub = gitlive.NewHub(3*time.Second, gitlive.Snapshot, func(sessionID string) {
 		a.overviews.Invalidate(sessionID)
 		bus.Publish(sessionID, "git.changed", map[string]any{})
@@ -80,7 +90,9 @@ func New(service *app.Service, store *session.Store, bus *audit.Bus, cfg config.
 	mux.HandleFunc("POST /api/tunnel/test", a.testTunnel)
 	mux.HandleFunc("POST /api/tunnel/connections", a.connectTunnelProvider)
 	mux.HandleFunc("DELETE /api/tunnel/connections/{credential_ref}", a.disconnectTunnelProvider)
-	a.registerRemoteWorkspaceRoutes(mux)
+	remoteRoutes := remotedesk.New(service, store, pairing.NewStore(filepath.Join(filepath.Dir(cfg.StateFile), "remote-pairing.json")), a.tunnelStatus)
+	remoteRoutes.Register(mux)
+	knowledge.Register(mux, service, store, bus)
 	mux.HandleFunc("GET /api/remote-storage-config", a.remoteStorageConfig)
 	mux.HandleFunc("PUT /api/remote-storage-config", a.updateRemoteStorageConfig)
 	mux.HandleFunc("GET /api/remote-storage/providers", a.remoteStorageProviders)
@@ -115,28 +127,9 @@ func New(service *app.Service, store *session.Store, bus *audit.Bus, cfg config.
 	mux.HandleFunc("PUT /api/workspace-chats/{id}/items", a.replaceWorkspaceChatItems)
 	mux.HandleFunc("POST /api/workspace-chats/{id}/items", workspacetranscript.Append(a.service))
 	// Durable ChatGPT browser-agent scheduler. Electron is a lease-based
-	// executor; PostgreSQL remains authoritative across Desktop restarts.
-	mux.HandleFunc("GET /api/chat-agent/provider", a.chatAgentProviderState)
-	mux.HandleFunc("PUT /api/chat-agent/provider", a.updateChatAgentProviderState)
-	mux.HandleFunc("POST /api/chat-agent/provider/rate-limit", a.recordChatAgentRateLimit)
-	mux.HandleFunc("POST /api/chat-agent/provider/valid-bundle", a.recordChatAgentValidBundle)
-	mux.HandleFunc("GET /api/tasks", a.listUnifiedTasks)
-	mux.HandleFunc("POST /api/chat-agent/tasks", a.enqueueChatAgentTask)
-	mux.HandleFunc("GET /api/chat-agent/tasks", a.listChatAgentTasks)
-	mux.HandleFunc("GET /api/chat-agent/tasks/summary", a.chatAgentTaskSummary)
+	// executor; the configured durable store survives Desktop restarts.
+	browsertasks.Register(mux, store, service)
 	taskclaim.Register(mux, store, holds, holdCatalog)
-	mux.HandleFunc("POST /api/chat-agent/tasks/{id}/assign", a.assignChatAgentTask)
-	mux.HandleFunc("POST /api/chat-agent/tasks/cancel-lineage", a.cancelChatAgentLineage)
-	mux.HandleFunc("POST /api/chat-agent/tasks/{id}/start", a.startChatAgentTask)
-	mux.HandleFunc("POST /api/chat-agent/tasks/{id}/heartbeat", a.heartbeatChatAgentTask)
-	mux.HandleFunc("POST /api/chat-agent/tasks/{id}/checkpoint", a.checkpointChatAgentTask)
-	mux.HandleFunc("POST /api/chat-agent/tasks/{id}/wait", a.waitChatAgentTask)
-	mux.HandleFunc("POST /api/chat-agent/tasks/{id}/complete", a.completeChatAgentTask)
-	mux.HandleFunc("POST /api/chat-agent/tasks/{id}/fail", a.failChatAgentTask)
-	mux.HandleFunc("POST /api/chat-agent/tasks/{id}/attention", a.attentionChatAgentTask)
-	mux.HandleFunc("POST /api/chat-agent/tasks/{id}/events", a.recordChatAgentTaskEvent)
-	mux.HandleFunc("GET /api/chat-agent/tasks/{id}/events", a.listChatAgentTaskEventsByTask)
-	mux.HandleFunc("GET /api/chat-agent/tasks/events", a.listChatAgentTaskEventsByRequest)
 	mux.HandleFunc("GET /api/storage", a.storage)
 	mux.HandleFunc("POST /api/storage/prune", a.pruneStorage)
 	mux.HandleFunc("DELETE /api/storage", a.clearStorage)
@@ -151,7 +144,6 @@ func New(service *app.Service, store *session.Store, bus *audit.Bus, cfg config.
 	mux.HandleFunc("PUT /api/sessions/{id}/reasoning-effort", a.reasoningEffort)
 	mux.HandleFunc("PUT /api/sessions/{id}/context-mode", a.contextMode)
 	mux.HandleFunc("PUT /api/sessions/{id}/chat-transport-mode", a.chatTransportMode)
-	mux.HandleFunc("PUT /api/sessions/{id}/knowledge-sharing", a.knowledgeSharing)
 	mux.HandleFunc("PUT /api/sessions/{id}/chat-id", a.chatID)
 	mux.HandleFunc("POST /api/sessions/{id}/archive", a.archiveChat)
 	mux.HandleFunc("POST /api/sessions/{id}/restore", a.restoreChat)
@@ -192,17 +184,8 @@ func New(service *app.Service, store *session.Store, bus *audit.Bus, cfg config.
 	mux.HandleFunc("POST /api/sessions/{id}/self-evolution/evidence/resolve", a.selfEvolutionResolveEvidence)
 	mux.HandleFunc("GET /api/self-evolution/block", a.selfEvolutionBlock)
 	mux.HandleFunc("POST /api/self-evolution/block/release", a.releaseSelfEvolutionBlock)
-	mux.HandleFunc("GET /api/sessions/{id}/events", a.events)
 	mux.HandleFunc("GET /api/sessions/{id}/events/history", a.eventHistory)
 	mux.HandleFunc("GET /api/sessions/{id}/execution-errors", a.executionErrors)
-	mux.HandleFunc("GET /api/sessions/{id}/knowledge", a.projectKnowledge)
-	mux.HandleFunc("GET /api/sessions/{id}/knowledge/catalog", a.knowledgeCatalog)
-	mux.HandleFunc("POST /api/sessions/{id}/knowledge/export", a.knowledgeExport)
-	mux.HandleFunc("POST /api/sessions/{id}/knowledge/import", a.knowledgeImport)
-	mux.HandleFunc("POST /api/sessions/{id}/knowledge/clear", a.knowledgeClear)
-	mux.HandleFunc("POST /api/sessions/{id}/knowledge/adopt-legacy-files", a.knowledgeAdoptLegacyFiles)
-	mux.HandleFunc("POST /api/sessions/{id}/knowledge/consolidate", a.knowledgeConsolidate)
-	mux.HandleFunc("GET /api/sessions/{id}/requests/{request_id}/knowledge", a.requestKnowledge)
 	mux.HandleFunc("GET /api/sessions/{id}/requests/{request_id}/continuation", a.requestContinuation)
 	mux.HandleFunc("GET /api/sessions/{id}/todos", a.projectTodos)
 	mux.HandleFunc("POST /api/sessions/{id}/todos", a.createProjectTodo)
@@ -242,11 +225,6 @@ func New(service *app.Service, store *session.Store, bus *audit.Bus, cfg config.
 	a.registerCLIRoutes(mux)
 	mux.HandleFunc("POST /api/sessions/{id}/translate-markdown", a.translateMarkdown)
 	mux.HandleFunc("POST /api/sessions/{id}/terminal", a.terminal)
-	mux.HandleFunc("POST /api/sessions/{id}/terminal/sessions", a.openInteractiveTerminal)
-	mux.HandleFunc("GET /api/sessions/{id}/terminal/sessions/{terminal_id}/events", a.interactiveTerminalEvents)
-	mux.HandleFunc("POST /api/sessions/{id}/terminal/sessions/{terminal_id}/input", a.interactiveTerminalInput)
-	mux.HandleFunc("POST /api/sessions/{id}/terminal/sessions/{terminal_id}/resize", a.interactiveTerminalResize)
-	mux.HandleFunc("DELETE /api/sessions/{id}/terminal/sessions/{terminal_id}", a.closeInteractiveTerminal)
 	mux.HandleFunc("GET /api/sessions/{id}/docker", a.dockerOverview)
 	mux.HandleFunc("GET /api/sessions/{id}/docker/containers/{container_id}/logs", a.dockerContainerLogs)
 	mux.HandleFunc("POST /api/sessions/{id}/docker/containers/{container_id}/{action}", a.dockerContainerAction)
@@ -254,24 +232,11 @@ func New(service *app.Service, store *session.Store, bus *audit.Bus, cfg config.
 	mux.HandleFunc("POST /api/sessions/{id}/docker/compose/{project}/redeploy", a.dockerComposeRedeploy)
 	mux.HandleFunc("POST /api/sessions/{id}/docker/resources/{kind}/{name}/remove", a.dockerResourceRemove)
 	mux.HandleFunc("POST /api/sessions/{id}/terminal/reset", a.resetTerminal)
-	a.registerGitRoutes(mux)
+	gitapi.Register(mux, service, a.overviews)
+	streams.Register(mux, service, store, bus, cfg, a.gitHub)
 	a.registerConflictRoutes(mux)
 	a.registerOperationalLogRoutes(mux)
-	return cors(a.remotePairingAuth(requestLog(readcache.InvalidateOnMutation(a.overviews, conditionalGET(mux)))), allowedOrigins(cfg.FrontendOrigin))
-}
-
-// allowedOrigins is the fixed localhost/127.0.0.1:5173 pair every checkout
-// accepted historically, plus this instance's own configured frontend origin
-// (HARNESS_FRONTEND_ORIGIN) — needed because two checkouts of this repo can
-// each run their frontend on a different loopback port to stay isolated.
-func allowedOrigins(configured string) []string {
-	origins := []string{"http://localhost:5173", "http://127.0.0.1:5173"}
-	for _, origin := range origins {
-		if origin == configured {
-			return origins
-		}
-	}
-	return append(origins, configured)
+	return originpolicy.CORS(remoteRoutes.Authenticate(observability.RequestLog(readcache.InvalidateOnMutation(a.overviews, readcache.ConditionalGET(mux)))), originpolicy.AllowedOrigins(cfg.FrontendOrigin))
 }
 
 func (a *API) health(w http.ResponseWriter, _ *http.Request) {
@@ -779,7 +744,7 @@ func (a *API) artifactEntry(w http.ResponseWriter, r *http.Request) {
 		contentType = http.DetectContentType(data)
 	}
 	w.Header().Set("Content-Type", contentType)
-	applyPreviewSecurityHeaders(w, contentType)
+	previews.ApplySecurityHeaders(w, contentType)
 	http.ServeContent(w, r, name, time.Time{}, bytes.NewReader(data))
 }
 
@@ -1040,21 +1005,6 @@ func (a *API) chatTransportMode(w http.ResponseWriter, r *http.Request) {
 	item, err := a.service.SetChatTransportMode(r.PathValue("id"), body.ChatTransportMode)
 	if err != nil {
 		writeError(w, http.StatusBadRequest, "chat_transport_mode_failed", err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, item)
-}
-
-func (a *API) knowledgeSharing(w http.ResponseWriter, r *http.Request) {
-	var body struct {
-		Enabled bool `json:"enabled"`
-	}
-	if !decodeJSON(w, r, &body) {
-		return
-	}
-	item, err := a.service.SetKnowledgeSharingEnabled(r.PathValue("id"), body.Enabled)
-	if err != nil {
-		writeError(w, http.StatusBadRequest, "knowledge_sharing_failed", err.Error())
 		return
 	}
 	writeJSON(w, http.StatusOK, item)
@@ -1532,7 +1482,7 @@ func (a *API) selfEvolutionResolveEvidence(w http.ResponseWriter, r *http.Reques
 // SSE connect replay the whole ledger of a long-lived session as a single
 // burst - 3159 frames / 4.7 MB measured on one ordinary session here - which
 // the renderer has to absorb before it can paint anything at all.
-const maxHistoryEvents = 2000
+const maxHistoryEvents = streams.MaxHistoryEvents
 
 func (a *API) executionErrors(w http.ResponseWriter, r *http.Request) {
 	items, err := a.service.ExecutionErrors(r.PathValue("id"))
@@ -1648,7 +1598,7 @@ func (a *API) previewFile(w http.ResponseWriter, r *http.Request) {
 	if contentType != "" {
 		w.Header().Set("Content-Type", contentType)
 	}
-	applyPreviewSecurityHeaders(w, contentType)
+	previews.ApplySecurityHeaders(w, contentType)
 	http.ServeContent(w, r, info.Name(), info.ModTime(), handle)
 }
 
@@ -1815,55 +1765,13 @@ func serveDownload(w http.ResponseWriter, r *http.Request, path, name, contentTy
 	w.Header().Set("Content-Type", contentType)
 	http.ServeFile(w, r, path)
 }
-func writeSSE(w io.Writer, value any) {
-	data, _ := json.Marshal(value)
-	fmt.Fprintf(w, "data: %s\n\n", data)
-}
-
 func decodeJSON(w http.ResponseWriter, r *http.Request, target any) bool {
-	dec := json.NewDecoder(io.LimitReader(r.Body, 2<<20))
-	dec.DisallowUnknownFields()
-	if err := dec.Decode(target); err != nil {
-		writeError(w, 400, "invalid_json", err.Error())
-		return false
-	}
-	return true
+	return response.Decode(w, r, target)
 }
 func writeError(w http.ResponseWriter, status int, code, message string) {
-	writeJSON(w, status, map[string]any{"error": map[string]string{"code": code, "message": message}})
+	response.Error(w, status, code, message)
 }
-
-// writeJSONError carries structured data alongside the error envelope, for a
-// refusal the client must act on rather than merely display — a blocked
-// selective commit has to name the records that must be included.
 func writeJSONError(w http.ResponseWriter, status int, code, message string, detail any) {
-	writeJSON(w, status, map[string]any{
-		"error":  map[string]string{"code": code, "message": message},
-		"detail": detail,
-	})
+	response.JSONError(w, status, code, message, detail)
 }
-func writeJSON(w http.ResponseWriter, status int, value any) {
-	w.Header().Set("Content-Type", "application/json")
-	w.WriteHeader(status)
-	_ = json.NewEncoder(w).Encode(value)
-}
-func cors(next http.Handler, allowed []string) http.Handler {
-	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		origin := r.Header.Get("Origin")
-		for _, candidate := range allowed {
-			if origin == candidate {
-				w.Header().Set("Access-Control-Allow-Origin", origin)
-				w.Header().Set("Vary", "Origin")
-				break
-			}
-		}
-		w.Header().Set("Access-Control-Allow-Headers", "Content-Type, If-None-Match")
-		w.Header().Set("Access-Control-Expose-Headers", "Content-Disposition, ETag")
-		w.Header().Set("Access-Control-Allow-Methods", "GET,POST,PUT,PATCH,DELETE,OPTIONS")
-		if r.Method == http.MethodOptions {
-			w.WriteHeader(http.StatusNoContent)
-			return
-		}
-		next.ServeHTTP(w, r)
-	})
-}
+func writeJSON(w http.ResponseWriter, status int, value any) { response.JSON(w, status, value) }

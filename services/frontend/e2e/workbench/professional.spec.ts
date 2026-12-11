@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openProjectExplorer, openWorkspaceTool } from './projects/openExplorer'
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
@@ -17,12 +18,15 @@ test('Search Everywhere opens actual files from combined results and preserves k
 })
 test('tool maximize restores its exact width and mounted editor after Escape', async ({ page }) => {
   await page.goto('/e2e/workbench/fixture.html')
+  await openProjectExplorer(page)
   const drawer = page.locator('.workspace-side-drawer-left:not([hidden])')
   const width = (await drawer.boundingBox())!.width
   await page.getByRole('button', { name: 'Opções do painel Explorador do projeto' }).click()
   await page.getByRole('button', { name: 'Maximizar painel', exact: true }).click()
   await expect(drawer).toHaveAttribute('data-panel-maximized', 'true')
-  expect((await drawer.boundingBox())!.width).toBe(1440)
+  const rail = page.getByRole('complementary', { name: 'Ferramentas do workspace', exact: true })
+  const railWidth = (await rail.boundingBox())!.width
+  expect((await drawer.boundingBox())!.width).toBe(1440 - railWidth - 4)
   await page.screenshot({ path: 'test-results/professional-tool-maximized.png' })
   await page.keyboard.press('Escape')
   await expect(drawer).toHaveAttribute('data-panel-maximized', 'false')
@@ -48,8 +52,8 @@ test('Zen hides chrome, keeps document state and restores the chosen layout', as
   expect((await drawer.boundingBox())!.width).toBe(width)
 })
 test('UI runner keeps readable rows, strategy, durations and compact states', async ({ page }) => {
-  await page.goto('/e2e/workbench/fixture.html?professional=1')
-  await page.getByRole('button', { name: 'UI Lab', exact: true }).click()
+  await page.goto('/e2e/workbench/fixture.html?surface=desk&professional=1')
+  await openWorkspaceTool(page, 'UI Lab')
   await page.getByRole('button', { name: 'Opções do painel UI Lab' }).click()
   await page.getByRole('button', { name: 'Maximizar painel', exact: true }).click()
   await expect(page.getByText('Abrir um documento no editor', { exact: true })).toBeVisible()
@@ -63,8 +67,8 @@ test('UI runner keeps readable rows, strategy, durations and compact states', as
   await page.screenshot({ path: 'test-results/professional-tests-compact.png' })
 })
 test('evolution timeline preserves filters, event selection and lazy technical payload', async ({ page }) => {
-  await page.goto('/e2e/workbench/fixture.html?professional=1')
-  await page.getByRole('button', { name: 'Logs de auto-evolução', exact: true }).click()
+  await page.goto('/e2e/workbench/fixture.html?surface=desk&professional=1')
+  await openWorkspaceTool(page, 'Logs de auto-evolução')
   await expect(page.getByRole('heading', { name: 'Dossiê de evolução', exact: true })).toBeVisible()
   await page.getByRole('button', { name: 'Opções do painel Logs de auto-evolução' }).click()
   await page.getByRole('button', { name: 'Maximizar painel', exact: true }).click()
@@ -77,13 +81,19 @@ test('evolution timeline preserves filters, event selection and lazy technical p
   await expect(page.getByLabel('Selecionar evento execution.failed', { exact: true })).toBeHidden()
 })
 
-test('compact density keeps test typography readable while reducing row height', async ({ page }) => {
-  await page.goto('/e2e/workbench/fixture.html?professional=1&density=compact&theme=light')
-  await page.getByRole('button', { name: 'UI Lab', exact: true }).click()
+test('legacy compact preferences migrate to Normal while keeping UI tests readable', async ({ page }) => {
+  await page.goto('/e2e/workbench/fixture.html?surface=desk&professional=1&density=compact&theme=light')
+  await openWorkspaceTool(page, 'UI Lab')
   await page.getByRole('button', { name: 'Opções do painel UI Lab' }).click()
   await page.getByRole('button', { name: 'Maximizar painel', exact: true }).click()
   const scenario = page.getByRole('article', { name: 'Abrir um documento no editor', exact: true })
-  expect((await scenario.boundingBox())!.height).toBeLessThanOrEqual(32)
+  await expect(page.locator('html')).toHaveAttribute('data-density', 'default')
+  const compactHeight = (await scenario.boundingBox())!.height
+  await page.goto('/e2e/workbench/fixture.html?surface=desk&professional=1&theme=light')
+  await openWorkspaceTool(page, 'UI Lab')
+  await page.getByRole('button', { name: 'Opções do painel UI Lab' }).click()
+  await page.getByRole('button', { name: 'Maximizar painel', exact: true }).click()
+  expect((await scenario.boundingBox())!.height).toBe(compactHeight)
   expect(await scenario.locator('strong').evaluate((element) => parseFloat(getComputedStyle(element).fontSize))).toBeGreaterThanOrEqual(12)
   await page.getByRole('checkbox', { name: 'Selecionar Abrir um documento no editor' }).check()
   await page.getByText('Abrir um documento no editor', { exact: true }).click()

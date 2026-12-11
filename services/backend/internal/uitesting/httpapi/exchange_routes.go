@@ -4,6 +4,7 @@ import (
 	"encoding/base64"
 	"encoding/json"
 	"errors"
+	"kernl.local/harness/backend/internal/uitesting/httpapi/exchangequeue"
 	"net/http"
 	"net/url"
 	"strings"
@@ -57,7 +58,7 @@ func (h *Routes) stepRequest(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, 400, err)
 		return
 	}
-	h.pending.put(request.Manifest, exchange.ActionRules{Origin: origin, CurrentURL: current.String(), AllowSessionInvalid: input.RestoredFrom != "", CredentialsAvailable: payload.Profile.ID != ""}, nil)
+	h.pending.Put(request.Manifest, exchange.ActionRules{Origin: origin, CurrentURL: current.String(), AllowSessionInvalid: input.RestoredFrom != "", CredentialsAvailable: payload.Profile.ID != ""}, nil)
 	writeExchangeRequest(w, request)
 }
 
@@ -67,7 +68,7 @@ func (h *Routes) stepAnswer(w http.ResponseWriter, r *http.Request) {
 	if !ok || !decodeBody(w, r, 8<<20, &input) {
 		return
 	}
-	pending, found := h.pending.take(pendingKey(task.TaskID, "step", input.Sequence))
+	pending, found := h.pending.Take(exchangequeue.Key(task.TaskID, "step", input.Sequence))
 	bundle, err := base64.StdEncoding.DecodeString(strings.TrimSpace(input.BundleBase64))
 	if !found || err != nil {
 		writeErr(w, 409, errors.New("UI test step answer has no matching request"))

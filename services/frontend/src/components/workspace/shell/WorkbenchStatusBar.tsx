@@ -23,7 +23,7 @@ export function WorkbenchStatusBar({ mode, executionMode, automationMode, termin
     <span className="hidden items-center gap-1.5 min-[900px]:inline-flex"><Icon name={isAutomaticAutomationMode(automationMode) ? 'play' : 'agent'} size={13}/>{uiText(automationModeLabel(automationMode))}</span>
     <span className="sr-only">{uiText(terminalOpen ? 'Terminal aberto' : 'Terminal recolhido')}</span>
     {activeExecutions > 0 && <span role="status" className="inline-flex items-center gap-1.5 text-whx-running"><Icon name="refresh" size={13}/>{formatMessage('{count} running', { count: activeExecutions })}</span>}
-    <div className="hidden min-[1100px]:block"><BundleConsumption refreshKey={bundleRefreshKey}/></div>
+    <div className={target ? 'hidden min-[1100px]:block' : 'ml-auto'}><BundleConsumption refreshKey={bundleRefreshKey}/></div>
     {layout && <LayoutControls {...layout} hideTerminal={Boolean(target)}/>}
   </footer>
   return target ? createPortal(status, target) : status

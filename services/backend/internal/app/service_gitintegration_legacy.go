@@ -7,7 +7,8 @@ import (
 
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/hostrepo"
-	"kernl.local/harness/backend/internal/sandbox"
+
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 )
 
 // upgradeLegacyRepositoryIntegrations repairs the two durable shapes written
@@ -51,7 +52,7 @@ func upgradeLegacyRepositoryIntegrations(ctx context.Context, projectPath string
 			if !found || !unit.Integrable() {
 				return nil, false, fmt.Errorf("legacy nested repository %s is no longer an initialized repository", integration.Path)
 			}
-			head, headErr := sandbox.CurrentHeadSHA(ctx, unit.Root)
+			head, headErr := repositoryhistory.CurrentHeadSHA(ctx, unit.Root)
 			if headErr != nil {
 				return nil, false, fmt.Errorf("resolve legacy nested repository %s HEAD: %w", integration.Path, headErr)
 			}
@@ -143,7 +144,7 @@ func recoverDiscardedRepositoryIntegrations(ctx context.Context, change domain.P
 		if !branchMatches {
 			return nil, fmt.Errorf("recover legacy nested candidate %s: local branch %s does not point at gitlink %s", unit.Path, change.IntegrationBranch, commit)
 		}
-		head, headErr := sandbox.CurrentHeadSHA(ctx, unit.Root)
+		head, headErr := repositoryhistory.CurrentHeadSHA(ctx, unit.Root)
 		if headErr != nil {
 			return nil, fmt.Errorf("recover legacy nested candidate %s HEAD: %w", unit.Path, headErr)
 		}

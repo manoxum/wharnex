@@ -3,15 +3,14 @@ import { DefaultAccountSelect } from './DefaultAccountSelect'
 import { useCliAccountProfiles, refreshCliAccountProfiles, saveCliAccountName, forgetCliAccountName } from '../../../lib/engine/profiles'
 import { AccountSessionDialog } from './sharing'
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { EngineIcon } from '../EngineIcon'
-import { WorkbenchTabs } from '../../presentation/tabs'
+import { CliAccountsHeader } from './CliAccountsHeader'
 import { AccountBrowser, UsageViewControl } from './browser'
 import { CliAccountCard } from './CliAccountCard'
 import { AccountNameDialog } from './AccountNameDialog'
 import type { ReactNode } from 'react'
 import { Button, IconButton, PanelHeader } from '../../presentation/workbench'
 import { CliLoginPanel } from './CliLoginPanel'
-import { CLI_ENGINES, cliUsageAvailable, isCliEngine, loadUsageView, logoutCliAccount, saveUsageView, refreshCliAccountUsage, useCliUsageCatalog, type CliAccountProfile, type CliEngine, type PlannerEngine, type UsageView } from '../../../lib/engine'
+import { cliUsageAvailable, isCliEngine, loadUsageView, logoutCliAccount, saveUsageView, refreshCliAccountUsage, useCliUsageCatalog, type CliAccountProfile, type CliEngine, type PlannerEngine, type UsageView } from '../../../lib/engine'
 import type { Session } from '../../../types'
 
 type Props = {
@@ -82,11 +81,10 @@ export function CliAccountsDrawer({ session, activeEngine, activeAccountId = 'de
 
   return <section className="@container flex h-full min-h-0 flex-col gap-0 overflow-hidden bg-whx-bg p-0" aria-label={uiText("Contas CLI")}>
     {(panelOptions || onClose) && <PanelHeader title={uiText("Contas e consumo")} icon="cli-agent" actions={<>{panelOptions}{onClose && <IconButton icon="close" label={uiText("Fechar painel")} onClick={onClose}/>}</>}/>}
-    <WorkbenchTabs label={uiText("Engine da CLI")} value={engine} onChange={setEngine} className="!w-full !max-w-full !border-0 !bg-whx-surface !px-2 [&>[data-workbench-tab]]:!min-w-28"
-      items={(['codex', 'claude'] as const).map((id) => ({ id, label: CLI_ENGINES[id].label, icon: <EngineIcon engine={id} size={15}/> }))}/>
+    <CliAccountsHeader engine={engine} onEngineChange={setEngine} available={available} loading={loading} onRefresh={() => void refresh()}/>
     {!available && <p role="status" className="m-0 shrink-0 border-b border-whx-border-soft px-3 py-2 text-whx-caption text-whx-faint">{uiText('O consumo das contas requer o Wharnex Desktop. Pode, mesmo assim, gerir os nomes das contas.')}</p>}
     <AccountBrowser accounts={accounts} usage={usage} errors={errors} selectedId={selected?.id} activeId={chatUsesEngine ? activeAccountId : undefined} available={available} onSelect={id => {setSelectedId(id);setLoginFor('')}}
-      actions={<><Button tone="primary" icon="plus" onClick={() => setEditing('new')}>{uiText('Adicionar conta')}</Button><Button icon="download" disabled={!available || accounts.length >= 8} onClick={() => setSharing('import')}>{uiText('Importar sessão')}</Button><IconButton icon="refresh" label={uiText("Atualizar consumo")} disabled={!available || loading} onClick={() => void refresh()}/></>}
+      actions={<><Button icon="plus" className="!text-whx-accent" onClick={() => setEditing('new')}>{uiText('Adicionar conta')}</Button><Button icon="download" aria-label={uiText('Importar sessão')} title={uiText('Importar sessão')} disabled={!available || accounts.length >= 8} onClick={() => setSharing('import')}>{uiText('Importar')}</Button></>}
       preferences={<DefaultAccountSelect key={engine} engine={engine}/>}
       viewControls={<UsageViewControl view={view} onChange={chooseView}/>}>
     <ul className="m-0 grid list-none items-start gap-2 p-0">

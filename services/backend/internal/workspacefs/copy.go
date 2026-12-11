@@ -76,7 +76,7 @@ func Copy(root, from, to string) error {
 	remaining := maxCopyBytes
 	for _, entry := range entries {
 		if entry.directory {
-			err = os.Mkdir(entry.target, entry.mode)
+			err = os.Mkdir(entry.target, 0o700)
 		} else {
 			err = copyFile(entry, &remaining)
 		}
@@ -88,6 +88,16 @@ func Copy(root, from, to string) error {
 		}
 		created = true
 	}
+	// Restore directories only after populating them: a source directory may
+	// be read-only, and creation permissions are filtered by the process umask.
+	for i := len(entries) - 1; i >= 0; i-- {
+		entry := entries[i]
+		if entry.directory {
+			if err := os.Chmod(entry.target, entry.mode); err != nil {
+				return fmt.Errorf("restore copied directory permissions: %w", err)
+			}
+		}
+	}
 	return nil
 }
 func copyFile(entry copyEntry, remaining *int64) error {
@@ -96,15 +106,18 @@ func copyFile(entry copyEntry, remaining *int64) error {
 		return err
 	}
 	defer source.Close()
-	destination, err := os.OpenFile(entry.target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, entry.mode)
+	destination, err := os.OpenFile(entry.target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return err
 	}
 	copied, copyErr := io.Copy(destination, io.LimitReader(source, *remaining+1))
-	closeErr := destination.Close()
 	if copyErr == nil && copied > *remaining {
 		copyErr = errors.New("copy exceeds the 128 MiB limit")
 	}
+	if copyErr == nil {
+		copyErr = destination.Chmod(entry.mode)
+	}
+	closeErr := destination.Close()
 	if copyErr == nil {
 		copyErr = closeErr
 	}

@@ -7,7 +7,7 @@
   "scripts": {
     "start": "node lifecycle/dev.mjs",
     "dev": "node lifecycle/dev.mjs",
-    "check": "node --check main.mjs && node --check window/project/ipc.mjs && node --check lifecycle/dev.mjs && node --check splash/launcher-splash.mjs && node --check preload.cjs && node --test --test-concurrency=2",
+    "check": "node --check main.mjs && node --check window/project/ipc.mjs && node --check lifecycle/dev.mjs && node --check splash/launcher-splash.mjs && node --check preload.cjs && node --test --test-concurrency=2 && node --test ../shared/appearance/*.test.mjs",
     "build": "npm run check && node -e \"import('electron').then(({default:p})=>{ if (!p) process.exit(1); console.log('Electron binary:', p) })\""
   },
   "devDependencies": {

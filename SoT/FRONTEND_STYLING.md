@@ -196,7 +196,22 @@ migrated surfaces MUST remove their superseded legacy tab selectors.
 before the frontend or its build exists. Its local data-URL page may retain small,
 domain-owned inline CSS instead of depending on a generated Tailwind bundle or a
 network stylesheet. This exception applies only to this native splash, preserves
-its existing visual identity, and does not extend to frontend components.
+its existing layout, and does not extend to frontend components. Startup and
+compilation output MUST use the saved theme and accent from the existing bounded
+`ui-preferences.json` document before the backend or frontend build is available.
+The bootstrap reuses canonical palette tokens; packaged Desk builds carry those
+same tokens. It does not keep an independent appearance preference or require a
+second save. The Desk bootstrap and its packaged installation setup may use the same standalone
+exception, reusing canonical palette tokens and the shared primary appearance resolver.
+
+Primary buttons MUST prefer white text for dark and medium accents (relative
+luminance below 0.3), including muted blue accents. If white would fall below
+4.5:1 contrast, the primary fill is darkened within the same hue until it meets
+that ratio. Lighter accents use black. The saved accent itself remains unchanged
+for selection, focus and decorative surfaces. Frontend, bootstrap and packaged
+setup MUST share the same pure resolver, including on renderers lacking CSS
+`contrast-color()`. Native CSS must not override that decision with a separate
+black/white calculation. This follows the operator refinement of 2026-12-09.
 
 ## Restored resource chrome
 

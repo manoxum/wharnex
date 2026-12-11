@@ -3,6 +3,7 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN --mount=type=cache,target=/root/.npm npm ci --no-audit --no-fund --progress=false
 COPY . .
+COPY --from=wharnex_appearance . /shared/appearance
 ARG VITE_API_URL=
 ENV VITE_API_URL=$VITE_API_URL
 ARG VITE_WHARNEX_DEVELOPMENT_MODE=false

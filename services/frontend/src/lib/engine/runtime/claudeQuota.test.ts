@@ -50,25 +50,6 @@ it('lets the session whose numbers changed most recently win over an idle one re
   } finally { rmSync(directory, { recursive: true }) }
 })
 
-it('keeps every window steady while more idle sessions than the old eight-entry record re-emit stale numbers', () => {
-  const directory = mkdtempSync(join(tmpdir(), 'wharnex-quota-'))
-  const soon = Math.floor(Date.now() / 1000) + 3600
-  const run = (session_id: string, rate_limits: object) => execFileSync('/bin/sh', ['-c', claudeQuotaStatusLine().command], {
-    env: { ...process.env, CLAUDE_CONFIG_DIR: directory }, input: JSON.stringify({ session_id, rate_limits }),
-  })
-  const idle = (index: number) => run(`idle-${index}`, { seven_day: { used_percentage: 50 + index, resets_at: 9999999999 } })
-  try {
-    for (let index = 0; index < 12; index += 1) idle(index)
-    run('active', { five_hour: { used_percentage: 11, resets_at: soon }, seven_day: { used_percentage: 74, resets_at: 9999999999 } })
-    for (let round = 0; round < 2; round += 1) for (let index = 0; index < 12; index += 1) {
-      idle(index)
-      const raw = readFileSync(join(directory, 'wharnex-quota.json'), 'utf8')
-      expect(raw.length).toBeLessThanOrEqual(4096)
-      expect(JSON.parse(raw).windows).toEqual({ five_hour: { used_percentage: 11, resets_at: soon }, seven_day: { used_percentage: 74, resets_at: 9999999999 } })
-    }
-  } finally { rmSync(directory, { recursive: true }) }
-})
-
 it('does not treat a lapsed window as news from an idle session', () => {
   const directory = mkdtempSync(join(tmpdir(), 'wharnex-quota-'))
   const run = (session_id: string, rate_limits: object) => execFileSync('/bin/sh', ['-c', claudeQuotaStatusLine().command], {

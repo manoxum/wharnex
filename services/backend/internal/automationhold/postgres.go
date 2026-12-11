@@ -8,7 +8,7 @@ import (
 	"strings"
 	"time"
 
-	_ "github.com/jackc/pgx/v5/stdlib"
+	"kernl.local/harness/backend/internal/persistence"
 )
 
 // The table follows SoT/DATABASE_IDENTIFIERS.md: numeric id, immutable sid and
@@ -34,18 +34,9 @@ type Postgres struct {
 
 // OpenPostgres connects and ensures the schema.
 func OpenPostgres(ctx context.Context, databaseURL string, catalog Catalog) (*Postgres, error) {
-	db, err := sql.Open("pgx", databaseURL)
+	db, err := persistence.OpenSession(ctx, databaseURL, postgresSchema)
 	if err != nil {
-		return nil, errors.New("open automation holds: invalid database configuration")
-	}
-	db.SetMaxOpenConns(2)
-	if err := db.PingContext(ctx); err != nil {
-		db.Close()
-		return nil, errors.New("connect automation holds: database is unavailable or rejected the credentials")
-	}
-	if _, err := db.ExecContext(ctx, postgresSchema); err != nil {
-		db.Close()
-		return nil, fmt.Errorf("initialize automation hold schema: %w", err)
+		return nil, err
 	}
 	return &Postgres{db: db, catalog: catalog}, nil
 }
@@ -121,3 +112,6 @@ func Open(databaseURL string, catalog Catalog) (Store, error) {
 	defer cancel()
 	return OpenPostgres(ctx, databaseURL, catalog)
 }
+
+// Close releases this adapter's independent connection pool.
+func (p *Postgres) Close() error { return p.db.Close() }

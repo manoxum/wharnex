@@ -299,3 +299,22 @@ keys; deselecting the last branch returns to current-branch scope. Filtering
 never switches a checkout. Superseded requests must not replace the chosen
 scope's history when their responses arrive late. The filter reuses the shared
 popover's Escape, outside-click and focus-return behavior.
+
+## Quick appearance and operating-system accent — 2026-12-08
+
+The quick appearance popover groups the theme, a named System accent choice,
+manual color swatches and the content scheme in the shared compact popover.
+Toolbar placement is available in Appearance settings. The popover uses
+semantic tokens and visible focus. The persisted
+`accent=brand` identifier remains compatible and represents System in the UI.
+Windows uses Electron accent events. Linux observes the XDG Settings portal
+accent signal and refreshes its bounded read immediately, with Electron as
+fallback when the portal cannot supply a color. macOS refreshes native metadata
+once per second because Electron does not expose an accent-only event there.
+Appearance changes and window focus also refresh the accent, and Windows and
+Linux retain a 15-second fallback check. When system metadata is unavailable,
+the selected theme supplies the color. Manual colors remain authoritative.
+Native metadata is a bounded RGB color obtained from fixed system queries.
+Primary action text and icons contrast against the resolved fill, including
+manual accents and live system updates. Disabled composer send buttons use
+neutral control surfaces and readable icons.

@@ -446,7 +446,7 @@ Production frontend builds default to the serving gateway origin when VITE_API_U
 
 ### Resize, resource tabs and theme consistency — 2026-12-05
 
-Resize ceilings count only in-flow visible siblings; operational footer and task overlays cannot consume horizontal capacity. Git review offers an independently resizable file list (260–700px, bounded by preview space), with pointer and keyboard controls. Terminal and conversation resource titles use centered 28px groups so the selected perimeter remains fully visible. Project home uses aligned full-width rows with names, locations and preserved actions. Compact UI density is retired: stored compact values migrate to Normal, and density controls are removed. Theme, selection, primary actions and focus share the active preset accent; custom accents apply after presets and Theme restores the preset colour. Semantic status colours retain their meaning.
+Resize ceilings count only in-flow visible siblings; operational footer and task overlays cannot consume horizontal capacity. Git review offers an independently resizable file list (260–700px, bounded by preview space), with pointer and keyboard controls. Terminal and conversation resource titles use centered 28px groups so the selected perimeter remains fully visible. Project home uses aligned full-width rows with names, locations and preserved actions. Compact UI density is retired: stored compact values migrate to Normal, and density controls are removed. Theme, selection, primary actions and focus share the active preset accent; custom accents apply after presets. The retained `accent=brand` preference is System: it follows the operating system's accent when available and falls back to the preset colour. Manual colour choices remain authoritative. Semantic status colours retain their meaning.
 
 ### Desktop chooser, startup and editor CLI — operator refinement 2026-12-05
 
@@ -558,3 +558,19 @@ The single-repository disclosure and zero-count change-scope badges are omitted.
 Multi-repository operation review, selection and remembered file-pane width
 remain unchanged. A diff selection is cleared when its file leaves the working
 inventory; a late response cannot restore it after that transition or closing.
+
+### Editor diagnostics and execution incidents (2026-12-08)
+
+The bottom Problems pane includes live Monaco errors and warnings for the owning
+project, with relative file paths and structured line/column navigation. Runtime
+execution incidents remain a separate, explicitly expandable section with their
+durable logs, filters and resolution history. The strip observes code markers
+before the pane is opened, so a new editor error is discoverable immediately.
+The count combines known code markers and execution incidents; an unavailable
+execution total must not be advertised as a known zero. The terminal stays
+mounted while either diagnostics surface is viewed.
+
+Conversation overflow is measured on the committed strip before paint, not
+only on an animation frame that a background window may defer. Observation
+is rebound when the strip or conversation IDs change and released on unmount;
+nonstructural renders retain the existing binding.

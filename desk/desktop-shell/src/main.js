@@ -4,7 +4,7 @@
 //
 // Depois do setup, a aplicação é o Desktop completo do Wharnex (pasta ./wharnex, copiada de services/desktop no
 // empacotamento), apontado para o gateway local. WHARNEX_DESK_SHELL=simple abre apenas uma janela com o gateway.
-const { app, BrowserWindow, ipcMain } = require('electron');
+const { app, BrowserWindow, ipcMain, nativeTheme, systemPreferences } = require('electron');
 const fs = require('fs');
 const path = require('path');
 const { pathToFileURL } = require('url');
@@ -27,29 +27,8 @@ const touch = (f) => { if (f) try { fs.writeFileSync(f, ''); } catch { /* best e
 const webPrefs = (extra = {}) => ({ contextIsolation: true, sandbox: true, nodeIntegration: false, ...extra });
 
 // ---------- splash ----------
-function openSplash() {
-  const statusFile = process.env.WHARNEX_DESK_SPLASH_STATUS_FILE;
-  const win = new BrowserWindow({
-    width: 460, height: 300, frame: false, resizable: false, show: false, alwaysOnTop: true, center: true,
-    backgroundColor: '#0f172a', webPreferences: webPrefs(),
-  });
-  win.loadFile(path.join(__dirname, 'splash.html'));
-  win.once('ready-to-show', () => { win.show(); touch(process.env.WHARNEX_DESK_SPLASH_READY_FILE); });
-  let last = '';
-  const tick = () => {
-    if (win.isDestroyed()) return;
-    let msg = '';
-    try { msg = fs.readFileSync(statusFile, 'utf8').trim(); } catch { /* ainda não existe */ }
-    const failed = !!statusFile && fs.existsSync(statusFile + '.failed');
-    const key = msg + failed;
-    if (key !== last && !win.webContents.isLoading()) {
-      last = key;
-      win.webContents.executeJavaScript(`window.render(${JSON.stringify(msg)}, ${failed})`).catch(() => {});
-    }
-  };
-  setInterval(tick, 300);
-  win.webContents.on('did-finish-load', tick);
-}
+const { openSplash: createStartupSplash } = require('./startup/splash.cjs');
+const openSplash = () => createStartupSplash({ BrowserWindow, nativeTheme, systemPreferences, data: DATA, touch });
 
 // ---------- aplicação ----------
 function restartServices() {
@@ -97,17 +76,27 @@ function openSimple(url) {
   load();
 }
 
-function openSetup() {
+async function openSetup() {
+  const { loadStartupAppearance } = require('./startup/appearance.cjs');
+  const appearance = await loadStartupAppearance({ data: DATA, nativeTheme, systemPreferences, directory: __dirname });
   const win = new BrowserWindow({
     width: 1000, height: 760, show: false, autoHideMenuBar: true,
     webPreferences: webPrefs({ preload: path.join(__dirname, 'preload.js') }),
   });
-  win.once('ready-to-show', () => { win.show(); touch(process.env.WHARNEX_DESK_DESKTOP_READY_FILE); });
+  win.once('ready-to-show', async () => {
+    await win.webContents.insertCSS(appearance.css);
+    await win.webContents.executeJavaScript(appearance.script);
+    win.show(); touch(process.env.WHARNEX_DESK_DESKTOP_READY_FILE);
+  });
   win.loadFile(path.join(__dirname, 'setup.html'));
 
   const own = (e) => e.sender === win.webContents;
   ipcMain.handle('setup:init', (e) => (own(e) ? { steps: setup.STEPS, values: { ...setup.defaults(), ...setup.load(DATA) } } : null));
   ipcMain.handle('setup:validate', (e, values) => (own(e) ? setup.validate({ ...setup.defaults(), ...values }) : {}));
+  ipcMain.handle('setup:diagnose', async (event, values) => {
+    if (!own(event)) throw new Error('Origem inválida.');
+    return require('./setup/diagnostics.cjs').diagnose(values);
+  });
   ipcMain.handle('setup:save', async (e, values) => {
     if (!own(e)) return { ok: false, error: 'origem inválida' };
     let file;

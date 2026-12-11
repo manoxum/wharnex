@@ -6,6 +6,7 @@ import (
 	"strings"
 
 	"kernl.local/harness/backend/internal/hostrepo"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 )
 
 // BaseContinuationPaths returns the conflicting paths whose collision is not a
@@ -39,11 +40,11 @@ func BaseContinuationPaths(ctx context.Context, hostPath, requestBaseRef, hostRe
 	}
 	continuations := make([]string, 0, len(paths))
 	for _, path := range paths {
-		baseContent, baseExists, baseErr := ReadFileAtRef(ctx, hostPath, requestBaseRef, path)
+		baseContent, baseExists, baseErr := repositoryhistory.ReadFileAtRef(ctx, hostPath, requestBaseRef, path)
 		if baseErr != nil {
 			continue
 		}
-		hostContent, hostExists, hostErr := ReadFileAtRef(ctx, hostPath, hostRef, path)
+		hostContent, hostExists, hostErr := repositoryhistory.ReadFileAtRef(ctx, hostPath, hostRef, path)
 		if hostErr != nil || baseExists != hostExists {
 			continue
 		}

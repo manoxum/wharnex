@@ -6,6 +6,8 @@ import (
 	"os/exec"
 	"path/filepath"
 	"strings"
+
+	"kernl.local/harness/backend/internal/sandbox/requestsnapshot"
 )
 
 // PreflightMergeIntoHost answers whether merging branch into the host would
@@ -55,13 +57,13 @@ func MergeIntoHostProvenClean(ctx context.Context, hostPath, branch, requestBase
 }
 
 func preflightMergeIntoHost(ctx context.Context, hostPath, branch, requestBaseRef string, integratingUnits []string) (*MergeConflictError, bool, error) {
-	comparison, err := CaptureWorkingTreeCommit(ctx, hostPath, "Wharnex merge preflight")
+	comparison, err := requestsnapshot.CaptureWorkingTreeCommit(ctx, hostPath, "Wharnex merge preflight")
 	if err != nil {
 		return nil, false, err
 	}
 	// The same base the real merge will use, so the preflight predicts that
 	// merge rather than a different one (see CandidateMergeBase).
-	mergeBase := candidateMergeBaseOrRef(ctx, hostPath, branch, requestBaseRef)
+	mergeBase := requestsnapshot.MergeBaseOrRef(ctx, hostPath, branch, requestBaseRef)
 	preflight, err := PreflightMergeFrom(ctx, hostPath, mergeBase, comparison, branch)
 	if err != nil || !preflight.Supported || preflight.Clean {
 		return nil, preflight.Supported, err

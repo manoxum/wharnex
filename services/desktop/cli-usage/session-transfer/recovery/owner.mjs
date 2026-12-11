@@ -1,3 +1,4 @@
+import { requireNoWindowsWriter } from './windows-owner.mjs'
 import { open, readdir, readlink } from 'node:fs/promises'
 import net from 'node:net'
 import path from 'node:path'
@@ -17,6 +18,7 @@ async function readBounded(file, limit) {
 
 /** Exact profile/session identity from open native handles; never command lines, environment or prose. */
 export async function recoverTerminalOwner(profile, project, sessionId, { procRoot = '/proc', socketPath = defaultSocket } = {}) {
+  if (process.platform === 'win32') { await requireNoWindowsWriter(); return }
   let entries
   try { entries = await readdir(procRoot) } catch { throw unavailable() }
   if (entries.length > 8192) throw unavailable()

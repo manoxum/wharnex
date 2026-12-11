@@ -10,6 +10,7 @@ import (
 	"kernl.local/harness/backend/internal/hostrepo"
 	"kernl.local/harness/backend/internal/protocol"
 	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 )
 
 // replayIntegrationCommitAsPatch reproduces a pending Git-native candidate
@@ -33,7 +34,7 @@ import (
 // own recorded patches, which is exactly what the legacy replay tail does.
 func (s *Service) replayIntegrationCommitAsPatch(ctx context.Context, sessionID, hostProjectPath string, runner sandbox.Runner, workspace sandbox.Workspace, change domain.PendingHostChange, result *domain.ExecutionResult) error {
 	commit := strings.TrimSpace(change.IntegrationCommit)
-	if commit == "" || !sandbox.HasCommit(ctx, hostProjectPath, commit) {
+	if commit == "" || !repositoryhistory.HasCommit(ctx, hostProjectPath, commit) {
 		s.bus.Publish(sessionID, "integration.branch_replay_downgraded", map[string]any{
 			"branch": change.IntegrationBranch, "plan_id": change.Plan.PlanID,
 			"reason": "the verified integration commit is no longer present in the host repository; replaying the plan's own patches instead",
@@ -48,7 +49,7 @@ func (s *Service) replayIntegrationCommitAsPatch(ctx context.Context, sessionID,
 		return &pendingIntegrationReplayConflict{workspacePath: workspace.Path, conflict: conflict}
 	case errors.Is(err, sandbox.ErrThreeWayReplayUnavailable):
 		strategy = "commit_diff"
-		if patch, err = sandbox.CommitDiff(ctx, hostProjectPath, commit); err != nil {
+		if patch, err = repositoryhistory.CommitDiff(ctx, hostProjectPath, commit); err != nil {
 			return fmt.Errorf("read pending integration commit %s as patch: %w", commit, err)
 		}
 	case err != nil:

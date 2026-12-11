@@ -8,7 +8,8 @@ import (
 	"testing"
 
 	"kernl.local/harness/backend/internal/domain"
-	"kernl.local/harness/backend/internal/sandbox"
+
+	"kernl.local/harness/backend/internal/sandbox/requestsnapshot"
 )
 
 const releaseTestLines = "l1\nl2\nl3\nl4\nl5\nl6\nl7\nl8\nl9\nl10\n"
@@ -26,7 +27,7 @@ func dissolvedConflictFixture(t *testing.T, operatorLine string) (domain.Session
 	runGitForTest(t, host, "add", "a.txt")
 	runGitForTest(t, host, "-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-qm", "initial")
 	writeReleaseFile(t, host, "wip.go", releaseTestLines)
-	base, err := sandbox.CaptureRequestBase(context.Background(), host, "req_candidate")
+	base, err := requestsnapshot.CaptureRequestBase(context.Background(), host, "req_candidate")
 	if err != nil {
 		t.Fatal(err)
 	}

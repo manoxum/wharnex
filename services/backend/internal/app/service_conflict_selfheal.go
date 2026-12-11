@@ -6,7 +6,8 @@ import (
 
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/hostrepo"
-	"kernl.local/harness/backend/internal/sandbox"
+
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 )
 
 // retireAlreadyIntegratedCandidates drops the pending candidates the host
@@ -29,7 +30,7 @@ func retireAlreadyIntegratedCandidates(ctx context.Context, projectPath string, 
 	for _, change := range pending {
 		alreadyIntegrated := false
 		if change.IntegrationCommit != "" {
-			alreadyIntegrated = sandbox.CommitIsAncestorOfHead(ctx, projectPath, change.IntegrationCommit)
+			alreadyIntegrated = repositoryhistory.CommitIsAncestorOfHead(ctx, projectPath, change.IntegrationCommit)
 			if !alreadyIntegrated {
 				// Manual commit mode intentionally resets HEAD after integration and
 				// leaves the verified result as uncommitted work. A restart can

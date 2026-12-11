@@ -34,7 +34,7 @@ export function DocumentsList({ documents, activePath, onSelect }: {
       <span className="pointer-events-none absolute inset-y-0 left-2 flex items-center text-whx-faint"><Icon name="search" size={14}/></span>
       <input data-popover-autofocus role="combobox" aria-expanded="true" aria-autocomplete="list" aria-controls={id} aria-activedescendant={filtered[current] ? `${id}-${current}` : undefined}
         aria-label={uiText("Pesquisar ficheiros abertos")} placeholder={uiText("Pesquisar por nome ou caminho…")} value={query} onChange={(event) => { setQuery(event.target.value); setHighlighted(undefined) }}
-        className="!h-9 !min-h-9 !w-full !rounded-lg !border !border-whx-border-soft !bg-whx-control !py-0 !pl-7 !pr-2 !text-whx-label !text-whx-text !shadow-none !outline-none focus:!border-whx-accent focus:!ring-0"/>
+        className="!h-8 !min-h-8 !w-full !rounded-lg !border !border-whx-border-soft !bg-whx-control !py-0 !pl-7 !pr-2 !text-whx-label !text-whx-text !shadow-none !outline-none focus:!border-whx-accent focus:!ring-0"/>
     </div>
     <div ref={list} id={id} role="listbox" aria-label={uiText("Ficheiros abertos")} className="min-h-0 flex-1 overflow-y-auto overscroll-contain [scrollbar-width:thin]">
       {!filtered.length && <p role="status" className="px-2 py-3 text-whx-caption text-whx-faint">{uiText("Sem correspondências.")}</p>}

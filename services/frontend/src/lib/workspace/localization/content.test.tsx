@@ -16,10 +16,12 @@ it('translates tool states and keeps the empty task surface concise and actionab
   expect(screen.getByText('Active')).toBeTruthy()
   expect(document.querySelector('[data-empty-state] p')).toBeNull()
 })
-it('keeps settings introductions and decision warnings visible', () => {
+it('keeps settings introductions accessible on the heading and decision warnings visible', () => {
   render(<SettingsPage title="Appearance" description="Choose a theme"><p role="note">Deleting data is permanent.</p></SettingsPage>)
   expect(screen.getByRole('heading', { name: 'Appearance' }).getAttribute('title')).toBe('Choose a theme')
-  expect(screen.getByText('Choose a theme').closest('[hidden]')).toBeNull()
+  // WORKBENCH_DESIGN: introductory help belongs on the heading, not a repeated paragraph.
+  expect(screen.getByRole('heading', { name: 'Appearance' }).getAttribute('aria-description')).toBe('Choose a theme')
+  expect(screen.queryByText('Choose a theme')).toBeNull()
   expect(screen.getByRole('note').textContent).toBe('Deleting data is permanent.')
 })
 it('translates notification controls without changing user-authored titles or evidence', () => {

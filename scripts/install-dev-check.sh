@@ -12,10 +12,13 @@ mkdir -p "$fixture_root/services/frontend/public"
 cp "$ROOT/services/frontend/public/favicon.svg" "$fixture_root/services/frontend/public/favicon.svg"
 
 HOME="$fixture_home" \
+WHARNESS_DESKTOP_USER_DATA_DIR= \
+WHARNESS_DESKTOP_PROFILE_ROOT= \
+WHARNESS_DESKTOP_DATA_HOME= \
 XDG_DATA_HOME="$fixture_snap_data" \
 WHARNESS_ROOT="$fixture_root" \
 WHARNESS_INSTANCE_ID='snap-test' \
-"$ROOT/scripts/install-dev.sh" >/dev/null
+"$ROOT/scripts/install-dev.sh" >"$tmp_dir/install.log"
 
 desktop="$fixture_home/.local/share/applications/wharnex-snap-test.desktop"
 icon="$fixture_home/.local/share/icons/hicolor/scalable/apps/wharnex-snap-test.svg"
@@ -26,7 +29,8 @@ test -x "$launcher"
 test -f "$desktop"
 test -f "$icon"
 test ! -e "$fixture_snap_data/applications/wharnex-snap-test.desktop"
-grep -Fqx 'Name=Wharnex - snap-test' "$desktop"
+grep -Fqx 'Name=Wharnex - snap-test (Docker)' "$desktop"
+grep -Fqx '  shortcut: Wharnex - snap-test (Docker)' "$tmp_dir/install.log"
 grep -Fqx "Exec=$launcher" "$desktop"
 # The raster is generated in-process now, so it is no longer conditional on a
 # host ImageMagick: it must always exist, and always be what the entry points at.
@@ -40,6 +44,9 @@ test -x "$desktop"
 
 mkdir -p "$fixture_home/.config/wharness-desktop"
 HOME="$fixture_home" \
+WHARNESS_DESKTOP_USER_DATA_DIR= \
+WHARNESS_DESKTOP_PROFILE_ROOT= \
+WHARNESS_DESKTOP_DATA_HOME= \
 WHARNESS_ROOT="$fixture_root" \
 WHARNESS_INSTANCE_ID='main' \
 "$ROOT/scripts/install-dev.sh" >/dev/null

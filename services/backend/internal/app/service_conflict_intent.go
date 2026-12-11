@@ -7,6 +7,7 @@ import (
 
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
 )
 
 // maxConflictIntentChanges bounds how many already-integrated changes are
@@ -38,7 +39,7 @@ func (s *Service) buildConflictIntent(ctx context.Context, item domain.Session, 
 		intent.PreviousAttempts = append([]string(nil), item.IntegrationConflict.AttemptHistory...)
 	}
 	if conflict != nil {
-		changes, err := sandbox.CommitsTouching(ctx, repoPath, conflict.MergeBaseSHA, conflict.HostSHA, paths)
+		changes, err := repositoryhistory.CommitsTouching(ctx, repoPath, conflict.MergeBaseSHA, conflict.HostSHA, paths)
 		if err == nil {
 			for index, change := range changes {
 				if index >= maxConflictIntentChanges {

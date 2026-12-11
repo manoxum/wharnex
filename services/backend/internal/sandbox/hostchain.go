@@ -3,6 +3,9 @@ package sandbox
 import (
 	"context"
 	"fmt"
+
+	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
+	"kernl.local/harness/backend/internal/sandbox/requestsnapshot"
 )
 
 // ChainCandidate is one pending candidate of an Apply batch, in the order the
@@ -32,16 +35,16 @@ type ChainCandidate struct {
 // supported is false when Git cannot answer; the caller then keeps the
 // per-candidate checks, which remain authoritative either way.
 func PreflightIntegrationChain(ctx context.Context, hostPath string, candidates []ChainCandidate) (failed int, conflict *MergeConflictError, supported bool, err error) {
-	ours, err := CaptureWorkingTreeCommit(ctx, hostPath, "Wharnex batch preflight")
+	ours, err := requestsnapshot.CaptureWorkingTreeCommit(ctx, hostPath, "Wharnex batch preflight")
 	if err != nil {
 		return -1, nil, false, err
 	}
 	for index, candidate := range candidates {
-		theirs, err := ResolveRef(ctx, hostPath, candidate.Branch)
+		theirs, err := repositoryhistory.ResolveRef(ctx, hostPath, candidate.Branch)
 		if err != nil {
 			return -1, nil, false, err
 		}
-		base := candidateMergeBaseOrRef(ctx, hostPath, candidate.Branch, candidate.RequestBaseRef)
+		base := requestsnapshot.MergeBaseOrRef(ctx, hostPath, candidate.Branch, candidate.RequestBaseRef)
 		preflight, err := PreflightMergeFrom(ctx, hostPath, base, ours, theirs)
 		if err != nil || !preflight.Supported || preflight.Tree == "" {
 			return -1, nil, false, err
@@ -60,7 +63,7 @@ func PreflightIntegrationChain(ctx context.Context, hostPath string, candidates 
 		// real batch will have produced by then. Conflicts Wharnex decides
 		// locally (managed state, owned gitlinks) stay as merge-tree wrote them,
 		// which is close enough for predicting ordinary-path collisions.
-		next, err := runGit(ctx, hostPath, "-c", "user.name="+gitCommitAuthorName, "-c", "user.email="+gitCommitAuthorEmail, "-c", "commit.gpgSign=false",
+		next, err := runGit(ctx, hostPath, "-c", "user.name="+requestsnapshot.SyntheticAuthorName, "-c", "user.email="+requestsnapshot.SyntheticAuthorEmail, "-c", "commit.gpgSign=false",
 			"commit-tree", preflight.Tree, "-p", ours, "-p", theirs, "-m", "Wharnex batch preflight step")
 		if err != nil {
 			return -1, nil, false, fmt.Errorf("record batch preflight step: %s", next)

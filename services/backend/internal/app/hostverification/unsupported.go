@@ -5,7 +5,7 @@ import (
 
 	"kernl.local/harness/backend/internal/app/repairprompt"
 	"kernl.local/harness/backend/internal/domain"
-	"kernl.local/harness/backend/internal/sandbox"
+	"kernl.local/harness/backend/internal/sandbox/failurediagnostics"
 )
 
 // Post-merge verification re-runs the plan's own gates against the real merged
@@ -67,9 +67,9 @@ func ClassifyUnsupportedGate(command domain.CommandSpec, exitCode int, diagnosti
 		gate.Executable = strings.TrimSpace(command.Argv[0])
 	}
 	switch {
-	case sandbox.IsMissingExecutableDiagnostic(exitCode, diagnostic):
+	case failurediagnostics.IsMissingExecutableDiagnostic(exitCode, diagnostic):
 		gate.Reason = UnsupportedMissingExecutable
-	case sandbox.IsUnsupportedToolchainDiagnostic(diagnostic):
+	case failurediagnostics.IsUnsupportedToolchainDiagnostic(diagnostic):
 		gate.Reason = UnsupportedToolchain
 	default:
 		return UnsupportedGate{}, false

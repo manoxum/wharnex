@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"kernl.local/harness/backend/internal/domain"
+	"kernl.local/harness/backend/internal/sandbox/containeridentity"
 )
 
 type Limits struct {
@@ -32,7 +33,6 @@ func Acquire(ctx context.Context, workspacePath, image string, command domain.Co
 	if err := os.MkdirAll(filepath.Join(workspacePath, ".kernl", "npm-cache"), 0o700); err != nil {
 		return fmt.Errorf("%w: prepare npm cache: %v", ErrAcquisition, err)
 	}
-	uid, gid := os.Getuid(), os.Getgid()
 	containerCwd := "/workspace"
 	if relCwd != "." {
 		containerCwd += "/" + filepath.ToSlash(relCwd)
@@ -44,7 +44,7 @@ func Acquire(ctx context.Context, workspacePath, image string, command domain.Co
 		"--tmpfs", "/tmp:rw,exec,nosuid,nodev,size=" + limits.TmpfsSize,
 		"--env", "HOME=/tmp/kernl-home", "--env", "XDG_CACHE_HOME=/tmp/cache",
 		"--env", "COREPACK_HOME=/workspace/.kernl/corepack", "--env", "npm_config_cache=/workspace/.kernl/npm-cache",
-		"--user", strconv.Itoa(uid) + ":" + strconv.Itoa(gid),
+		"--user", containeridentity.User(os.Getuid(), os.Getgid()),
 		"--volume", workspacePath + ":/workspace:rw",
 		"--workdir", containerCwd, image,
 	}

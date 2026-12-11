@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import { openProjectExplorer, openProjectSettings, selectWorkspaceMode } from './projects/openExplorer'
 
 test.beforeEach(async ({ page }) => {
   await page.route('**/api/**', (route) => route.fulfill({ status: 200, contentType: 'application/json', body: '{}' }))
@@ -8,6 +9,7 @@ for (const theme of ['light', 'dark']) {
     await page.setViewportSize({ width: 1440, height: 900 })
     await page.goto(`/e2e/workbench/fixture.html?theme=${theme}`)
     await expect(page.locator('html')).toHaveAttribute('data-theme', theme)
+    await openProjectExplorer(page)
     await expect(page.getByRole('button', { name: 'Novo ficheiro', exact: true })).toBeVisible()
     await expect(page.getByRole('tab', { name: /app.ts/ })).toBeVisible()
     await page.getByRole('button', { name: 'Pesquisar e executar comandos' }).click()
@@ -25,7 +27,7 @@ for (const theme of ['light', 'dark']) {
   test(`${theme}: settings adapt to a narrow window at 125% scale`, async ({ page }) => {
     await page.setViewportSize({ width: 720, height: 800 })
     await page.goto(`/e2e/workbench/fixture.html?theme=${theme}&scale=1.25`)
-    await page.getByRole('button', { name: 'Configuração do projeto', exact: true }).click()
+    await openProjectSettings(page)
     const settings = page.getByRole('dialog', { name: 'Configurações', exact: true })
     await expect(settings).toBeVisible()
     const categories = page.getByRole('combobox', { name: 'Categoria das configurações' })
@@ -43,10 +45,13 @@ for (const theme of ['light', 'dark']) {
 test('composer reveals advanced capabilities and preserves its draft between workspaces', async ({ page }) => {
   await page.setViewportSize({ width: 1280, height: 900 })
   await page.goto('/e2e/workbench/fixture.html')
-  await page.getByRole('button', { name: 'Agent', exact: true }).click()
+  await selectWorkspaceMode(page, 'Agent')
   const configuration = page.getByRole('group', { name: 'Configuração da conversa' })
+  await page.getByRole('button', { name: 'Engine do chat', exact: true }).click()
+  await expect(page.getByRole('option', { name: /Codex/ })).toBeVisible()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'WHX settings', exact: true }).click()
   for (const control of [
-    page.getByRole('switch', { name: 'Engine Codex' }),
     page.getByRole('combobox', { name: 'Modalidade de contexto' }),
     page.getByRole('combobox', { name: 'Esforço de raciocínio' }),
     page.getByRole('button', { name: 'Modelo do ChatGPT' }),
@@ -55,17 +60,18 @@ test('composer reveals advanced capabilities and preserves its draft between wor
     expect(await control.evaluate((element) => (element.closest('label') || element).getBoundingClientRect().height)).toBeGreaterThanOrEqual(31)
   }
   await expect(configuration).toBeVisible()
+  await page.keyboard.press('Escape')
   const editor = page.locator('.ql-editor[contenteditable=true]')
   await editor.fill('Rever a função greet e explicar o resultado.')
   await page.getByRole('button', { name: 'Contexto e ferramentas' }).click()
   await expect(page.getByRole('button', { name: 'Contexto ZIP', exact: true })).toBeVisible()
   await expect(page.getByRole('dialog', { name: 'Contexto e ferramentas' }).getByRole('button', { name: 'Conhecimento do projeto', exact: true })).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Execução e transporte' }).click()
+  await page.getByRole('button', { name: 'WHX settings', exact: true }).click()
   await expect(page.getByRole('combobox', { name: 'Nível de esforço' })).toBeVisible()
   await page.keyboard.press('Escape')
-  await page.getByRole('button', { name: 'Editor', exact: true }).click()
-  await page.getByRole('button', { name: 'Agent', exact: true }).click()
+  await selectWorkspaceMode(page, 'Editor')
+  await selectWorkspaceMode(page, 'Agent')
   await expect(editor).toHaveText('Rever a função greet e explicar o resultado.')
   await page.screenshot({ path: 'test-results/workbench-composer.png' })
 })
@@ -73,7 +79,8 @@ test('composer reveals advanced capabilities and preserves its draft between wor
 test('narrow panels preserve the editor and concentration preserves the saved working layout', async ({ page }) => {
   await page.setViewportSize({ width: 600, height: 800 })
   await page.goto('/e2e/workbench/fixture.html')
-  await page.getByRole('button', { name: 'Recolher painel sobreposto' }).click({ position: { x: 580, y: 100 } })
+  await openProjectExplorer(page)
+  await page.getByRole('button', { name: 'Recolher painel sobreposto' }).click({ position: { x: 530, y: 100 } })
   await expect(page.getByRole('button', { name: 'Novo ficheiro', exact: true })).toBeHidden()
   await expect(page.getByRole('tab', { name: /app.ts/ })).toBeVisible()
   await page.getByRole('button', { name: 'Alternar painel esquerdo' }).click()
@@ -83,7 +90,7 @@ test('narrow panels preserve the editor and concentration preserves the saved wo
   await expect(page.getByRole('button', { name: 'Novo ficheiro', exact: true })).toBeHidden()
   await expect(page.getByRole('button', { name: 'Recolher painel sobreposto' })).toBeHidden()
   expect(await page.evaluate(() => JSON.parse(localStorage.getItem('whx.workbench.layout.v1:/workspace/atlas')!).left.open)).toBe(true)
-  await page.getByRole('button', { name: 'Sair da concentração', exact: true }).click()
+  await page.keyboard.press('Escape')
   await expect(page.getByRole('button', { name: 'Novo ficheiro', exact: true })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(600)
 })

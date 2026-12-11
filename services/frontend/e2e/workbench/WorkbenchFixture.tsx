@@ -19,8 +19,8 @@ export function WorkbenchFixture({ reference = false }: { reference?: boolean })
   const [openNonce, setOpenNonce] = useState(1)
   const [error, setError] = useState('')
   const [items, setItems] = useState<ChatItem[]>(reference ? referenceMessages : [])
-  const [chat, setChat] = useState<PlannerChatConfiguration>({ engine: reference ? 'whx' : 'chatgpt' })
-  const controls = { engine: chat.engine, onEngine: (engine: 'whx' | 'manual' | 'codex' | 'claude') => setChat({ engine: engine === 'manual' ? 'whx' : engine }) }
+  const [chat, setChat] = useState<PlannerChatConfiguration>({ engine: 'whx' })
+  const controls = { engine: chat.engine, onEngine: (engine: 'whx' | 'manual' | 'codex' | 'claude') => setChat({ engine }) }
   const openFile = (next: string) => { setPath(next); setOpenNonce((value) => value + 1); setMode('editor') }
   const rail = { session, busy: false, chats, savedChats: [], archivedChats: [], activeChatId: 'chat-fixture', activeEvents: [], attentionItems: [], executionFIFO: reference ? referenceQueue : [], activeExecutionCount: 0, onOpenAttention: nothing, onAttentionAction: nothing, onRestoreChat: nothing, onDeleteArchivedChat: nothing, onOpenFile: openFile, onError: setError, terminalOpen: layout.terminalOpen, onToggleTerminal: layout.toggleTerminal }
   const chatProps = {
@@ -33,7 +33,7 @@ export function WorkbenchFixture({ reference = false }: { reference?: boolean })
     <WorkbenchCommandCenter zenMode={layout.zenMode} onZen={() => layout.setZenMode((value) => !value)} session={session} onMode={setMode} onTool={(tool) => { layout.setZenMode(false); layout.setFocusMode(false); layout.setSideDrawer(tool) }} onOpenFile={openFile} onSettings={() => setSettings(true)} onTerminal={layout.toggleTerminal} onFocus={() => layout.setFocusMode((focus) => !focus)} onRestore={layout.restoreLayout}/>
     <div className="workspace-body">
       <div className="workspace-main-row @container/workbench !relative">
-        <WorkspaceSideRail {...rail} drawer={layout.sideDrawer} onDrawer={layout.setSideDrawer} side="left" tools={layout.railLayout.left} pinnedTools={layout.railLayout.pinned.left} drawerWidth={layout.leftDrawerWidth} onDrawerWidth={layout.setLeftDrawerWidth}/>
+        <WorkspaceSideRail {...rail} drawer={layout.sideDrawer} onDrawer={layout.setSideDrawer} side="left" moreTools={layout.railLayout.more} tools={layout.railLayout.left} pinnedTools={layout.railLayout.pinned.left} drawerWidth={layout.leftDrawerWidth} onDrawerWidth={layout.setLeftDrawerWidth}/>
         <div className="workspace-center-column">
           <div className={mode === 'editor' ? 'flex min-h-0 flex-1' : 'hidden'}><DeferredEditorWorkspace session={session} active={mode === 'editor'} openPath={path} openNonce={openNonce} onError={setError} onRunInTerminal={() => {}}/></div>
           <div className={mode === 'agent' ? 'flex min-h-0 flex-1' : 'hidden'}>{reference ? <ReferenceAgent chatProps={chatProps}/> : <ChatPanel {...chatProps} hideSwitcher/>}</div>

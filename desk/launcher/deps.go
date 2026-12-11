@@ -12,6 +12,8 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/manoxum/wharnex/desk/launcher/dependencies"
+	"github.com/manoxum/wharnex/desk/launcher/runtimeenv"
 	"io"
 	"log"
 	"net/http"
@@ -19,7 +21,6 @@ import (
 	"path"
 	"path/filepath"
 	"runtime"
-	"sort"
 	"strings"
 	"time"
 )
@@ -68,8 +69,7 @@ func ensureDeps(p Paths, progress func(string)) error {
 	for n := range deps {
 		names = append(names, n)
 	}
-	sort.Strings(names)
-	for _, name := range names {
+	for _, name := range dependencies.RequiredNames(names, runtimeenv.DatabaseEngine(p.Data, mergedEnv(p))) {
 		spec := deps[name]
 		if depInstalled(p, name, spec) {
 			continue

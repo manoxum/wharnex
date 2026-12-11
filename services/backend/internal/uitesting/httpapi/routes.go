@@ -3,6 +3,7 @@ package httpapi
 import (
 	"context"
 	"encoding/json"
+	"kernl.local/harness/backend/internal/uitesting/httpapi/exchangequeue"
 	"net/http"
 	"path/filepath"
 	"strings"
@@ -19,7 +20,7 @@ type Routes struct {
 	sessions *session.Store
 	store    *uitesting.Store
 	vault    sessionvault.Vault
-	pending  *pendingExchanges
+	pending  *exchangequeue.Store
 	refresh  func(sessionID string) (domain.Session, error)
 }
 
@@ -47,7 +48,7 @@ func New(sessions *session.Store, stateDir, databaseURL string) (*Routes, error)
 		}
 		vault = postgres
 	}
-	return &Routes{sessions: sessions, store: store, vault: vault, pending: newPendingExchanges(filepath.Join(stateDir, "ui-testing", "pending"))}, nil
+	return &Routes{sessions: sessions, store: store, vault: vault, pending: exchangequeue.New(filepath.Join(stateDir, "ui-testing", "pending"))}, nil
 }
 
 // Mount creates the UI Lab routes and registers them. Discovery may recapture

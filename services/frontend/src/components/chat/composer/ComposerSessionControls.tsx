@@ -22,7 +22,7 @@ export function ComposerSessionControls({ session, workspaceChatId, conversation
   const engineMenu = Boolean(projectPath && onEngine)
   return <>
     {engineMenu && <EngineControl engine={effective} onEngine={onEngine} cliPermission={cliPermission} cliAccount={cliAccount} cliModel={cliModel} cliEffort={cliEffort} cliSubagentModel={cliSubagentModel} cliSubagentEffort={cliSubagentEffort} onCliSettings={onCliSettings} onCliUpdate={onCliUpdate} hasContext={hasContext} disabled={controls.busy || (requestActive && !cli)}/>}
-    {!cli && <ControlPopover label="WHX settings" icon="settings" description="Automation, context, effort and model for this conversation."><div className="grid gap-4 [&_select]:!w-full [&_label]:!w-full [&_label]:!justify-between [&_label]:!gap-4">
+    {!cli && <ControlPopover label="WHX settings" icon="settings" description="Automation, context, effort and model for this conversation."><div className="grid gap-4 [&_select]:!min-h-8 [&_select]:!w-full [&_label]:!min-h-8 [&_label]:!w-full [&_label]:!justify-between [&_label]:!gap-4">
     <ComposerRequestControls {...controls}
       showChatGPTTransport={!engineMenu}
       automationMode={controls.automationMode || session.automation_mode || 'manual'}

@@ -26,7 +26,7 @@ test('expanded splash retains the entire startup history across incremental upda
       await page.evaluate((state) => window.setSplashState(state), { ...first, entries: rows.slice(from, from + 250), from })
     }
     await expect(page.locator('.line')).toHaveCount(2501)
-    await page.getByRole('button', { name: 'Expandir registos de arranque' }).click()
+    await page.getByRole('button', { name: 'Expand startup logs' }).click()
     await expect(page.locator('.line').last()).toBeInViewport()
     await page.locator('#logs').evaluate((logs) => { logs.scrollTop = 0; logs.dispatchEvent(new Event('scroll')) })
     await expect(page.locator('.line').first()).toBeInViewport()
@@ -36,7 +36,7 @@ test('expanded splash retains the entire startup history across incremental upda
     expect(await page.locator('#logs').evaluate((logs) => logs.scrollTop)).toBe(0)
     await expect(page.locator('.line')).toHaveCount(2502)
     await expect(page.locator('.line .text').first()).toHaveText(rows[0].text)
-    await page.getByRole('button', { name: 'Recolher registos de arranque' }).click()
+    await page.getByRole('button', { name: 'Collapse startup logs' }).click()
     await expect(page.locator('#latest-output .text')).toHaveText('Additional diagnostic')
   } finally { await rm(directory, { recursive: true, force: true }) }
 })

@@ -4,29 +4,45 @@
 <title>Wharnex Desk — Configuração inicial</title>
 <style>
   *{box-sizing:border-box}
-  body{margin:0;min-height:100vh;background:#0f172a;color:#e2e8f0;font:15px system-ui,Segoe UI,sans-serif;display:flex;align-items:center;justify-content:center}
-  .card{width:640px;max-width:95vw;background:#1e293b;border-radius:12px;padding:32px;box-shadow:0 10px 40px #0008}
-  h1{margin:0 0 4px;font-size:22px}.sub{color:#94a3b8;margin:0 0 24px}
-  ol.steps{display:flex;list-style:none;margin:0 0 28px;padding:0;gap:8px}
-  ol.steps li{flex:1;text-align:center;font-size:12px;color:#64748b;border-top:3px solid #334155;padding-top:8px}
-  ol.steps li.done{color:#7dd3fc;border-color:#38bdf8}ol.steps li.cur{color:#fff;border-color:#38bdf8;font-weight:600}
-  h2{margin:0 0 4px;font-size:17px}.desc{margin:0 0 18px;color:#94a3b8}
-  .field{margin-bottom:14px}label{display:block;margin-bottom:5px;font-weight:600;font-size:13px}
-  select,input[type=text],input[type=password],input[type=url],input[type=number]{width:100%;padding:9px 11px;background:#0f172a;border:1px solid #334155;border-radius:6px;color:#fff;font:inherit}
-  select:focus,input:focus{outline:2px solid #38bdf8;border-color:transparent}
-  .chk{display:flex;gap:8px;align-items:center;font-weight:600;font-size:13px}
-  .help{font-size:12px;color:#64748b;margin-top:4px}.err{font-size:12px;color:#fca5a5;margin-top:4px}
-  table{width:100%;border-collapse:collapse;font-size:13px}td{padding:6px 4px;border-bottom:1px solid #334155;word-break:break-all}td:first-child{color:#94a3b8;width:42%}
-  .actions{display:flex;justify-content:space-between;margin-top:26px;align-items:center}
-  button{padding:10px 22px;border:0;border-radius:6px;font:inherit;font-weight:600;cursor:pointer}
-  .primary{background:#38bdf8;color:#0f172a}.ghost{background:#334155;color:#e2e8f0}button:disabled{opacity:.5;cursor:default}
-  #status{margin-top:14px;font-size:13px;color:#7dd3fc;min-height:1.3em}#status.bad{color:#fca5a5}
+  :root{color-scheme:dark;--bg:#1e1f22;--surface:#2b2d30;--raised:#35373b;--border:#44464b;--text:#dfe1e5;--muted:#9da0a8;--accent:#3574f0;--error:#f08c82;--theme-primary:var(--resolved-primary-color,var(--accent));--theme-on-primary:var(--resolved-accent-foreground,#fff)}
+  body{margin:0;min-height:100vh;background:var(--bg);color:var(--text);font:14px/1.5 Inter,"Segoe UI",system-ui,sans-serif}
+  .setup-shell{display:grid;grid-template-columns:224px minmax(0,1fr);min-height:100vh}
+  .setup-nav{display:flex;flex-direction:column;gap:28px;padding:28px 18px;background:var(--surface);border-right:1px solid var(--border)}
+  .brand{display:flex;align-items:center;gap:12px;font-size:20px;font-weight:650;letter-spacing:-.5px}.brand small{display:block;color:var(--muted);font-size:11px;font-weight:400;letter-spacing:.03em}
+  .mark{display:grid;place-items:center;width:36px;height:36px;border:1px solid var(--border);border-radius:10px;background:var(--raised);color:var(--accent)}
+  .mark:before{content:"";width:18px;height:18px;border:2px dashed currentColor;border-radius:50%}
+  .nav-title,.eyebrow{margin:0;color:var(--muted);font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase}
+  ol.steps{display:grid;align-content:start;list-style:none;margin:0;padding:0;gap:8px}
+  ol.steps li{display:flex;align-items:center;gap:10px;min-height:42px;padding:8px;border:1px solid transparent;border-radius:8px;color:var(--muted);font-size:12px}
+  .step-number{display:grid;place-items:center;width:24px;height:24px;flex:0 0 24px;border:1px solid var(--border);border-radius:7px;font-size:11px;font-variant-numeric:tabular-nums}
+  ol.steps li.cur{border-color:color-mix(in srgb,var(--accent) 45%,var(--border));background:color-mix(in srgb,var(--accent) 9%,var(--surface));color:var(--text);font-weight:600}
+  .cur .step-number{border-color:var(--theme-primary);background:var(--theme-primary);color:var(--theme-on-primary)}.done .step-number{color:var(--accent);border-color:var(--accent)}
+  .nav-footer{margin-top:auto;color:var(--muted);font-size:11px}
+  .setup-content{display:flex;min-width:0;flex-direction:column;padding:36px clamp(24px,5vw,64px)}
+  .setup-heading{max-width:720px;margin-bottom:28px}.eyebrow{color:var(--accent)}h1{margin:8px 0;font-size:27px;line-height:1.25;letter-spacing:-.7px;font-weight:600}.sub{margin:0;color:var(--muted);font-size:13px}
+  #body{width:100%;max-width:720px;flex:1}h2{margin:0 0 6px;font-size:19px;font-weight:600}.desc{margin:0 0 24px;color:var(--muted);font-size:13px}
+  .field{margin-bottom:18px}label{display:block;margin-bottom:7px;font-size:12px;font-weight:600}
+  select,input[type=text],input[type=password],input[type=url],input[type=number]{width:100%;min-height:38px;padding:8px 11px;border:1px solid var(--border);border-radius:8px;background:var(--surface);color:var(--text);font:inherit}
+  button,input,select{outline-offset:3px}button:focus-visible,input:focus-visible,select:focus-visible{outline:2px solid var(--accent)}input:focus,select:focus{border-color:var(--accent)}
+  input[type=checkbox]{accent-color:var(--theme-primary)}.chk{display:flex;gap:8px;align-items:center}.help{margin-top:6px;color:var(--muted);font-size:11px}.err{margin-top:6px;color:var(--error);font-size:12px}
+  table{width:100%;border-collapse:collapse;font-size:12px}td{padding:10px 4px;border-bottom:1px solid var(--border);overflow-wrap:anywhere}td:first-child{width:42%;color:var(--muted)}
+  .actions{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:24px;padding-top:20px;border-top:1px solid var(--border);max-width:720px}
+  button{display:inline-flex;align-items:center;justify-content:center;min-height:36px;padding:8px 18px;border:1px solid transparent;border-radius:8px;font:600 12px/1.4 Inter,"Segoe UI",system-ui,sans-serif;cursor:pointer}
+  .primary{background:var(--theme-primary);color:var(--theme-on-primary)}.primary:hover:not(:disabled){filter:brightness(1.05)}.ghost{border-color:var(--border);background:var(--surface);color:var(--text)}.ghost:hover:not(:disabled){background:var(--raised)}button:disabled{opacity:.5;cursor:default}
+  #status{min-height:20px;margin-top:16px;color:var(--muted);font-size:12px}#status.bad{color:var(--error)}#step-position{font-size:11px;color:var(--muted)}
+  @media(max-width:700px){.setup-shell{grid-template-columns:1fr}.setup-nav{gap:18px;padding:18px;border-right:0;border-bottom:1px solid var(--border)}.nav-title,.nav-footer{display:none}ol.steps{display:flex;overflow-x:auto;gap:6px}ol.steps li{flex:0 0 auto;min-height:34px;padding:4px 6px}.step-label{display:none}.cur .step-label{display:block}.setup-content{padding:24px 20px}.setup-heading{margin-bottom:24px}h1{font-size:23px}}
 </style></head>
-<body><div class="card">
-  <h1>Bem-vindo ao Wharnex Desk</h1><p class="sub">Vamos fazer a configuração inicial. Demora menos de um minuto.</p>
-  <ol class="steps" id="steps"></ol>
-  <div id="body"></div><div id="status"></div>
-  <div class="actions"><button class="ghost" id="back">Voltar</button><button class="primary" id="next">Seguinte</button></div>
+<body><div class="setup-shell">
+  <aside class="setup-nav" aria-label="Etapas da configuração">
+    <div class="brand"><span class="mark" aria-hidden="true"></span><span>Wharnex<small>Desktop workspace</small></span></div>
+    <p class="nav-title">Configuração inicial</p><ol class="steps" id="steps"></ol>
+    <span class="nav-footer">Wharnex Desk · Ambiente local</span>
+  </aside>
+  <main class="setup-content">
+    <header class="setup-heading"><p class="eyebrow">Bem-vindo ao Wharnex Desk</p><h1>Vamos preparar o seu workspace.</h1><p class="sub">Configure o ambiente e confirme as definições antes de iniciar.</p></header>
+    <section id="body"></section><div id="status" role="status" aria-live="polite"></div>
+    <footer class="actions"><button class="ghost" id="back">Voltar</button><span id="step-position"></span><button class="primary" id="next">Seguinte</button></footer>
+  </main>
 </div>
 <script>
 const api = window.wharnexSetup;
@@ -44,7 +60,8 @@ async function validateStep(step) { // a validação é a do processo principal 
   return Object.fromEntries(step.fields.filter((f) => all[f.key]).map((f) => [f.key, all[f.key]]));
 }
 function render() {
-  $('steps').replaceChildren(...[...steps.map((s) => s.title), 'Revisão'].map((t, i) => el('li', { textContent: `${i + 1}. ${t}`, className: i < cur ? 'done' : i === cur ? 'cur' : '' })));
+  $('steps').replaceChildren(...[...steps.map((s) => s.title), 'Revisão'].map((t, i) => el('li', { ariaLabel: `${i + 1}. ${t}`, className: i < cur ? 'done' : i === cur ? 'cur' : '', ariaCurrent: i === cur ? 'step' : null }, el('span', { className: 'step-number', textContent: String(i + 1) }), el('span', { className: 'step-label', textContent: t }))));
+  $('step-position').textContent = `${cur + 1} de ${steps.length + 1}`;
   const body = $('body'); body.replaceChildren();
   if (reviewing()) {
     body.append(el('h2', { textContent: 'Revisão' }), el('p', { className: 'desc', textContent: 'Confirme as definições. Os serviços serão reiniciados para as aplicar.' }));
@@ -54,6 +71,12 @@ function render() {
   } else {
     const s = steps[cur];
     body.append(el('h2', { textContent: s.title }), el('p', { className: 'desc', textContent: s.description }));
+    if (s.id === 'terminal' || s.id === 'docker') body.append(el('button', { type: 'button', className: 'ghost', textContent: 'Testar terminal e Docker', onclick: async (event) => {
+      readStep(); event.target.disabled = true; say('A verificar…');
+      try { const result = await api.diagnose(values); say(`Terminal: ${result.terminal.available ? result.terminal.backend : 'instale Git for Windows ou configure bash.exe'} · Codex: ${result.codex.installed ? 'detetado' : 'não encontrado'} · Docker: ${result.docker.available ? 'ligado' : 'indisponível; as ferramentas ficam ocultas'}`); }
+      catch { say('Verifique os caminhos e a ligação ao Docker. Pode ajustar em Definições → Workspace → Runtime nativo.', true); }
+      finally { event.target.disabled = false; }
+    } }));
     for (const f of s.fields) {
       const wrap = el('div', { className: 'field' });
       if (f.type === 'select') {

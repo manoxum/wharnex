@@ -37,14 +37,14 @@
   --text-xs: calc(7.5px * var(--ui-font-scale));
   --text-sm: calc(9px * var(--ui-font-scale));
   --text-base: calc(11px * var(--ui-font-scale));
-  --text-lg: calc(14px * var(--ui-font-scale));
-  --text-xl: calc(17px * var(--ui-font-scale));
-  --text-2xl: calc(22px * var(--ui-font-scale));
+  --text-lg: calc(12.5px * var(--ui-font-scale));
+  --text-xl: calc(13.75px * var(--ui-font-scale));
+  --text-2xl: calc(15.4px * var(--ui-font-scale));
   --text-whx-caption: calc(10px * var(--ui-font-scale));
-  --text-whx-label: calc(12px * var(--ui-font-scale));
-  --text-whx-body: calc(13px * var(--ui-font-scale));
-  --text-whx-title: calc(17px * var(--ui-font-scale));
-  --text-whx-heading: calc(24px * var(--ui-font-scale));
-  --text-whx-support: calc(11.5px * var(--ui-font-scale));
-  --text-whx-readable: calc(13px * var(--ui-font-scale));
+  --text-whx-label: calc(11px * var(--ui-font-scale));
+  --text-whx-body: calc(11.5px * var(--ui-font-scale));
+  --text-whx-title: calc(12.5px * var(--ui-font-scale));
+  --text-whx-heading: calc(15.4px * var(--ui-font-scale));
+  --text-whx-support: calc(10px * var(--ui-font-scale));
+  --text-whx-readable: calc(11.5px * var(--ui-font-scale));
 }

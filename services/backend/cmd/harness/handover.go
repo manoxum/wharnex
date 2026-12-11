@@ -2,12 +2,12 @@ package main
 
 import (
 	"context"
-	"database/sql"
 	"log"
 	"net"
 	"sync"
 	"time"
 
+	"kernl.local/harness/backend/internal/persistence"
 	"kernl.local/harness/backend/internal/session"
 	"kernl.local/harness/backend/internal/session/residency"
 	"kernl.local/harness/backend/internal/session/scanload"
@@ -65,7 +65,7 @@ func beginRuntime(databaseURL, addr string) *runtimeHandover {
 func (h *runtimeHandover) preloadSessions(databaseURL string) {
 	defer h.preload.Done()
 	began := time.Now()
-	db, err := sql.Open("pgx", databaseURL)
+	db, err := persistence.Open(databaseURL)
 	if err != nil {
 		log.Printf("runtime handover: preload skipped: %v", err)
 		return

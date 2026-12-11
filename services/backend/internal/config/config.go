@@ -6,6 +6,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"kernl.local/harness/backend/internal/config/storage"
 	"net/url"
 	"os"
 	"path/filepath"
@@ -150,7 +151,7 @@ func Load() Config {
 		FrontendOrigin:        env("HARNESS_FRONTEND_ORIGIN", "http://127.0.0.1:5173"),
 		InstanceID:            env("HARNESS_INSTANCE_ID", ""),
 		Version:               readProjectVersion(os.Getenv("WHARNESS_ROOT")),
-		DatabaseURL:           strings.TrimSpace(os.Getenv("HARNESS_DATABASE_URL")),
+		DatabaseURL:           storage.Address(stateFile, os.Getenv("HARNESS_DATABASE_URL")),
 		Planner:               env("HARNESS_PLANNER", "manual"),
 		Sandbox:               env("HARNESS_SANDBOX", "docker"),
 		RunnerImage:           env("HARNESS_RUNNER_IMAGE", "kernl-runner:local"),

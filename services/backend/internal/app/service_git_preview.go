@@ -66,7 +66,7 @@ func (s *Service) PreviewGitOperation(ctx context.Context, sessionID string, req
 		if remote == "" || branch == "" {
 			return preview, fmt.Errorf("remote and branch are required for push preview")
 		}
-		if err = gitRemoteFetch(ctx, root, remote); err != nil {
+		if err = s.gitRemote.Fetch(ctx, root, remote); err != nil {
 			return preview, err
 		}
 		target := branch
@@ -93,7 +93,7 @@ func (s *Service) PreviewGitOperation(ctx context.Context, sessionID string, req
 		if remote == "" || branch == "" {
 			return preview, fmt.Errorf("remote and branch are required for pull preview")
 		}
-		if err = gitRemoteFetch(ctx, root, remote); err != nil {
+		if err = s.gitRemote.Fetch(ctx, root, remote); err != nil {
 			return preview, err
 		}
 		tracking := remote + "/" + branch
@@ -116,7 +116,7 @@ func (s *Service) PreviewGitOperation(ctx context.Context, sessionID string, req
 				continue
 			}
 			seenRemotes[remote] = true
-			if err = gitRemoteFetch(ctx, root, remote); err != nil {
+			if err = s.gitRemote.Fetch(ctx, root, remote); err != nil {
 				return preview, err
 			}
 		}
