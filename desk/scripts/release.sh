@@ -52,7 +52,7 @@ VER=$(tr -d ' \r\n' < ../VERSION); VER=${VER#v}
 [ -n "$VER" ] || { echo "VERSION vazio" >&2; exit 1; }
 TAG="$PROJECT-v$VER"
 ASSET="$PROJECT-$VER-$PLATFORM.$EXT"
-REL=dist/release; mkdir -p "$REL"; rm -f "$REL/$ASSET"
+REL=dist/release; mkdir -p "$REL"; REL_ABS="$(pwd)/$REL"; rm -f "$REL/$ASSET"
 
 # version.json: lido pelo launcher para saber projeto/versão/repositório de atualizações
 printf '{"project":"%s","version":"%s","repo":"%s"}\n' "$PROJECT" "$VER" "$REPO" > "$OUT/version.json"
@@ -65,7 +65,7 @@ for d in web desktop installer; do [ -e "$OUT/$d" ] && INCLUDE+=("$d"); done
 if [ "$EXT" = tar.gz ]; then
   tar --owner=0 --group=0 --numeric-owner -C "$OUT" -czf "$REL/$ASSET" "${INCLUDE[@]}"
 elif command -v zip >/dev/null; then
-  (cd "$OUT" && zip -qr "../../$REL/$ASSET" "${INCLUDE[@]}")
+  (cd "$OUT" && zip -qr "$REL_ABS/$ASSET" "${INCLUDE[@]}")
 else
   python3 - "$OUT" "$REL/$ASSET" "${INCLUDE[@]}" <<'PY'
 import os, sys, zipfile
