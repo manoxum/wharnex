@@ -1,9 +1,4 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
-### Chat df5e5041-add7-4f2e-bcee-46992249ea87 (2026-12-08)
-
-_(reserved — no entries yet)_
-
-
 ### Native desktop distribution (2026-12-08)
 
 - Novo `desk/`: distribuição nativa (sem Docker) para Windows e Linux — launcher, supervisor, shell Electron, instaladores, atualizador por releases GitHub e scripts de build/release/assinatura — migrada de `manoxum/wharnex-desk`. Compila `services/` diretamente; alvos `make desk-build-linux`, `desk-build-windows` e `desk-test`. O modo Docker não muda.
