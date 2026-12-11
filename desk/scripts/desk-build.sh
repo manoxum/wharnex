@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Orquestra os builds do desk para TODAS as plataformas (Linux e Windows).
-#   desk-build.sh ensure    como build, mas só recompila se as fontes mudaram (make build)
+#   desk-build.sh ensure    como build, mas só recompila se as fontes mudaram (make desk-build-all)
 #   desk-build.sh clean     apaga os artefactos de build do desk (feito automaticamente após publicar; KEEP_DIST=1 mantém)
 #   desk-build.sh build     compila todas as plataformas e gera os pacotes; NÃO publica        (sem alvo make; uso interno)
 #   desk-build.sh publish   compila todas as plataformas e PUBLICA: imagens Docker Hub + release GitHub + compose.yml   (make publish)

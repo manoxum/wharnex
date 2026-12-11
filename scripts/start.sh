@@ -5,8 +5,7 @@ SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)}
 WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --runtime)
 . "$ROOT/scripts/project-state/environment.sh"
-# O arranque pelo launcher só precisa da stack: o desk (todas as plataformas) fica para o `make build` manual.
-export WHARNEX_DESK_BUILD=${WHARNEX_DESK_BUILD:-0}
+# O arranque pelo launcher só precisa da stack; a distribuição nativa requer os alvos desk explícitos.
 RUN_DIR="$WHARNEX_PROJECT_STATE/run"
 LOG_DIR="$WHARNEX_PROJECT_STATE/logs"
 PID_FILE="$RUN_DIR/coordinator.pid"

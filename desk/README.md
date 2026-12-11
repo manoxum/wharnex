@@ -65,7 +65,8 @@ Requisitos (anfitrião; este build nativo é uma exceção deliberada à regra d
 make desk-build-linux       # ou: desk/scripts/build-linux.sh   -> desk/dist/linux + desk/dist/release/wharnex-desk-<ver>-linux-amd64.tar.gz
 make desk-build-windows     # ou: desk/scripts/build-windows.sh -> desk/dist/win32 + desk/dist/release/wharnex-desk-<ver>-windows-amd64.zip (assina; SIGN=off salta)
 make desk-test              # testes do supervisor, launcher e setup + cross-compilação Windows
-make build                  # (raiz) termina com o build do desk para todas as plataformas, reutilizado se as fontes não mudaram
+make build                  # (raiz) compila a aplicação/stack; não cria os binários nativos de release
+make desk-build-all         # (raiz) cria os binários nativos para Linux e Windows
 make publish                # compila tudo e PUBLICA: imagens no Docker Hub + release no GitHub (pacotes do desk + compose.yml)
 make release                # publica o build disponível (VERSION igual); se faltar, compila o que falta e publica
 # DRY_RUN=1 make release  mostra o que faria sem executar nem publicar. Orquestrador: desk/scripts/desk-build.sh

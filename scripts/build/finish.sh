@@ -20,4 +20,3 @@ make -C "$ROOT" --no-print-directory storage-prune
 make -C "$ROOT" --no-print-directory storage-reclaim
 WHARNESS_ROOT="$ROOT" "$ROOT/scripts/source-fingerprint.sh" write
 printf '%s\n' 'Wharnex build complete; backend/frontend/webapp reconciled and durable tunnel/database preserved.'
-make -C "$ROOT" --no-print-directory desk-build-all

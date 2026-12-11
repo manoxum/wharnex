@@ -22,7 +22,7 @@ BUILD_BASELINE_STAMP := $(WHARNEX_PROJECT_STATE)/build-previous-success
 help:
 	@printf '%s\n' \
 		'Wharnex lifecycle:' \
-		'  make build    Build application/stack/runner images, reconcile services, then the desk for all platforms (cached; WHARNEX_DESK_BUILD=0 skips)' \
+		'  make build    Build application/stack/runner images and reconcile services; does not package native release binaries' \
 		'  make build-stage  Build artifacts/images without replacing running services (self-evolution)' \
 		'  make deps-status   Show dependency fingerprint cache state' \
 		'  make deps-refresh  Force deterministic dependency re-hydration' \
@@ -50,6 +50,7 @@ help:
 		'  make check    Run backend/frontend/webapp/desktop quality checks' \
 		'' \
 		'Native (non-Docker) distribution, see desk/README.md:' \
+		'  make desk-build-all    Build native release binaries for Linux and Windows' \
 		'  make desk-build-linux    Build desk/dist/linux and the .tar.gz package (never publishes)' \
 		'  make desk-build-windows  Build desk/dist/win32 and the .zip package (SIGN=off skips signing)' \
 		'  make desk-test           Run the desk supervisor/launcher/setup tests and Windows cross-builds' \
@@ -171,9 +172,8 @@ build-stage-unlocked:
 build: build-stage
 	@WHARNESS_ROOT="$(ROOT_DIR)" "$(ROOT_DIR)/scripts/build/finish.sh"
 
-# Final step of `make build`: the native desk for all platforms, reused when the sources are unchanged
-# (DESK_FORCE=1 rebuilds). It runs after the Docker lifecycle is complete and never rolls it back. The dev launcher
-# sets WHARNEX_DESK_BUILD=0 so a source change does not pay for the desk; set it to 0 to skip here as well.
+# Explicit native desk packaging for all platforms, reused when sources are unchanged
+# (DESK_FORCE=1 rebuilds). `make build` intentionally leaves release binaries to these explicit targets.
 # Removes the desk build artifacts (desk/dist and the Electron packaging output); also runs automatically after a successful publish/release.
 desk-clean:
 	@"$(ROOT_DIR)/desk/scripts/desk-build.sh" clean
