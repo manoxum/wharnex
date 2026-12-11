@@ -18,12 +18,12 @@ func (m *Manager) transactionFromStatus(status Status) (Transaction, error) {
 	if id == "" {
 		return Transaction{}, errors.New("invalid self-evolution transaction id")
 	}
-	dir := filepath.Join(m.root, ".harness", "self-evolution", transactionName)
+	dir := filepath.Join(m.stateDir, "self-evolution", transactionName)
 	info, err := os.Stat(dir)
 	if err != nil || !info.IsDir() {
 		return Transaction{}, errTransactionDirectoryUnavailable
 	}
-	tx := Transaction{ID: id, Root: m.root, Dir: dir, Worker: filepath.Join(dir, "worker.sh"), RollbackScript: filepath.Join(dir, "rollback.sh"), lockPath: filepath.Join(m.root, ".harness", "self-evolution", "active.lock")}
+	tx := Transaction{ID: id, Root: m.root, Dir: dir, Worker: filepath.Join(dir, "worker.sh"), RollbackScript: filepath.Join(dir, "rollback.sh"), lockPath: filepath.Join(m.stateDir, "self-evolution", "active.lock")}
 	// Best-effort: an older transaction created before PreTransactionSHA
 	// existed simply rolls back without the overlap safety check below,
 	// exactly like before this field was introduced. Identity mismatches are
@@ -74,7 +74,7 @@ func (m *Manager) repairTransactionMetadata(status Status, tx Transaction) (tran
 	if previousID != "" && previousID != tx.ID {
 		previousName := "txn-" + previousID
 		if sanitizeLabel(previousName) == previousName {
-			if info, statErr := os.Stat(filepath.Join(m.root, ".harness", "self-evolution", previousName)); statErr == nil && info.IsDir() {
+			if info, statErr := os.Stat(filepath.Join(m.stateDir, "self-evolution", previousName)); statErr == nil && info.IsDir() {
 				return transactionMetadata{}, fmt.Errorf("%w: retained metadata names another transaction directory that still exists", ErrTransactionMetadataMismatch)
 			}
 		}
@@ -94,7 +94,7 @@ func (m *Manager) retainedMetadataRootMatches(metadata transactionMetadata) bool
 		return metadataRoot == m.root
 	}
 
-	// A project-root rename moves .harness together with the checkout while
+	// A project-root rename retains its external runtime state while
 	// transaction.json necessarily retains the old absolute root. Allow that
 	// one recoverable shape only when the former root is actually gone and the
 	// transaction's captured Git baseline is still an ancestor of this active

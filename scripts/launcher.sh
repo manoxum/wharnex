@@ -4,16 +4,19 @@ set -eu
 # OS shortcut entrypoint. It keeps the splash visible through source validation,
 # an optional update, and recovery of the last built Desktop when needed.
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
-LOG_DIR="$ROOT/.harness/logs"
+WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --runtime)
+. "$ROOT/scripts/project-state/environment.sh"
+LOG_DIR="$WHARNEX_PROJECT_STATE/logs"
 LOG_FILE="$LOG_DIR/launcher.log"
-[ ! -f "$ROOT/.harness/env" ] || . "$ROOT/.harness/env"
+[ ! -f "$WHARNEX_PROJECT_STATE/env" ] || . "$WHARNEX_PROJECT_STATE/env"
+. "$ROOT/scripts/project-state/environment.sh"
 # Shared with start.sh, so `make start` run directly from a terminal shows
 # the same short splash as this OS shortcut instead of only this entrypoint
 # doing it.
 . "$ROOT/scripts/splash-lib.sh"
 . "$ROOT/scripts/launcher/update.sh"
 
-mkdir -p "$LOG_DIR" "$ROOT/.harness/run"
+mkdir -p "$LOG_DIR" "$WHARNEX_PROJECT_STATE/run"
 
 # IDE-integrated terminals and automation hosts may export this Electron-only
 # compatibility switch. If it reaches the native launcher, the splash binary

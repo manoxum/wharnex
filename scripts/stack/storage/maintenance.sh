@@ -1,9 +1,9 @@
 #!/usr/bin/env sh
 # Human reset-data plumbing. The caller already obtained the typed reset confirmation.
 sqlite_admin() {
-  docker compose --project-name "$PROJECT" --env-file "$ROOT/.harness/state/stack.env" -f "$ROOT/compose.yml" \
+  docker compose --project-name "$PROJECT" --env-file "$STACK_ENV" -f "$ROOT/compose.yml" \
     run --rm --no-deps -e WHARNEX_RESET_CONFIRM='RESET WHARNEX' --entrypoint /usr/local/bin/wharnex-db \
-    backend -sqlite-file "$ROOT/.harness/state/wharnex.sqlite" "$@"
+    backend -sqlite-file "$STATE_DIR/wharnex.sqlite" "$@"
 }
 sqlite_reset_backup() {
   sqlite_backup_dir="$HOME/wharnex-reset-backup-$(date +%Y%m%d-%H%M%S)"

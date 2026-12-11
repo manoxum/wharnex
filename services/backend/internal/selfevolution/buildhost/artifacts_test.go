@@ -1,6 +1,7 @@
 package buildhost_test
 
 import (
+	"kernl.local/harness/backend/internal/projectstate"
 	"os"
 	"path/filepath"
 	"strings"
@@ -34,7 +35,7 @@ func TestPrepareBlocksReadOnlyGeneratedDirectoryBeforeStartingBatch(t *testing.T
 	if !strings.Contains(err.Error(), dir) {
 		t.Fatalf("want blocked directory %s, got %v", dir, err)
 	}
-	state := filepath.Join(root, ".harness/self-evolution")
+	state := filepath.Join(externalState(t, root), "self-evolution")
 	if entries, err := os.ReadDir(state); err != nil || len(entries) != 0 {
 		t.Fatalf("preflight left transaction state: %v, %v", entries, err)
 	}
@@ -77,10 +78,19 @@ func TestPrepareKeepsPendingBatchWhenExtensionOutputIsSymlinked(t *testing.T) {
 	if status, err := manager.LastStatus(); err != nil || status.Phase != "restart_pending" || status.PlanID != "plan-1" {
 		t.Fatalf("blocked extension altered pending status: %#v, %v", status, err)
 	}
-	if _, err := os.Stat(filepath.Join(root, ".harness/self-evolution/active.lock")); err != nil {
+	if _, err := os.Stat(filepath.Join(externalState(t, root), "self-evolution/active.lock")); err != nil {
 		t.Fatalf("pending batch lost its lock: %v", err)
 	}
-	if _, err := os.Stat(filepath.Join(root, ".harness/self-evolution/stage.lock")); !os.IsNotExist(err) {
+	if _, err := os.Stat(filepath.Join(externalState(t, root), "self-evolution/stage.lock")); !os.IsNotExist(err) {
 		t.Fatalf("blocked extension left its stage lock: %v", err)
 	}
+}
+
+func externalState(t *testing.T, root string) string {
+	t.Helper()
+	state, err := projectstate.Ensure(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return state
 }

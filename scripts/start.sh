@@ -3,16 +3,19 @@ set -eu
 
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)}
+WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --runtime)
+. "$ROOT/scripts/project-state/environment.sh"
 # O arranque pelo launcher só precisa da stack: o desk (todas as plataformas) fica para o `make build` manual.
 export WHARNEX_DESK_BUILD=${WHARNEX_DESK_BUILD:-0}
-RUN_DIR="$ROOT/.harness/run"
-LOG_DIR="$ROOT/.harness/logs"
+RUN_DIR="$WHARNEX_PROJECT_STATE/run"
+LOG_DIR="$WHARNEX_PROJECT_STATE/logs"
 PID_FILE="$RUN_DIR/coordinator.pid"
 LOG_FILE="$LOG_DIR/desktop.log"
-BUILD_STAMP="$ROOT/.harness/build-success"
+BUILD_STAMP="$WHARNEX_PROJECT_STATE/build-success"
 SOURCE_FINGERPRINT="$ROOT/scripts/source-fingerprint.sh"
 # Optional per-checkout overrides (Electron profile dir, etc). Gitignored.
-[ -f "$ROOT/.harness/env" ] && . "$ROOT/.harness/env"
+[ -f "$WHARNEX_PROJECT_STATE/env" ] && . "$WHARNEX_PROJECT_STATE/env"
+. "$ROOT/scripts/project-state/environment.sh"
 # IDE terminals export Electron-as-Node mode; the splash and the Desktop must
 # never inherit it, exactly as in launcher.sh (AGENTS.md §9).
 unset ELECTRON_RUN_AS_NODE 2>/dev/null || true
@@ -137,7 +140,7 @@ stack_action=ensure
 WHARNESS_ROOT="$ROOT" wharnex_splash_run "$ROOT/scripts/stack.sh" "$stack_action"
 
 # In recovery, use the recorded port of the existing stack.
-GATEWAY_PORT=$(sed -n 's/^WHARNESS_GATEWAY_PORT=//p' "$ROOT/.harness/state/stack.env" 2>/dev/null | head -n 1)
+GATEWAY_PORT=$(sed -n 's/^WHARNESS_GATEWAY_PORT=//p' "$WHARNEX_PROJECT_STATE/state/stack.env" 2>/dev/null | head -n 1)
 [ -n "$GATEWAY_PORT" ] || GATEWAY_PORT=6969
 
 : > "$LOG_FILE"

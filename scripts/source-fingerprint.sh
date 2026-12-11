@@ -8,7 +8,9 @@ set -eu
 # disposable documentation, and a launcher must never treat their revision as
 # already built.
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
-STAMP=${WHARNESS_SOURCE_FINGERPRINT_STAMP:-$ROOT/.harness/source-success.sha256}
+WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --runtime)
+. "$ROOT/scripts/project-state/environment.sh"
+STAMP=${WHARNESS_SOURCE_FINGERPRINT_STAMP:-$WHARNEX_PROJECT_STATE/source-success.sha256}
 ACTION=${1:-current}
 
 hash_inputs() {

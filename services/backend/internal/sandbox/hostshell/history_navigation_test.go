@@ -9,6 +9,7 @@ import (
 )
 
 func TestBashTerminalHistoryScopeShortcuts(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	bash, err := exec.LookPath("bash")
 	if err != nil {
 		t.Skip("bash is unavailable")
@@ -16,8 +17,8 @@ func TestBashTerminalHistoryScopeShortcuts(t *testing.T) {
 
 	t.Run("up stays inside the project", func(t *testing.T) {
 		project, wharnexRoot, _ := prepareBashHistoryScopeFixture(t, bash)
-		seedBashHistory(t, filepath.Join(project, ".harness", "terminal", "history", "bash"), "echo PROJECT_SCOPE\n")
-		seedBashHistory(t, filepath.Join(wharnexRoot, ".harness", "terminal", "history", "wharnex", "commands"), "echo WHARNEX_SCOPE\n")
+		seedBashHistory(t, filepath.Join(testProjectState(t, project), "terminal", "history", "bash"), "echo PROJECT_SCOPE\n")
+		seedBashHistory(t, filepath.Join(testProjectState(t, wharnexRoot), "terminal", "history", "wharnex", "commands"), "echo WHARNEX_SCOPE\n")
 
 		output, code := runProjectTerminal(t, project, "\x1b[A\nexit\n")
 		if code != 0 {
@@ -30,7 +31,7 @@ func TestBashTerminalHistoryScopeShortcuts(t *testing.T) {
 
 	t.Run("shift up reads Wharnex-wide history", func(t *testing.T) {
 		project, wharnexRoot, _ := prepareBashHistoryScopeFixture(t, bash)
-		seedBashHistory(t, filepath.Join(wharnexRoot, ".harness", "terminal", "history", "wharnex", "commands"), "echo WHARNEX_SCOPE\n")
+		seedBashHistory(t, filepath.Join(testProjectState(t, wharnexRoot), "terminal", "history", "wharnex", "commands"), "echo WHARNEX_SCOPE\n")
 
 		output, code := runProjectTerminal(t, project, "\x1b[1;2A\nexit\n")
 		if code != 0 {
@@ -74,7 +75,7 @@ func TestBashTerminalHistoryScopeShortcuts(t *testing.T) {
 	t.Run("ctrl shift up traverses Wharnex then OS history", func(t *testing.T) {
 		project, wharnexRoot, home := prepareBashHistoryScopeFixture(t, bash)
 		seedBashHistory(t, filepath.Join(home, ".bash_history"), "echo OS_OLDER_SCOPE\n")
-		seedBashHistory(t, filepath.Join(wharnexRoot, ".harness", "terminal", "history", "wharnex", "commands"), "echo WHARNEX_NEWER_SCOPE\n")
+		seedBashHistory(t, filepath.Join(testProjectState(t, wharnexRoot), "terminal", "history", "wharnex", "commands"), "echo WHARNEX_NEWER_SCOPE\n")
 
 		output, code := runProjectTerminal(t, project, "\x1b[1;6A\x1b[1;6A\nexit\n")
 		if code != 0 {

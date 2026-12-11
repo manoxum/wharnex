@@ -122,7 +122,7 @@ func (m *Manager) ScheduleRestart(tx Transaction, sessionID, planID string) erro
 	if strings.EqualFold(strings.TrimSpace(os.Getenv("WHARNESS_SERVICES_MODE")), "stack") {
 		return m.scheduleStackRestart(tx, sessionID, planID)
 	}
-	logPath := filepath.Join(m.root, ".harness", "logs", "self-evolution.log")
+	logPath := filepath.Join(m.stateDir, "logs", "self-evolution.log")
 	if err := os.MkdirAll(filepath.Dir(logPath), 0o700); err != nil {
 		return err
 	}

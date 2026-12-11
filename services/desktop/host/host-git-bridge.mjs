@@ -1,11 +1,12 @@
+import { projectStateDirectory } from '../project/state/location.mjs'
 import { existsSync } from 'node:fs'
 import { createConnection } from 'node:net'
 import { homedir } from 'node:os'
 import path from 'node:path'
 
-export async function startHostGitBridge(projectRoot, run) {
+export async function startHostGitBridge(projectRoot, run, stateDirectory = projectStateDirectory) {
   const binaryPath = path.resolve(projectRoot, 'dist/bin/wharnex-host-pty')
-  const socketPath = path.resolve(projectRoot, '.harness/bridge/host-git.sock')
+  const socketPath = path.join(await stateDirectory(projectRoot), 'bridge/host-git.sock')
   if (!existsSync(binaryPath)) throw new Error(`Host Git bridge is missing: ${binaryPath}. Run make build.`)
   if (await socketConnected(socketPath)) return { child: null, socketPath }
   const child = run('hostpty', binaryPath, ['--socket', '', '--git-socket', socketPath], projectRoot, {

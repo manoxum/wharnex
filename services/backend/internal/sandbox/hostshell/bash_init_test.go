@@ -14,6 +14,7 @@ import (
 )
 
 func TestNonBashTerminalKeepsLoginShell(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	sh, err := exec.LookPath("sh")
 	if err != nil {
 		t.Skip("sh is unavailable")
@@ -35,6 +36,7 @@ func TestNonBashTerminalKeepsLoginShell(t *testing.T) {
 // startup files that point history back at a global file and clobber
 // PROMPT_COMMAND the way vte.sh does.
 func TestBashTerminalStartsAndKeepsHistoryInTheProject(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	bash, err := exec.LookPath("bash")
 	if err != nil {
 		t.Skip("bash is unavailable")
@@ -60,7 +62,7 @@ func TestBashTerminalStartsAndKeepsHistoryInTheProject(t *testing.T) {
 	if strings.Contains(output, "GLOBAL_ONLY_COMMAND") {
 		t.Fatalf("project terminal loaded the global history:\n%s", output)
 	}
-	projectHistory, err := os.ReadFile(filepath.Join(project, ".harness", "terminal", "history", "bash"))
+	projectHistory, err := os.ReadFile(filepath.Join(testProjectState(t, project), "terminal", "history", "bash"))
 	if err != nil {
 		t.Fatal(err)
 	}

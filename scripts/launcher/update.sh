@@ -23,7 +23,7 @@ wharnex_launcher_start_previous() (
 )
 
 wharnex_launcher_start() {
-  if [ -f "$ROOT/.harness/build-success" ] && WHARNESS_ROOT="$ROOT" "$ROOT/scripts/source-fingerprint.sh" matches; then
+  if [ -f "$WHARNEX_PROJECT_STATE/build-success" ] && WHARNESS_ROOT="$ROOT" "$ROOT/scripts/source-fingerprint.sh" matches; then
     wharnex_splash_update 'A iniciar o Desktop…'
     wharnex_launcher_make start || wharnex_launcher_start_previous
     return $?

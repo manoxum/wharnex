@@ -4,37 +4,23 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"kernl.local/harness/backend/internal/projectstate"
 	"kernl.local/harness/backend/internal/selfevolution/activation"
+	"kernl.local/harness/backend/internal/selfevolution/rollbackscript"
+	"kernl.local/harness/backend/internal/selfevolution/sourcepaths"
+	"kernl.local/harness/backend/internal/selfevolution/transactionrecord"
 	"os"
 	"path/filepath"
 	"sort"
-	"strconv"
-	"strings"
 )
 
-type sourceBackup struct {
-	Path    string `json:"path"`
-	Existed bool   `json:"existed"`
-	Backup  string `json:"backup,omitempty"`
-	Mode    uint32 `json:"mode,omitempty"`
-}
+type sourceBackup = rollbackscript.Backup
 
 // ErrTransactionMetadataMismatch marks retained self-evolution state whose
 // transaction.json identity disagrees with the transaction referenced by status.
 var ErrTransactionMetadataMismatch = errors.New("self-evolution transaction metadata does not match transaction")
 
-type transactionMetadata struct {
-	TransactionID     string        `json:"transaction_id"`
-	Root              string        `json:"root"`
-	Plans             []PendingPlan `json:"plans"`
-	ActivationImpacts []string      `json:"activation_impacts"`
-	// PreTransactionSHA is the host's real Git HEAD at the moment this
-	// transaction captured its source-file backups, when the host is a Git
-	// repository. Rollback compares this against HEAD at rollback time to
-	// detect an unrelated integration merge that landed on top of it — see
-	// Transaction.Rollback.
-	PreTransactionSHA string `json:"pre_transaction_sha,omitempty"`
-}
+type transactionMetadata = transactionrecord.Metadata
 
 var buildGuardPaths = []string{
 	"services/backend/go.mod",
@@ -50,8 +36,8 @@ var buildGuardPaths = []string{
 func (tx Transaction) captureSource(patches []string) error {
 	paths := map[string]struct{}{}
 	for _, patch := range patches {
-		for _, path := range activation.PatchPaths(patch) {
-			if runtimeOwnedPath(path) {
+		for _, path := range sourcepaths.Patch(patch) {
+			if sourcepaths.RuntimeOwned(path) {
 				return fmt.Errorf("self-evolution refuses runtime-owned path %s", path)
 			}
 			paths[path] = struct{}{}
@@ -76,7 +62,7 @@ func (tx Transaction) captureSource(patches []string) error {
 		if _, exists := known[relative]; exists {
 			continue
 		}
-		absolute, err := containedPath(tx.Root, relative)
+		absolute, err := sourcepaths.Contained(tx.Root, relative)
 		if err != nil {
 			return err
 		}
@@ -108,7 +94,11 @@ func (tx Transaction) captureSource(patches []string) error {
 	if err := os.WriteFile(filepath.Join(tx.Dir, "source-backup.json"), append(data, '\n'), 0o600); err != nil {
 		return err
 	}
-	return tx.writeRollback(backups)
+	state, err := projectstate.Location(tx.Root)
+	if err != nil {
+		return err
+	}
+	return rollbackscript.Write(tx.RollbackScript, state, backups)
 }
 
 func (tx Transaction) readSourceBackups() ([]sourceBackup, error) {
@@ -127,27 +117,7 @@ func (tx Transaction) readSourceBackups() ([]sourceBackup, error) {
 }
 
 func (tx Transaction) captureLifecycleScripts() error {
-	destinations := map[string]string{
-		"self-restart.sh": "worker.sh",
-		"start.sh":        "start-known-good.sh",
-		"stop.sh":         "stop-known-good.sh",
-		"stack.sh":        "stack-known-good.sh",
-	}
-	for _, name := range []string{"self-restart.sh", "start.sh", "stop.sh", "stack.sh"} {
-		source := filepath.Join(tx.Root, "scripts", name)
-		_, err := os.Stat(source)
-		if err != nil {
-			return fmt.Errorf("self-evolution lifecycle script %s unavailable: %w", name, err)
-		}
-		destination := filepath.Join(tx.Dir, destinations[name])
-		if err := copyFile(source, destination, 0o700); err != nil {
-			return err
-		}
-		if err := os.Chmod(destination, 0o700); err != nil {
-			return err
-		}
-	}
-	return nil
+	return rollbackscript.CaptureLifecycle(tx.Root, tx.Dir)
 }
 
 func (tx Transaction) writeMetadata(sessionID, planID string) error {
@@ -219,103 +189,8 @@ func (tx Transaction) readMetadata() (transactionMetadata, error) {
 }
 
 func (tx Transaction) readMetadataUnchecked() (transactionMetadata, error) {
-	data, err := os.ReadFile(filepath.Join(tx.Dir, "transaction.json"))
-	if err != nil {
-		return transactionMetadata{}, err
-	}
-	var metadata transactionMetadata
-	if err := json.Unmarshal(data, &metadata); err != nil {
-		return transactionMetadata{}, fmt.Errorf("read self-evolution transaction metadata: %w", err)
-	}
-	return metadata, nil
+	return transactionrecord.Read(tx.Dir)
 }
-
 func (tx Transaction) saveMetadata(metadata transactionMetadata) error {
-	raw, err := json.MarshalIndent(metadata, "", "  ")
-	if err != nil {
-		return err
-	}
-	temp, err := os.CreateTemp(tx.Dir, ".transaction-*.json")
-	if err != nil {
-		return err
-	}
-	tempPath := temp.Name()
-	defer os.Remove(tempPath)
-	if err := temp.Chmod(0o600); err != nil {
-		_ = temp.Close()
-		return err
-	}
-	if _, err := temp.Write(append(raw, '\n')); err != nil {
-		_ = temp.Close()
-		return err
-	}
-	if err := temp.Sync(); err != nil {
-		_ = temp.Close()
-		return err
-	}
-	if err := temp.Close(); err != nil {
-		return err
-	}
-	return os.Rename(tempPath, filepath.Join(tx.Dir, "transaction.json"))
-}
-
-func (tx Transaction) writeRollback(backups []sourceBackup) error {
-	var script strings.Builder
-	script.WriteString("#!/usr/bin/env sh\nset -eu\nROOT=$1\nTXN=$2\n")
-	script.WriteString("case \"$TXN\" in \"$ROOT\"/.harness/self-evolution/txn-*) ;; *) echo 'invalid self-evolution transaction path' >&2; exit 2;; esac\n")
-	for _, backup := range backups {
-		destination := shellVarPath("ROOT", backup.Path)
-		if backup.Existed {
-			script.WriteString("mkdir -p ")
-			script.WriteString(shellVarPath("ROOT", filepath.Dir(backup.Path)))
-			script.WriteString("\ncp -p ")
-			script.WriteString(shellVarPath("TXN", backup.Backup))
-			script.WriteString(" ")
-			script.WriteString(destination)
-			script.WriteString("\nchmod ")
-			script.WriteString(strconv.FormatUint(uint64(backup.Mode), 8))
-			script.WriteString(" ")
-			script.WriteString(destination)
-			script.WriteString("\n")
-		} else {
-			script.WriteString("rm -f ")
-			script.WriteString(destination)
-			script.WriteString("\n")
-		}
-	}
-	script.WriteString("rm -rf \"$ROOT/dist\" \"$ROOT/services/frontend/dist\" \"$ROOT/services/webapp/dist\"\n")
-	script.WriteString("[ ! -d \"$TXN/runtime/root-dist\" ] || cp -a \"$TXN/runtime/root-dist\" \"$ROOT/dist\"\n")
-	script.WriteString("[ ! -d \"$TXN/runtime/frontend-dist\" ] || cp -a \"$TXN/runtime/frontend-dist\" \"$ROOT/services/frontend/dist\"\n")
-	script.WriteString("[ ! -d \"$TXN/runtime/webapp-dist\" ] || cp -a \"$TXN/runtime/webapp-dist\" \"$ROOT/services/webapp/dist\"\n")
-	script.WriteString("if [ -f \"$TXN/runtime/build-success\" ]; then mkdir -p \"$ROOT/.harness\"; cp -p \"$TXN/runtime/build-success\" \"$ROOT/.harness/build-success\"; touch \"$ROOT/.harness/build-success\"; else rm -f \"$ROOT/.harness/build-success\"; fi\n")
-	script.WriteString("if [ -f \"$TXN/runtime/source-success.sha256\" ]; then cp -p \"$TXN/runtime/source-success.sha256\" \"$ROOT/.harness/source-success.sha256\"; else rm -f \"$ROOT/.harness/source-success.sha256\"; fi\n")
-	if err := os.WriteFile(tx.RollbackScript, []byte(script.String()), 0o700); err != nil {
-		return err
-	}
-	return os.Chmod(tx.RollbackScript, 0o700)
-}
-
-func shellVarPath(variable, relative string) string {
-	return "\"$" + variable + "/\"" + shellLiteral(relative)
-}
-
-func shellLiteral(value string) string {
-	return "'" + strings.ReplaceAll(value, "'", "'\"'\"'") + "'"
-}
-
-func runtimeOwnedPath(relative string) bool {
-	relative = filepath.ToSlash(filepath.Clean(relative))
-	return relative == ".harness" || strings.HasPrefix(relative, ".harness/")
-}
-
-func containedPath(root, relative string) (string, error) {
-	if strings.ContainsAny(relative, "\x00\r\n") {
-		return "", errors.New("unsafe self-evolution path")
-	}
-	absolute := filepath.Join(root, relative)
-	rel, err := filepath.Rel(root, absolute)
-	if err != nil || rel == ".." || strings.HasPrefix(rel, ".."+string(filepath.Separator)) {
-		return "", fmt.Errorf("self-evolution path escapes root: %s", relative)
-	}
-	return absolute, nil
+	return transactionrecord.Save(tx.Dir, metadata)
 }

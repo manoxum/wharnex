@@ -21,7 +21,7 @@ func main() {
 	}
 	meta := exportmeta.Capture(*root, *kind, time.Now().UTC())
 	if *kind == "make-export" {
-		runtime := exportmeta.CaptureWharnessRuntime(*root)
+		runtime := exportmeta.CaptureWharnexRuntime(*root)
 		meta.Runtime = &runtime
 	}
 	if err := os.MkdirAll(filepath.Dir(*output), 0o755); err != nil {

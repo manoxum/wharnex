@@ -2,6 +2,7 @@ package exportmeta
 
 import (
 	"fmt"
+	"kernl.local/harness/backend/internal/projectstate"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -58,7 +59,7 @@ func run(t *testing.T, dir, name string, args ...string) {
 	}
 }
 
-func TestCaptureWharnessRuntimeIncludesStatusAndBoundedRedactedLogs(t *testing.T) {
+func TestCaptureWharnexRuntimeIncludesStatusAndBoundedRedactedLogs(t *testing.T) {
 	root := t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, "scripts"), 0o755); err != nil {
 		t.Fatal(err)
@@ -67,7 +68,11 @@ func TestCaptureWharnessRuntimeIncludesStatusAndBoundedRedactedLogs(t *testing.T
 	if err := os.WriteFile(statusPath, []byte("#!/bin/sh\necho 'Wharness status'\necho '  backend running'\n"), 0o755); err != nil {
 		t.Fatal(err)
 	}
-	logDir := filepath.Join(root, ".harness", "logs")
+	state, err := projectstate.Ensure(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	logDir := filepath.Join(state, "logs")
 	if err := os.MkdirAll(logDir, 0o755); err != nil {
 		t.Fatal(err)
 	}
@@ -84,7 +89,7 @@ func TestCaptureWharnessRuntimeIncludesStatusAndBoundedRedactedLogs(t *testing.T
 		t.Fatal(err)
 	}
 
-	runtime := CaptureWharnessRuntime(root)
+	runtime := CaptureWharnexRuntime(root)
 	meta := Capture(root, "make-export", time.Date(2026, 9, 3, 17, 30, 0, 0, time.UTC))
 	meta.Runtime = &runtime
 	text := string(meta.Markdown())

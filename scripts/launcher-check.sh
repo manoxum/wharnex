@@ -8,7 +8,12 @@ fixture="$temporary/repo"
 fake_bin="$temporary/bin"
 trace="$temporary/trace"
 
-mkdir -p "$fixture/scripts/launcher" "$fixture/scripts/stack" "$fixture/services/desktop/splash" "$fixture/services/desktop/node_modules/.bin" "$fixture/.harness/run" "$fake_bin"
+HOME="$temporary/home"
+export HOME
+mkdir -p "$HOME" "$fixture/scripts/project-state"
+cp "$ROOT/scripts/project-state/"*.sh "$fixture/scripts/project-state/"
+WHARNEX_FIXTURE_STATE=$("$fixture/scripts/project-state/location.sh" "$fixture")
+mkdir -p "$fixture/scripts/launcher" "$fixture/scripts/stack" "$fixture/services/desktop/splash" "$fixture/services/desktop/node_modules/.bin" "$WHARNEX_FIXTURE_STATE/run" "$fake_bin"
 cp "$ROOT/scripts/launcher.sh" "$ROOT/scripts/source-fingerprint.sh" "$ROOT/scripts/splash-lib.sh" "$fixture/scripts/"
 cp "$ROOT/scripts/launcher/update.sh" "$fixture/scripts/launcher/"
 cp "$ROOT/scripts/stack/connectivity.sh" "$fixture/scripts/stack/"
@@ -45,7 +50,7 @@ EOF
 chmod 0755 "$fake_bin/electron" "$fake_bin/make" "$fake_bin/zenity"
 ln -s "$fake_bin/electron" "$fixture/services/desktop/node_modules/.bin/electron"
 ln -s "$fake_bin/zenity" "$fake_bin/notify-send"
-printf 'WHARNEX_OFFLINE=0\n' >"$fixture/.harness/env"
+printf 'WHARNEX_OFFLINE=0\n' >"$WHARNEX_FIXTURE_STATE/env"
 
 PATH="$fake_bin:$PATH" \
 WHARNESS_ROOT="$fixture" \
@@ -77,8 +82,8 @@ fi
 
 # An offline launch goes directly to the recorded runtime. A checkout's
 # offline setting is read by the shortcut as well as by make start.
-: >"$fixture/.harness/build-previous-success"
-printf 'WHARNEX_OFFLINE=1\n' >"$fixture/.harness/env"
+: >"$WHARNEX_FIXTURE_STATE/build-previous-success"
+printf 'WHARNEX_OFFLINE=1\n' >"$WHARNEX_FIXTURE_STATE/env"
 : >"$trace"
 PATH="$fake_bin:$PATH" \
 WHARNESS_ROOT="$fixture" \
@@ -91,7 +96,7 @@ if grep -Eq '^make (stop|build)$' "$trace"; then
   echo 'launcher regression: an offline update attempted to build or stop Desktop' >&2
   exit 1
 fi
-printf 'WHARNEX_OFFLINE=0\n' >"$fixture/.harness/env"
+printf 'WHARNEX_OFFLINE=0\n' >"$WHARNEX_FIXTURE_STATE/env"
 
 # A registry/DNS outage during an update must leave the previous installation
 # available. The next launch should retry the pending build.
@@ -121,7 +126,7 @@ WHARNEX_TEST_BUILD_FAIL=1 \
   exit 1
 }
 
-rm -f "$fixture/.harness/build-previous-success"
+rm -f "$WHARNEX_FIXTURE_STATE/build-previous-success"
 : >"$trace"
 if PATH="$fake_bin:$PATH" \
   WHARNESS_ROOT="$fixture" \
@@ -138,7 +143,7 @@ if grep -Eq '^make (stop|start)$' "$trace"; then
 fi
 
 WHARNESS_ROOT="$fixture" "$fixture/scripts/source-fingerprint.sh" write
-: >"$fixture/.harness/build-success"
+: >"$WHARNEX_FIXTURE_STATE/build-success"
 : >"$trace"
 PATH="$fake_bin:$PATH" \
 WHARNESS_ROOT="$fixture" \

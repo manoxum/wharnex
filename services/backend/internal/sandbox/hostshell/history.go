@@ -8,11 +8,12 @@ import (
 	"path/filepath"
 	"strings"
 
+	"kernl.local/harness/backend/internal/projectstate"
 	"kernl.local/harness/backend/internal/sandbox/contracts"
 	"kernl.local/harness/backend/internal/sandbox/terminalinit"
 )
 
-const terminalHistoryRelativeDir = ".harness/terminal/history"
+const terminalHistoryRelativeDir = "terminal/history"
 
 func Command(workspace contracts.Workspace, options contracts.TerminalOptions) (*exec.Cmd, error) {
 	cwd, err := contracts.Cwd(workspace.Path, options.Cwd)
@@ -97,7 +98,10 @@ func prepareTerminalHistoryFile(dir, name, scope string) (string, error) {
 }
 
 func prepareTerminalHistoryDirectory(projectRoot string) (string, error) {
-	current := projectRoot
+	current, err := projectstate.Ensure(projectRoot)
+	if err != nil {
+		return "", err
+	}
 	for _, part := range strings.Split(terminalHistoryRelativeDir, "/") {
 		current = filepath.Join(current, part)
 		info, err := os.Lstat(current)

@@ -1,6 +1,7 @@
 package app
 
 import (
+	"kernl.local/harness/backend/internal/projectstate"
 	"os"
 	"path/filepath"
 	"strings"
@@ -16,7 +17,11 @@ func detectedWharnexInstance(root string) string {
 	if _, err := os.Stat(filepath.Join(root, "services", "desktop", "package.json")); err != nil {
 		return ""
 	}
-	data, err := os.ReadFile(filepath.Join(root, ".harness", "env"))
+	state, err := projectstate.Location(root)
+	if err != nil {
+		return "Wharnex"
+	}
+	data, err := os.ReadFile(filepath.Join(state, "env"))
 	if err != nil {
 		return "Wharnex"
 	}

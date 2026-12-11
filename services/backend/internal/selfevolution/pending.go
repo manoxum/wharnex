@@ -11,7 +11,7 @@ func (m *Manager) LastStatus() (Status, error) {
 	if !m.Enabled() {
 		return Status{}, errors.New("Wharnex runtime root is not available")
 	}
-	data, err := os.ReadFile(filepath.Join(m.root, ".harness", "self-evolution", "status"))
+	data, err := os.ReadFile(filepath.Join(m.stateDir, "self-evolution", "status"))
 	if err != nil {
 		return Status{}, err
 	}
@@ -87,7 +87,7 @@ func (m *Manager) ClaimPendingForSession(sessionID string) (Transaction, Pending
 	if err != nil {
 		return Transaction{}, PendingPlan{}, err
 	}
-	stageLockPath := filepath.Join(m.root, ".harness", "self-evolution", "stage.lock")
+	stageLockPath := filepath.Join(m.stateDir, "self-evolution", "stage.lock")
 	if err := acquireLock(stageLockPath); err != nil {
 		return Transaction{}, PendingPlan{}, ErrBusy
 	}
@@ -110,7 +110,7 @@ func (m *Manager) ClaimPendingBatch() (Transaction, PendingPlan, Status, error) 
 	if !m.Enabled() {
 		return Transaction{}, PendingPlan{}, Status{}, errors.New("Wharnex runtime root is not available")
 	}
-	stageLockPath := filepath.Join(m.root, ".harness", "self-evolution", "stage.lock")
+	stageLockPath := filepath.Join(m.stateDir, "self-evolution", "stage.lock")
 	if err := acquireLock(stageLockPath); err != nil {
 		return Transaction{}, PendingPlan{}, Status{}, ErrBusy
 	}
@@ -153,7 +153,7 @@ func (m *Manager) ClaimPendingTransaction(sessionID, planID string) (Transaction
 	if err != nil {
 		return Transaction{}, err
 	}
-	stageLockPath := filepath.Join(m.root, ".harness", "self-evolution", "stage.lock")
+	stageLockPath := filepath.Join(m.stateDir, "self-evolution", "stage.lock")
 	if err := acquireLock(stageLockPath); err != nil {
 		return Transaction{}, ErrBusy
 	}

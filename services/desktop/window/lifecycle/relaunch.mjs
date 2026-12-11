@@ -1,3 +1,4 @@
+import { projectStateDirectory } from '../../project/state/location.mjs'
 import { spawn } from 'node:child_process'
 import { readFile } from 'node:fs/promises'
 import path from 'node:path'
@@ -6,12 +7,12 @@ export function createDesktopCoordinatorRelaunch({
   root = () => process.env.WHARNESS_ROOT,
   isQuitting, readStatus = readFile, spawnHelper = spawn,
   parentPID = () => process.ppid, wait = (ms) => new Promise((resolve) => setTimeout(resolve, ms)),
-  attempts = 600,
+  attempts = 600, stateDirectory = projectStateDirectory,
 }) {
   async function waitForSelfEvolutionActivation() {
     const projectRoot = String(root() || '').trim()
     if (!projectRoot) return false
-    const statusPath = path.join(projectRoot, '.harness', 'self-evolution', 'status')
+    const statusPath = path.join(await stateDirectory(projectRoot), 'self-evolution', 'status')
     for (let attempt = 0; attempt < attempts && !isQuitting(); attempt += 1) {
       try {
         const status = await readStatus(statusPath, 'utf8')

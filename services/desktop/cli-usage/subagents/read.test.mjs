@@ -115,7 +115,11 @@ test('both native work readers retain planning-tool tasks when the registry is s
   const project = path.join(f.home, 'project')
   const cycleId = '123e4567-e89b-12d3-a456-426614174004'
   const fileName = '20261202-140000.000-wharnex-tasks.json'
-  await f.write(path.join(project, '.harness/cli-attachments', ROOT, fileName), [{ schema: 'wharnex.cli-tasks/v1', chat_id: ROOT, cycle_id: cycleId, tasks: [] }])
+  await mkdir(project, { recursive: true })
+  const state = path.join(f.home, '.wharnex/project')
+  await mkdir(state, { recursive: true })
+  await writeFile(path.join(state, '.wharnex-project'), project)
+  await f.write(path.join(state, 'cli-attachments', ROOT, fileName), [{ schema: 'wharnex.cli-tasks/v1', chat_id: ROOT, cycle_id: cycleId, tasks: [] }])
   const db = new DatabaseSync(path.join(f.profile, 'state_5.sqlite'))
   db.prepare('UPDATE threads SET cwd=? WHERE id=?').run(project, ROOT); db.close()
   await f.write(f.file(ROOT), [{ type: 'session_meta', payload: { id: ROOT, cwd: project } }, event('task_started'),

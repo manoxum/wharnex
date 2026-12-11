@@ -3,6 +3,7 @@ package selfevolution
 import (
 	"errors"
 	"fmt"
+	"kernl.local/harness/backend/internal/projectstate"
 	"os"
 	"path/filepath"
 	"strings"
@@ -10,7 +11,11 @@ import (
 
 func New(root string) *Manager {
 	canonical, _ := canonicalPath(root)
-	return &Manager{root: canonical}
+	if canonical == "" {
+		return &Manager{}
+	}
+	state, err := projectstate.Location(canonical)
+	return &Manager{root: canonical, stateDir: state, stateErr: err}
 }
 
 func DiscoverRoot() string {
@@ -32,7 +37,7 @@ func DiscoverRoot() string {
 	return ""
 }
 
-func (m *Manager) Enabled() bool { return m != nil && m.root != "" }
+func (m *Manager) Enabled() bool { return m != nil && m.root != "" && m.stateErr == nil }
 func (m *Manager) Root() string {
 	if m == nil {
 		return ""
@@ -41,7 +46,7 @@ func (m *Manager) Root() string {
 }
 
 func (m *Manager) IsProject(project string) bool {
-	if !m.Enabled() {
+	if m == nil || m.root == "" {
 		return false
 	}
 	canonical, err := canonicalPath(project)
@@ -49,13 +54,23 @@ func (m *Manager) IsProject(project string) bool {
 }
 
 func (m *Manager) Prepare(sessionID, planID string, patches []string) (Transaction, error) {
+	if m != nil && m.stateErr != nil {
+		return Transaction{}, m.stateErr
+	}
 	if !m.Enabled() {
 		return Transaction{}, errors.New("Wharnex runtime root is not available")
 	}
 	if len(patches) == 0 {
 		return Transaction{}, errors.New("self-evolution requires at least one patch")
 	}
-	base := filepath.Join(m.root, ".harness", "self-evolution")
+	state, err := projectstate.Ensure(m.root)
+	if err != nil {
+		return Transaction{}, err
+	}
+	if state != m.stateDir {
+		return Transaction{}, errors.New("project state ownership changed; reopen the project")
+	}
+	base := filepath.Join(m.stateDir, "self-evolution")
 	if err := os.MkdirAll(base, 0o700); err != nil {
 		return Transaction{}, fmt.Errorf("create self-evolution directory: %w", err)
 	}
@@ -135,7 +150,7 @@ func (m *Manager) blockedTransaction(status Status) *BlockedTransactionError {
 		Transaction: status.Transaction,
 		PlanID:      status.PlanID,
 		Detail:      status.Detail,
-		Remedy: "inspect that transaction's recorded baseline under .harness/self-evolution/" + status.Transaction +
+		Remedy: "inspect that transaction's recorded baseline under ~/.wharnex/<project-name>/self-evolution/" + status.Transaction +
 			", finish the recovery it describes, then release it explicitly to allow self-evolution again",
 	}
 }
@@ -166,7 +181,7 @@ func (m *Manager) ReleaseBlockedTransaction(transactionID string) (Status, error
 	if m.blockedTransaction(status) == nil {
 		return Status{}, fmt.Errorf("transaction %s is in phase %q, which is active work rather than a fail-closed state", transactionID, status.Phase)
 	}
-	base := filepath.Join(m.root, ".harness", "self-evolution")
+	base := filepath.Join(m.stateDir, "self-evolution")
 	m.logRecovery(fmt.Sprintf("lock_released_by_operator transaction=%s phase=%s plan=%s detail=%s",
 		sanitizeLabel(transactionID), sanitizeLabel(status.Phase), sanitizeLabel(status.PlanID), sanitizeLabel(status.Detail)))
 	_ = os.Remove(filepath.Join(base, "stage.lock"))

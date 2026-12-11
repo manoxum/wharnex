@@ -3,6 +3,7 @@ package exportmeta
 import (
 	"bufio"
 	"fmt"
+	"kernl.local/harness/backend/internal/projectstate"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -15,21 +16,26 @@ const (
 	maxRuntimeLogLines    = 200
 )
 
-func CaptureWharnessRuntime(root string) RuntimeMetadata {
+func CaptureWharnexRuntime(root string) RuntimeMetadata {
 	var runtime RuntimeMetadata
+	state, err := projectstate.Location(root)
+	if err != nil {
+		runtime.Error = err.Error()
+		return runtime
+	}
 	statusPath := filepath.Join(root, "scripts", "status.sh")
 	status, statusErr := runCommand(root, 5*time.Second, statusPath)
 	runtime.Status = sanitizeDiagnostics(status)
 
 	logs, logsErr := tailTextFile(
-		filepath.Join(root, ".harness", "logs", "desktop.log"),
+		filepath.Join(state, "logs", "desktop.log"),
 		maxRuntimeLogLines,
 		maxRuntimeOutputBytes,
 	)
 	runtime.Logs = sanitizeDiagnostics(logs)
 
 	selfLogs, selfLogsErr := tailTextFile(
-		filepath.Join(root, ".harness", "logs", "self-evolution.log"),
+		filepath.Join(state, "logs", "self-evolution.log"),
 		maxRuntimeLogLines,
 		maxRuntimeOutputBytes,
 	)
@@ -39,10 +45,10 @@ func CaptureWharnessRuntime(root string) RuntimeMetadata {
 
 	var warnings []string
 	if statusErr != nil {
-		warnings = append(warnings, "wharness status: "+statusErr.Error())
+		warnings = append(warnings, "Wharnex status: "+statusErr.Error())
 	}
 	if logsErr != nil {
-		warnings = append(warnings, "wharness logs: "+logsErr.Error())
+		warnings = append(warnings, "Wharnex logs: "+logsErr.Error())
 	}
 	runtime.Error = strings.Join(warnings, "; ")
 	return runtime

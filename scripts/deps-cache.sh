@@ -2,8 +2,7 @@
 set -eu
 
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
-CACHE_DIR=${WHARNESS_DEPS_CACHE_DIR:-$ROOT/.harness/cache/dependencies}
-NPM_CACHE=${WHARNESS_NPM_CACHE:-${HOME:-$ROOT/.harness}/.cache/wharness-npm}
+. "$ROOT/scripts/dependencies/configuration.sh"
 ACTION=${1:-sync}
 
 mkdir -p "$CACHE_DIR" "$NPM_CACHE"

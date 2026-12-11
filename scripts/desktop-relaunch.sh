@@ -3,8 +3,6 @@ set -eu
 
 ROOT=${1:?Wharnex root is required}
 OLD_COORDINATOR_PID=${2:?previous Desktop coordinator pid is required}
-RUN_DIR="$ROOT/.harness/run"
-PID_FILE="$RUN_DIR/coordinator.pid"
 
 case "$OLD_COORDINATOR_PID" in
   *[!0-9]*|'') echo "Invalid previous Desktop coordinator pid: $OLD_COORDINATOR_PID" >&2; exit 2 ;;
@@ -22,6 +20,11 @@ while kill -0 "$OLD_COORDINATOR_PID" 2>/dev/null; do
   attempt=$((attempt + 1))
   sleep 0.1
 done
+
+WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --runtime)
+. "$ROOT/scripts/project-state/environment.sh"
+RUN_DIR="$WHARNEX_PROJECT_STATE/run"
+PID_FILE="$RUN_DIR/coordinator.pid"
 
 # The old coordinator normally removes this file itself. Clear only its exact
 # stale pid if shutdown was abrupt; never erase a pid written by a newer owner.

@@ -47,8 +47,12 @@ test('recovery reports missing containers without starting a replacement build',
 test('direct make start selects the existing stack with a stale build while offline', t => {
   const root = mkdtempSync(join(tmpdir(), 'wharnex-offline-start-'))
   t.after(() => rmSync(root, { recursive: true, force: true }))
+  mkdirSync(`${root}-home`)
+  t.after(() => rmSync(`${root}-home`, { recursive: true, force: true }))
   const scripts = join(root, 'scripts')
   const electron = join(root, 'services/desktop/node_modules/.bin')
+  mkdirSync(join(scripts, 'project-state'), { recursive: true })
+  for (const file of ['location.sh', 'environment.sh', 'readiness.sh']) copyFileSync(new URL(`../project-state/${file}`, import.meta.url), join(scripts, `project-state/${file}`))
   mkdirSync(join(scripts, 'stack'), { recursive: true })
   mkdirSync(electron, { recursive: true })
   mkdirSync(join(root, '.harness'))
@@ -67,7 +71,7 @@ test('direct make start selects the existing stack with a stale build while offl
   }
 
   const result = spawnSync('sh', [join(scripts, 'start.sh')], {
-    env: { ...process.env, WHARNESS_ROOT: root, WHARNESS_LAUNCHER_SPLASH_ACTIVE: '1', WHARNEX_OFFLINE: '1', WHARNEX_BOOT_PREVIOUS: '0' },
+    env: { ...process.env, HOME: `${root}-home`, WHARNESS_ROOT: root, WHARNESS_LAUNCHER_SPLASH_ACTIVE: '1', WHARNEX_OFFLINE: '1', WHARNEX_BOOT_PREVIOUS: '0' },
     encoding: 'utf8',
   })
   assert.equal(result.status, 23, result.stderr)

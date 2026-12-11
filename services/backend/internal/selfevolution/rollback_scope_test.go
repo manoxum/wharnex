@@ -3,6 +3,7 @@ package selfevolution
 import (
 	"context"
 	"errors"
+	"kernl.local/harness/backend/internal/selfevolution/testfixture"
 	"path/filepath"
 	"testing"
 )
@@ -13,7 +14,7 @@ import (
 func integrateOwnPlan(t *testing.T, root, planID, content string) {
 	t.Helper()
 	mustGitCommand(t, root, "checkout", "-qb", "whx/"+planID)
-	mustWrite(t, filepath.Join(root, "hello.txt"), content, 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), content, 0o644)
 	mustGitCommand(t, root, "add", "hello.txt")
 	mustGitCommand(t, root, "-c", "user.name=Wharnex", "-c", "user.email=wharness@localhost", "commit", "-qm", "feat: candidate\n\nPlan-Id: "+planID)
 	mustGitCommand(t, root, "checkout", "-q", "-")
@@ -25,7 +26,7 @@ func integrateOwnPlan(t *testing.T, root, planID, content string) {
 // rollback exists to undo, not unrelated host history.
 func TestRollbackUndoesItsOwnMergedPlanInsteadOfCallingItUnrelated(t *testing.T) {
 	root := fakeGitRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	mustGitCommand(t, root, "add", "hello.txt")
 	mustGitCommand(t, root, "-c", "user.name=Tester", "-c", "user.email=test@example.invalid", "commit", "-qm", "baseline")
 
@@ -39,12 +40,12 @@ func TestRollbackUndoesItsOwnMergedPlanInsteadOfCallingItUnrelated(t *testing.T)
 	if err := tx.Rollback(context.Background()); err != nil {
 		t.Fatalf("the transaction's own merge must not block its rollback: %v", err)
 	}
-	assertFile(t, filepath.Join(root, "hello.txt"), "before\n")
+	testfixture.AssertFile(t, filepath.Join(root, "hello.txt"), "before\n")
 }
 
 func TestRollbackStillRefusesAMergeOfAnotherPlanOnItsPaths(t *testing.T) {
 	root := fakeGitRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	mustGitCommand(t, root, "add", "hello.txt")
 	mustGitCommand(t, root, "-c", "user.name=Tester", "-c", "user.email=test@example.invalid", "commit", "-qm", "baseline")
 
@@ -59,5 +60,5 @@ func TestRollbackStillRefusesAMergeOfAnotherPlanOnItsPaths(t *testing.T) {
 	if !errors.Is(err, ErrRollbackUnsafe) {
 		t.Fatalf("a merge of a plan outside the transaction must stay protected, got %v", err)
 	}
-	assertFile(t, filepath.Join(root, "hello.txt"), "theirs\n")
+	testfixture.AssertFile(t, filepath.Join(root, "hello.txt"), "theirs\n")
 }

@@ -62,10 +62,10 @@ wharnex_splash_show_failure() {
 # Returns non-zero if the splash never became ready. Requires ROOT and
 # LOG_FILE already set by the caller.
 wharnex_splash_open() {
-  WHARNESS_SPLASH_STATUS_FILE=$(mktemp "$ROOT/.harness/run/launcher-splash-status.XXXXXX")
+  WHARNESS_SPLASH_STATUS_FILE=$(mktemp "$WHARNEX_PROJECT_STATE/run/launcher-splash-status.XXXXXX")
   WHARNESS_SPLASH_READY_FILE="$WHARNESS_SPLASH_STATUS_FILE.ready"
   WHARNEX_SPLASH_OUTPUT_FILE="$WHARNESS_SPLASH_STATUS_FILE.output"
-  WHARNEX_SPLASH_DESKTOP_LOG_FILE="$ROOT/.harness/logs/desktop.log"
+  WHARNEX_SPLASH_DESKTOP_LOG_FILE="$WHARNEX_PROJECT_STATE/logs/desktop.log"
   export WHARNESS_SPLASH_STATUS_FILE WHARNEX_SPLASH_OUTPUT_FILE WHARNEX_SPLASH_DESKTOP_LOG_FILE
   : > "$WHARNEX_SPLASH_OUTPUT_FILE"
   chmod 600 "$WHARNEX_SPLASH_OUTPUT_FILE"

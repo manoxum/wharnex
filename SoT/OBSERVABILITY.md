@@ -58,7 +58,7 @@ A failed execution has one engine-owned `failure_kind` for the round. The attrib
 
 ## Self-evolution observability (v1.2.22)
 
-Self-evolution publishes dedicated `self_evolution.*` events for transaction start, host build, rollback and restart scheduling. The detached supervisor persists its last lifecycle phase in `.harness/self-evolution/status` and appends restart/recovery output to `.harness/logs/self-evolution.log`. `make status` surfaces the latest self-evolution phase and plan id even across a process restart.
+Self-evolution publishes dedicated `self_evolution.*` events for transaction start, host build, rollback and restart scheduling. The detached supervisor persists its last lifecycle phase in `~/.wharnex/<project-name>/self-evolution/status` and appends restart/recovery output to `~/.wharnex/<project-name>/logs/self-evolution.log`. `make status` surfaces the latest self-evolution phase and plan id even across a process restart.
 
 An engine-owned diagnostic query publishes `debug.query_completed` with its stable query name, success, duration and aggregate execution count; raw event bodies are not copied into that event. A duplicate Host Apply stopped after the locked durable reload publishes `host.apply_duplicate_blocked`. A failed pre-mutation self-evolution extension that retains the prior batch publishes `self_evolution.extension_aborted_retained`, and a later healthy restart that clears an older pending activation publishes `self_evolution.activation_reconciled` with both timestamps as evidence.
 

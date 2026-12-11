@@ -1,2 +1,2 @@
-export { useRememberedChatEngine, prepareNewChat } from './defaults'
+export { useRememberedChatEngine, prepareNewChat, newPendingWorkspaceChat } from './defaults'
 export { persistNewWorkspaceChat } from './persistence'

@@ -176,3 +176,5 @@ transport or runtime concerns. Desk staging includes this same module, keeping
 colour decisions consistent without a frontend build at installation time. The
 frontend image receives this narrow source directory as a named build context;
 frontend/Desktop build fingerprints and the source fingerprint include it.
+
+Linked-project runtime state belongs outside source trees under `~/.wharnex/<project-name>/`; ownership, migration and collision handling are defined in `SoT/PROJECT_STATE.md`.

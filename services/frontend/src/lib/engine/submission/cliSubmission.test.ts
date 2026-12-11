@@ -85,7 +85,7 @@ describe('native Codex composer attachments', () => {
     const registrySeen = new Promise<void>((resolve) => { registryStarted = resolve })
     // Serial code looked projects up first and would wait here forever for the registry write.
     submission.knownProjects = async () => { await registrySeen; return [] }
-    submission.saveAttachment.mockImplementation(async () => { registryStarted(); return '/project/.harness/cli-attachments/chat-a/20261204-120000.000-wharnex-tasks.json' })
+    submission.saveAttachment.mockImplementation(async () => { registryStarted(); return '/home/user/.wharnex/project/cli-attachments/chat-a/20261204-120000.000-wharnex-tasks.json' })
     await submitCliComposerMessage({ ...submission, trackWork: true })
     expect(submission.written.at(-1)).toBe('\r')
   })

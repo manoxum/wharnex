@@ -6,9 +6,9 @@ import { createDesktopCoordinatorRelaunch } from './relaunch.mjs'
 test('activation waits for the explicit restarted phase and stops after rollback', async () => {
   const statuses = ['phase=building', 'phase=restarted']
   const relaunch = createDesktopCoordinatorRelaunch({
-    root: () => '/work', isQuitting: () => false, attempts: 3,
+    root: () => '/work', stateDirectory: async () => '/home/user/.wharnex/work', isQuitting: () => false, attempts: 3,
     readStatus: async (file, encoding) => {
-      assert.equal(file, '/work/.harness/self-evolution/status')
+      assert.equal(file, '/home/user/.wharnex/work/self-evolution/status')
       assert.equal(encoding, 'utf8')
       return statuses.shift()
     },
@@ -24,7 +24,7 @@ test('relaunch uses the detached helper and waits until its process starts', asy
   const child = new EventEmitter()
   child.unref = () => calls.push('unref')
   const relaunch = createDesktopCoordinatorRelaunch({
-    root: () => '/work', isQuitting: () => false, parentPID: () => 42,
+    root: () => '/work', stateDirectory: async () => '/home/user/.wharnex/work', isQuitting: () => false, parentPID: () => 42,
     spawnHelper: (helper, argv, options) => {
       calls.push({ helper, argv, cwd: options.cwd, detached: options.detached, stdio: options.stdio, root: options.env.WHARNESS_ROOT })
       queueMicrotask(() => child.emit('spawn'))

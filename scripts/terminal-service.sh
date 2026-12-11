@@ -1,9 +1,13 @@
 #!/usr/bin/env sh
 
 terminal_service_paths() {
-  TERMINAL_SOCKET="$ROOT/.harness/bridge/terminal.sock"
-  TERMINAL_PID_FILE="$ROOT/.harness/state/terminald.pid"
-  TERMINAL_LOG_FILE="$ROOT/.harness/logs/terminald.log"
+  if [ "${WHARNEX_STATE_ROOT:-}" != "$ROOT" ]; then
+    WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" "${1:-}") || return
+    WHARNEX_STATE_ROOT=$ROOT
+  fi
+  TERMINAL_SOCKET="$WHARNEX_PROJECT_STATE/bridge/terminal.sock"
+  TERMINAL_PID_FILE="$WHARNEX_PROJECT_STATE/state/terminald.pid"
+  TERMINAL_LOG_FILE="$WHARNEX_PROJECT_STATE/logs/terminald.log"
   TERMINAL_BINARY="$ROOT/dist/bin/wharnex-host-pty"
 }
 
@@ -165,7 +169,8 @@ start_terminal_daemon() {
 }
 
 stop_terminal_service() {
-  terminal_service_paths
+  WHARNEX_STATE_ROOT=
+  terminal_service_paths --existing
   terminal_service_in_container && return 0
   if command -v docker >/dev/null 2>&1; then
     ids=$(docker ps -aq \

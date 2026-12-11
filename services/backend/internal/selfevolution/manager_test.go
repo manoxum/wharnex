@@ -3,6 +3,7 @@ package selfevolution
 import (
 	"context"
 	"errors"
+	"kernl.local/harness/backend/internal/selfevolution/testfixture"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -11,12 +12,12 @@ import (
 )
 
 func TestTransactionRollbackRestoresTouchedSourceAndRuntime(t *testing.T) {
-	root := fakeRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
-	mustWrite(t, filepath.Join(root, "dist", "bin", "wharness-backend"), "old-backend\n", 0o755)
-	mustWrite(t, filepath.Join(root, "services", "frontend", "dist", "index.html"), "old-frontend\n", 0o644)
-	mustWrite(t, filepath.Join(root, ".harness", "build-success"), "", 0o600)
-	mustWrite(t, filepath.Join(root, ".harness", "source-success.sha256"), "old-source\n", 0o600)
+	root := testfixture.Root(t)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "dist", "bin", "wharness-backend"), "old-backend\n", 0o755)
+	testfixture.Write(t, filepath.Join(root, "services", "frontend", "dist", "index.html"), "old-frontend\n", 0o644)
+	testfixture.Write(t, filepath.Join(testfixture.State(t, root), "build-success"), "", 0o600)
+	testfixture.Write(t, filepath.Join(testfixture.State(t, root), "source-success.sha256"), "old-source\n", 0o600)
 
 	patch := strings.Join([]string{
 		"diff --git a/hello.txt b/hello.txt",
@@ -39,32 +40,32 @@ func TestTransactionRollbackRestoresTouchedSourceAndRuntime(t *testing.T) {
 	}
 	defer tx.Release()
 
-	mustWrite(t, filepath.Join(root, "hello.txt"), "after\n", 0o644)
-	mustWrite(t, filepath.Join(root, "new.txt"), "new\n", 0o644)
-	mustWrite(t, filepath.Join(root, "dist", "bin", "wharness-backend"), "new-backend\n", 0o755)
-	mustWrite(t, filepath.Join(root, "services", "frontend", "dist", "index.html"), "new-frontend\n", 0o644)
-	_ = os.Remove(filepath.Join(root, ".harness", "build-success"))
-	mustWrite(t, filepath.Join(root, ".harness", "source-success.sha256"), "new-source\n", 0o600)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "after\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "new.txt"), "new\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "dist", "bin", "wharness-backend"), "new-backend\n", 0o755)
+	testfixture.Write(t, filepath.Join(root, "services", "frontend", "dist", "index.html"), "new-frontend\n", 0o644)
+	_ = os.Remove(filepath.Join(testfixture.State(t, root), "build-success"))
+	testfixture.Write(t, filepath.Join(testfixture.State(t, root), "source-success.sha256"), "new-source\n", 0o600)
 
 	if err := tx.Rollback(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	assertFile(t, filepath.Join(root, "hello.txt"), "before\n")
+	testfixture.AssertFile(t, filepath.Join(root, "hello.txt"), "before\n")
 	if _, err := os.Stat(filepath.Join(root, "new.txt")); !errors.Is(err, os.ErrNotExist) {
 		t.Fatalf("new file should be removed, got %v", err)
 	}
-	assertFile(t, filepath.Join(root, "dist", "bin", "wharness-backend"), "old-backend\n")
-	assertFile(t, filepath.Join(root, "services", "frontend", "dist", "index.html"), "old-frontend\n")
-	if _, err := os.Stat(filepath.Join(root, ".harness", "build-success")); err != nil {
+	testfixture.AssertFile(t, filepath.Join(root, "dist", "bin", "wharness-backend"), "old-backend\n")
+	testfixture.AssertFile(t, filepath.Join(root, "services", "frontend", "dist", "index.html"), "old-frontend\n")
+	if _, err := os.Stat(filepath.Join(testfixture.State(t, root), "build-success")); err != nil {
 		t.Fatalf("build stamp should be restored: %v", err)
 	}
-	assertFile(t, filepath.Join(root, ".harness", "source-success.sha256"), "old-source\n")
+	testfixture.AssertFile(t, filepath.Join(testfixture.State(t, root), "source-success.sha256"), "old-source\n")
 }
 
 func TestTransactionPersistsSelectiveActivationImpactsAcrossExtensions(t *testing.T) {
-	root := fakeRoot(t)
-	mustWrite(t, filepath.Join(root, "services", "frontend", "src", "App.tsx"), "old\n", 0o644)
-	mustWrite(t, filepath.Join(root, "services", "backend", "main.go"), "package main\n", 0o644)
+	root := testfixture.Root(t)
+	testfixture.Write(t, filepath.Join(root, "services", "frontend", "src", "App.tsx"), "old\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "services", "backend", "main.go"), "package main\n", 0o644)
 	manager := New(root)
 	first, err := manager.Prepare("ses-front", "plan-front", []string{"--- a/services/frontend/src/App.tsx\n+++ b/services/frontend/src/App.tsx\n@@ -1 +1 @@\n-old\n+new\n"})
 	if err != nil {
@@ -109,8 +110,8 @@ func TestRecoveredActivationImpactsCoverIndependentWebappAndGateway(t *testing.T
 }
 
 func TestTransactionLockRejectsConcurrentSelfEvolution(t *testing.T) {
-	root := fakeRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	root := testfixture.Root(t)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	patch := "--- a/hello.txt\n+++ b/hello.txt\n@@ -1 +1 @@\n-before\n+after\n"
 	manager := New(root)
 	first, err := manager.Prepare("ses-one", "plan-one", []string{patch})
@@ -124,8 +125,8 @@ func TestTransactionLockRejectsConcurrentSelfEvolution(t *testing.T) {
 }
 
 func TestPrepareRepairsVerifiedPendingTransactionMetadataIdentity(t *testing.T) {
-	root := fakeRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	root := testfixture.Root(t)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	manager := New(root)
 	firstPatch := "--- a/hello.txt\n+++ b/hello.txt\n@@ -1 +1 @@\n-before\n+after-one\n"
 	first, err := manager.Prepare("ses-one", "plan-one", []string{firstPatch})
@@ -133,7 +134,7 @@ func TestPrepareRepairsVerifiedPendingTransactionMetadataIdentity(t *testing.T) 
 		t.Fatal(err)
 	}
 	defer first.Release()
-	mustWrite(t, filepath.Join(root, "hello.txt"), "after-one\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "after-one\n", 0o644)
 	if err := manager.RecordStatus(first, "ses-one", "plan-one", "restart_pending", "first build ready"); err != nil {
 		t.Fatal(err)
 	}
@@ -163,7 +164,7 @@ func TestPrepareRepairsVerifiedPendingTransactionMetadataIdentity(t *testing.T) 
 	if repaired.TransactionID != first.ID || repaired.Root != manager.Root() {
 		t.Fatalf("unexpected repaired metadata: %#v", repaired)
 	}
-	log, err := os.ReadFile(filepath.Join(root, ".harness", "logs", "self-evolution.log"))
+	log, err := os.ReadFile(filepath.Join(testfixture.State(t, root), "logs", "self-evolution.log"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -174,7 +175,7 @@ func TestPrepareRepairsVerifiedPendingTransactionMetadataIdentity(t *testing.T) 
 
 func TestPrepareRepairsPendingMetadataAfterProjectRootMove(t *testing.T) {
 	root := fakeGitRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	mustGitCommand(t, root, "add", "hello.txt")
 	mustGitCommand(t, root, "-c", "user.name=Tester", "-c", "user.email=test@example.invalid", "commit", "-qm", "tracked source")
 	manager := New(root)
@@ -182,7 +183,7 @@ func TestPrepareRepairsPendingMetadataAfterProjectRootMove(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	mustWrite(t, filepath.Join(root, "hello.txt"), "after-one\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "after-one\n", 0o644)
 	if err := manager.RecordStatus(first, "ses-one", "plan-one", "restart_pending", "first build ready"); err != nil {
 		t.Fatal(err)
 	}
@@ -214,19 +215,19 @@ func TestPrepareRepairsPendingMetadataAfterProjectRootMove(t *testing.T) {
 func TestPrepareRefusesMovedMetadataWithoutGitLineageProof(t *testing.T) {
 	outer := t.TempDir()
 	mustGitCommand(t, outer, "init", "-q")
-	mustWrite(t, filepath.Join(outer, "host.txt"), "host\n", 0o644)
+	testfixture.Write(t, filepath.Join(outer, "host.txt"), "host\n", 0o644)
 	mustGitCommand(t, outer, "add", "host.txt")
 	mustGitCommand(t, outer, "-c", "user.name=Tester", "-c", "user.email=test@example.invalid", "commit", "-qm", "outer repository")
 
 	root := filepath.Join(outer, "nested-wharness")
-	populateFakeRoot(t, root)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	testfixture.Populate(t, root)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	manager := New(root)
 	first, err := manager.Prepare("ses-one", "plan-one", []string{"--- a/hello.txt\n+++ b/hello.txt\n@@ -1 +1 @@\n-before\n+after-one\n"})
 	if err != nil {
 		t.Fatal(err)
 	}
-	mustWrite(t, filepath.Join(root, "hello.txt"), "after-one\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "after-one\n", 0o644)
 	if err := manager.RecordStatus(first, "ses-one", "plan-one", "restart_pending", "first build ready"); err != nil {
 		t.Fatal(err)
 	}
@@ -243,8 +244,8 @@ func TestPrepareRefusesMovedMetadataWithoutGitLineageProof(t *testing.T) {
 }
 
 func TestPrepareRefusesUnsafePendingTransactionMetadataRepair(t *testing.T) {
-	root := fakeRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	root := testfixture.Root(t)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	manager := New(root)
 	first, err := manager.Prepare("ses-one", "plan-one", []string{"--- a/hello.txt\n+++ b/hello.txt\n@@ -1 +1 @@\n-before\n+after-one\n"})
 	if err != nil {
@@ -280,8 +281,8 @@ func TestPrepareRefusesUnsafePendingTransactionMetadataRepair(t *testing.T) {
 }
 
 func TestPendingBatchAcceptsSequentialHostChangesAndKeepsOriginalRollbackBaseline(t *testing.T) {
-	root := fakeRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	root := testfixture.Root(t)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	manager := New(root)
 	firstPatch := "--- a/hello.txt\n+++ b/hello.txt\n@@ -1 +1 @@\n-before\n+after-one\n"
 	first, err := manager.Prepare("ses-one", "plan-one", []string{firstPatch})
@@ -289,7 +290,7 @@ func TestPendingBatchAcceptsSequentialHostChangesAndKeepsOriginalRollbackBaselin
 		t.Fatal(err)
 	}
 	defer first.Release()
-	mustWrite(t, filepath.Join(root, "hello.txt"), "after-one\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "after-one\n", 0o644)
 	if err := manager.RecordStatus(first, "ses-one", "plan-one", "restart_pending", "first build ready"); err != nil {
 		t.Fatal(err)
 	}
@@ -303,7 +304,7 @@ func TestPendingBatchAcceptsSequentialHostChangesAndKeepsOriginalRollbackBaselin
 	if second.ID != first.ID {
 		t.Fatalf("expected one atomic pending batch, got %s then %s", first.ID, second.ID)
 	}
-	mustWrite(t, filepath.Join(root, "hello.txt"), "after-two\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "after-two\n", 0o644)
 	if err := manager.RecordStatus(second, "ses-two", "plan-two", "restart_pending", "second build ready"); err != nil {
 		t.Fatal(err)
 	}
@@ -324,7 +325,7 @@ func TestPendingBatchAcceptsSequentialHostChangesAndKeepsOriginalRollbackBaselin
 	if err := second.Rollback(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	assertFile(t, filepath.Join(root, "hello.txt"), "before\n")
+	testfixture.AssertFile(t, filepath.Join(root, "hello.txt"), "before\n")
 }
 
 // TestRollbackRefusesWhenUnrelatedGitMergeOverlapsBackupPaths reproduces a
@@ -337,7 +338,7 @@ func TestPendingBatchAcceptsSequentialHostChangesAndKeepsOriginalRollbackBaselin
 // on disk reverted underneath it. Rollback must refuse instead.
 func TestRollbackRefusesWhenUnrelatedGitMergeOverlapsBackupPaths(t *testing.T) {
 	root := fakeGitRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	mustGitCommand(t, root, "add", "hello.txt")
 	mustGitCommand(t, root, "-c", "user.name=Tester", "-c", "user.email=test@example.invalid", "commit", "-qm", "baseline")
 
@@ -351,11 +352,11 @@ func TestRollbackRefusesWhenUnrelatedGitMergeOverlapsBackupPaths(t *testing.T) {
 	if tx.PreTransactionSHA == "" {
 		t.Fatal("expected PreTransactionSHA to be captured for a real Git root")
 	}
-	mustWrite(t, filepath.Join(root, "hello.txt"), "after\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "after\n", 0o644)
 
 	// Simulate an unrelated integration merge landing on the SAME path this
 	// transaction is about to roll back, after Prepare's baseline.
-	mustWrite(t, filepath.Join(root, "hello.txt"), "merged-by-someone-else\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "merged-by-someone-else\n", 0o644)
 	mustGitCommand(t, root, "add", "hello.txt")
 	mustGitCommand(t, root, "-c", "user.name=Tester", "-c", "user.email=test@example.invalid", "commit", "-qm", "unrelated integration merge")
 
@@ -366,7 +367,7 @@ func TestRollbackRefusesWhenUnrelatedGitMergeOverlapsBackupPaths(t *testing.T) {
 	if !errors.Is(err, ErrRollbackUnsafe) {
 		t.Fatalf("expected ErrRollbackUnsafe, got %v", err)
 	}
-	assertFile(t, filepath.Join(root, "hello.txt"), "merged-by-someone-else\n")
+	testfixture.AssertFile(t, filepath.Join(root, "hello.txt"), "merged-by-someone-else\n")
 }
 
 // TestRollbackAllowsHostSnapshotOfCapturedSource reproduces the false-positive
@@ -377,7 +378,7 @@ func TestRollbackRefusesWhenUnrelatedGitMergeOverlapsBackupPaths(t *testing.T) {
 // transaction backup was a byte-for-byte no-op.
 func TestRollbackAllowsHostSnapshotOfCapturedSource(t *testing.T) {
 	root := fakeGitRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "operator state\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "operator state\n", 0o644)
 
 	manager := New(root)
 	tx, err := manager.Prepare("ses-snapshot", "plan-snapshot", []string{
@@ -397,7 +398,7 @@ func TestRollbackAllowsHostSnapshotOfCapturedSource(t *testing.T) {
 	if err := tx.Rollback(context.Background()); err != nil {
 		t.Fatalf("a host snapshot containing the captured bytes must be rollback-safe, got %v", err)
 	}
-	assertFile(t, filepath.Join(root, "hello.txt"), "operator state\n")
+	testfixture.AssertFile(t, filepath.Join(root, "hello.txt"), "operator state\n")
 }
 
 // TestRollbackProceedsWhenUnrelatedGitCommitsDoNotOverlapBackupPaths confirms
@@ -406,7 +407,7 @@ func TestRollbackAllowsHostSnapshotOfCapturedSource(t *testing.T) {
 // files.
 func TestRollbackProceedsWhenUnrelatedGitCommitsDoNotOverlapBackupPaths(t *testing.T) {
 	root := fakeGitRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	mustGitCommand(t, root, "add", "hello.txt")
 	mustGitCommand(t, root, "-c", "user.name=Tester", "-c", "user.email=test@example.invalid", "commit", "-qm", "baseline")
 
@@ -417,16 +418,16 @@ func TestRollbackProceedsWhenUnrelatedGitCommitsDoNotOverlapBackupPaths(t *testi
 		t.Fatal(err)
 	}
 	defer tx.Release()
-	mustWrite(t, filepath.Join(root, "hello.txt"), "after\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "after\n", 0o644)
 
-	mustWrite(t, filepath.Join(root, "unrelated.txt"), "unrelated\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "unrelated.txt"), "unrelated\n", 0o644)
 	mustGitCommand(t, root, "add", "unrelated.txt")
 	mustGitCommand(t, root, "-c", "user.name=Tester", "-c", "user.email=test@example.invalid", "commit", "-qm", "unrelated, non-overlapping commit")
 
 	if err := tx.Rollback(context.Background()); err != nil {
 		t.Fatalf("expected rollback to proceed when no overlap exists, got %v", err)
 	}
-	assertFile(t, filepath.Join(root, "hello.txt"), "before\n")
+	testfixture.AssertFile(t, filepath.Join(root, "hello.txt"), "before\n")
 }
 
 // fakeGitRoot mirrors fakeRoot but as a real Git repository, so
@@ -437,7 +438,7 @@ func fakeGitRoot(t *testing.T) string {
 	if _, err := exec.LookPath("git"); err != nil {
 		t.Skip("git is not installed")
 	}
-	root := fakeRoot(t)
+	root := testfixture.Root(t)
 	mustGitCommand(t, root, "init", "-q")
 	mustGitCommand(t, root, "add", "-A")
 	mustGitCommand(t, root, "-c", "user.name=Tester", "-c", "user.email=test@example.invalid", "commit", "-qm", "scaffold")
@@ -452,45 +453,6 @@ func mustGitCommand(t *testing.T, dir string, args ...string) {
 	}
 }
 
-func fakeRoot(t *testing.T) string {
-	t.Helper()
-	root := t.TempDir()
-	populateFakeRoot(t, root)
-	return root
-}
-
-func populateFakeRoot(t *testing.T, root string) {
-	t.Helper()
-	mustWrite(t, filepath.Join(root, "Makefile"), "all:\n\t@true\n", 0o644)
-	mustWrite(t, filepath.Join(root, "services", "backend", "go.mod"), "module example.invalid/fake\n", 0o644)
-	mustWrite(t, filepath.Join(root, "services", "desktop", "package.json"), "{}\n", 0o644)
-	mustWrite(t, filepath.Join(root, "scripts", "self-restart.sh"), "#!/usr/bin/env sh\nexit 0\n", 0o755)
-	mustWrite(t, filepath.Join(root, "scripts", "start.sh"), "#!/usr/bin/env sh\nexit 0\n", 0o755)
-	mustWrite(t, filepath.Join(root, "scripts", "stop.sh"), "#!/usr/bin/env sh\nexit 0\n", 0o755)
-	mustWrite(t, filepath.Join(root, "scripts", "stack.sh"), "#!/usr/bin/env sh\nexit 0\n", 0o755)
-}
-
-func mustWrite(t *testing.T, path, content string, mode os.FileMode) {
-	t.Helper()
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(content), mode); err != nil {
-		t.Fatal(err)
-	}
-}
-
-func assertFile(t *testing.T, path, expected string) {
-	t.Helper()
-	data, err := os.ReadFile(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	if string(data) != expected {
-		t.Fatalf("%s = %q, expected %q", path, string(data), expected)
-	}
-}
-
 func TestPrepareReclaimsAnOrphanedStageLockFromAPreviousRuntime(t *testing.T) {
 	// The exact production deadlock: a stage.lock left behind by a backend
 	// that died mid-apply, holding `pid=1` because the backend is PID 1 in
@@ -498,11 +460,11 @@ func TestPrepareReclaimsAnOrphanedStageLockFromAPreviousRuntime(t *testing.T) {
 	// probe answered "alive" forever and every self-evolution apply failed
 	// with ErrBusy — which each time asked ChatGPT for a correction that
 	// could not possibly release a local lock file.
-	root := fakeRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
-	base := filepath.Join(root, ".harness", "self-evolution")
-	mustWrite(t, filepath.Join(base, "stage.lock"), "pid=1\ncreated=2026-09-06T21:54:25.645751593Z\n", 0o600)
-	mustWrite(t, filepath.Join(base, "status"), "phase=prepared\nsession_id=ses-old\nplan_id=plan-old\ntransaction=txn-old\nupdated_at=2026-09-06T21:54:25Z\n", 0o600)
+	root := testfixture.Root(t)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	base := filepath.Join(testfixture.State(t, root), "self-evolution")
+	testfixture.Write(t, filepath.Join(base, "stage.lock"), "pid=1\ncreated=2026-09-06T21:54:25.645751593Z\n", 0o600)
+	testfixture.Write(t, filepath.Join(base, "status"), "phase=prepared\nsession_id=ses-old\nplan_id=plan-old\ntransaction=txn-old\nupdated_at=2026-09-06T21:54:25Z\n", 0o600)
 
 	patch := "--- a/hello.txt\n+++ b/hello.txt\n@@ -1 +1 @@\n-before\n+after\n"
 	manager := New(root)
@@ -529,11 +491,11 @@ func TestPrepareReclaimsAFailClosedLockWhoseTransactionDirectoryIsGone(t *testin
 	// ErrBusy — self_evolution_transaction_busy — with no ChatGPT-side
 	// correction able to release a local lock file. Once the referenced
 	// transaction directory is verifiably absent, Prepare must reclaim.
-	root := fakeRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
-	base := filepath.Join(root, ".harness", "self-evolution")
-	mustWrite(t, filepath.Join(base, "active.lock"), "pid=1\nrun_id=0000000000000000\ncreated=2026-09-07T12:10:45Z\n", 0o600)
-	mustWrite(t, filepath.Join(base, "status"), "phase=rollback_failed\nsession_id=ses-old\nplan_id=plan-old\ntransaction=txn-gone\nupdated_at=2026-09-07T12:13:14Z\ndetail=previous application containers could not be restored\n", 0o600)
+	root := testfixture.Root(t)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	base := filepath.Join(testfixture.State(t, root), "self-evolution")
+	testfixture.Write(t, filepath.Join(base, "active.lock"), "pid=1\nrun_id=0000000000000000\ncreated=2026-09-07T12:10:45Z\n", 0o600)
+	testfixture.Write(t, filepath.Join(base, "status"), "phase=rollback_failed\nsession_id=ses-old\nplan_id=plan-old\ntransaction=txn-gone\nupdated_at=2026-09-07T12:13:14Z\ndetail=previous application containers could not be restored\n", 0o600)
 
 	patch := "--- a/hello.txt\n+++ b/hello.txt\n@@ -1 +1 @@\n-before\n+after\n"
 	manager := New(root)
@@ -542,7 +504,7 @@ func TestPrepareReclaimsAFailClosedLockWhoseTransactionDirectoryIsGone(t *testin
 		t.Fatalf("a fail-closed lock with no transaction directory left must be reclaimed, got %v", err)
 	}
 	defer tx.Release()
-	log, readErr := os.ReadFile(filepath.Join(root, ".harness", "logs", "self-evolution.log"))
+	log, readErr := os.ReadFile(filepath.Join(testfixture.State(t, root), "logs", "self-evolution.log"))
 	if readErr != nil {
 		t.Fatal(readErr)
 	}
@@ -556,14 +518,14 @@ func TestPrepareKeepsFailClosedLockWhenTransactionDirectoryStillExists(t *testin
 	// for the common case: a rollback failure whose transaction directory
 	// (rollback baseline, source backups) is still on disk stays busy so a
 	// human can inspect it before anything touches the host again.
-	root := fakeRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
-	base := filepath.Join(root, ".harness", "self-evolution")
-	mustWrite(t, filepath.Join(base, "active.lock"), "pid=1\nrun_id=0000000000000000\ncreated=2026-09-07T12:10:45Z\n", 0o600)
+	root := testfixture.Root(t)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	base := filepath.Join(testfixture.State(t, root), "self-evolution")
+	testfixture.Write(t, filepath.Join(base, "active.lock"), "pid=1\nrun_id=0000000000000000\ncreated=2026-09-07T12:10:45Z\n", 0o600)
 	if err := os.MkdirAll(filepath.Join(base, "txn-present"), 0o700); err != nil {
 		t.Fatal(err)
 	}
-	mustWrite(t, filepath.Join(base, "status"), "phase=rollback_failed\nsession_id=ses-old\nplan_id=plan-old\ntransaction=txn-present\nupdated_at=2026-09-07T12:13:14Z\n", 0o600)
+	testfixture.Write(t, filepath.Join(base, "status"), "phase=rollback_failed\nsession_id=ses-old\nplan_id=plan-old\ntransaction=txn-present\nupdated_at=2026-09-07T12:13:14Z\n", 0o600)
 
 	patch := "--- a/hello.txt\n+++ b/hello.txt\n@@ -1 +1 @@\n-before\n+after\n"
 	manager := New(root)
@@ -575,8 +537,8 @@ func TestPrepareKeepsFailClosedLockWhenTransactionDirectoryStillExists(t *testin
 func TestLockHeldByThisRuntimeStillBlocksConcurrentPreparation(t *testing.T) {
 	// The reclaim above must not weaken real mutual exclusion: a lock this
 	// runtime instance still holds keeps reporting busy.
-	root := fakeRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	root := testfixture.Root(t)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	patch := "--- a/hello.txt\n+++ b/hello.txt\n@@ -1 +1 @@\n-before\n+after\n"
 	manager := New(root)
 	first, err := manager.Prepare("ses-one", "plan-one", []string{patch})
@@ -592,24 +554,24 @@ func TestLockHeldByThisRuntimeStillBlocksConcurrentPreparation(t *testing.T) {
 func TestActiveLockOwnerAliveIgnoresUntrustworthyPidOnlyLocks(t *testing.T) {
 	dir := t.TempDir()
 	stale := filepath.Join(dir, "stale.lock")
-	mustWrite(t, stale, "pid=1\ncreated=2026-09-06T21:54:25Z\n", 0o600)
+	testfixture.Write(t, stale, "pid=1\ncreated=2026-09-06T21:54:25Z\n", 0o600)
 	if activeLockOwnerAlive(stale) {
 		t.Fatal("a pid-only lock predates run-id stamping and must never be reported alive")
 	}
 	mine := filepath.Join(dir, "mine.lock")
-	mustWrite(t, mine, "pid=1\nrun_id="+runtimeInstanceID+"\ncreated=2026-09-06T21:54:25Z\n", 0o600)
+	testfixture.Write(t, mine, "pid=1\nrun_id="+runtimeInstanceID+"\ncreated=2026-09-06T21:54:25Z\n", 0o600)
 	if !activeLockOwnerAlive(mine) {
 		t.Fatal("a lock stamped with this runtime instance must be reported alive")
 	}
 	foreign := filepath.Join(dir, "foreign.lock")
-	mustWrite(t, foreign, "pid=1\nrun_id=0000000000000000\ncreated=2026-09-06T21:54:25Z\n", 0o600)
+	testfixture.Write(t, foreign, "pid=1\nrun_id=0000000000000000\ncreated=2026-09-06T21:54:25Z\n", 0o600)
 	if activeLockOwnerAlive(foreign) {
 		t.Fatal("a lock from a different runtime instance must be reclaimable")
 	}
 }
 
 func TestTransactionRejectsHarnessRuntimePaths(t *testing.T) {
-	root := fakeRoot(t)
+	root := testfixture.Root(t)
 	manager := New(root)
 	patch := "--- /dev/null\n+++ b/.harness/state/poison.json\n@@ -0,0 +1 @@\n+{}\n"
 	if _, err := manager.Prepare("ses-runtime-owned", "plan-runtime-owned", []string{patch}); err == nil || !strings.Contains(err.Error(), "runtime-owned path .harness/state/poison.json") {
@@ -618,15 +580,15 @@ func TestTransactionRejectsHarnessRuntimePaths(t *testing.T) {
 }
 
 func TestRestartFailureKeepsPendingBatchExtendable(t *testing.T) {
-	root := fakeRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	root := testfixture.Root(t)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	manager := New(root)
 	first, err := manager.Prepare("ses-one", "plan-one", []string{"--- a/hello.txt\n+++ b/hello.txt\n@@ -1 +1 @@\n-before\n+after-one\n"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer first.Release()
-	mustWrite(t, filepath.Join(root, "hello.txt"), "after-one\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "after-one\n", 0o644)
 	if err := manager.RecordStatus(first, "ses-one", "plan-one", "restart_failed", "coordinator stop failed"); err != nil {
 		t.Fatal(err)
 	}
@@ -642,15 +604,15 @@ func TestRestartFailureKeepsPendingBatchExtendable(t *testing.T) {
 }
 
 func TestPendingPlanForSessionReturnsLatestMemberAfterSameSessionExtension(t *testing.T) {
-	root := fakeRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	root := testfixture.Root(t)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	manager := New(root)
 	first, err := manager.Prepare("ses-one", "plan-one", []string{"--- a/hello.txt\n+++ b/hello.txt\n@@ -1 +1 @@\n-before\n+after-one\n"})
 	if err != nil {
 		t.Fatal(err)
 	}
 	defer first.Release()
-	mustWrite(t, filepath.Join(root, "hello.txt"), "after-one\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "after-one\n", 0o644)
 	if err := manager.RecordStatus(first, "ses-one", "plan-one", "restart_pending", "first build ready"); err != nil {
 		t.Fatal(err)
 	}
@@ -660,7 +622,7 @@ func TestPendingPlanForSessionReturnsLatestMemberAfterSameSessionExtension(t *te
 	if err != nil {
 		t.Fatal(err)
 	}
-	mustWrite(t, filepath.Join(root, "hello.txt"), "after-two\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "after-two\n", 0o644)
 	if err := manager.RecordStatus(second, "ses-one", "plan-two", "restart_pending", "second build ready"); err != nil {
 		t.Fatal(err)
 	}
@@ -676,8 +638,8 @@ func TestPendingPlanForSessionReturnsLatestMemberAfterSameSessionExtension(t *te
 }
 
 func TestClaimPendingBatchUsesCurrentStatusMember(t *testing.T) {
-	root := fakeRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	root := testfixture.Root(t)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	manager := New(root)
 	tx, err := manager.Prepare("ses-current", "plan-current", []string{"--- a/hello.txt\n+++ b/hello.txt\n@@ -1 +1 @@\n-before\n+after\n"})
 	if err != nil {
@@ -706,8 +668,8 @@ func TestClaimPendingBatchUsesCurrentStatusMember(t *testing.T) {
 }
 
 func TestPendingTransactionRecoversRestartConfirmationHandoff(t *testing.T) {
-	root := fakeRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	root := testfixture.Root(t)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	manager := New(root)
 	tx, err := manager.Prepare("ses-confirm", "plan-confirm", []string{"--- a/hello.txt\n+++ b/hello.txt\n@@ -1 +1 @@\n-before\n+after\n"})
 	if err != nil {
@@ -731,8 +693,8 @@ func TestPendingTransactionRecoversRestartConfirmationHandoff(t *testing.T) {
 }
 
 func TestFailedPreMutationExtensionCanRetainPreviousPendingBatch(t *testing.T) {
-	root := fakeRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	root := testfixture.Root(t)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	manager := New(root)
 	first, err := manager.Prepare("ses-one", "plan-one", []string{"--- a/hello.txt\n+++ b/hello.txt\n@@ -1 +1 @@\n-before\n+after-one\n"})
 	if err != nil {
@@ -771,20 +733,20 @@ func TestFailedPreMutationExtensionCanRetainPreviousPendingBatch(t *testing.T) {
 }
 
 func TestScheduleRestartStackUsesDetachedSupervisorContainer(t *testing.T) {
-	root := fakeRoot(t)
-	worker := filepath.Join(root, ".harness", "self-evolution", "txn-stack", "worker.sh")
-	mustWrite(t, worker, "#!/bin/sh\nexit 0\n", 0o700)
+	t.Setenv("HOME", t.TempDir())
+	root := testfixture.Root(t)
+	worker := filepath.Join(testfixture.State(t, root), "self-evolution", "txn-stack", "worker.sh")
+	testfixture.Write(t, worker, "#!/bin/sh\nexit 0\n", 0o700)
 	argsFile := filepath.Join(t.TempDir(), "docker-args.txt")
 	binDir := t.TempDir()
 	fakeDocker := filepath.Join(binDir, "docker")
-	mustWrite(t, fakeDocker, "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$DOCKER_ARGS_FILE\"\n", 0o700)
+	testfixture.Write(t, fakeDocker, "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$DOCKER_ARGS_FILE\"\n", 0o700)
 
 	t.Setenv("PATH", binDir+string(os.PathListSeparator)+os.Getenv("PATH"))
 	t.Setenv("DOCKER_ARGS_FILE", argsFile)
 	t.Setenv("WHARNESS_SERVICES_MODE", "stack")
 	t.Setenv("WHARNESS_BACKEND_IMAGE", "wharness-backend:test")
 	t.Setenv("WHARNESS_DOCKER_GID", "998")
-	t.Setenv("HOME", root)
 
 	manager := New(root)
 	tx := Transaction{ID: "stack", Root: root, Dir: filepath.Dir(worker), Worker: worker}
@@ -804,15 +766,16 @@ func TestScheduleRestartStackUsesDetachedSupervisorContainer(t *testing.T) {
 }
 
 func TestStackRestartWorkerActivatesOnlyAffectedServicesWithoutRebuilding(t *testing.T) {
-	root := fakeRoot(t)
-	txn := filepath.Join(root, ".harness", "self-evolution", "txn-selective")
+	root := testfixture.Root(t)
+	testfixture.Bootstrap(t, root)
+	txn := filepath.Join(testfixture.State(t, root), "self-evolution", "txn-selective")
 	if err := os.MkdirAll(txn, 0o700); err != nil {
 		t.Fatal(err)
 	}
 	argsFile := filepath.Join(t.TempDir(), "stack-args.txt")
-	mustWrite(t, filepath.Join(root, "scripts", "stack.sh"), "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$STACK_ARGS_FILE\"\n", 0o700)
+	testfixture.Write(t, filepath.Join(root, "scripts", "stack.sh"), "#!/bin/sh\nprintf '%s\\n' \"$@\" > \"$STACK_ARGS_FILE\"\n", 0o700)
 	binDir := t.TempDir()
-	mustWrite(t, filepath.Join(binDir, "curl"), "#!/bin/sh\nexit 0\n", 0o700)
+	testfixture.Write(t, filepath.Join(binDir, "curl"), "#!/bin/sh\nexit 0\n", 0o700)
 	working, err := os.Getwd()
 	if err != nil {
 		t.Fatal(err)
@@ -823,7 +786,7 @@ func TestStackRestartWorkerActivatesOnlyAffectedServicesWithoutRebuilding(t *tes
 	if output, err := cmd.CombinedOutput(); err != nil {
 		t.Fatalf("worker failed: %v\n%s", err, output)
 	}
-	assertFile(t, argsFile, "activate-services\nfrontend\n")
+	testfixture.AssertFile(t, argsFile, "activate-services\nfrontend\n")
 }
 
 // A fail-closed phase deliberately holds the global batch lock so a human can
@@ -834,7 +797,7 @@ func TestStackRestartWorkerActivatesOnlyAffectedServicesWithoutRebuilding(t *tes
 func TestBlockedTransactionIsExplainedAndReleasable(t *testing.T) {
 	root := t.TempDir()
 	manager := New(root)
-	base := filepath.Join(root, ".harness", "self-evolution")
+	base := filepath.Join(testfixture.State(t, root), "self-evolution")
 	if err := os.MkdirAll(filepath.Join(base, "txn-held"), 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -907,7 +870,7 @@ func TestReleaseRefusesATransactionThatIsStillWorking(t *testing.T) {
 // commits lie after the baseline, rollback moves HEAD back with the files.
 func TestRollbackReturnsHeadToBaselineOverOwnIntegrationCommits(t *testing.T) {
 	root := fakeGitRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	mustGitCommand(t, root, "add", "hello.txt")
 	mustGitCommand(t, root, "-c", "user.name=Tester", "-c", "user.email=test@example.invalid", "commit", "-qm", "baseline")
 
@@ -917,18 +880,18 @@ func TestRollbackReturnsHeadToBaselineOverOwnIntegrationCommits(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer tx.Release()
-	mustWrite(t, filepath.Join(root, "hello.txt"), "after\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "after\n", 0o644)
 	mustGitCommand(t, root, "add", "hello.txt")
 	mustGitCommand(t, root, "-c", "user.name=Wharnex", "-c", "user.email=wharness@localhost", "commit", "-qm", "feat: verified candidate")
 	mustGitCommand(t, root, "-c", "user.name=WHX - Operator", "-c", "user.email=op@example.invalid", "commit", "--allow-empty", "-qm", "Merge branch 'whx/req_x'")
 	// The state observed on 2026-09-28: HEAD carries the integration while the
 	// source on disk is back at the captured baseline.
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 
 	if err := tx.Rollback(context.Background()); err != nil {
 		t.Fatal(err)
 	}
-	assertFile(t, filepath.Join(root, "hello.txt"), "before\n")
+	testfixture.AssertFile(t, filepath.Join(root, "hello.txt"), "before\n")
 	if head := gitOutput(t, root, "rev-parse", "HEAD"); head != tx.PreTransactionSHA {
 		t.Fatalf("HEAD=%s, want baseline %s", head, tx.PreTransactionSHA)
 	}
@@ -939,7 +902,7 @@ func TestRollbackReturnsHeadToBaselineOverOwnIntegrationCommits(t *testing.T) {
 
 func TestRollbackKeepsHeadWhenAPersonCommittedAfterTheBaseline(t *testing.T) {
 	root := fakeGitRoot(t)
-	mustWrite(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	mustGitCommand(t, root, "add", "hello.txt")
 	mustGitCommand(t, root, "-c", "user.name=Tester", "-c", "user.email=test@example.invalid", "commit", "-qm", "baseline")
 
@@ -949,7 +912,7 @@ func TestRollbackKeepsHeadWhenAPersonCommittedAfterTheBaseline(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer tx.Release()
-	mustWrite(t, filepath.Join(root, "other.txt"), "human\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "other.txt"), "human\n", 0o644)
 	mustGitCommand(t, root, "add", "other.txt")
 	mustGitCommand(t, root, "-c", "user.name=Tester", "-c", "user.email=test@example.invalid", "commit", "-qm", "human work")
 	head := gitOutput(t, root, "rev-parse", "HEAD")

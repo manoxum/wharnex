@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"kernl.local/harness/backend/internal/app/projectopening"
 	"os"
 	"path/filepath"
 	"strings"
@@ -323,9 +324,7 @@ func (s *Service) StartSessionWithModes(ctx context.Context, projectPath string,
 }
 
 func (s *Service) GetSession(sessionID string) (domain.Session, error) {
-	s.reconcileSelfEvolutionStatus()
-	item, err := s.store.Get(sessionID)
-	return item, err
+	return projectopening.Load(sessionID, s.store.Get, s.reconcileSelfEvolutionStatus)
 }
 
 const maxRelatedProjects = 11

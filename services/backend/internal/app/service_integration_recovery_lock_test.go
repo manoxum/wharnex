@@ -30,7 +30,7 @@ func lockParkedSession(t *testing.T) (*Service, string, string) {
 func holdSelfEvolutionLock(t *testing.T, service *Service, phase string) {
 	t.Helper()
 	root := t.TempDir()
-	base := filepath.Join(root, ".harness", "self-evolution")
+	base := filepath.Join(testProjectState(t, root), "self-evolution")
 	if err := os.MkdirAll(base, 0o700); err != nil {
 		t.Fatal(err)
 	}

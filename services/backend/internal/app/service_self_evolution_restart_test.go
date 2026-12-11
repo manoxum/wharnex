@@ -1,6 +1,7 @@
 package app
 
 import (
+	"kernl.local/harness/backend/internal/app/testfixture"
 	"os"
 	"path/filepath"
 	"strings"
@@ -15,10 +16,7 @@ import (
 
 func TestRestartSelfEvolutionAcceptsAlreadyCompletedActivation(t *testing.T) {
 	root := t.TempDir()
-	base := filepath.Join(root, ".harness", "self-evolution")
-	if err := os.MkdirAll(base, 0o700); err != nil {
-		t.Fatal(err)
-	}
+	base := testfixture.RestartStatusDir(t, testProjectState(t, root))
 	status := strings.Join([]string{
 		"phase=restarted",
 		"session_id=ses-completed",
@@ -52,10 +50,7 @@ func TestRestartSelfEvolutionAcceptsAlreadyCompletedActivation(t *testing.T) {
 
 func TestRestartSelfEvolutionAcceptsActivationCoveredByLaterHealthyRestart(t *testing.T) {
 	root := t.TempDir()
-	base := filepath.Join(root, ".harness", "self-evolution")
-	if err := os.MkdirAll(base, 0o700); err != nil {
-		t.Fatal(err)
-	}
+	base := testfixture.RestartStatusDir(t, testProjectState(t, root))
 	status := strings.Join([]string{
 		"phase=restarted",
 		"session_id=ses-newer",
@@ -89,10 +84,7 @@ func TestRestartSelfEvolutionAcceptsActivationCoveredByLaterHealthyRestart(t *te
 
 func TestRestartSelfEvolutionAcceptsAlreadyScheduledActivation(t *testing.T) {
 	root := t.TempDir()
-	base := filepath.Join(root, ".harness", "self-evolution")
-	if err := os.MkdirAll(base, 0o700); err != nil {
-		t.Fatal(err)
-	}
+	base := testfixture.RestartStatusDir(t, testProjectState(t, root))
 	status := strings.Join([]string{
 		"phase=restart_scheduled",
 		"session_id=ses-scheduled",
@@ -124,8 +116,8 @@ func TestRestartSelfEvolutionAcceptsAlreadyScheduledActivation(t *testing.T) {
 }
 
 func TestRestartSelfEvolutionUsesCurrentPendingBatchForOlderStrandedConfirmation(t *testing.T) {
-	root := selfEvolutionRestartFixtureRoot(t)
-	mustWriteSelfEvolutionRestartFixture(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
+	root := testfixture.RestartRoot(t)
+	testfixture.WriteRestart(t, filepath.Join(root, "hello.txt"), "before\n", 0o644)
 	manager := selfevolution.New(root)
 	tx, err := manager.Prepare("ses-current", "plan-current", []string{"--- a/hello.txt\n+++ b/hello.txt\n@@ -1 +1 @@\n-before\n+after\n"})
 	if err != nil {
@@ -166,10 +158,7 @@ func TestRestartSelfEvolutionUsesCurrentPendingBatchForOlderStrandedConfirmation
 
 func TestReconcileEarlierRestartScheduledActivationAfterHealthyRestart(t *testing.T) {
 	root := t.TempDir()
-	base := filepath.Join(root, ".harness", "self-evolution")
-	if err := os.MkdirAll(base, 0o700); err != nil {
-		t.Fatal(err)
-	}
+	base := testfixture.RestartStatusDir(t, testProjectState(t, root))
 	status := strings.Join([]string{
 		"phase=restarted",
 		"session_id=ses-current",
@@ -200,28 +189,5 @@ func TestReconcileEarlierRestartScheduledActivationAfterHealthyRestart(t *testin
 	}
 	if updated.State != "applied" || updated.SelfEvolutionActivation != "" {
 		t.Fatalf("scheduled activation covered by healthy restart was not reconciled: state=%q activation=%q", updated.State, updated.SelfEvolutionActivation)
-	}
-}
-
-func selfEvolutionRestartFixtureRoot(t *testing.T) string {
-	t.Helper()
-	root := t.TempDir()
-	mustWriteSelfEvolutionRestartFixture(t, filepath.Join(root, "Makefile"), "all:\n\t@true\n", 0o644)
-	mustWriteSelfEvolutionRestartFixture(t, filepath.Join(root, "services", "backend", "go.mod"), "module example.invalid/fake\n", 0o644)
-	mustWriteSelfEvolutionRestartFixture(t, filepath.Join(root, "services", "desktop", "package.json"), "{}\n", 0o644)
-	mustWriteSelfEvolutionRestartFixture(t, filepath.Join(root, "scripts", "self-restart.sh"), "#!/usr/bin/env sh\nexit 0\n", 0o755)
-	mustWriteSelfEvolutionRestartFixture(t, filepath.Join(root, "scripts", "start.sh"), "#!/usr/bin/env sh\nexit 0\n", 0o755)
-	mustWriteSelfEvolutionRestartFixture(t, filepath.Join(root, "scripts", "stop.sh"), "#!/usr/bin/env sh\nexit 0\n", 0o755)
-	mustWriteSelfEvolutionRestartFixture(t, filepath.Join(root, "scripts", "stack.sh"), "#!/usr/bin/env sh\nexit 0\n", 0o755)
-	return root
-}
-
-func mustWriteSelfEvolutionRestartFixture(t *testing.T, path, content string, mode os.FileMode) {
-	t.Helper()
-	if err := os.MkdirAll(filepath.Dir(path), 0o755); err != nil {
-		t.Fatal(err)
-	}
-	if err := os.WriteFile(path, []byte(content), mode); err != nil {
-		t.Fatal(err)
 	}
 }

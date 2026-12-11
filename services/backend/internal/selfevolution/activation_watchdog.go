@@ -54,7 +54,7 @@ func (m *Manager) ReconcileAbandonedActivation(now time.Time, probe SupervisorPr
 	m.logRecovery(fmt.Sprintf("activation_abandoned transaction=%s phase=%s plan=%s since=%s", sanitizeLabel(status.Transaction), sanitizeLabel(status.Phase), sanitizeLabel(status.PlanID), sanitizeLabel(status.UpdatedAt)))
 	// The supervisor would have released the stage lock on restart_failed; the
 	// batch lock stays, because restart_failed is the pending batch itself.
-	_ = os.Remove(filepath.Join(m.root, ".harness", "self-evolution", "stage.lock"))
+	_ = os.Remove(filepath.Join(m.stateDir, "self-evolution", "stage.lock"))
 	if err := m.recordReleasedStatus(abandoned); err != nil {
 		return status, false, err
 	}

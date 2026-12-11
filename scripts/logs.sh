@@ -2,8 +2,10 @@
 set -eu
 
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
-DESKTOP_LOG=${WHARNESS_DESKTOP_LOG:-"$ROOT/.harness/logs/desktop.log"}
-SELF_LOG=${WHARNESS_SELF_LOG:-"$ROOT/.harness/logs/self-evolution.log"}
+WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --existing)
+. "$ROOT/scripts/project-state/environment.sh"
+DESKTOP_LOG=${WHARNESS_DESKTOP_LOG:-"$WHARNEX_PROJECT_STATE/logs/desktop.log"}
+SELF_LOG=${WHARNESS_SELF_LOG:-"$WHARNEX_PROJECT_STATE/logs/self-evolution.log"}
 STACK_SCRIPT=${WHARNESS_STACK_SCRIPT:-"$ROOT/scripts/stack.sh"}
 SOURCE=${WHARNESS_LOG_SOURCE:-all}
 FILTER=${WHARNESS_LOG_FILTER:-}

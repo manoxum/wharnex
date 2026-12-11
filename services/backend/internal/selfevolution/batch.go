@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"kernl.local/harness/backend/internal/projectstate"
 	"kernl.local/harness/backend/internal/selfevolution/activation"
 	"os"
 	"path/filepath"
@@ -139,8 +140,12 @@ func (tx Transaction) captureRuntime() error {
 	if err := buildhost.CaptureArtifacts(tx.Root, runtimeDir); err != nil {
 		return err
 	}
+	state, err := projectstate.Location(tx.Root)
+	if err != nil {
+		return err
+	}
 	for _, name := range []string{"build-success", "source-success.sha256"} {
-		path := filepath.Join(tx.Root, ".harness", name)
+		path := filepath.Join(state, name)
 		if info, err := os.Stat(path); err == nil && info.Mode().IsRegular() {
 			if err := copyFile(path, filepath.Join(runtimeDir, name), info.Mode()); err != nil {
 				return err

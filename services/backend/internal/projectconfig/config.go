@@ -48,21 +48,6 @@ func Default(root string) Config {
 	}
 }
 
-func Ensure(root string) (Config, bool, error) {
-	filename := filepath.Join(root, FileName)
-	if _, err := os.Stat(filename); err == nil {
-		cfg, err := Load(root)
-		return cfg, false, err
-	} else if !os.IsNotExist(err) {
-		return Config{}, false, fmt.Errorf("inspect %s: %w", FileName, err)
-	}
-	cfg := Default(root)
-	if err := Save(root, cfg); err != nil {
-		return Config{}, false, err
-	}
-	return cfg, true, nil
-}
-
 func Load(root string) (Config, error) {
 	file, err := os.Open(filepath.Join(root, FileName))
 	if err != nil {

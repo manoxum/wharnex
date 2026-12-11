@@ -1,6 +1,7 @@
 package selfevolution
 
 import (
+	"kernl.local/harness/backend/internal/selfevolution/testfixture"
 	"os"
 	"path/filepath"
 	"testing"
@@ -9,7 +10,7 @@ import (
 
 func writeActivationStatus(t *testing.T, root, phase string, updated time.Time) string {
 	t.Helper()
-	base := filepath.Join(root, ".harness", "self-evolution")
+	base := filepath.Join(testfixture.State(t, root), "self-evolution")
 	if err := os.MkdirAll(base, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -106,5 +107,25 @@ func TestDockerSupervisorProbeAsksForAContainerOnly(t *testing.T) {
 	}
 	if running, known := DockerSupervisorProbe("gone"); running || !known {
 		t.Fatalf("removed supervisor = running %v known %v", running, known)
+	}
+}
+
+func TestUnavailableStateCannotHideTheSelfEvolutionProject(t *testing.T) {
+	root := testfixture.Root(t)
+	home := t.TempDir()
+	t.Setenv("HOME", home)
+	t.Setenv("USERPROFILE", home)
+	if err := os.MkdirAll(filepath.Join(home, ".wharnex", filepath.Base(root)), 0o700); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(home, ".wharnex", filepath.Base(root), ".wharnex-project"), nil, 0o600); err != nil {
+		t.Fatal(err)
+	}
+	manager := New(root)
+	if !manager.IsProject(root) {
+		t.Fatal("invalid state hid the runtime project identity")
+	}
+	if _, err := manager.Prepare("session", "plan", []string{"patch"}); err == nil {
+		t.Fatal("prepared with invalid state")
 	}
 }

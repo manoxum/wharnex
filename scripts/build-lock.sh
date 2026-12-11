@@ -2,7 +2,9 @@
 set -eu
 
 ROOT=${WHARNESS_ROOT:-$(CDPATH='' cd -- "$(dirname -- "$0")/.." && pwd)}
-STATE_DIR="$ROOT/.harness/state"
+WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --runtime)
+. "$ROOT/scripts/project-state/environment.sh"
+STATE_DIR="$WHARNEX_PROJECT_STATE/state"
 LOCK_FILE=${WHARNESS_BUILD_OPERATION_LOCK:-$STATE_DIR/build-operation.lock}
 LOCK_TIMEOUT_SECONDS=${WHARNESS_BUILD_LOCK_TIMEOUT_SECONDS:-1800}
 

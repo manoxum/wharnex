@@ -16,7 +16,7 @@ import (
 // logs that rotate away. Best-effort: a logging failure must never block the
 // recovery it is describing.
 func (m *Manager) logRecovery(line string) {
-	logPath := filepath.Join(m.root, ".harness", "logs", "self-evolution.log")
+	logPath := filepath.Join(m.stateDir, "logs", "self-evolution.log")
 	if err := os.MkdirAll(filepath.Dir(logPath), 0o700); err != nil {
 		return
 	}
@@ -32,7 +32,7 @@ func (m *Manager) RecordStatus(tx Transaction, sessionID, planID, phase, detail 
 	if !m.Enabled() || tx.Root != m.root || tx.ID == "" {
 		return errors.New("invalid self-evolution transaction")
 	}
-	base := filepath.Join(m.root, ".harness", "self-evolution")
+	base := filepath.Join(m.stateDir, "self-evolution")
 	if err := os.MkdirAll(base, 0o700); err != nil {
 		return err
 	}
@@ -64,7 +64,7 @@ func (m *Manager) RecordStatus(tx Transaction, sessionID, planID, phase, detail 
 // live Transaction: by this point the transaction is finished and its lock is
 // gone, so there is no Transaction left to hold.
 func (m *Manager) recordReleasedStatus(status Status) error {
-	base := filepath.Join(m.root, ".harness", "self-evolution")
+	base := filepath.Join(m.stateDir, "self-evolution")
 	if err := os.MkdirAll(base, 0o700); err != nil {
 		return err
 	}

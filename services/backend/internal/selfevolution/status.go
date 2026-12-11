@@ -5,6 +5,7 @@ import (
 	"encoding/hex"
 	"errors"
 	"fmt"
+	"kernl.local/harness/backend/internal/selfevolution/transactionrecord"
 	"strings"
 )
 
@@ -98,7 +99,9 @@ func makeInstanceID() string {
 }
 
 type Manager struct {
-	root string
+	root     string
+	stateDir string
+	stateErr error
 }
 
 type Status struct {
@@ -133,7 +136,4 @@ type Transaction struct {
 	stageLockPath      string
 }
 
-type PendingPlan struct {
-	SessionID string `json:"session_id"`
-	PlanID    string `json:"plan_id"`
-}
+type PendingPlan = transactionrecord.PendingPlan

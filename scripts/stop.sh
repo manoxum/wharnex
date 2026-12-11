@@ -2,7 +2,9 @@
 set -eu
 
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
-RUN_DIR="$ROOT/.harness/run"
+WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --existing)
+. "$ROOT/scripts/project-state/environment.sh"
+RUN_DIR="$WHARNEX_PROJECT_STATE/run"
 PID_FILE="$RUN_DIR/coordinator.pid"
 
 alive() {

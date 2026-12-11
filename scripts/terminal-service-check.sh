@@ -21,7 +21,10 @@ cleanup() {
 trap cleanup EXIT HUP INT TERM
 
 ROOT="$fixture/checkout"
-mkdir -p "$ROOT/dist/bin"
+mkdir -p "$ROOT/dist/bin" "$ROOT/scripts/project-state" "$fixture/home"
+cp "$ROOT_REAL/scripts/project-state/"*.sh "$ROOT/scripts/project-state/"
+HOME="$fixture/home"
+export HOME
 cat >"$ROOT/dist/bin/wharnex-host-pty" <<'NODE'
 #!/usr/bin/env node
 const net = require('node:net')

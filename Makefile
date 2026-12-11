@@ -1,14 +1,15 @@
 ROOT_DIR := $(abspath $(dir $(lastword $(MAKEFILE_LIST))))
+WHARNEX_PROJECT_STATE = $(shell "$(ROOT_DIR)/scripts/project-state/location.sh" "$(ROOT_DIR)" --locate)
 NPM_CACHE ?= $(HOME)/.cache/wharness-npm
-DEPS_CACHE_DIR ?= $(ROOT_DIR)/.harness/cache/dependencies
-BUILD_CACHE_DIR ?= $(ROOT_DIR)/.harness/cache/builds
+DEPS_CACHE_DIR ?= $(WHARNEX_PROJECT_STATE)/cache/dependencies
+BUILD_CACHE_DIR ?= $(WHARNEX_PROJECT_STATE)/cache/builds
 BUILD_JOBS ?= 2
 RUNNER_IMAGE ?= kernl-runner:local
 DIST_DIR ?= $(ROOT_DIR)/dist
 BACKEND_BIN := $(DIST_DIR)/bin/wharness-backend
 HOST_PTY_BIN := $(DIST_DIR)/bin/wharnex-host-pty
-BUILD_STAMP := $(ROOT_DIR)/.harness/build-success
-BUILD_BASELINE_STAMP := $(ROOT_DIR)/.harness/build-previous-success
+BUILD_STAMP := $(WHARNEX_PROJECT_STATE)/build-success
+BUILD_BASELINE_STAMP := $(WHARNEX_PROJECT_STATE)/build-previous-success
 
 .PHONY: reset-data clean-all help deps deps-unlocked deps-status deps-refresh deps-refresh-unlocked build-status build-refresh storage-prune storage-reclaim runner-deps build build-stage build-stage-unlocked publish release publish-increment release-increment desk-clean desk-build-all build-all build-backend build-frontend build-webapp build-desktop build-runner build-plan stack-build \
 	stack-up stack-stop stack-down stack-status stack-logs backend-check frontend-check webapp-check desktop-check lifecycle-check domain-layout-check check test start stop restart status logs \
@@ -165,17 +166,10 @@ build-stage-unlocked:
 	@$(MAKE) --no-print-directory stack-build
 	@touch "$(BUILD_STAMP)"
 	@rm -f "$(BUILD_BASELINE_STAMP)"
-	@printf '\nWharness build stage complete; running stack services were not replaced.\n'
+	@printf '\nWharnex build stage complete; running stack services were not replaced.\n'
 
 build: build-stage
-	@$(MAKE) --no-print-directory up-link-host-install
-	@$(MAKE) --no-print-directory build-runner
-	@WHARNESS_ROOT="$(ROOT_DIR)" "$(ROOT_DIR)/scripts/stack.sh" ensure
-	@$(MAKE) --no-print-directory storage-prune
-	@$(MAKE) --no-print-directory storage-reclaim
-	@WHARNESS_ROOT="$(ROOT_DIR)" "$(ROOT_DIR)/scripts/source-fingerprint.sh" write
-	@printf '\nWharness build complete; backend/frontend/webapp reconciled and durable tunnel/database preserved.\n'
-	@$(MAKE) --no-print-directory desk-build-all
+	@WHARNESS_ROOT="$(ROOT_DIR)" "$(ROOT_DIR)/scripts/build/finish.sh"
 
 # Final step of `make build`: the native desk for all platforms, reused when the sources are unchanged
 # (DESK_FORCE=1 rebuilds). It runs after the Docker lifecycle is complete and never rolls it back. The dev launcher
@@ -201,7 +195,7 @@ storage-reclaim:
 
 build-all:
 	@$(MAKE) --no-print-directory build
-	@printf '\nWharness complete build lifecycle finished.\n'
+	@printf '\nWharnex complete build lifecycle finished.\n'
 
 build-plan:
 	@printf '%s\n' deps build-backend build-frontend build-webapp build-desktop stack-build build-runner
@@ -324,7 +318,7 @@ run-desktop:
 clean:
 	@$(MAKE) --no-print-directory stop || true
 	@$(MAKE) --no-print-directory desk-clean
-	rm -rf "$(DIST_DIR)" "$(ROOT_DIR)/services/frontend/dist" "$(ROOT_DIR)/services/webapp/dist" "$(ROOT_DIR)/.harness/run" "$(ROOT_DIR)/.harness/logs" \
+	rm -rf "$(DIST_DIR)" "$(ROOT_DIR)/services/frontend/dist" "$(ROOT_DIR)/services/webapp/dist" "$(WHARNEX_PROJECT_STATE)/run" "$(WHARNEX_PROJECT_STATE)/logs" \
 		"$(BUILD_CACHE_DIR)" "$(BUILD_STAMP)" "$(BUILD_BASELINE_STAMP)"
 
 # Destroys this checkout's runtime data: every Wharnex table, every artifact

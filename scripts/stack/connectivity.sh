@@ -18,6 +18,7 @@ wharnex_registry_reachable() {
 
 # True when a previous successful build and its stack images can be started as-is.
 wharnex_last_build_usable() {
-  [ -f "$1/.harness/build-success" ] || [ -f "$1/.harness/build-previous-success" ] || return 1
+  state=$("$1/scripts/project-state/location.sh" "$1" --locate) || return 1
+  [ -f "$state/build-success" ] || [ -f "$state/build-previous-success" ] || return 1
   [ -x "$1/services/desktop/node_modules/.bin/electron" ]
 }

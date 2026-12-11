@@ -16,7 +16,7 @@ it('clears completed tasks before terminal input, captures the Git baseline and 
   receiveCliWork(scope, 'native', { state: 'idle', completed: true, at: new Date().toISOString(), cycleAt: '', summary: 'Previous work', summaryTruncated: false, tasksAt: '', tasks: [{ id: 'one', title: 'Old task', status: 'completed', source: 'update_plan' }] })
   const sent: string[] = [], appendChatItem = vi.fn()
   await submitCliComposerMessage({ chat, session: { id: 'backend', project_path: '/project', context: {} }, message: 'New request', attachments: [], projectFiles: [], trackWork: true,
-    currentTerminalId: () => 'pty', saveAttachment: async (chatId) => `/project/.harness/cli-attachments/${chatId}/20261202-155000.000-wharnex-tasks.json`, persistAttachments: async () => [], writeTerminal: async (_id, text) => {
+    currentTerminalId: () => 'pty', saveAttachment: async (chatId) => `/home/user/.wharnex/project/cli-attachments/${chatId}/20261202-155000.000-wharnex-tasks.json`, persistAttachments: async () => [], writeTerminal: async (_id, text) => {
       expect(readCliWork(scope).tasks).toEqual([]); sent.push(text)
     }, knownProjects: async () => [], projectTasks: async () => [], updateChat: vi.fn(), appendChatItem, setError: vi.fn() })
   expect(sent.join('')).toContain('clear the old task list before starting this request')

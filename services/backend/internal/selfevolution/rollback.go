@@ -7,6 +7,7 @@ import (
 	"fmt"
 
 	"kernl.local/harness/backend/internal/sandbox/repositoryhistory"
+	"kernl.local/harness/backend/internal/selfevolution/sourcepaths"
 	"os"
 	"os/exec"
 	"strings"
@@ -120,7 +121,7 @@ func (tx Transaction) divergedBackupPaths(paths []string, backups []sourceBackup
 }
 
 func (tx Transaction) sourceMatchesBackup(backup sourceBackup) (bool, error) {
-	currentPath, err := containedPath(tx.Root, backup.Path)
+	currentPath, err := sourcepaths.Contained(tx.Root, backup.Path)
 	if err != nil {
 		return false, err
 	}
@@ -140,7 +141,7 @@ func (tx Transaction) sourceMatchesBackup(backup sourceBackup) (bool, error) {
 	if !currentInfo.Mode().IsRegular() || uint32(currentInfo.Mode().Perm()) != backup.Mode {
 		return false, nil
 	}
-	backupPath, err := containedPath(tx.Dir, backup.Backup)
+	backupPath, err := sourcepaths.Contained(tx.Dir, backup.Backup)
 	if err != nil {
 		return false, err
 	}

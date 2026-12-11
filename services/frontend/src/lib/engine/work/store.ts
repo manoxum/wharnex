@@ -1,3 +1,4 @@
+import { isRegistryPath } from './registryPath'
 import { playCompletionSound } from '../../attention/sound'
 import { loadBaseline, saveBaseline, loadRegistry, saveRegistry } from './persistence'
 import type { CliTaskRegistry } from './registry'
@@ -34,6 +35,11 @@ export function bindCliWork(scope: WorkScope, nativeId: string) {
 export function receiveCliWork(scope: WorkScope, nativeId: string, native: NativeWork) {
   const current = entry(scope)
   if (current.nativeId !== nativeId) return
+  const registry = current.value.registry
+  if (registry && native.registryId === registry.cycleId && native.registryPath && !native.taskError && isRegistryPath(native.registryPath, scope.chatId, registry.fileName)) {
+    current.value = { ...current.value, registry: { ...registry, filePath: native.registryPath } }
+    saveRegistry(registryKey(scope), current.value.registry)
+  }
   const at = Date.parse(native.at)
   if (current.value.registry && native.registryId && native.registryId !== current.value.registry.cycleId) return
   if (current.value.boundary && (!Number.isFinite(at) || at < current.value.boundary)) {

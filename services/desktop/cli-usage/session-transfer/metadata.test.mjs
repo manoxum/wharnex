@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { mkdir, writeFile, appendFile, rm, symlink } from 'node:fs/promises'
+import { mkdir, mkdtemp, writeFile, appendFile, rm, symlink } from 'node:fs/promises'
+import { Worker } from 'node:worker_threads'
+import { once } from 'node:events'
+import os from 'node:os'
 import path from 'node:path'
 import { readSessionMetadata } from './index.mjs'
+import { createSessionMetadataReader } from './worker-client.mjs'
 import { fixture, rollout, database, thread, ID, OTHER } from './fixtures.mjs'
 
 test('reads only the exact native Codex name and resolves its bounded terminal title hint', async (t) => {
@@ -82,4 +86,35 @@ test('a reserved Claude UUID is not native conversation evidence before the firs
   assert.equal(await readSessionMetadata(query, f), undefined)
   await writeFile(file, JSON.stringify({ type: 'user', sessionId: ID, message: { content: 'First prompt' } }) + '\n')
   assert.deepEqual(await readSessionMetadata(query, f), { session_id: ID, title: '' })
+})
+
+async function claudeHistory(t) {
+  const home = await mkdtemp(path.join(os.tmpdir(), 'wharnex-metadata-reader-'))
+  t.after(() => rm(home, { recursive: true, force: true }))
+  const project = path.join(home, 'project')
+  const history = path.join(home, '.claude', 'projects', project.replace(/[^A-Za-z0-9]/g, '-'))
+  await mkdir(project); await mkdir(history, { recursive: true })
+  const file = path.join(history, `${ID}.jsonl`)
+  await writeFile(file, `${JSON.stringify({ type: 'ai-title', aiTitle: 'Primeiro título', sessionId: ID })}\n`)
+  return { home, file, request: { engine: 'claude', accountId: 'default', projectPath: project, sessionId: ID } }
+}
+
+test('consecutive metadata polls share one resident worker and follow an appended title', async (t) => {
+  const { home, file, request } = await claudeHistory(t)
+  const reader = createSessionMetadataReader({ idleMs: 50 })
+  t.after(() => reader.close())
+  const read = (changes) => readSessionMetadata({ ...request, ...changes }, { home, env: {}, reader })
+  assert.deepEqual(await read(), { session_id: ID, title: 'Primeiro título' })
+  await appendFile(file, `${JSON.stringify({ type: 'custom-title', customTitle: 'Renomeada', sessionId: ID })}\n`)
+  assert.deepEqual(await Promise.all([read(), read()]), [{ session_id: ID, title: 'Renomeada' }, { session_id: ID, title: 'Renomeada' }])
+  assert.equal(await read({ sessionId: OTHER }), undefined)
+  await assert.rejects(read({ projectPath: 'relative' }), /Metadados de sessão CLI inválidos/)
+  assert.equal(reader.stats().spawned, 1)
+})
+
+test('a Desktop still using the one-shot protocol is answered by the same worker file', async (t) => {
+  const { home, request } = await claudeHistory(t)
+  const worker = new Worker(new URL('./worker.mjs', import.meta.url), { workerData: { operation: 'metadata', request, home, env: {} } })
+  const [reply] = await once(worker, 'message')
+  assert.deepEqual(reply, { ok: true, value: { session_id: ID, title: 'Primeiro título' } })
 })

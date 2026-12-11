@@ -2,8 +2,10 @@
 set -eu
 
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
-CACHE_DIR=${WHARNESS_BUILD_CACHE_DIR:-$ROOT/.harness/cache/builds}
-BASELINE_STAMP=${WHARNESS_BUILD_BASELINE_STAMP:-$ROOT/.harness/build-previous-success}
+WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --runtime)
+. "$ROOT/scripts/project-state/environment.sh"
+CACHE_DIR=${WHARNESS_BUILD_CACHE_DIR:-$WHARNEX_PROJECT_STATE/cache/builds}
+BASELINE_STAMP=${WHARNESS_BUILD_BASELINE_STAMP:-$WHARNEX_PROJECT_STATE/build-previous-success}
 ACTION=${1:-status}
 COMPONENT=${2:-}
 
@@ -71,16 +73,43 @@ output_ready() {
   esac
 }
 
-can_adopt_previous_build() {
+has_newer_inputs() {
   component=$1
-  deps_stamp="$ROOT/.harness/cache/dependencies/$component.sha256"
-  [ -f "$BASELINE_STAMP" ] || return 1
-  [ -f "$deps_stamp" ] || return 1
-  [ ! "$deps_stamp" -nt "$BASELINE_STAMP" ] || return 1
-  output_ready "$component" || return 1
-  if has_newer_inputs "$component" "$BASELINE_STAMP"; then return 1; fi
-  return 0
+  baseline=$2
+  case "$component" in
+    backend)
+      service="$ROOT/services/backend"
+      for file in go.mod go.sum; do
+        if [ -f "$service/$file" ] && [ "$service/$file" -nt "$baseline" ]; then return 0; fi
+      done
+      find "$service" -type f -name '*.go' -newer "$baseline" -print -quit | grep -q .
+      ;;
+    frontend)
+      service="$ROOT/services/frontend"
+      for file in package.json package-lock.json .npmrc index.html vite.config.ts playwright.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json .env .env.local .env.production .env.production.local; do
+        if [ -f "$service/$file" ] && [ "$service/$file" -nt "$baseline" ]; then return 0; fi
+      done
+      for dir in src public; do
+        if [ -d "$service/$dir" ] && find "$service/$dir" -type f -newer "$baseline" -print -quit | grep -q .; then return 0; fi
+      done
+      return 1
+      ;;
+    webapp)
+      service="$ROOT/services/webapp"
+      for file in package.json package-lock.json index.html vite.config.ts tsconfig.json tsconfig.app.json tsconfig.node.json; do
+        if [ -f "$service/$file" ] && [ "$service/$file" -nt "$baseline" ]; then return 0; fi
+      done
+      if [ -d "$service/src" ] && find "$service/src" -type f -newer "$baseline" -print -quit | grep -q .; then return 0; fi
+      return 1
+      ;;
+    desktop)
+      (cd "$ROOT/services/desktop" && desktop_input_files -newer "$baseline" -print -quit) | grep -q .
+      ;;
+    *) return 0 ;;
+  esac
 }
+
+. "$ROOT/scripts/build-cache/adoption.sh"
 
 build_component() {
   component=$1

@@ -4,11 +4,21 @@ import type { Session } from '../../../types'
 import { newWorkspaceChat, type WorkspaceChat } from '../../../lib/chat/history/workspaceMemory'
 import { loadLastEngine, saveLastEngine } from '../../../lib/engine'
 import { loadComposerPanels, saveComposerPanels } from '../../../components/agent/workspace/cli/layout'
-import { prepareNewChat, useRememberedChatEngine } from './defaults'
+import { newPendingWorkspaceChat, prepareNewChat, useRememberedChatEngine } from './defaults'
 
 const session = { id: 'new-session', project_path: '/project', chat_transport_mode: 'scraper' } as Session
 const chat = (engine: WorkspaceChat['engine'], sessionId = session.id) => ({ ...newWorkspaceChat(sessionId, 'Chat', 'chat'), engine })
 afterEach(() => localStorage.clear())
+
+it('keeps manual transport out of the persisted engine field on a pending chat', () => {
+  expect(newPendingWorkspaceChat('manual', 'manual-pending')).toMatchObject({
+    id: 'manual-pending',
+    title: 'A abrir…',
+    sessionId: '',
+  })
+  expect(newPendingWorkspaceChat('manual', 'manual-pending').engine).toBeUndefined()
+  expect(newPendingWorkspaceChat('claude', 'cli-pending').engine).toBe('claude')
+})
 
 it('remembers the engine of a restored or newly selected chat, including manual transport', () => {
   saveLastEngine('whx')

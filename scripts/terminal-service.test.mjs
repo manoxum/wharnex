@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import { execFileSync, spawn } from 'node:child_process'
-import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
+import { chmodSync, copyFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import path from 'node:path'
 import test from 'node:test'
@@ -13,18 +13,23 @@ const script = path.join(path.dirname(fileURLToPath(import.meta.url)), 'terminal
 // start.
 function fakeCheckout(mode = 'serve') {
   const root = mkdtempSync(path.join(tmpdir(), 'whx-terminal-'))
+  mkdirSync(path.join(root, 'scripts/project-state'), { recursive: true })
+  for (const file of ['location.sh', 'environment.sh', 'readiness.sh']) copyFileSync(new URL(`./project-state/${file}`, import.meta.url), path.join(root, 'scripts/project-state', file))
+  const state = path.join(`${root}-home`, '.wharnex', path.basename(root))
+  mkdirSync(state, { recursive: true })
+  writeFileSync(path.join(state, '.wharnex-project'), root)
   const binary = path.join(root, 'dist', 'bin', 'wharnex-host-pty')
   mkdirSync(path.dirname(binary), { recursive: true })
   writeFileSync(binary, mode === 'die'
     ? '#!/bin/sh\necho "fatal: cannot open pty" >&2\nexit 1\n'
     : `#!/usr/bin/env node\nrequire('node:net').createServer((s) => s.end()).listen(process.argv[3])\n`)
   chmodSync(binary, 0o755)
-  return { root, binary, socket: path.join(root, '.harness', 'bridge', 'terminal.sock'), pidFile: path.join(root, '.harness', 'state', 'terminald.pid') }
+  return { root, binary, socket: path.join(state, 'bridge', 'terminal.sock'), pidFile: path.join(state, 'state', 'terminald.pid') }
 }
 
 function ensure(root, setup = '') {
   try {
-    return { code: 0, output: execFileSync(setup ? 'bash' : 'sh', ['-c', `. "${script}"; ROOT="${root}"; ${setup} ensure_terminal_service`], { encoding: 'utf8', stdio: 'pipe' }) }
+    return { code: 0, output: execFileSync(setup ? 'bash' : 'sh', ['-c', `. "${script}"; ROOT="${root}"; HOME="${root}-home"; ${setup} ensure_terminal_service`], { encoding: 'utf8', stdio: 'pipe' }) }
   } catch (error) {
     return { code: error.status, output: `${error.stdout}${error.stderr}` }
   }
@@ -40,7 +45,7 @@ test('launcher startup survives an inherited descriptor above nine', () => {
 })
 
 function stop(root) {
-  execFileSync('sh', ['-c', `. "${script}"; ROOT="${root}"; stop_terminal_service`])
+  execFileSync('sh', ['-c', `. "${script}"; ROOT="${root}"; HOME="${root}-home"; stop_terminal_service`])
 }
 
 test('a stale pid file with no live daemon does not stop a start', () => {

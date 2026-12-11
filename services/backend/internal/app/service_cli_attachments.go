@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"kernl.local/harness/backend/internal/clisession"
 	"kernl.local/harness/backend/internal/clitranscript"
+	"kernl.local/harness/backend/internal/projectstate"
 	"os"
 	"path/filepath"
 	"regexp"
@@ -15,7 +16,7 @@ import (
 // MaxCLIAttachmentBytes bounds one file handed to a CLI engine chat (adr/ADR-0100).
 const MaxCLIAttachmentBytes = 25 << 20
 
-const cliAttachmentsDir = ".harness/cli-attachments"
+const cliAttachmentsDir = "cli-attachments"
 
 var (
 	cliAttachmentChatPattern = regexp.MustCompile(`^[A-Za-z0-9_-]{1,80}$`)
@@ -23,7 +24,7 @@ var (
 )
 
 // SaveCLIAttachment stores one pasted or attached file under the project's runtime-owned
-// `.harness/cli-attachments/<chat>/` and returns its absolute path, so a CLI engine running in the
+// `~/.wharnex/<project>/cli-attachments/<chat>/` and returns its absolute path, so a CLI engine running in the
 // project's terminal can read it. Only a sanitised base name is used and every directory on the
 // way must be a real directory, so a name or a symlink cannot place the file elsewhere.
 func (s *Service) SaveCLIAttachment(sessionID, chatID, name string, data []byte) (string, error) {
@@ -44,7 +45,7 @@ func writeCLIAttachment(projectPath, chatID, name string, data []byte) (string, 
 	if len(data) > MaxCLIAttachmentBytes {
 		return "", fmt.Errorf("attachment exceeds %d bytes", MaxCLIAttachmentBytes)
 	}
-	root, err := filepath.EvalSymlinks(projectPath)
+	root, err := projectstate.Ensure(projectPath)
 	if err != nil {
 		return "", err
 	}
@@ -56,7 +57,7 @@ func writeCLIAttachment(projectPath, chatID, name string, data []byte) (string, 
 				return "", errors.New("attachment directory is not a plain directory")
 			}
 		} else if os.IsNotExist(statErr) {
-			if err := os.Mkdir(dir, 0o755); err != nil {
+			if err := os.Mkdir(dir, 0o700); err != nil {
 				return "", err
 			}
 		} else {
@@ -64,7 +65,7 @@ func writeCLIAttachment(projectPath, chatID, name string, data []byte) (string, 
 		}
 	}
 	target := filepath.Join(dir, fmt.Sprintf("%s-%s", time.Now().UTC().Format("20060102-150405.000"), cliAttachmentFileName(name)))
-	file, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o644)
+	file, err := os.OpenFile(target, os.O_WRONLY|os.O_CREATE|os.O_EXCL, 0o600)
 	if err != nil {
 		return "", err
 	}

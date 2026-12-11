@@ -1,5 +1,6 @@
 import electronPath from 'electron'
-import { execFileSync, spawn } from 'node:child_process'
+import { projectStateDirectory, rebaseRuntimePath } from '../project/state/location.mjs'
+import { spawn } from 'node:child_process'
 import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
@@ -7,14 +8,17 @@ import { electronChildEnvironment, electronLaunchArguments, resolveElectronBinar
 import { startUpLink, upLinkTarget } from '../host/up-whx-link.mjs'
 import { startHostGitBridge, waitForUnixSocket } from '../host/host-git-bridge.mjs'
 
+import { desktopRuntimeEnvironment } from './runtime/environment.mjs'
+
 const here = path.dirname(fileURLToPath(import.meta.url))
 const desktopDir = path.resolve(here, '..')
 const projectRoot = path.resolve(here, '../../..')
 const backendDir = path.resolve(here, '../../backend')
 const frontendDir = path.resolve(here, '../../frontend')
-const runtimeDir = path.resolve(process.env.WHARNESS_RUNTIME_DIR || path.join(projectRoot, '.harness/run'))
+const stateDir = await projectStateDirectory(projectRoot)
+const runtimeDir = path.resolve(rebaseRuntimePath(projectRoot, stateDir, process.env.WHARNESS_RUNTIME_DIR) || path.join(stateDir, 'run'))
 const backendBinary = path.resolve(projectRoot, 'dist/bin/wharness-backend')
-const hostTerminalSocket = path.resolve(projectRoot, '.harness/bridge/terminal.sock')
+const hostTerminalSocket = path.join(stateDir, 'bridge/terminal.sock')
 const children = new Map()
 const servicesMode = process.env.WHARNESS_SERVICES_MODE || 'local'
 // Two checkouts running concurrently each pin their own backend/frontend
@@ -29,21 +33,6 @@ let shuttingDown = false
 // recovery while Electron is healthy.
 const coordinatorKeepAlive = setInterval(() => {}, 60_000)
 
-function desktopRuntimeEnvironment() {
-  const env = { ...process.env }
-  if (process.platform !== 'linux') return env
-  if (env.WHARNESS_LINUX_SANDBOX_MODE && env.WHARNESS_ELECTRON_BINARY) return env
-  const manager = path.join(projectRoot, 'scripts/electron-runtime.sh')
-  const options = {
-    cwd: projectRoot,
-    env: { ...env, WHARNESS_ROOT: projectRoot },
-    encoding: 'utf8',
-    stdio: ['ignore', 'pipe', 'inherit'],
-  }
-  env.WHARNESS_LINUX_SANDBOX_MODE = execFileSync(manager, ['mode'], options).trim()
-  env.WHARNESS_ELECTRON_BINARY = execFileSync(manager, ['path'], options).trim()
-  return env
-}
 
 mkdirSync(runtimeDir, { recursive: true })
 writePid('coordinator', process.pid)
@@ -145,7 +134,7 @@ async function main() {
     ])
   }
 
-  const desktopEnv = desktopRuntimeEnvironment()
+  const desktopEnv = desktopRuntimeEnvironment(projectRoot, stateDir)
   desktopEnv.WHARNESS_RUNTIME_DIR = runtimeDir
   const upLink = startUpLink(desktopEnv, runtimeDir)
   const launch = electronLaunchArguments(process.platform, desktopEnv)

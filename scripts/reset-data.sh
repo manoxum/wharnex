@@ -13,9 +13,13 @@
 set -eu
 
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
-
+WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --runtime)
+. "$WHARNEX_PROJECT_STATE/env" 2>/dev/null || true
+. "$ROOT/scripts/project-state/environment.sh"
+. "$ROOT/scripts/stack/configuration.sh"
+. "$ROOT/scripts/stack/credentials.sh"
 . "$ROOT/scripts/stack/storage/maintenance.sh"
-DATABASE_ENGINE=$(sed -n 's/^WHARNEX_DATABASE_ENGINE=//p' "$ROOT/.harness/state/stack.env" 2>/dev/null | head -n 1 || true)
+DATABASE_ENGINE=$(sed -n 's/^WHARNEX_DATABASE_ENGINE=//p' "$STACK_ENV" 2>/dev/null | head -n 1 || true)
 KEEP_BROWSER_SESSION=1
 BACKUP=1
 
@@ -26,9 +30,6 @@ for arg in "$@"; do
     *) printf 'reset-data: unsupported option %s\n' "$arg" >&2; exit 2 ;;
   esac
 done
-
-# shellcheck source=/dev/null
-[ -f "$ROOT/.harness/env" ] && . "$ROOT/.harness/env"
 
 PROJECT=${WHARNESS_COMPOSE_PROJECT_NAME:-$(basename "$ROOT")}
 DB_CONTAINER="${PROJECT}-database-1"

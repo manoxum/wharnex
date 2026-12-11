@@ -13,7 +13,7 @@ afterEach(() => { vi.restoreAllMocks(); clearEphemeralComposerDrafts() })
 it.each(['codex','claude'] as const)('submits %s through the same CLI input transport in the full chat, editor and other tools', async engine => {
   vi.spyOn(api,'knownProjects').mockResolvedValue({projects:[]} as never)
   vi.spyOn(api,'gitOverview').mockResolvedValue({available:false,repositories:[]} as never)
-  vi.spyOn(api,'cliAttachment').mockResolvedValue({path:'/tmp/demo/.harness/cli-attachments/shared-submission/20261205-211500.000-wharnex-tasks.json'} as never)
+  vi.spyOn(api,'cliAttachment').mockResolvedValue({path:'/home/user/.wharnex/demo/cli-attachments/shared-submission/20261205-211500.000-wharnex-tasks.json'} as never)
   const write = vi.spyOn(api,'terminalInput').mockResolvedValue({status:'ok'} as never)
   const chat: WorkspaceChat = {...newWorkspaceChat(session.id,'Chat','shared-submission'),id:'shared-submission',engine,cliTerminalId:'owned-pty'}
   const ref = panelRef()

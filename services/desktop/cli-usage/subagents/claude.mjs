@@ -1,28 +1,20 @@
 import path from 'node:path'
-import { activeNativeSessionIds } from '../session-transfer/index.mjs'
+import { claudeSessionProject } from './claude-project.mjs'
+import { liveSessionIds } from './live-sessions.mjs'
 import { applyTaskRegistry } from './task-registry.mjs'
 import { sessionWork } from './work-state.mjs'
 import { entries, records } from './files.mjs'
 import { clip, transcript } from './transcript.mjs'
 
-export async function claudeAgents(profile, sessionId, workOnly = false, taskRegistry) {
+export async function claudeAgents(profile, sessionId, workOnly = false, taskRegistry, home) {
   const projects = path.join(profile, 'projects')
-  const directories = await entries(projects, true)
-  if (directories.length > 2000) throw new Error('Demasiados projetos no perfil Claude.')
-  const matches = []
-  for (const entry of directories) {
-    if (!entry.isDirectory() || entry.isSymbolicLink()) continue
-    const base = path.join(projects, entry.name)
-    const found = (await entries(base)).some((file) => file.name === `${sessionId}.jsonl` && file.isFile() && !file.isSymbolicLink())
-    if (found) matches.push(base)
-  }
-  if (!matches.length) return { agents: [], truncated: false }
-  if (matches.length !== 1) throw new Error('A sessão Claude é ambígua entre projetos.')
-  const parent = await records(path.join(matches[0], `${sessionId}.jsonl`))
+  const project = await claudeSessionProject(projects, sessionId)
+  if (!project) return { agents: [], truncated: false }
+  const parent = await records(path.join(project, `${sessionId}.jsonl`))
   const work = sessionWork(parent.rows, 'claude')
-  await applyTaskRegistry(taskRegistry, parent.rows.find((row) => typeof row.cwd === 'string')?.cwd, work, path.basename(matches[0]))
+  await applyTaskRegistry(taskRegistry, parent.rows.find((row) => typeof row.cwd === 'string')?.cwd, work, path.basename(project), home)
   if (workOnly) {
-    if (work.state === 'working' && process.platform === 'linux') work.live = (await activeNativeSessionIds('claude', profile)).includes(sessionId)
+    if (work.state === 'working' && process.platform === 'linux') work.live = (await liveSessionIds('claude', profile)).includes(sessionId)
     return { agents: [], truncated: parent.truncated, work }
   }
   const reported = new Map()
@@ -31,7 +23,7 @@ export async function claudeAgents(profile, sessionId, workOnly = false, taskReg
     if (result?.agentId && ['completed', 'async_launched', 'failed'].includes(result.status)) reported.set(result.agentId, { state: ({ completed: 'completed', async_launched: 'working', failed: 'failed' })[result.status], at: row.timestamp || '' })
     if (row.data?.type === 'agent_progress' && row.data.agentId) reported.set(row.data.agentId, { state: 'working', at: row.timestamp || '' })
   }
-  const directory = path.join(matches[0], sessionId, 'subagents')
+  const directory = path.join(project, sessionId, 'subagents')
   const found = []
   let visited = 0
   const walk = async (dir, depth = 0) => {

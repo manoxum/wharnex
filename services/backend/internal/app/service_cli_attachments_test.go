@@ -1,6 +1,7 @@
 package app
 
 import (
+	"kernl.local/harness/backend/internal/projectstate"
 	"os"
 	"path/filepath"
 	"strings"
@@ -8,13 +9,17 @@ import (
 )
 
 func TestWriteCLIAttachmentStaysUnderTheChatDirectory(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	root := t.TempDir()
 	path, err := writeCLIAttachment(root, "chat-1", "../../etc/pass wd?.txt", []byte("hello"))
 	if err != nil {
 		t.Fatal(err)
 	}
-	canonical, _ := filepath.EvalSymlinks(root)
-	prefix := filepath.Join(canonical, ".harness", "cli-attachments", "chat-1") + string(filepath.Separator)
+	canonical, err := projectstate.Ensure(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	prefix := filepath.Join(canonical, "cli-attachments", "chat-1") + string(filepath.Separator)
 	if !strings.HasPrefix(path, prefix) || strings.Contains(strings.TrimPrefix(path, prefix), string(filepath.Separator)) {
 		t.Fatalf("attachment escaped its directory: %s", path)
 	}
@@ -24,6 +29,7 @@ func TestWriteCLIAttachmentStaysUnderTheChatDirectory(t *testing.T) {
 }
 
 func TestWriteCLIAttachmentRejectsBadInput(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	root := t.TempDir()
 	for name, chat := range map[string]string{"empty chat": "", "traversal": "../x", "slash": "a/b"} {
 		if _, err := writeCLIAttachment(root, chat, "a.txt", []byte("x")); err == nil {
@@ -39,6 +45,7 @@ func TestWriteCLIAttachmentRejectsBadInput(t *testing.T) {
 }
 
 func TestWriteCLIAttachmentRejectsSymlinkedDirectory(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	root, outside := t.TempDir(), t.TempDir()
 	if err := os.MkdirAll(filepath.Join(root, ".harness"), 0o755); err != nil {
 		t.Fatal(err)
@@ -52,4 +59,13 @@ func TestWriteCLIAttachmentRejectsSymlinkedDirectory(t *testing.T) {
 	if entries, _ := os.ReadDir(outside); len(entries) != 0 {
 		t.Fatalf("nothing may be written outside the project: %v", entries)
 	}
+}
+
+func testProjectState(t *testing.T, root string) string {
+	t.Helper()
+	state, err := projectstate.Ensure(root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return state
 }

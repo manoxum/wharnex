@@ -20,7 +20,7 @@ configure() {
   PROFILE=
   [ "$CMD" != images ] || choose_profile
   [ -z "$PROFILE" ] || export DOCKER_CONFIG="$REPO_DIR/.promote/$PROFILE"
-  NS=${WHARNEX_DOCKERHUB_NAMESPACE:-$(sed -n 's/^WHARNEX_DOCKERHUB_NAMESPACE=//p' "$REPO_DIR/.harness/env" 2>/dev/null | head -n1)}
+  NS=${WHARNEX_DOCKERHUB_NAMESPACE:-$(sed -n 's/^WHARNEX_DOCKERHUB_NAMESPACE=//p' "$WHARNEX_PROJECT_STATE/env" 2>/dev/null | head -n1)}
   if [ -z "$NS" ] && [ -n "$PROFILE" ]; then
     NS=$(python3 -I - "$DOCKER_CONFIG/config.json" <<'PY'
 import json,base64,sys
@@ -38,7 +38,7 @@ PY
      && ! grep -q 'index.docker.io' "${DOCKER_CONFIG:-$HOME/.docker}/config.json" 2>/dev/null; then
     echo "Sem credenciais do Docker Hub: execute './bin/promote auth copy <perfil>' ou 'docker login' e repita." >&2; exit 1
   fi
-  STACK=${WHARNESS_STACK_ID:-$(sed -n 's/^WHARNESS_STACK_ID=//p' "$REPO_DIR/.harness/state/stack.env" 2>/dev/null | head -n1)}
+  STACK=${WHARNESS_STACK_ID:-$(sed -n 's/^WHARNESS_STACK_ID=//p' "$WHARNEX_PROJECT_STATE/state/stack.env" 2>/dev/null | head -n1)}
   STACK=${STACK:-$(basename "$REPO_DIR")}
   SKIP_LOCAL_CHECK=1
   SUBS=()
@@ -65,6 +65,7 @@ PATH="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)/gh-shim:$PATH"   # gh sem te
 CMD=${1:-}; ARG=${2:-}
 HERE=$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)
 REPO_DIR=$(cd "$HERE/$REPO_REL" && pwd)
+WHARNEX_PROJECT_STATE=$("$REPO_DIR/scripts/project-state/location.sh" "$REPO_DIR" --locate)
 VERRAW=$(tr -d ' \r\n' < "$REPO_DIR/VERSION"); VER=${VERRAW#v}
 [ -n "$VER" ] || { echo "VERSION vazio" >&2; exit 1; }
 OUT=$REPO_DIR/$OUT_REL

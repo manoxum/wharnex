@@ -2,11 +2,14 @@
 set -eu
 
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
-STATE_DIR="$ROOT/.harness/state"
-DATA_DIR="$ROOT/.harness/postgres/data"
+WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --runtime)
+. "$ROOT/scripts/project-state/environment.sh"
+STATE_DIR="$WHARNEX_PROJECT_STATE/state"
+DATA_DIR="$WHARNEX_PROJECT_STATE/postgres/data"
 ENV_FILE="$STATE_DIR/postgres.env"
 IMAGE=${WHARNESS_POSTGRES_IMAGE:-postgres:17-alpine}
-[ -f "$ROOT/.harness/env" ] && . "$ROOT/.harness/env"
+[ -f "$WHARNEX_PROJECT_STATE/env" ] && . "$WHARNEX_PROJECT_STATE/env"
+. "$ROOT/scripts/project-state/environment.sh"
 # Must stay byte-for-byte consistent with scripts/stack.sh's PROJECT/LEGACY_CONTAINER
 # formula: this legacy container's name/ownership label is compared against it.
 PROJECT=${WHARNESS_COMPOSE_PROJECT_NAME:-}
@@ -36,8 +39,8 @@ validate_owner() {
 }
 
 ensure_credentials() {
-  mkdir -p "$STATE_DIR" "$ROOT/.harness/postgres"
-  chmod 700 "$STATE_DIR" "$ROOT/.harness/postgres"
+  mkdir -p "$STATE_DIR" "$WHARNEX_PROJECT_STATE/postgres"
+  chmod 700 "$STATE_DIR" "$WHARNEX_PROJECT_STATE/postgres"
   if [ ! -d "$DATA_DIR" ]; then
     mkdir "$DATA_DIR"
     chmod 700 "$DATA_DIR"

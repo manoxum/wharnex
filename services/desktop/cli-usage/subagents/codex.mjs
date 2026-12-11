@@ -1,11 +1,12 @@
 import { applyTaskRegistry } from './task-registry.mjs'
 import { sessionWork } from './work-state.mjs'
 import { DatabaseSync } from 'node:sqlite'
-import { stateFile, historyRelative, UUID, activeNativeSessionIds } from '../session-transfer/index.mjs'
+import { stateFile, historyRelative, UUID } from '../session-transfer/index.mjs'
+import { liveSessionIds } from './live-sessions.mjs'
 import { records } from './files.mjs'
 import { clip, collabStates, transcript } from './transcript.mjs'
 
-export async function codexAgents(profile, sessionId, stateRoot, workOnly = false, taskRegistry) {
+export async function codexAgents(profile, sessionId, stateRoot, workOnly = false, taskRegistry, home) {
   const file = await stateFile(stateRoot)
   if (!file) throw new Error('O índice nativo Codex ainda não está disponível.')
   const db = new DatabaseSync(file, { readOnly: true, timeout: 1000 })
@@ -36,9 +37,9 @@ export async function codexAgents(profile, sessionId, stateRoot, workOnly = fals
   const rootMeta = parent.rows.find((item) => item.type === 'session_meta')?.payload
   if (parent.rows.length && (!rootMeta || rootMeta.id !== sessionId || rootMeta.cwd !== main.cwd)) throw new Error('O índice nativo aponta para outra sessão.')
   const work = sessionWork(parent.rows, 'codex')
-  await applyTaskRegistry(taskRegistry, main.cwd, work)
+  await applyTaskRegistry(taskRegistry, main.cwd, work, undefined, home)
   if (workOnly) {
-    if (work.state === 'working' && process.platform === 'linux') work.live = (await activeNativeSessionIds('codex', profile, main.cwd)).includes(sessionId)
+    if (work.state === 'working' && process.platform === 'linux') work.live = (await liveSessionIds('codex', profile, main.cwd)).includes(sessionId)
     return { agents: [], truncated: parent.truncated, work }
   }
   const states = collabStates(parent.rows)

@@ -1,3 +1,4 @@
+import { isRegistryPath } from './registryPath'
 import type { CliBaseline } from './baseline'
 /** Persist only bounded Git reference/path metadata, never native transcript or summary bodies. */
 export function loadBaseline(key: string): CliBaseline | undefined {
@@ -23,9 +24,12 @@ export function loadRegistry(key: string, chatId: string) {
     const saved = JSON.parse(localStorage.getItem(key) || 'null')
     if (!saved || saved.chatId !== chatId || !/^[0-9a-f-]{36}$/i.test(saved.cycleId || '') || !/^\d{8}-\d{6}\.\d{3}-wharnex-tasks\.json$/.test(saved.fileName || '') || typeof saved.projectPath !== 'string' || saved.projectPath.length > 4096) return
     const projectPath = saved.projectPath.replaceAll('\\', '/').replace(/\/$/, '')
-    return { chatId, cycleId: String(saved.cycleId), fileName: String(saved.fileName), projectPath, filePath: `${projectPath}/.harness/cli-attachments/${chatId}/${saved.fileName}` }
+    const filePath = saved.filePath ?? `${projectPath}/.harness/cli-attachments/${chatId}/${saved.fileName}`
+    const legacyPath = `${projectPath}/.harness/cli-attachments/${chatId}/${saved.fileName}`
+    if (typeof filePath !== 'string' || !isRegistryPath(filePath, chatId, saved.fileName) && filePath !== legacyPath) return
+    return { chatId, cycleId: String(saved.cycleId), fileName: String(saved.fileName), projectPath, filePath }
   } catch { return }
 }
 export function saveRegistry(key: string, registry?: import('./registry').CliTaskRegistry) {
-  try { if (registry) localStorage.setItem(key, JSON.stringify({ chatId: registry.chatId, cycleId: registry.cycleId, fileName: registry.fileName, projectPath: registry.projectPath })); else localStorage.removeItem(key) } catch { /* The live registry remains usable. */ }
+  try { if (registry) localStorage.setItem(key, JSON.stringify({ chatId: registry.chatId, cycleId: registry.cycleId, fileName: registry.fileName, projectPath: registry.projectPath, filePath: registry.filePath })); else localStorage.removeItem(key) } catch { /* The live registry remains usable. */ }
 }

@@ -2,7 +2,10 @@
 set -eu
 
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
-[ -f "$ROOT/.harness/env" ] && . "$ROOT/.harness/env"
+WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --runtime)
+. "$ROOT/scripts/project-state/environment.sh"
+[ -f "$WHARNEX_PROJECT_STATE/env" ] && . "$WHARNEX_PROJECT_STATE/env"
+. "$ROOT/scripts/project-state/environment.sh"
 
 GATEWAY_PORT=${WHARNESS_GATEWAY_PORT:-6969}
 endpoint="http://127.0.0.1:$GATEWAY_PORT/api/storage/prune"

@@ -2,7 +2,9 @@
 set -eu
 
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
-RUN_DIR="$ROOT/.harness/run"
+WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --existing)
+. "$ROOT/scripts/project-state/environment.sh"
+RUN_DIR="$WHARNEX_PROJECT_STATE/run"
 
 pid_status() {
   label=$1
@@ -37,7 +39,7 @@ else
   echo 'Compose stack: Docker unavailable'
 fi
 
-GATEWAY_PORT=$(sed -n 's/^WHARNESS_GATEWAY_PORT=//p' "$ROOT/.harness/state/stack.env" 2>/dev/null | head -n 1)
+GATEWAY_PORT=$(sed -n 's/^WHARNESS_GATEWAY_PORT=//p' "$WHARNEX_PROJECT_STATE/state/stack.env" 2>/dev/null | head -n 1)
 [ -n "$GATEWAY_PORT" ] || GATEWAY_PORT=6969
 
 if curl -fsS "http://127.0.0.1:$GATEWAY_PORT/api/health" >/dev/null 2>&1 && curl -fsS "http://127.0.0.1:$GATEWAY_PORT/" >/dev/null 2>&1; then
@@ -46,7 +48,7 @@ else
   printf '  gateway HTTP  unavailable (127.0.0.1:%s)\n' "$GATEWAY_PORT"
 fi
 
-STATUS_FILE="$ROOT/.harness/self-evolution/status"
+STATUS_FILE="$WHARNEX_PROJECT_STATE/self-evolution/status"
 if [ -f "$STATUS_FILE" ]; then
   phase=$(sed -n 's/^phase=//p' "$STATUS_FILE" | head -n 1)
   plan=$(sed -n 's/^plan_id=//p' "$STATUS_FILE" | head -n 1)

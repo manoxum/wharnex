@@ -4,7 +4,10 @@ set -eu
 # Installs a per-checkout, per-instance launcher without requiring root access.
 SCRIPT_DIR=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$SCRIPT_DIR/.." && pwd)}
-[ -f "$ROOT/.harness/env" ] && . "$ROOT/.harness/env"
+WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --runtime)
+. "$ROOT/scripts/project-state/environment.sh"
+[ -f "$WHARNEX_PROJECT_STATE/env" ] && . "$WHARNEX_PROJECT_STATE/env"
+. "$ROOT/scripts/project-state/environment.sh"
 
 instance=${WHARNESS_INSTANCE_ID:-}
 [ -n "$instance" ] || instance=$(basename "$ROOT")

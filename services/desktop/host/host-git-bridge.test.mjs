@@ -30,7 +30,7 @@ function launchBridge(t, home, terminalSocket) {
       })
       process.stdout.write(JSON.stringify({ home: overrides.HOME ?? process.env.HOME, terminalSocket: overrides.HARNESS_HOST_PTY_SOCKET ?? process.env.HARNESS_HOST_PTY_SOCKET, args, status: result.status, output: result.stdout, error: result.stderr }))
       return {}
-    })
+    }, async (root) => root + "/runtime")
   `
   const child = spawnSync(process.execPath, ['--input-type=module', '-e', source, root], { env, encoding: 'utf8' })
   assert.equal(child.status, 0, child.stderr)
@@ -61,14 +61,14 @@ test('Desktop reuses a running host Git connection without opening another proce
   const root = mkdtempSync('/tmp/whx-git-')
   t.after(() => rmSync(root, { recursive: true, force: true }))
   mkdirSync(path.join(root, 'dist/bin'), { recursive: true })
-  mkdirSync(path.join(root, '.harness/bridge'), { recursive: true })
+  mkdirSync(path.join(root, 'runtime/bridge'), { recursive: true })
   writeFileSync(path.join(root, 'dist/bin/wharnex-host-pty'), '')
-  const socketPath = path.join(root, '.harness/bridge/host-git.sock')
+  const socketPath = path.join(root, 'runtime/bridge/host-git.sock')
   const server = createServer((socket) => socket.end())
   await new Promise((resolve) => server.listen(socketPath, resolve))
   t.after(() => server.close())
   let spawned = false
-  const bridge = await startHostGitBridge(root, () => { spawned = true })
+  const bridge = await startHostGitBridge(root, () => { spawned = true }, async () => path.join(root, 'runtime'))
   assert.equal(spawned, false)
   assert.equal(bridge.child, null)
   assert.equal(bridge.socketPath, socketPath)

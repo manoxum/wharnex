@@ -2,20 +2,22 @@
 set -eu
 
 ROOT=${1:?Wharnex root is required}
+WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --runtime)
+. "$ROOT/scripts/project-state/environment.sh"
 TXN=${2:?transaction directory is required}
 SESSION_ID=${3:-unknown}
 PLAN_ID=${4:-unknown}
 IMPACTS=${5:-backend,frontend,webapp,gateway,desktop}
-BASE="$ROOT/.harness/self-evolution"
+BASE="$WHARNEX_PROJECT_STATE/self-evolution"
 STATUS="$BASE/status"
-LOG="$ROOT/.harness/logs/self-evolution.log"
+LOG="$WHARNEX_PROJECT_STATE/logs/self-evolution.log"
 LOCK="$BASE/active.lock"
 STAGE_LOCK="$BASE/stage.lock"
 KNOWN_STOP="$TXN/stop-known-good.sh"
 KNOWN_START="$TXN/start-known-good.sh"
 ROLLBACK="$TXN/rollback.sh"
 KNOWN_STACK="$TXN/stack-known-good.sh"
-STACK_ENV="$ROOT/.harness/state/stack.env"
+STACK_ENV="$WHARNEX_PROJECT_STATE/state/stack.env"
 GATEWAY_PORT=$(sed -n 's/^WHARNESS_GATEWAY_PORT=//p' "$STACK_ENV" 2>/dev/null | head -n 1)
 [ -n "$GATEWAY_PORT" ] || GATEWAY_PORT=6969
 
@@ -54,8 +56,8 @@ cleanup_lock() {
 runtime_healthy() {
   curl -fsS "http://127.0.0.1:$GATEWAY_PORT/api/health" >/dev/null 2>&1 || return 1
   curl -fsS "http://127.0.0.1:$GATEWAY_PORT/" >/dev/null 2>&1 || return 1
-  [ -f "$ROOT/.harness/run/electron.pid" ] || return 1
-  ep=$(cat "$ROOT/.harness/run/electron.pid" 2>/dev/null || true)
+  [ -f "$WHARNEX_PROJECT_STATE/run/electron.pid" ] || return 1
+  ep=$(cat "$WHARNEX_PROJECT_STATE/run/electron.pid" 2>/dev/null || true)
   [ -n "$ep" ] && kill -0 "$ep" 2>/dev/null
 }
 

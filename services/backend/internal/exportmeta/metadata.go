@@ -97,28 +97,7 @@ func (m Metadata) Markdown() []byte {
 	fmt.Fprintln(&out, "## Git worktrees")
 	fmt.Fprintln(&out)
 	writeFence(&out, m.Git.Worktrees, "Not a Git repository or worktree information unavailable.")
-	if m.Runtime != nil {
-		fmt.Fprintln(&out)
-		fmt.Fprintln(&out, "## Wharnex status")
-		fmt.Fprintln(&out)
-		writeFence(&out, m.Runtime.Status, "Wharnex status unavailable.")
-		fmt.Fprintln(&out)
-		fmt.Fprintln(&out, "## Wharnex recent logs")
-		fmt.Fprintln(&out)
-		fmt.Fprintf(&out, "Last up to %d lines / %d KiB from `.harness/logs/desktop.log`; secret-like values are redacted.\n\n", maxRuntimeLogLines, maxRuntimeOutputBytes/1024)
-		writeFence(&out, m.Runtime.Logs, "No Wharnex desktop log available.")
-		if m.Runtime.SelfEvolutionLogs != "" {
-			fmt.Fprintln(&out)
-			fmt.Fprintln(&out, "## Wharnex self-evolution logs")
-			fmt.Fprintln(&out)
-			fmt.Fprintf(&out, "Last up to %d lines / %d KiB from `.harness/logs/self-evolution.log`; secret-like values are redacted.\n\n", maxRuntimeLogLines, maxRuntimeOutputBytes/1024)
-			writeFence(&out, m.Runtime.SelfEvolutionLogs, "No Wharnex self-evolution log available.")
-		}
-		if m.Runtime.Error != "" {
-			fmt.Fprintln(&out)
-			fmt.Fprintf(&out, "- Runtime metadata warning: `%s`\n", markdownCode(m.Runtime.Error))
-		}
-	}
+	writeRuntimeMarkdown(&out, m.Runtime)
 	return out.Bytes()
 }
 

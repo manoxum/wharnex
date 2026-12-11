@@ -1,6 +1,7 @@
 package selfevolution
 
 import (
+	"kernl.local/harness/backend/internal/selfevolution/testfixture"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -11,7 +12,7 @@ import (
 // host build built it, and activation must recreate the backend too.
 func TestWidenActivationImpactsCoversEverythingTheHostChanged(t *testing.T) {
 	root := fakeGitRoot(t)
-	mustWrite(t, filepath.Join(root, "services", "desktop", "main.mjs"), "old\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "services", "desktop", "main.mjs"), "old\n", 0o644)
 	mustGitCommand(t, root, "add", "-A")
 	mustGitCommand(t, root, "-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-qm", "desktop")
 	manager := New(root)
@@ -24,8 +25,8 @@ func TestWidenActivationImpactsCoversEverythingTheHostChanged(t *testing.T) {
 		t.Fatalf("patch impacts = %#v", tx.ActivationImpacts)
 	}
 
-	mustWrite(t, filepath.Join(root, "services", "backend", "engine.go"), "package engine\n", 0o644)
-	mustWrite(t, filepath.Join(root, "services", "desktop", "main.mjs"), "new\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "services", "backend", "engine.go"), "package engine\n", 0o644)
+	testfixture.Write(t, filepath.Join(root, "services", "desktop", "main.mjs"), "new\n", 0o644)
 	mustGitCommand(t, root, "add", "-A")
 	mustGitCommand(t, root, "-c", "user.name=T", "-c", "user.email=t@example.invalid", "commit", "-qm", "Wharnex host snapshot before integration")
 

@@ -1,6 +1,7 @@
 package hostshell
 
 import (
+	"kernl.local/harness/backend/internal/projectstate"
 	"os"
 	"path/filepath"
 	"strings"
@@ -11,6 +12,7 @@ import (
 )
 
 func TestLocalTerminalCommandUsesProjectScopedHistoryInsteadOfHostHistory(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	if _, err := os.Stat("/bin/bash"); err != nil {
 		t.Skip("bash is unavailable")
 	}
@@ -31,7 +33,7 @@ func TestLocalTerminalCommandUsesProjectScopedHistoryInsteadOfHostHistory(t *tes
 		t.Fatal(err)
 	}
 
-	want := filepath.Join(project, ".harness", "terminal", "history", "bash")
+	want := filepath.Join(testProjectState(t, project), "terminal", "history", "bash")
 	if got := terminalinit.EnvironmentValue(cmd.Env, "HISTFILE"); got != want {
 		t.Fatalf("HISTFILE = %q, want project-scoped %q", got, want)
 	}
@@ -41,15 +43,15 @@ func TestLocalTerminalCommandUsesProjectScopedHistoryInsteadOfHostHistory(t *tes
 	if got := terminalinit.EnvironmentValue(cmd.Env, "WHARNEX_OS_HISTFILE"); got != hostHistory {
 		t.Fatalf("WHARNEX_OS_HISTFILE = %q, want %q", got, hostHistory)
 	}
-	wantGlobal := filepath.Join(wharnexRoot, ".harness", "terminal", "history", "wharnex", "commands")
+	wantGlobal := filepath.Join(testProjectState(t, wharnexRoot), "terminal", "history", "wharnex", "commands")
 	if got := terminalinit.EnvironmentValue(cmd.Env, "WHARNEX_GLOBAL_HISTFILE"); got != wantGlobal {
 		t.Fatalf("WHARNEX_GLOBAL_HISTFILE = %q, want %q", got, wantGlobal)
 	}
-	wantSession := filepath.Join(project, ".harness", "terminal", "history", ".session-term-one")
+	wantSession := filepath.Join(testProjectState(t, project), "terminal", "history", ".session-term-one")
 	if got := terminalinit.EnvironmentValue(cmd.Env, "WHARNEX_SESSION_HISTFILE"); got != wantSession {
 		t.Fatalf("WHARNEX_SESSION_HISTFILE = %q, want %q", got, wantSession)
 	}
-	initFile := filepath.Join(project, ".harness", "terminal", terminalinit.BashInitName)
+	initFile := filepath.Join(testProjectState(t, project), "terminal", terminalinit.BashInitName)
 	if got := strings.Join(cmd.Args[1:], " "); got != "--rcfile "+initFile+" -i" {
 		t.Fatalf("bash must start through the project terminal init: %q", got)
 	}
@@ -67,6 +69,7 @@ func TestLocalTerminalCommandUsesProjectScopedHistoryInsteadOfHostHistory(t *tes
 }
 
 func TestProjectTerminalHistoriesStayIndependent(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	first := t.TempDir()
 	second := t.TempDir()
 	firstPath, err := prepareTerminalHistory(contracts.Workspace{Path: first, SourcePath: first}, "/bin/bash")
@@ -93,6 +96,7 @@ func TestProjectTerminalHistoriesStayIndependent(t *testing.T) {
 }
 
 func TestPrepareTerminalHistoryRejectsSymlinkDirectoryComponent(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	project := t.TempDir()
 	outside := t.TempDir()
 	if err := os.Symlink(outside, filepath.Join(project, ".harness")); err != nil {
@@ -104,8 +108,9 @@ func TestPrepareTerminalHistoryRejectsSymlinkDirectoryComponent(t *testing.T) {
 }
 
 func TestPrepareTerminalHistoryRejectsSymlinkHistoryFile(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	project := t.TempDir()
-	dir := filepath.Join(project, ".harness", "terminal", "history")
+	dir := filepath.Join(testProjectState(t, project), "terminal", "history")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -121,6 +126,7 @@ func TestPrepareTerminalHistoryRejectsSymlinkHistoryFile(t *testing.T) {
 	}
 }
 func TestWharnexTerminalHistoryIsSharedAcrossProjects(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	t.Setenv("WHARNESS_ROOT", t.TempDir())
 	first := t.TempDir()
 	second := t.TempDir()
@@ -146,4 +152,13 @@ func TestWharnexTerminalHistoryIsSharedAcrossProjects(t *testing.T) {
 	if firstGlobal == "" || firstGlobal != secondGlobal {
 		t.Fatalf("Wharnex history = %q then %q, want one shared path", firstGlobal, secondGlobal)
 	}
+}
+
+func testProjectState(t *testing.T, project string) string {
+	t.Helper()
+	state, err := projectstate.Ensure(project)
+	if err != nil {
+		t.Fatal(err)
+	}
+	return state
 }

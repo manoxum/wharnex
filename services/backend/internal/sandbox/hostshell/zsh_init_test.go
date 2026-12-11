@@ -13,6 +13,7 @@ import (
 // Drives a real zsh through a PTY whose .zshrc points history back at a global
 // file. Every user stage must still run, and history must stay in the project.
 func TestZshTerminalRunsUserStartupAndKeepsHistoryInTheProject(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	zsh, err := exec.LookPath("zsh")
 	if err != nil {
 		t.Skip("zsh is unavailable")
@@ -50,7 +51,7 @@ func TestZshTerminalRunsUserStartupAndKeepsHistoryInTheProject(t *testing.T) {
 	if strings.Contains(output, "GLOBAL_ONLY_COMMAND") {
 		t.Fatalf("project terminal loaded the global history:\n%s", output)
 	}
-	projectHistory, err := os.ReadFile(filepath.Join(project, ".harness", "terminal", "history", "zsh"))
+	projectHistory, err := os.ReadFile(filepath.Join(testProjectState(t, project), "terminal", "history", "zsh"))
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -67,6 +68,7 @@ func TestZshTerminalRunsUserStartupAndKeepsHistoryInTheProject(t *testing.T) {
 }
 
 func TestZshTerminalInitInstallsScopedHistoryBindings(t *testing.T) {
+	t.Setenv("HOME", t.TempDir())
 	terminalDir := t.TempDir()
 	zdotdir, err := terminalinit.PrepareZsh(terminalDir)
 	if err != nil {

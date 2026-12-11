@@ -15,7 +15,10 @@ set -eu
 # lifecycle command that invoked it: what it could not reclaim is reported.
 
 ROOT=${WHARNESS_ROOT:-$(CDPATH= cd -- "$(dirname -- "$0")/.." && pwd)}
-[ -f "$ROOT/.harness/env" ] && . "$ROOT/.harness/env"
+WHARNEX_PROJECT_STATE=$("$ROOT/scripts/project-state/location.sh" "$ROOT" --runtime)
+. "$ROOT/scripts/project-state/environment.sh"
+[ -f "$WHARNEX_PROJECT_STATE/env" ] && . "$WHARNEX_PROJECT_STATE/env"
+. "$ROOT/scripts/project-state/environment.sh"
 
 KEEP_HOURS=${WHARNESS_RECLAIM_KEEP_HOURS:-72}
 KEEP_TRANSACTIONS=${WHARNESS_RECLAIM_KEEP_TRANSACTIONS:-3}
@@ -40,7 +43,7 @@ older_than_retention() {
 # one a recovery depends on, and the newest few stay as evidence whatever their
 # age; everything older than the retention window is reclaimed.
 reclaim_self_evolution() {
-  base="$ROOT/.harness/self-evolution"
+  base="$WHARNEX_PROJECT_STATE/self-evolution"
   [ -d "$base" ] || return 0
   active=''
   if [ -f "$base/status" ]; then
@@ -72,7 +75,7 @@ reclaim_self_evolution() {
 # Lifecycle logs are append-only and grow without bound. Truncation rewrites the
 # file in place so an open writer or follower keeps its descriptor.
 reclaim_logs() {
-  dir="$ROOT/.harness/logs"
+  dir="$WHARNEX_PROJECT_STATE/logs"
   [ -d "$dir" ] || return 0
   truncated=0
   for file in "$dir"/*.log; do

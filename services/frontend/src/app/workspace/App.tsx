@@ -8,7 +8,7 @@ import { createChatSessionActions } from '../settings'
 import { createRestartActions, useEventStreamConnection, canRetryDependencyNetwork, canRepairFailureWithGPT, recoveryHumanAction } from '../execution'
 import { useWorkspaceAttention, useCompletionNotifications } from '../attention'
 import { createBundleInboxDelivery, deferBundleRouting } from '../transport'
-import { useRememberedChatEngine, prepareNewChat, persistNewWorkspaceChat, sendTaskComment, createTranscriptMutator, createTranscriptAppender, createActiveChatLifecycleActions, createChatCatalogActions, createQueueActions, createPlanProposalActions, hydrateChatTranscript, hydrateWorkspaceMemory, resumableChat, resumeProjectSession, selectedArtifactKinds, continuationArtifactSelection, contextArtifact, sessionContextSHA, pendingBundleRequestIDs, iterationRef, turnMeta, welcomeItem, truncateRepairCause, chatGPTProjectName } from '../chat'
+import { useRememberedChatEngine, prepareNewChat, newPendingWorkspaceChat, persistNewWorkspaceChat, sendTaskComment, createTranscriptMutator, createTranscriptAppender, createActiveChatLifecycleActions, createChatCatalogActions, createQueueActions, createPlanProposalActions, hydrateChatTranscript, hydrateWorkspaceMemory, resumableChat, resumeProjectSession, selectedArtifactKinds, continuationArtifactSelection, contextArtifact, sessionContextSHA, pendingBundleRequestIDs, iterationRef, turnMeta, welcomeItem, truncateRepairCause, chatGPTProjectName } from '../chat'
 import { api, APIError, type LiveEventStream, type EventStreamCoalescer } from '../../lib/transport'
 import { exportTraceChatItem, resolveExportTraceMetadata, BundleRoutingError, bundleFailureKind, isNonTerminalBundleRoutingError, expectedResponseBundleName } from '../../lib/artifacts'
 import { isAutomaticAutomationMode, isAutoApproveAutomationMode, knowledgeConsolidationPending, requestChainActive, activePendingRequestId, pendingRequestRecoveryPrompt, sessionHasPendingRequest, sessionOwnsRequest, hasRecordedRequest, pendingDeliveryResumeOutcome } from '../../lib/agent'
@@ -567,17 +567,56 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     // has expressed the switch, making correctly-owned input look as though it
     // were being typed into the new chat.
     hideChatGPTSurfaces(chats.find((chat) => chat.id === activeChatIdRef.current))
+    const projectPath = session.project_path
+    const previousChatId = activeChatIdRef.current
+    const chatId = crypto.randomUUID()
+    const placeholder = newPendingWorkspaceChat(preferredChatEngine, chatId)
+    // Give the user the new tab immediately. Session creation scans and
+    // snapshots the project, so it can take noticeably longer than local tab
+    // navigation. While that work runs, the per-chat busy state blocks sends
+    // and ownership checks prevent the outgoing session from acting for it.
+    setChats((current) => [placeholder, ...current.filter((chat) => chat.id !== chatId)])
+    activeChatIdRef.current = chatId; setActiveChatId(chatId)
+    sourceRef.current?.close(); sourceRef.current = null
+    setItems([]); setEvents([]); setManualPrompt('')
+    setChatBusy(chatId, true)
     try {
-      const chatId = crypto.randomUUID()
       const createdSession = api.createSession(session.project_path, executionMode, automationMode, chatId, effortLevel)
       const { session: created, chat } = await prepareNewChat(createdSession, preferredChatEngine, chatId)
-      const next = await persistNewWorkspaceChat(created.project_path, chat, { memory: chats })
-      if (initialMessage.trim()) saveComposerDraft(created.project_path, chat.id, { message: initialMessage.trim(), height: 156 })
+      const next = [chat, ...latestChatsRef.current.filter((peer) => peer.id !== chatId)].slice(0, 30)
       setChats(next)
+      sessionCacheRef.current[chat.id] = created
+      if (activeChatIdRef.current === chatId) {
+        setSession(created)
+        setItems([welcomeItem(created)])
+        setChatTransportMode(created.chat_transport_mode || 'scraper')
+        if (initialMessage.trim()) setMode('agent')
+        connectEvents(created.id, created.project_path, chat.id)
+      }
+      void persistNewWorkspaceChat(created.project_path, chat, { memory: next.slice(1) }).catch((reason) => {
+        // The tab is already usable. Keep it in the local workspace if the
+        // backend's catalog write is slow or temporarily unavailable.
+        saveWorkspaceChats(created.project_path, next)
+        setError(messageOf(reason))
+      })
+      if (initialMessage.trim()) saveComposerDraft(created.project_path, chat.id, { message: initialMessage.trim(), height: 156 })
       transcriptReadyRef.current.add(chat.id)
-      activeChatIdRef.current = chat.id; setActiveChatId(chat.id); setSession(created); setItems([welcomeItem(created)])
-      setEvents([]); setManualPrompt(''); setChatTransportMode(created.chat_transport_mode || 'scraper'); if (initialMessage.trim()) setMode('agent'); connectEvents(created.id, created.project_path, chat.id)
-    } catch (e) { setError(messageOf(e)) } finally { creatingChatRef.current = false }
+    } catch (e) {
+      setChats((current) => current.filter((chat) => chat.id !== chatId))
+      if (activeChatIdRef.current === chatId) {
+        const previous = latestChatsRef.current.find((chat) => chat.id === previousChatId)
+        if (previous) {
+          activeChatIdRef.current = previous.id; setActiveChatId(previous.id)
+          const cached = sessionCacheRef.current[previous.id]
+          const restored = cached || session
+          setSession(restored)
+          setItems(loadChat(projectPath, previous.id))
+          setManualPrompt(restored.last_manual_prompt || '')
+          connectEvents(restored.id, projectPath, previous.id)
+        }
+      }
+      setError(messageOf(e))
+    } finally { setChatBusy(chatId, false); creatingChatRef.current = false }
   }
 
   async function promoteTodoToChat(todo: ProjectTodo) {

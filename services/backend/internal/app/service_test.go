@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"kernl.local/harness/backend/internal/app/testfixture"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -2882,17 +2883,7 @@ func TestWorkflowRoundLimitKeepsTerminalRequestPending(t *testing.T) {
 
 func TestAutoSelfEvolutionRunsProjectVerificationAndReachesRestartPending(t *testing.T) {
 	root := t.TempDir()
-	files := map[string]string{
-		"Makefile":                      "build-stage:\n\t@true\n",
-		"scripts/start.sh":              "#!/usr/bin/env sh\nexit 0\n",
-		"scripts/stop.sh":               "#!/usr/bin/env sh\nexit 0\n",
-		"scripts/self-restart.sh":       "#!/usr/bin/env sh\nexit 0\n",
-		"scripts/source-fingerprint.sh": "#!/usr/bin/env sh\nset -eu\nmkdir -p \"$WHARNESS_ROOT/.harness\"\nprintf 'built\\n' > \"$WHARNESS_ROOT/.harness/source-success.sha256\"\n",
-		"scripts/stack.sh":              "#!/usr/bin/env sh\nexit 0\n",
-		"services/backend/go.mod":       "module example.invalid/self-auto\n",
-		"services/desktop/package.json": "{}\n",
-		"auto.txt":                      "old\n",
-	}
+	files := testfixture.SelfEvolutionFiles(testProjectState(t, root))
 	for relative, content := range files {
 		absolute := filepath.Join(root, relative)
 		if err := os.MkdirAll(filepath.Dir(absolute), 0o755); err != nil {
@@ -3103,7 +3094,7 @@ func TestSelfEvolutionRootIsForcedToProtectedMode(t *testing.T) {
 	}); err != nil {
 		t.Fatal(err)
 	}
-	statusDir := filepath.Join(root, ".harness", "self-evolution")
+	statusDir := filepath.Join(testProjectState(t, root), "self-evolution")
 	if err := os.MkdirAll(statusDir, 0o700); err != nil {
 		t.Fatal(err)
 	}

@@ -15,6 +15,11 @@ export function useRememberedChatEngine(chat: WorkspaceChat | undefined, session
   return engine
 }
 
+export function newPendingWorkspaceChat(engine: PlannerEngine, chatId: string): WorkspaceChat {
+  const pending = newWorkspaceChat('', 'A abrir…', chatId)
+  return engine === 'manual' ? pending : { ...pending, engine }
+}
+
 export async function prepareNewChat(session: Session | Promise<Session>, engine: PlannerEngine, chatId: string,
   transport: Pick<typeof api, 'setChatTransportMode'> = api) {
   const [createdSession, profiles] = await Promise.allSettled([

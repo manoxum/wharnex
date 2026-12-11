@@ -16,7 +16,7 @@ import (
 func abandonedActivationService(t *testing.T, phase string, updated time.Time) (*Service, *audit.Bus, string) {
 	t.Helper()
 	root := t.TempDir()
-	base := filepath.Join(root, ".harness", "self-evolution")
+	base := filepath.Join(testProjectState(t, root), "self-evolution")
 	if err := os.MkdirAll(base, 0o700); err != nil {
 		t.Fatal(err)
 	}
@@ -92,7 +92,7 @@ func TestHealthyRestartRestoresUnappliedStrandedConfirmationToVerified(t *testin
 
 func testUnappliedStrandedConfirmation(t *testing.T, phase string) {
 	root := t.TempDir()
-	base := filepath.Join(root, ".harness", "self-evolution")
+	base := filepath.Join(testProjectState(t, root), "self-evolution")
 	if err := os.MkdirAll(base, 0o700); err != nil {
 		t.Fatal(err)
 	}
