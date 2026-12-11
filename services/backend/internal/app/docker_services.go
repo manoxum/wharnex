@@ -7,6 +7,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"kernl.local/harness/backend/internal/app/dockercompose"
 	"kernl.local/harness/backend/internal/app/dockerhealth"
 	"os"
 	"os/exec"
@@ -322,25 +323,9 @@ func dockerComposeRuntimeFromLabels(labels map[string]string) dockerComposeRunti
 	workingDir := strings.TrimSpace(labels["com.docker.compose.project.working_dir"])
 	return dockerComposeRuntime{
 		WorkingDir:       filepath.Clean(workingDir),
-		ConfigFiles:      dockerComposeLabelPaths(labels["com.docker.compose.project.config_files"], workingDir),
-		EnvironmentFiles: dockerComposeLabelPaths(labels["com.docker.compose.project.environment_file"], workingDir),
+		ConfigFiles:      dockercompose.LabelPaths(labels["com.docker.compose.project.config_files"], workingDir),
+		EnvironmentFiles: dockercompose.LabelPaths(labels["com.docker.compose.project.environment_file"], workingDir),
 	}
-}
-
-func dockerComposeLabelPaths(raw, workingDir string) []string {
-	parts := strings.Split(raw, ",")
-	paths := make([]string, 0, len(parts))
-	for _, part := range parts {
-		value := strings.TrimSpace(part)
-		if value == "" {
-			continue
-		}
-		if !filepath.IsAbs(value) && strings.TrimSpace(workingDir) != "" {
-			value = filepath.Join(workingDir, value)
-		}
-		paths = append(paths, filepath.Clean(value))
-	}
-	return paths
 }
 
 func dockerComposeRedeployAvailability(runtime dockerComposeRuntime) (bool, string) {
@@ -389,11 +374,15 @@ func dockerComposeConfigServicesArgs(project string, runtime dockerComposeRuntim
 	return append(dockerComposeBaseArgs(project, runtime), "config", "--services")
 }
 
+var dockerComposeServices = dockercompose.NewServicesCache(time.Minute)
+
 func dockerComposeConfiguredServices(ctx context.Context, project string, runtime dockerComposeRuntime) ([]string, error) {
 	if available, reason := dockerComposeRedeployAvailability(runtime); !available {
 		return nil, fmt.Errorf("%w: %s", ErrDockerRedeployUnavailable, reason)
 	}
-	return dockerTextLines(ctx, dockerComposeConfigServicesArgs(project, runtime)...)
+	args := dockerComposeConfigServicesArgs(project, runtime)
+	files := append(append([]string(nil), runtime.ConfigFiles...), runtime.EnvironmentFiles...)
+	return dockerComposeServices.Services(args, files, func() ([]string, error) { return dockerTextLines(ctx, args...) })
 }
 
 func mergeDockerComposeServices(current []DockerComposeService, configured []string) []DockerComposeService {
