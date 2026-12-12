@@ -1,6 +1,6 @@
 import { loadChat, type WorkspaceChat } from '../../../lib/chat'
 import { hasClaudeConversation } from '../../../lib/engine/account'
-import { isCliEngine } from '../../../lib/engine'
+import { isCliEngine, saveLastCliSettings } from '../../../lib/engine'
 
 type Input = {
   chat: WorkspaceChat; projectPath: string; sessionId: string
@@ -41,6 +41,7 @@ export function createCliAccountSwitch(input: Input) {
       if (result && result.session_id !== chat.cliSessionId) {
         throw new Error('A transferência devolveu um ID diferente da sessão nativa deste chat.')
       }
+      if (settings.cliModel !== undefined || settings.cliEffort !== undefined) saveLastCliSettings(chat.engine, { model: settings.cliModel, effort: settings.cliEffort })
       const request = Date.now()
       input.updateChat(chat.id, projectPath, {
         ...settings, cliAccount, cliResumeRequired: shouldResume && (chat.engine === 'claude' || chat.cliResumeRequired), cliTerminalId: '', cliSessionStarted: shouldResume,

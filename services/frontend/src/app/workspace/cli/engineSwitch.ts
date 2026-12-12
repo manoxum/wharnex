@@ -1,5 +1,5 @@
 import { loadCliDefaultAccount, refreshCliAccountProfiles } from '../../../lib/engine/profiles'
-import { buildHandoff, isCliEngine, type CliTranscriptMessage, type PlannerEngine, type SubagentSummary } from '../../../lib/engine'
+import { buildHandoff, isCliEngine, loadLastCliSettings, type CliTranscriptMessage, type PlannerEngine, type SubagentSummary } from '../../../lib/engine'
 import { encodeChatAttachments, type WorkspaceChat } from '../../../lib/chat'
 import { api } from '../../../lib/transport'
 import type { ChatItem, Session } from '../../../types'
@@ -30,7 +30,7 @@ export async function prepareEngineSwitch({ chat, session, from, to, items, tran
   }
   if (isCliEngine(to)) await refreshCliAccountProfiles(to)
   const patch: Partial<WorkspaceChat> = isCliEngine(to)
-    ? { engine: to, cliAccount: loadCliDefaultAccount(to), cliModel: '', cliEffort: '', cliTerminalId: '', cliSessionStarted: false, cliResumeRequired: false, cliSessionId: freshCliSessionId(to), cliHandoff: handoff }
+    ? { engine: to, cliAccount: loadCliDefaultAccount(to), cliModel: loadLastCliSettings(to).model, cliEffort: loadLastCliSettings(to).effort, cliTerminalId: '', cliSessionStarted: false, cliResumeRequired: false, cliSessionId: freshCliSessionId(to), cliHandoff: handoff }
     : { engine: 'whx', cliTerminalId: '', cliHandoff: '' }
   return { patch, handoff }
 }

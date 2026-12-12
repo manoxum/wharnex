@@ -1,6 +1,6 @@
 import * as sound from '../../attention/sound'
 import { expect, it, vi } from 'vitest'
-import { beginCliWorkRequest, bindCliWork, readCliWork, receiveCliWork } from './store'
+import { beginCliWorkRequest, bindCliWork, readCliWork, receiveCliWork, setCliRegistry } from './store'
 import type { NativeWork } from './types'
 const native = (at: number, completed: boolean): NativeWork => ({ state: completed ? 'idle' : 'working', completed, at: new Date(at).toISOString(), cycleAt: '', summary: completed ? 'Done' : '', summaryTruncated: false, tasksAt: '', tasks: [{ id: 'one', title: 'Implement', status: completed ? 'completed' : 'in_progress', source: 'update_plan' }] })
 it('clears a completed task list before a new send and restores it on failed delivery', () => {
@@ -41,4 +41,19 @@ it('chimes once for a new native completion, without replaying restored results'
   receiveCliWork(scope, 'native', native(now + 2, true))
   expect(play).toHaveBeenCalledTimes(1)
   play.mockRestore()
+})
+
+it('keeps the same registry object while its resolved path is unchanged, so the observer poll does not restart itself', () => {
+  const scope = { chatId: 'registry-identity-test', engine: 'claude' as const }
+  const fileName = '20261212-100000.000-wharnex-tasks.json'
+  const cycleId = '11111111-1111-4111-8111-111111111111'
+  const filePath = `/home/u/.wharnex/project/cli-attachments/${scope.chatId}/${fileName}`
+  bindCliWork(scope, 'native')
+  setCliRegistry(scope, { chatId: scope.chatId, cycleId, fileName, filePath: '/stale', projectPath: '/p' })
+  const resolved = { ...native(1000, false), registryId: cycleId, registryPath: filePath }
+  receiveCliWork(scope, 'native', resolved)
+  const first = readCliWork(scope).registry
+  expect(first?.filePath).toBe(filePath)
+  receiveCliWork(scope, 'native', resolved)
+  expect(readCliWork(scope).registry).toBe(first)
 })

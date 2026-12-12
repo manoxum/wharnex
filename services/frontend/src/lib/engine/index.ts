@@ -6,6 +6,7 @@ export { loadCliAccounts, addCliAccount, renameCliAccount, adoptCliAccounts, rem
 export { cliDirectiveText, type CliDirectiveContext } from './submission'
 export { submitCliComposerMessage } from './submission'
 export { loadLastEngine, saveLastEngine } from './lastEngine'
+export { loadLastCliSettings, saveLastCliSettings } from './lastCliSettings'
 export { preparePlannerPrompt, transportPlannerContinuation } from './transport'
 export { validatePlannerBundle, type ValidatedBundleSubmit } from './bundleDelivery'
 export { buildHandoff, type CliTranscriptMessage, type SubagentSummary } from './handoff'

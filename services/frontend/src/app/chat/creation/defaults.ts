@@ -2,7 +2,7 @@ import { selectNewChatAccount, refreshCliAccountProfiles } from '../../../lib/en
 import { freshCliSessionId } from '../../workspace/cli'
 import { useEffect } from 'react'
 import type { Session } from '../../../types'
-import { isCliEngine, loadLastEngine, resolveEngine, saveLastEngine, type PlannerEngine } from '../../../lib/engine'
+import { isCliEngine, loadLastCliSettings, loadLastEngine, resolveEngine, saveLastEngine, type PlannerEngine } from '../../../lib/engine'
 import { newWorkspaceChat, type WorkspaceChat } from '../../../lib/chat/history/workspaceMemory'
 import { api } from '../../../lib/transport'
 import { initializeCliComposerPanels } from '../../../components/agent/workspace/cli/layout'
@@ -22,10 +22,9 @@ export function newPendingWorkspaceChat(engine: PlannerEngine, chatId: string): 
 
 export async function prepareNewChat(session: Session | Promise<Session>, engine: PlannerEngine, chatId: string,
   transport: Pick<typeof api, 'setChatTransportMode'> = api) {
-  const [createdSession, profiles] = await Promise.allSettled([
-    session,
-    isCliEngine(engine) ? refreshCliAccountProfiles(engine) : undefined,
-  ])
+  // Account discovery and selection overlap with session creation instead of following it.
+  const primary = isCliEngine(engine) ? refreshCliAccountProfiles(engine).then(() => selectNewChatAccount(engine)) : undefined
+  const [createdSession, profiles] = await Promise.allSettled([session, primary])
   if (createdSession.status === 'rejected') throw createdSession.reason
 
   const initial = createdSession.value
@@ -39,10 +38,11 @@ export async function prepareNewChat(session: Session | Promise<Session>, engine
       const discovery = await Promise.allSettled([refreshCliAccountProfiles(candidate)])
       if (discovery[0].status === 'rejected') continue
     }
-    const account = await selectNewChatAccount(candidate)
+    const account = candidate === engine && profiles.status === 'fulfilled' ? profiles.value : await selectNewChatAccount(candidate)
+    const last = loadLastCliSettings(candidate)
     if (!account) continue
     initializeCliComposerPanels(created.project_path, created.id)
-    return { session: created, chat: { ...base, engine: candidate, cliAccount: account, cliSessionId: freshCliSessionId(candidate) } }
+    return { session: created, chat: { ...base, engine: candidate, cliAccount: account, cliSessionId: freshCliSessionId(candidate), cliModel: last.model, cliEffort: last.effort } }
   }
   return { session: created, chat: { ...base, engine: 'whx' as const } }
 }

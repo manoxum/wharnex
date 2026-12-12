@@ -27,7 +27,7 @@ const ACCOUNT_ID = /^(?:default|account-[a-f0-9-]{36})$/
 const quote = (value: string) => `'${value.replaceAll("'", `'\\''`)}'`
 
 const SESSION_ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
-/** `throttled` updates at most once a day (automatic mode); `now` updates before launching (explicit request). */
+/** `throttled` updates at most once a day (automatic mode) in the background, so it never delays the launch; the new version applies to the next launch; `now` updates before launching (explicit request). */
 export type CliUpdateStep = 'none' | 'throttled' | 'now'
 export type CliLaunchOptions = { sessionId?: string; resume?: boolean; resumeRequired?: boolean; update?: CliUpdateStep; initialPrompt?: string; model?: string; effort?: string; subagentModel?: string; subagentEffort?: string; trackWork?: boolean }
 
@@ -101,7 +101,7 @@ export function cliLaunchCommand(engine: CliEngine, permission: CliPermissionLev
   const root = `$HOME/.wharnex/${cli.homeDirectory}`
   const stamp = `${root}/.update-stamp`
   const update = options.update === 'now' ? `${cli.update}; `
-    : options.update === 'throttled' ? `[ -n "$(find "${stamp}" -mmin -1440 2>/dev/null)" ] || { ${cli.update} && touch "${stamp}"; }; ` : ''
+    : options.update === 'throttled' ? `[ -n "$(find "${stamp}" -mmin -1440 2>/dev/null)" ] || { touch "${stamp}"; ( ${cli.update} >/dev/null 2>&1 & ); }; ` : ''
   const directories = account === 'default' ? `"${root}"` : `"${directory}"`
   return `mkdir -p ${directories} && { ${update}${body}; ${CLI_RETURN_ACTIVITY}; }`
 }

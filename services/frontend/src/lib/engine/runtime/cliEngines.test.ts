@@ -39,7 +39,8 @@ describe('CLI launch', () => {
     expect(cliLaunchCommand('codex', 'ask')).not.toContain('npm install')
     const throttled = cliLaunchCommand('codex', 'ask', 'default', { update: 'throttled' })
     expect(throttled).toContain('-mmin -1440')
-    expect(throttled).toContain('npm install -g @openai/codex@latest && touch')
+    expect(throttled).toContain('( npm install -g @openai/codex@latest >/dev/null 2>&1 & )')
+    expect(throttled.indexOf('touch')).toBeLessThan(throttled.indexOf('npm install'))
     expect(cliLaunchCommand('claude', 'ask', 'default', { update: 'now' })).toContain('{ claude update; DISABLE_AUTOUPDATER=1 claude')
   })
   it('pins each chat to its own Claude Code session id and resumes it', () => {

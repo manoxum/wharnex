@@ -36,7 +36,9 @@ export function receiveCliWork(scope: WorkScope, nativeId: string, native: Nativ
   const current = entry(scope)
   if (current.nativeId !== nativeId) return
   const registry = current.value.registry
-  if (registry && native.registryId === registry.cycleId && native.registryPath && !native.taskError && isRegistryPath(native.registryPath, scope.chatId, registry.fileName)) {
+  // Replace the registry only when its resolved location actually changed. Every poll used to publish a fresh
+  // object here, which re-ran the observer effect keyed on it and turned the 5 s poll into a continuous read loop.
+  if (registry && registry.filePath !== native.registryPath && native.registryId === registry.cycleId && native.registryPath && !native.taskError && isRegistryPath(native.registryPath, scope.chatId, registry.fileName)) {
     current.value = { ...current.value, registry: { ...registry, filePath: native.registryPath } }
     saveRegistry(registryKey(scope), current.value.registry)
   }
