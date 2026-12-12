@@ -24,11 +24,11 @@ formato `zip`, publica `context.zip` com os ficheiros selecionados nos seus
 caminhos relativos ao projeto; aplica os mesmos filtros de segurança, ignores
 e exclusões de binários do formato textual. Os dois formatos podem coexistir.
 
-Os builds iniciados por `bin/promote` exportam sempre `BUILD_WITH_TEST=true`,
-mesmo que o ambiente indique `false`. O Compose do projeto consumidor deve encaminhar
-essa variável para os argumentos dos Dockerfiles que implementam a seleção de testes.
-A regra abrange build, publicação com build e rebuilds de run/dev/watch; operações
-que apenas promovem imagens existentes não repetem testes.
+O `bin/promote` só constrói imagens Docker e envia-as para o Docker Hub: os builds
+exportam sempre `BUILD_WITH_TEST=false`, mesmo que o ambiente indique `true`, para que
+os testes não corram dentro do build. O Compose do projeto consumidor deve encaminhar
+essa variável para os argumentos dos Dockerfiles. Os testes pertencem ao CI e a
+`BUILD_WITH_TEST=true docker compose build` manual.
 
 Os serviços de um mesmo build são construídos em paralelo (3 em simultâneo por defeito;
 `PROMOTE_BUILD_JOBS=N` ajusta e `1` repõe o modo serial). Cada serviço regista o seu

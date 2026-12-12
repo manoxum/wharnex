@@ -21,8 +21,8 @@ cd "${DOCKER_CLI_HOME}/.." || exit 1
 # Source environment and dependencies
 source bin/src/env.sh
 
-# Promote builds must validate tests, including when the caller/env disables them.
-export BUILD_WITH_TEST=true
+# Promote only builds images and pushes them to Docker Hub: tests never run inside the build (CI owns them).
+export BUILD_WITH_TEST=false
 source bin/src/compose-files.sh
 
 # Source promote modules

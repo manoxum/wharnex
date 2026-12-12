@@ -9,7 +9,7 @@ show_usage() {
     cat << 'EOF'
 Usage: bin/promote <command> [options]
 
-Build policy: all builds export BUILD_WITH_TEST=true, overriding caller/env values.
+Build policy: promote only builds images; all builds export BUILD_WITH_TEST=false, overriding caller/env values.
 Build concurrency: services build in parallel (PROMOTE_BUILD_JOBS, default 3; 1 = serial).
 
 Commands:
