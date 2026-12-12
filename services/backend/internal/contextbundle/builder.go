@@ -3,6 +3,7 @@ package contextbundle
 import (
 	"archive/zip"
 	"bufio"
+	"compress/flate"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -15,6 +16,7 @@ import (
 	"path/filepath"
 	"sort"
 	"strings"
+	"sync"
 	"time"
 	"unicode/utf8"
 
@@ -86,6 +88,9 @@ func (b *Builder) writeArtifacts(root, id, zipPath, textPath string, cfg project
 	}
 	defer zipFile.Close()
 	zw := zip.NewWriter(zipFile)
+	// The archive is a local intermediate that is re-read and re-packed before anything leaves the machine, so it
+	// is deflated for speed: the default level spent more than half of every session start compressing source text.
+	zw.RegisterCompressor(zip.Deflate, newFastDeflate)
 	defer zw.Close()
 
 	textFile, err := os.Create(textPath)
@@ -390,17 +395,62 @@ func containsSecret(data []byte) bool {
 	if len(data) == 0 || !looksText(data) {
 		return false
 	}
-	s := strings.ToUpper(string(data))
 	markers := []string{
 		"-----BEGIN PRIVATE KEY-----", "-----BEGIN RSA PRIVATE KEY-----",
 		"OPENAI_API_KEY=SK-", "AWS_SECRET_ACCESS_KEY=", "GITHUB_TOKEN=GHP_",
 	}
+	if isASCII(data) {
+		// Same answer as upper-casing a copy, without allocating two copies of every file in the tree.
+		for _, marker := range markers {
+			if indexFoldASCII(data, marker) >= 0 {
+				return true
+			}
+		}
+		return false
+	}
+	s := strings.ToUpper(string(data))
 	for _, marker := range markers {
 		if strings.Contains(s, marker) {
 			return true
 		}
 	}
 	return false
+}
+
+func isASCII(data []byte) bool {
+	for _, b := range data {
+		if b >= utf8.RuneSelf {
+			return false
+		}
+	}
+	return true
+}
+
+// indexFoldASCII finds an upper-case ASCII marker in ASCII data ignoring case.
+func indexFoldASCII(data []byte, marker string) int {
+	first := marker[0]
+	for i := 0; i+len(marker) <= len(data); i++ {
+		if asciiUpper(data[i]) != first {
+			continue
+		}
+		j := 1
+		for ; j < len(marker); j++ {
+			if asciiUpper(data[i+j]) != marker[j] {
+				break
+			}
+		}
+		if j == len(marker) {
+			return i
+		}
+	}
+	return -1
+}
+
+func asciiUpper(b byte) byte {
+	if b >= 'a' && b <= 'z' {
+		return b - 'a' + 'A'
+	}
+	return b
 }
 
 func looksText(data []byte) bool {
@@ -414,4 +464,27 @@ func looksText(data []byte) bool {
 		}
 	}
 	return utf8.Valid(data)
+}
+
+// fastDeflatePool reuses flate writers: allocating one per file costs far more than the compression saved.
+var fastDeflatePool = sync.Pool{New: func() any {
+	writer, _ := flate.NewWriter(io.Discard, flate.BestSpeed)
+	return writer
+}}
+
+type pooledFastDeflate struct{ writer *flate.Writer }
+
+func newFastDeflate(out io.Writer) (io.WriteCloser, error) {
+	writer := fastDeflatePool.Get().(*flate.Writer)
+	writer.Reset(out)
+	return &pooledFastDeflate{writer: writer}, nil
+}
+
+func (p *pooledFastDeflate) Write(data []byte) (int, error) { return p.writer.Write(data) }
+
+func (p *pooledFastDeflate) Close() error {
+	err := p.writer.Close()
+	p.writer.Reset(io.Discard)
+	fastDeflatePool.Put(p.writer)
+	return err
 }
