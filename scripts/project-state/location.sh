@@ -55,6 +55,13 @@ relocated() {
     [ "$count" -le 2000 ] || fail 'Too many project-state entries.'
     key_file="$candidate/.wharnex-project-inode"
     [ ! -L "$key_file" ] && [ -f "$key_file" ] || continue
+    # Shell-builtin prefilter: with ~1500 state directories, forking wc and cat
+    # for each one made every call take seconds and the launcher call this
+    # script dozens of times. Only an entry whose first line already equals the
+    # key reaches the exact checks below, so the result is unchanged.
+    key_line=''
+    IFS= read -r key_line <"$key_file" 2>/dev/null || [ -n "$key_line" ] || continue
+    [ "$key_line" = "$project_key" ] || continue
     [ "$(wc -c <"$key_file")" -le 256 ] || continue
     [ "$(cat "$key_file")" = "$project_key" ] || continue
     previous=$(owner "$candidate") || exit 1
