@@ -1,4 +1,9 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Chat 3340abde-0aa2-4081-ac18-9fb6fe435170 (2026-12-12)
+
+_(reserved — no entries yet)_
+
+
 ### Chat 924c22df-5c15-4411-994f-d9bf16737dbd (2026-12-11)
 
 - A vista Docker deixa de voltar a resolver `docker compose config --services` para cada projeto em cada atualização: os serviços são reutilizados até os ficheiros Compose mudarem ou expirar a cache.
