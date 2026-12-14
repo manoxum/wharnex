@@ -1,0 +1,209 @@
+# KaxaFirme (KXF): native targets and service inventory / targets nativos e inventário
+project: wharnex
+bin:
+  product: wharnex
+  release:
+    repository: project
+  platforms:
+  - linux-amd64
+  - windows-amd64
+  - darwin-arm64
+  targets:
+    tunnel:
+      dir: services/backend
+      main: ./cmd/tunnel
+      platforms:
+      - linux-amd64
+      - linux-arm64
+      ldflags: -s -w -X main.version={version}
+      installer:
+        mode: service
+        flexible: true
+    exportmeta:
+      dir: services/backend
+      main: ./cmd/exportmeta
+      platforms:
+      - linux-amd64
+      - linux-arm64
+      ldflags: -s -w -X main.version={version}
+      installer:
+        mode: service
+        flexible: true
+    hostpty:
+      dir: services/backend
+      main: ./cmd/hostpty
+      platforms:
+      - linux-amd64
+      - linux-arm64
+      ldflags: -s -w -X main.version={version}
+      installer:
+        mode: service
+        flexible: true
+    harness:
+      dir: services/backend
+      main: ./cmd/harness
+      platforms:
+      - linux-amd64
+      - linux-arm64
+      ldflags: -s -w -X main.version={version}
+      installer:
+        mode: service
+        flexible: true
+    wharnex-db:
+      dir: services/backend
+      main: ./cmd/wharnex-db
+      platforms:
+      - linux-amd64
+      - linux-arm64
+      ldflags: -s -w -X main.version={version}
+      installer:
+        mode: service
+        flexible: true
+    terminald:
+      dir: services/backend
+      main: ./cmd/terminald
+      platforms:
+      - linux-amd64
+      - linux-arm64
+      ldflags: -s -w -X main.version={version}
+      installer:
+        mode: service
+        flexible: true
+    desk-launcher:
+      dir: desk/launcher
+      main: .
+      platforms:
+      - linux-amd64
+      - windows-amd64
+      ldflags: -s -w -X main.version={version}
+      installer:
+        mode: application
+        flexible: true
+    desk-supervisor:
+      dir: desk/supervisor
+      main: .
+      platforms:
+      - linux-amd64
+      - windows-amd64
+      ldflags: -s -w -X main.version={version}
+      installer:
+        mode: service
+        flexible: true
+    desk-uninstaller:
+      dir: desk/uninstaller
+      main: .
+      platforms:
+      - linux-amd64
+      - windows-amd64
+      ldflags: -s -w -X main.version={version}
+      installer:
+        mode: application
+        flexible: true
+  services:
+    services/backend:
+      kind: go-module
+      native: true
+      reason: entry-point-inventory
+    desk/launcher:
+      kind: go-module
+      native: true
+      reason: entry-point-inventory
+    desk/supervisor:
+      kind: go-module
+      native: true
+      reason: entry-point-inventory
+    desk/uninstaller:
+      kind: go-module
+      native: true
+      reason: entry-point-inventory
+    services/frontend:
+      kind: node-or-web
+      native: false
+      reason: requires-native-packaging
+      build_scripts:
+      - build
+    services/desktop:
+      kind: node-or-web
+      native: false
+      reason: requires-native-packaging
+      build_scripts:
+      - build
+    services/desktop/splash:
+      kind: node-or-web
+      native: false
+      reason: requires-native-packaging
+      build_scripts: []
+    services/webapp:
+      kind: node-or-web
+      native: false
+      reason: requires-native-packaging
+      build_scripts:
+      - build
+    bin/dockerize:
+      kind: node-or-web
+      native: false
+      reason: requires-native-packaging
+      build_scripts: []
+    desk/desktop-shell:
+      kind: node-or-web
+      native: false
+      reason: requires-native-packaging
+      build_scripts:
+      - pack:win
+      - pack:linux
+    desk/desktop-shell/wharnex:
+      kind: node-or-web
+      native: false
+      reason: requires-native-packaging
+      build_scripts:
+      - build
+    desk/desktop-shell/wharnex/splash:
+      kind: node-or-web
+      native: false
+      reason: requires-native-packaging
+      build_scripts: []
+    database:
+      kind: container
+      native: false
+      reason: container-service
+      compose: compose.yml
+    minio:
+      kind: container
+      native: false
+      reason: container-service
+      compose: compose.yml
+    tunnel:
+      kind: container
+      native: false
+      reason: container-service
+      compose: compose.yml
+    backend:
+      kind: container
+      native: false
+      reason: container-service
+      compose: compose.yml
+    frontend:
+      kind: container
+      native: false
+      reason: container-service
+      compose: compose.yml
+    webapp:
+      kind: container
+      native: false
+      reason: container-service
+      compose: compose.yml
+    gateway:
+      kind: container
+      native: false
+      reason: container-service
+      compose: compose.yml
+    services/tunnel:
+      kind: source-service
+      native: false
+      reason: native-build-recipe-required
+  prerequisites:
+    version_file: VERSION
+    version_present: true
+    signing_environment:
+    - KXF_URL
+    - KXF_SIGN_TOKEN

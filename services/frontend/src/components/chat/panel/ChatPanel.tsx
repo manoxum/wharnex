@@ -1,3 +1,4 @@
+import { useComposerTransfer, writeClipboard } from '../composer/clipboard'
 import { usePromptHistory } from '../composer/history'
 import { ComposerToolbar } from '../composer/toolbar'
 import { Button, IconButton } from '../../presentation/workbench'
@@ -807,16 +808,6 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
     openDirectivePopover(directive, rect)
   }
 
-  async function writeClipboard(text: string) {
-    try {
-      await navigator.clipboard.writeText(text)
-    } catch {
-      const textarea = document.createElement('textarea')
-      textarea.value = text; textarea.style.position = 'fixed'; textarea.style.opacity = '0'
-      document.body.appendChild(textarea); textarea.select(); document.execCommand('copy'); textarea.remove()
-    }
-  }
-
   function resetCopyFeedback(reset: () => void) {
     if (copiedResetTimerRef.current !== null) window.clearTimeout(copiedResetTimerRef.current)
     copiedResetTimerRef.current = window.setTimeout(() => {
@@ -838,6 +829,8 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
     setContextIdentityCopied(true)
     resetCopyFeedback(() => setContextIdentityCopied(false))
   }
+
+  const composerTransfer = useComposerTransfer({ text: message, files: attachments, promptIndex: nextPromptIndex, attachmentsEnabled: Boolean(attachmentsEnabled), disabled: Boolean(preparedAttachmentCount), editor: richEditorRef, persist: persistAttachments, error: setAttachmentError, resolve: resolveIndexedArtifactFiles })
 
   const latestFailureNoticeId = [...items].reverse().find(isFailureNotice)?.id
   const contextLabel = session.context.related_projects?.length ? `Contexto de ${session.context.related_projects.length + 1} projetos` : 'Contexto isolado'
@@ -868,7 +861,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
     {transportProgress && <div className="context-publication-progress" role="status"><span className="publication-orbit"><i/><i/><i/></span><div className="context-publication-copy"><strong>A preparar rotas remotas</strong><small>{transportProgress}</small></div>{transportRequestId && onCancelPendingRequest ? <button type="button" className="text-button danger context-publication-cancel" aria-label="Cancelar preparação do bundle" onClick={() => void onCancelPendingRequest(transportRequestId)}><Icon name="close" size={12}/> Cancelar</button> : null}</div>}
 
     <ComposerProjectFrame projectPath={session.project_path} typing={composerTypingAttention} className={`${taskInFlight ? 'comment-mode' : ''} ${planAdjustment ? 'plan-adjustment-mode' : ''}`} height={composerHeight} onHeight={setComposerHeight} contentKey={`${message}\0${attachments.length}:${projectFiles.length}:${attachmentError}`} onSubmit={submitMain}>
-      <div className="composer-scroll-area">
+      <div className="composer-scroll-area" onPasteCapture={composerTransfer.paste}>
       {planAdjustment && <div className="plan-adjustment-context"><span className="plan-adjustment-icon"><Icon name="plan" size={13}/></span><div><strong>Ajustar plano de execução</strong><small>{planAdjustment.summary}</small><code>{planAdjustment.fileName}</code></div><button type="button" aria-label="Cancelar ajuste do plano" title="Cancelar ajuste" onClick={() => { persistAttachments(attachments.filter((file) => file.name !== planAdjustment.fileName)); setPlanAdjustment(undefined) }}><Icon name="close" size={12}/></button></div>}
       <ComposerContextTray session={session} directives={canonicalReferenceDirectives} attachments={attachments} chatFiles={chatFiles} libraryArtifacts={libraryArtifacts} projectTodos={projectTodos} onRemoveFile={file=>persistAttachments(attachments.filter(item=>item!==file))} onRemoveDirective={removeDirectiveChip}/>
       {cliEngine && <ScopedLimitBanner engine={cliEngine} accountId={cliAccount} hold={cliHold} auto={Boolean(cliAutoResume)} onResume={onCliResume} onAuto={onCliAutoResume}/>}
@@ -927,6 +920,7 @@ export const ChatPanel = forwardRef<ChatPanelHandle, ChatPanelProps>(function Ch
         configuration={<ChatPanelConfiguration controls={props} engine={engine}/>}
         attachments={<>
           <input ref={fileInputRef} type="file" multiple hidden onChange={(event) => addFiles(Array.from(event.target.files || []))}/>
+          <IconButton label="Copiar composer completo" icon="copy" disabled={!message && !attachments.length} onClick={() => void composerTransfer.copy()}/>
           <IconButton label="Anexar ficheiros" icon="plus" badge={attachments.length || undefined} disabled={!attachmentsEnabled || Boolean(preparedAttachmentCount)} onClick={() => fileInputRef.current?.click()} title={attachmentsEnabled ? `Ficheiros do utilizador${attachments.length ? ` · ${attachments.length} selecionado(s)` : ''}` : 'Anexos diretos requerem o Desktop com planner manual'}/>
           {attachedPaths.length > 0 && <IconButton label="Conteúdo dos caminhos anexados" icon="folder" badge={attachedPaths.length} aria-pressed={attachmentsPanelOpen} onClick={() => { setAttachmentsPanelPath(undefined); setAttachmentsPanelKind('attach'); setAttachmentsPanelOpen((open) => !open) }}/>}
         </>}
