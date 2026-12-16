@@ -13,7 +13,8 @@ import { DesktopHeaderActions } from './desktop/DesktopHeaderActions'
 import { DesktopWindowControls } from './desktop/DesktopWindowControls'
 type ProjectRuntimeState = { selfEvolution: boolean; instanceId: string }
 type ProjectAttentionState = { total: number; urgent: number; actionable: number }
-export function ShellChrome({ projects, recent = [], activeProject, composerTypingProject, activeSessionID, terminalProcesses, activeRuntime, activeAttention, mode, busy, onActivate, onMode, onCommands, onGitSync, onAttention, onSettings, onUnbind, onLinkProject, onOpenProject, onForgetProject, onBrowseLink, onBrowseOpen, onNewWindow }: {
+export function ShellChrome({ projectActivity, projects, recent = [], activeProject, composerTypingProject, activeSessionID, terminalProcesses, activeRuntime, activeAttention, mode, busy, onActivate, onMode, onCommands, onGitSync, onAttention, onSettings, onUnbind, onLinkProject, onOpenProject, onForgetProject, onBrowseLink, onBrowseOpen, onNewWindow }: {
+  projectActivity?: Record<string, { working?: boolean; terminals?: number }>
   projects: string[]; recent?: string[]; activeProject: string; composerTypingProject?: string; activeSessionID?: string; terminalProcesses?: TerminalRuntimeRecord[]; activeRuntime?: ProjectRuntimeState; activeAttention?: ProjectAttentionState; busy: boolean
   mode: WorkspaceMode
   onCommands?: () => void
@@ -33,7 +34,7 @@ export function ShellChrome({ projects, recent = [], activeProject, composerTypi
   }, [projects, activeProject, onActivate])
   const openTunnels = () => { announceHeaderPopover('tunnels'); setTunnelsOpen(true) }
   return <>
-    {!projects.length ? <ProjectHomeTitlebar/> : <WorkbenchHeader desktop identity={<DesktopProjectPicker projects={projects} recent={recent} activeProject={activeProject} composerTypingProject={composerTypingProject} busy={busy} onActivate={onActivate} onUnbind={onUnbind} onOpen={onOpenProject} onLink={onLinkProject} onForget={onForgetProject} onBrowse={onBrowseOpen} onBrowseLink={onBrowseLink} onNewWindow={onNewWindow}/>}
+    {!projects.length ? <ProjectHomeTitlebar/> : <WorkbenchHeader desktop identity={<DesktopProjectPicker activity={projectActivity} projects={projects} recent={recent} activeProject={activeProject} composerTypingProject={composerTypingProject} busy={busy} onActivate={onActivate} onUnbind={onUnbind} onOpen={onOpenProject} onLink={onLinkProject} onForget={onForgetProject} onBrowse={onBrowseOpen} onBrowseLink={onBrowseLink} onNewWindow={onNewWindow}/>}
       branch={activeProject && <ProjectGitBadge sessionID={activeSessionID} busy={busy} onSync={onGitSync}/>}
       actions={<DesktopHeaderActions active={Boolean(activeProject)} busy={busy} mode={mode} runtime={activeRuntime} attention={activeAttention} onCommands={onCommands} onMode={onMode} onAttention={onAttention} onSettings={onSettings} onTunnels={openTunnels} onNewWindow={onNewWindow} onBrowse={onBrowseOpen} onBrowseLink={onBrowseLink}/>}
       controls={<DesktopWindowControls/>}/> }

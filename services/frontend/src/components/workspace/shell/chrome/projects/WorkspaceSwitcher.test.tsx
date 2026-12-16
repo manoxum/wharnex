@@ -61,3 +61,12 @@ it('copies the original full path from project actions without opening or closin
     expect(view.onOpen).not.toHaveBeenCalled();expect(view.onUnbind).not.toHaveBeenCalled()
   }finally{Object.defineProperty(navigator,'clipboard',{configurable:true,value:old})}
 })
+it('marks open projects and shows chat and terminal activity dots', () => {
+  const props = { projects: ['/work/one', '/work/two'], recent: ['/work/recent'], activeProject: '/work/one', otherWindows: [{ windowId: 'other', projectPath: '/work/remote', focused: false }], busy: false, anchor: { left: 0, top: 0, width: 100 }, panelRef: createRef<HTMLDivElement>(), onActivate: vi.fn(), onUnbind: vi.fn(), onFocus: vi.fn(), onClose: vi.fn() }
+  render(<LocaleRoot>{() => <WorkspaceSwitcher {...props} activity={{ '/work/one': { working: true }, '/work/two': { terminals: 2 } }}/>}</LocaleRoot>)
+  const dots = (name: string) => [...document.querySelectorAll('[data-project-activity]')].filter((node) => node.closest('[data-project-select]')?.getAttribute('aria-label')?.includes(name)).map((node) => node.getAttribute('data-project-activity'))
+  expect(dots('/work/one')).toEqual(['Open', 'Chat working'])
+  expect(dots('/work/two')).toEqual(['Open', 'Terminal running (2)'])
+  expect(dots('/work/remote')).toEqual(['Open'])
+  expect(dots('/work/recent')).toEqual([])
+})

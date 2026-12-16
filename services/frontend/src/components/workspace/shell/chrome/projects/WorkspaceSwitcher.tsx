@@ -3,12 +3,14 @@ import { useEffect, useLayoutEffect, useRef, useState, type ReactNode, type RefO
 import { createPortal } from 'react-dom'
 import { Icon } from '../../../../presentation/chrome/Icon'
 import { ProjectRow, ProjectActions } from './switcher'
+import type { ProjectRowActivity } from './switcher/ProjectRow'
 import { copyEditorText } from '../../../../../lib/editor/files'
 type ProjectWindow = { windowId: string; projectPath: string; focused: boolean }
 const FAVORITES = 'wharnex.workspace.favorites.v1'
 function loadFavorites(): string[] { try { const value = JSON.parse(localStorage.getItem(FAVORITES) || '[]'); return Array.isArray(value) ? value.filter((item) => typeof item === 'string') : [] } catch { return [] } }
-export function WorkspaceSwitcher({ projects, recent, activeProject, otherWindows, busy, anchor, panelRef, onActivate, onUnbind, onFocus, onOpen, onLink, onForget, onBrowse, onClose, footer }: {
+export function WorkspaceSwitcher({ activity = {}, projects, recent, activeProject, otherWindows, busy, anchor, panelRef, onActivate, onUnbind, onFocus, onOpen, onLink, onForget, onBrowse, onClose, footer }: {
   footer?: ReactNode
+  activity?: Record<string, ProjectRowActivity>
   projects: string[]; recent: string[]; activeProject: string; otherWindows: ProjectWindow[]; busy: boolean
   anchor: { left: number; top: number; width: number }; panelRef: RefObject<HTMLDivElement | null>
   onActivate: (path: string) => void; onUnbind: (path: string) => void; onFocus: (item: ProjectWindow) => void
@@ -50,7 +52,7 @@ export function WorkspaceSwitcher({ projects, recent, activeProject, otherWindow
     {managed?<div className="min-h-0 overflow-y-auto"><ProjectActions onLink={onLink ? () => { onClose(); onLink(managed!) } : undefined} path={managed} pinned={favorites.includes(managed)} busy={busy} bound={projects.includes(managed)} canForget={recent.includes(managed)&&!!onForget} onPin={()=>favorite(managed)} onCopy={()=>void copyPath(managed)} onUnbind={()=>{onClose();onUnbind(managed);setManaged(undefined)}} onForget={()=>{onForget?.(managed);setManaged(undefined)}} onBack={back}/></div>:<>
       <div className="shrink-0 px-2 pb-1 pt-2"><label className="flex h-7 min-w-0 items-center gap-2.5 rounded-lg border border-whx-border-soft bg-whx-side/50 px-3 focus-within:border-whx-primary/40 focus-within:ring-1 focus-within:ring-whx-primary/10"><span className="text-whx-faint"><Icon name="search" size={14}/></span><input ref={input} aria-label={uiText('Pesquisar projetos')} placeholder="Find a project…" value={query} onChange={event=>setQuery(event.target.value)} className="!h-full !w-0 !min-w-0 !flex-1 !rounded-none !border-0 !bg-transparent !p-0 !text-whx-label !text-whx-text !shadow-none !outline-none !ring-0 placeholder:!text-whx-faint"/>{query?<button type="button" aria-label="Clear project search" onClick={()=>{setQuery('');input.current?.focus()}} className="grid size-5 shrink-0 place-items-center rounded border-0 bg-transparent p-0 text-whx-faint hover:text-whx-text"><Icon name="close" size={12}/></button>:<kbd className="rounded border border-whx-border-soft px-1 font-sans text-[10px] text-whx-faint">Esc</kbd>}</label></div>
       <div className="min-h-0 overflow-y-auto px-2 pb-2">
-        {groups.map(group=>{const paths=group.paths.filter(matches);return paths.length?<section key={group.id} className="pt-2 [&+section]:mt-1"><h3 className="!m-0 px-1 pb-1 !text-[10px] !font-medium uppercase tracking-[0.08em] !text-whx-faint">{group.label}</h3><div className="grid gap-0.5">{paths.map(path=><ProjectRow key={path} path={path} current={path===activeProject} pinned={favorites.includes(path)} external={windows.has(path)&&!projects.includes(path)} disabled={busy||!projects.includes(path)&&!windows.has(path)&&!onOpen} manageDisabled={busy} onChoose={()=>choose(path)} onManage={()=>{setNotice('');setManaged(path)}}/>)}</div></section>:null})}
+        {groups.map(group=>{const paths=group.paths.filter(matches);return paths.length?<section key={group.id} className="pt-2 [&+section]:mt-1"><h3 className="!m-0 px-1 pb-1 !text-[10px] !font-medium uppercase tracking-[0.08em] !text-whx-faint">{group.label}</h3><div className="grid gap-0.5">{paths.map(path=><ProjectRow key={path} path={path} current={path===activeProject} pinned={favorites.includes(path)} external={windows.has(path)&&!projects.includes(path)} disabled={busy||!projects.includes(path)&&!windows.has(path)&&!onOpen} manageDisabled={busy} onChoose={()=>choose(path)} onManage={()=>{setNotice('');setManaged(path)}} activity={{ ...activity[path], open: projects.includes(path)||windows.has(path) }}/>)}</div></section>:null})}
         {!known.some(matches)&&<p className="px-2 py-6 text-center text-whx-caption text-whx-faint">{uiText('Nenhum projeto encontrado.')}</p>}
       </div>
     </>}

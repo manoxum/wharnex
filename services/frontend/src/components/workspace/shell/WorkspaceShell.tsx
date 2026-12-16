@@ -3,8 +3,9 @@ import { WorkspaceWindowLoading, desktopWindowRole } from './startup'
 import { ShellChrome } from './chrome'
 import { ProjectFrameStage, publishActivation, useProjectFrameStartup } from './frames'
 export { ShellChrome } from './chrome'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api } from '../../../lib/transport/http/api'
+import { runningTerminalProcesses } from '../../terminal/runtime/terminalRuntime'
 import { desktopBridge } from '../../../lib/desktop/bridge/desktop'
 import { sendToProject, useProjectHeaderOverlays } from './navigation'
 import { desktopWindowScope, loadBoundActiveProject, loadBoundProjects, rememberOpenedProject, saveBoundActiveProject, saveBoundProjects, syncOpenedProjectHistory } from '../../../lib/project/context/projectBindings'
@@ -30,6 +31,7 @@ export function WorkspaceShell() {
   const [projectRuntime, setProjectRuntime] = useState<Record<string, ProjectRuntimeState>>({})
   const [projectAttention, setProjectAttention] = useState<Record<string, ProjectAttentionState>>({})
   const [composerTypingProject, setComposerTypingProject] = useState('')
+  const [projectWorking, setProjectWorking] = useState<Record<string, boolean>>({})
   const activeProjectRef = useRef(activeProject)
   activeProjectRef.current = activeProject
   const [recent, setRecent] = useState<string[]>(loadRecentWorkspaces())
@@ -136,6 +138,11 @@ export function WorkspaceShell() {
           const count = (value: unknown) => Math.max(0, Number.isFinite(Number(value)) ? Math.floor(Number(value)) : 0)
           setProjectAttention((current) => ({ ...current, [projectPath]: { total: count(event.data.total), urgent: count(event.data.urgent), actionable: count(event.data.actionable) } }))
         }
+      }
+      if (event.data?.type === 'wharness:project-activity') {
+        const projectPath = String(event.data.projectPath || '')
+        const frame = frames.current.get(projectPath)
+        if (projectPath && frame?.contentWindow === event.source) setProjectWorking((current) => current[projectPath] === Boolean(event.data.working) ? current : { ...current, [projectPath]: Boolean(event.data.working) })
       }
       if (event.data?.type === 'wharness:composer-typing') {
         const projectPath = String(event.data.projectPath || '')
@@ -292,7 +299,13 @@ export function WorkspaceShell() {
     } catch (reason) { setError(messageOf(reason)); setBusy(false) }
   }
 
-  const chrome = <ShellChrome projects={projects} recent={recent} activeProject={activeProject} composerTypingProject={composerTypingProject} activeSessionID={projectSessions[activeProject] || ''} terminalProcesses={terminalClose.windowTerminals} activeRuntime={projectRuntime[activeProject]} activeAttention={projectAttention[activeProject]} mode={projectModes[activeProject] || 'agent'} busy={busy} onActivate={setActiveProject} onMode={(mode) => sendToProject(frames.current.get(activeProject), { type: 'wharness:set-workspace-mode', mode })} onCommands={() => sendToProject(frames.current.get(activeProject), { type: 'wharnex:open-commands' })} onGitSync={() => sendToProject(frames.current.get(activeProject), { type: 'wharness:refresh-session' })} onAttention={() => sendToProject(frames.current.get(activeProject), { type: 'wharness:open-attention' })} onSettings={() => sendToProject(frames.current.get(activeProject), { type: 'wharness:open-project-settings' })} onUnbind={terminalClose.requestProjectClose} onLinkProject={(projectPath) => void bindProject(projectPath)} onOpenProject={(projectPath) => void projectOpening.open(projectPath)} onForgetProject={forgetRecent} onBrowseLink={() => void chooseAndBind()} onBrowseOpen={() => void projectOpening.browse()} onNewWindow={() => void desktopBridge()?.windows.open()} />
+  const projectActivity = useMemo(() => {
+    const activity: Record<string, { working?: boolean; terminals?: number }> = {}
+    for (const projectPath of projects) activity[projectPath] = { working: Boolean(projectWorking[projectPath]), terminals: 0 }
+    for (const record of runningTerminalProcesses(terminalClose.windowTerminals)) if (activity[record.projectPath]) activity[record.projectPath].terminals! += 1
+    return activity
+  }, [projects, projectWorking, terminalClose.windowTerminals])
+  const chrome = <ShellChrome projectActivity={projectActivity} projects={projects} recent={recent} activeProject={activeProject} composerTypingProject={composerTypingProject} activeSessionID={projectSessions[activeProject] || ''} terminalProcesses={terminalClose.windowTerminals} activeRuntime={projectRuntime[activeProject]} activeAttention={projectAttention[activeProject]} mode={projectModes[activeProject] || 'agent'} busy={busy} onActivate={setActiveProject} onMode={(mode) => sendToProject(frames.current.get(activeProject), { type: 'wharness:set-workspace-mode', mode })} onCommands={() => sendToProject(frames.current.get(activeProject), { type: 'wharnex:open-commands' })} onGitSync={() => sendToProject(frames.current.get(activeProject), { type: 'wharness:refresh-session' })} onAttention={() => sendToProject(frames.current.get(activeProject), { type: 'wharness:open-attention' })} onSettings={() => sendToProject(frames.current.get(activeProject), { type: 'wharness:open-project-settings' })} onUnbind={terminalClose.requestProjectClose} onLinkProject={(projectPath) => void bindProject(projectPath)} onOpenProject={(projectPath) => void projectOpening.open(projectPath)} onForgetProject={forgetRecent} onBrowseLink={() => void chooseAndBind()} onBrowseOpen={() => void projectOpening.browse()} onNewWindow={() => void desktopBridge()?.windows.open()} />
   const recoveryModal = pendingRecovery ? <DesktopRecoveryDialog
     projects={pendingRecovery.projects}
     busy={busy}
