@@ -22,11 +22,6 @@ _(reserved — no entries yet)_
 - A vista Docker deixa de voltar a resolver `docker compose config --services` para cada projeto em cada atualização: os serviços são reutilizados até os ficheiros Compose mudarem ou expirar a cache.
 
 
-### Chat 56ba58d3-2df1-40d1-8891-dc392b9143a9 (2026-12-09)
-
-_(reserved — no entries yet)_
-
-
 ### Chat df5e5041-add7-4f2e-bcee-46992249ea87 (2026-12-08)
 
 _(reserved — no entries yet)_

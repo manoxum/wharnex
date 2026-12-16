@@ -15,7 +15,7 @@ cp "$ROOT/scripts/project-state/"*.sh "$fixture/scripts/project-state/"
 WHARNEX_FIXTURE_STATE=$("$fixture/scripts/project-state/location.sh" "$fixture")
 mkdir -p "$fixture/scripts/launcher" "$fixture/scripts/stack" "$fixture/services/desktop/splash" "$fixture/services/desktop/node_modules/.bin" "$WHARNEX_FIXTURE_STATE/run" "$fake_bin"
 cp "$ROOT/scripts/launcher.sh" "$ROOT/scripts/source-fingerprint.sh" "$ROOT/scripts/splash-lib.sh" "$fixture/scripts/"
-cp "$ROOT/scripts/launcher/update.sh" "$fixture/scripts/launcher/"
+cp "$ROOT/scripts/launcher/update.sh" "$ROOT/scripts/launcher/startup.sh" "$fixture/scripts/launcher/"
 cp "$ROOT/scripts/stack/connectivity.sh" "$fixture/scripts/stack/"
 cp -R "$ROOT/services/desktop/splash/." "$fixture/services/desktop/splash/"
 chmod 0755 "$fixture/scripts/launcher.sh" "$fixture/scripts/source-fingerprint.sh"
@@ -42,6 +42,10 @@ printf 'splash-active=%s\n' "${WHARNESS_LAUNCHER_SPLASH_ACTIVE:-}" >>"$WHARNESS_
 printf 'boot-previous=%s\n' "${WHARNEX_BOOT_PREVIOUS:-}" >>"$WHARNESS_LAUNCHER_TRACE"
 [ "${WHARNEX_TEST_BUILD_FAIL:-0}" != 1 ] || [ "$*" != build ] || exit 1
 [ "${WHARNEX_TEST_START_FAIL:-0}" != 1 ] || [ "$*" != start ] || [ "${WHARNEX_BOOT_PREVIOUS:-0}" = 1 ] || exit 1
+if [ "$*" = build ]; then
+  "$WHARNESS_ROOT/scripts/source-fingerprint.sh" write
+  : >"$WHARNEX_FIXTURE_STATE/build-success"
+fi
 EOF
 cat >"$fake_bin/zenity" <<'EOF'
 #!/usr/bin/env sh
@@ -51,6 +55,7 @@ chmod 0755 "$fake_bin/electron" "$fake_bin/make" "$fake_bin/zenity"
 ln -s "$fake_bin/electron" "$fixture/services/desktop/node_modules/.bin/electron"
 ln -s "$fake_bin/zenity" "$fake_bin/notify-send"
 printf 'WHARNEX_OFFLINE=0\n' >"$WHARNEX_FIXTURE_STATE/env"
+export WHARNEX_FIXTURE_STATE
 
 PATH="$fake_bin:$PATH" \
 WHARNESS_ROOT="$fixture" \
@@ -82,6 +87,7 @@ fi
 
 # An offline launch goes directly to the recorded runtime. A checkout's
 # offline setting is read by the shortcut as well as by make start.
+printf 'changed source\n' >>"$fixture/Makefile"
 : >"$WHARNEX_FIXTURE_STATE/build-previous-success"
 printf 'WHARNEX_OFFLINE=1\n' >"$WHARNEX_FIXTURE_STATE/env"
 : >"$trace"
@@ -126,7 +132,7 @@ WHARNEX_TEST_BUILD_FAIL=1 \
   exit 1
 }
 
-rm -f "$WHARNEX_FIXTURE_STATE/build-previous-success"
+rm -f "$WHARNEX_FIXTURE_STATE/build-previous-success" "$WHARNEX_FIXTURE_STATE/build-success"
 : >"$trace"
 if PATH="$fake_bin:$PATH" \
   WHARNESS_ROOT="$fixture" \

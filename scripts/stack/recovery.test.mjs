@@ -54,6 +54,8 @@ test('direct make start selects the existing stack with a stale build while offl
   mkdirSync(join(scripts, 'project-state'), { recursive: true })
   for (const file of ['location.sh', 'environment.sh', 'readiness.sh']) copyFileSync(new URL(`../project-state/${file}`, import.meta.url), join(scripts, `project-state/${file}`))
   mkdirSync(join(scripts, 'stack'), { recursive: true })
+  mkdirSync(join(scripts, 'launcher'), { recursive: true })
+  copyFileSync(new URL('../launcher/startup.sh', import.meta.url), join(scripts, 'launcher/startup.sh'))
   mkdirSync(electron, { recursive: true })
   mkdirSync(join(root, '.harness'))
   copyFileSync(new URL('../start.sh', import.meta.url), join(scripts, 'start.sh'))

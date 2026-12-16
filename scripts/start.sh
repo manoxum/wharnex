@@ -84,7 +84,8 @@ fi
 WHARNESS_ROOT="$ROOT" WHARNESS_SERVICES_MODE=stack wharnex_splash_run "$ROOT/scripts/orphan-recovery.sh"
 
 build_required=''
-. "$SCRIPT_DIR/stack/connectivity.sh"
+. "$SCRIPT_DIR/launcher/startup.sh"
+wharnex_startup_prepare || exit 1
 if [ "${WHARNEX_BOOT_PREVIOUS:-0}" = 1 ]; then
   if ! wharnex_last_build_usable "$ROOT"; then
     echo 'No previous successful Wharnex build is available for recovery startup.' >&2
@@ -113,6 +114,8 @@ if [ -n "$build_required" ]; then
       else
         exit 1
       fi
+    elif ! wharnex_startup_activation_ready; then
+      wharnex_startup_reuse_previous || exit 1
     fi
   fi
 fi

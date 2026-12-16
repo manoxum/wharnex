@@ -29,6 +29,7 @@ if [ ! -x "$LAUNCHER" ] || [ ! -x "$SOURCE_FINGERPRINT" ]; then
 fi
 WHARNESS_ROOT="$ROOT" "$SOURCE_FINGERPRINT_CHECK"
 WHARNESS_ROOT="$ROOT" "$LAUNCHER_CHECK"
+node --test --test-concurrency=2 "$ROOT/scripts/launcher/startup.test.mjs"
 WHARNESS_ROOT="$ROOT" "$INSTALL_DEV_CHECK"
 
 if ! grep -Fq 'launcher-splash.mjs' "$SPLASH_LIB" || ! grep -Fq 'WHARNESS_SPLASH_READY_FILE' "$SPLASH_LIB" || ! grep -Fq 'wharnex_splash_open' "$LAUNCHER"; then
