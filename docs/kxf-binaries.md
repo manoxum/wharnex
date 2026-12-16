@@ -1,47 +1,401 @@
-# KaxaFirme (KXF) — binários / binaries
+# Binários — KaxaFirme (KXF)
 
-`kaxf.yml` inventaria os serviços e define os targets Go com entrada executável.
-`bin.release.repository: project` publica no repositório Git deste projeto;
-a chave omitida tem o mesmo efeito. Use `OWNER/REPO` para outro destino GitHub.
+O manifesto canónico é `kaxf.yml`. `promote.yml` é uma ligação de compatibilidade
+para os scripts antigos; editar sempre `kaxf.yml`. As definições de promoção,
+ambientes, segredos e desenvolvimento foram preservadas.
+
+The canonical manifest is `kaxf.yml`; `promote.yml` is a compatibility symlink.
+All existing promotion, environment and development settings are preserved.
 
 ```sh
-kaxf bin build '*' -p linux-amd64
-kaxf bin installer '*' -p linux-amd64
+kaxf bin build '*' -p linux-amd64 -p windows-amd64
 kaxf bin release '*'
-kaxf bin publish '*'
+kaxf bin publish '*' --platform linux-amd64,mac-arm64
+kaxf bin installer '*' -p linux-amd64
 kaxf bin install TARGET --build --reinstall
 kaxf bin uninstall TARGET
 kaxf bin clean '*'
 ```
 
-`VERSION` na raiz é obrigatório para builds. A falta fica indicada em
-`bin.prerequisites.version_present`; definir a versão do produto antes de compilar.
-Não se inventa uma versão durante o inventário. `bin.product` deve ser registado
-no KXF e as credenciais KXF_URL/KXF_SIGN_TOKEN ficam só no ambiente do comando.
-Todos os builds são assinados. Linux/macOS usam assinaturas destacadas; Windows
-usa Authenticode. A publicação requer gh autenticado e permissão no repositório.
+`bin.release.repository: project` publica no repositório Git deste projeto;
+sem a chave, o comportamento é igual. Para outro destino, usar `OWNER/REPO`.
+Release uses this project's Git repository by default; set `OWNER/REPO` to override.
+Para um repositório público partilhado entre projetos, `bin.release.tag: "{target}-v{version}"` dá a cada
+target a sua release e um canal de atualização (`<target>-latest`); ver `kxf-manifest.md`.
+A release usa a tag `v<VERSION>` (sem duplicar `v`). Se faltar, é criada no commit
+HEAD do projeto; num repositório de distribuição separado usa a branch padrão.
 
-Native builds require the root VERSION and registered KXF signing product.
-Credentials are environment-only. GitHub publication requires authenticated gh.
-The project repository is the default even when repository is omitted.
+Os targets Go declaram `dir`, `main`, `platforms`, `ldflags` e `installer`.
+Os serviços web/Node/contentores estão inventariados em `bin.services`; não são
+executáveis nativos e exigem uma receita de empacotamento antes de entrar em
+`bin.targets`. `command` é uma lista de argumentos sem shell, com `{output}`,
+`{version}`, `{platform}`, `{os}` e `{arch}`. `prepare` contém listas de comandos
+executados uma vez por target antes dos builds. `cgo: true` requer compilador C
+para o destino. Dependências externas, assets e configurações de runtime têm
+de estar disponíveis; gerar um binário não provisiona bases de dados ou serviços.
 
-Artefactos: dist/<VERSION>/<project>-<target>-<VERSION>-<os>-<arch>[.exe].
-As plataformas declaradas são conservadoras: serviços ligados ao host/Linux
-não são declarados portáteis por inferência. Toolchains, assets web, bibliotecas,
-configuração e serviços externos continuam a ser pré-requisitos.
+Go targets specify their entry point and supported platforms. Web, Node and
+container services are inventoried separately and require native packaging.
+Native dependencies, runtime assets and database provisioning remain prerequisites.
 
-`installer.mode`: application, service ou both. `flexible: true` permite escolher;
-false fixa o modo. Linux usa systemd de utilizador, macOS LaunchAgents e
-~/Applications; Windows usa atalhos no menu Iniciar, LOCALAPPDATA para aplicações
-e Program Files/KXF + SCM/LocalService para serviços (requer administrador).
-Generated installers accept --mode, --reinstall and --uninstall. They embed the
-executable but do not provision databases, runtimes or external service dependencies.
+`installer.mode`: `application`, `service` ou `both`; `flexible: true` permite
+escolher outro modo na instalação, `false` fixa-o. `service_args` configura os
+argumentos do processo em serviço. Linux usa systemd de utilizador; macOS usa
+LaunchAgents; Windows usa SCM (requer administrador), com um host de serviço KXF.
+Os binários de serviço Windows ficam em Program Files/KXF, com a conta limitada
+LocalService; aplicações Windows ficam em LOCALAPPDATA/Programs. Os atalhos
+ficam no menu Iniciar. Em macOS usa ~/Applications e no Linux ~/.local/share.
+Application launchers are installed for the current user. Service mode is per-user
+on Linux/macOS and requires elevation on Windows.
 
-Os serviços em bin.services sem target exigem receita nativa antes de build.
-Node/web/static assets are inventoried, not presented as native executables.
-`command` permite uma lista argv com {output}, {version}, {platform}, {os}, {arch};
-`prepare` contém listas argv antes do build. Sem command usa go build de dir/main.
-Este inventário é estático; não certifica build, instalação nem execução do serviço.
+O instalador gerado abre um **assistente de instalação** no navegador predefinido
+(servidor local em 127.0.0.1, com endereço aleatório): boas-vindas com o logo, escolha
+do modo (se `flexible`), instalação, opção de abrir a aplicação e desinstalação. No
+Windows é um programa GUI (sem janela de consola) e pede permissão de administrador
+(UAC) só quando o modo inclui serviço. Sem sessão gráfica continua no terminal.
+`--cli` (ou `--mode`, `--reinstall`, `--uninstall`) instala sem assistente.
+A instalação guarda uma cópia do instalador (`uninstall[.exe]`) e cria o atalho
+«Desinstalar …» no menu de aplicações (macOS: `~/Applications/kxf-…-uninstall.command`);
+no Windows também regista a entrada em «Aplicações e funcionalidades».
+The generated installer opens a setup wizard in the default browser (Windows: no
+console, UAC only for service mode). `--cli`, `--mode`, `--reinstall` and `--uninstall`
+run without the wizard; without a graphical session it falls back to the terminal.
+
+Logo: `bin.icon` (ou `icon` no target) aponta para um PNG do projeto. O KXF gera os
+recursos Windows (ícone, versão, manifesto) durante o build, sem os deixar no código;
+um pacote com o seu próprio `.syso` mantém-no. Linux recebe o ícone no atalho
+`.desktop` e macOS um `.icns` no bundle. `gui: true` evita a janela de consola no
+Windows; `tags`/`os_tags` passam build tags Go (p. ex. `os_tags: {darwin: [notray]}`).
+Logo, title and GUI flags are applied to the default Go build; custom `command`
+recipes receive `{tags}`, `{gui_ldflags}`, `KXF_TAGS` and `KXF_GUI_LDFLAGS`.
+
+Autocompletar / Completion: `source <(kxf completion bash)` completa ações, targets
+do `kaxf.yml` da pasta atual, plataformas (`-p`, também em listas com vírgulas) e modos.
+
+Sem `KXF_URL`, o CLI descobre o backend KaxaFirme em execução no Docker local,
+incluindo Docker Desktop e instalações sem porta da API publicada; sem Docker, usa
+uma instalação KaxaFirme Desk (nativa) em execução neste computador. Se o produto
+de `bin.product` ainda não existir, é registado automaticamente nessa instância
+local (nunca numa instância indicada por `KXF_URL`). Sem token,
+usa autorização temporária de dois minutos, limitada ao produto, revogada após
+cada pedido. Isto exige acesso administrativo ao socket Docker e uma conta de
+administrador ativa no KaxaFirme; os pedidos passam pela API normal e são auditados.
+Não exporta segredos da instalação nem grava tokens no projeto. A autoridade (servidor
+e raiz) deve estar configurada em **Definições → Assinatura**; o produto é criado pelo CLI.
+
+Without `KXF_URL`, the CLI discovers the running KaxaFirme backend on local Docker,
+including Docker Desktop and installations with no published API port, or else a
+running native KaxaFirme Desk installation. A missing signing product is registered
+automatically on that local instance (never on an explicit `KXF_URL`). Without a
+token, it uses a two-minute product-scoped token, revoked after each request.
+This requires administrative access to the Docker socket and an active KaxaFirme
+administrator account. Requests use the normal authenticated and audited API;
+installation secrets are never exported and tokens are never saved to the project.
+Configure the signing authority (server and root) in **Settings → Signing** first; the CLI creates the product.
+
+Para usar outra instância, definir `KXF_URL` e `KXF_SIGN_TOKEN` no ambiente do
+comando, nunca no manifesto. Uma URL explícita exige token explícito e nunca usa
+credenciais da instalação local. Docker remoto e várias instalações locais exigem
+esta configuração explícita; uma recusa de assinatura nunca é contornada.
+O produto em `bin.product` é registado automaticamente na instância local; com `KXF_URL` tem de existir. Windows usa Authenticode;
+Linux/macOS recebem assinatura destacada `.sig` (não substitui assinatura Apple).
+To select another instance, set `KXF_URL` and `KXF_SIGN_TOKEN` in the command
+environment. Explicit URLs always require explicit credentials; the CLI never
+borrows local credentials for them. Remote Docker contexts and multiple local
+instances require explicit configuration. Signing refusals are never bypassed.
+All builds require KXF signing;
+Linux/macOS detached signatures do not provide Apple notarization.
+
+O acesso à assinatura é verificado antes dos comandos `prepare` e da compilação,
+para detetar configuração em falta sem repetir builds dispendiosos.
+Signing access is checked before preparation and compilation, so missing
+configuration fails before expensive build steps.
+
+Artefactos: `dist/<VERSION>/<project>-<target>-<VERSION>-<os>-<arch>[.exe]`.
+Só artefactos com recibos KXF são limpos, por target/plataforma. Builds com erro
+preservam a versão anterior. Instaladores usam sufixo `-installer[.exe]`.
+Only KXF-managed artifacts are cleaned; failed builds retain the previous version.
+
+Exemplo / Example:
+
+```yaml
+project: my-project
+bin:
+  product: my-signing-product
+  icon: docs/brand/logo-512.png
+  release:
+    repository: project # default; alternatively owner/repository
+  platforms: [linux-amd64, windows-amd64, darwin-arm64]
+  targets:
+    api:
+      dir: services/api
+      main: ./cmd/server
+      ldflags: -s -w -X main.version={version}
+      icon: docs/brand/api.png # opcional; por omissão bin.icon
+      installer:
+        mode: service
+        flexible: true
+        service_args: [--headless]
+    tool:
+      dir: tools/cli
+      main: .
+      title: My Tool
+      gui: true
+      os_tags: {darwin: [notray]}
+      installer:
+        mode: application
+        flexible: false
+```
+
+Se `bin.release.repository` não existir, assume `project`. Uma string `OWNER/REPO`
+seleciona o repositório de distribuição para todas as operações de release.
+An omitted repository always uses the project's Git remote, even if `GH_REPO`
+is set in the shell. Publication currently uses GitHub through `gh`.
+
+Comandos de build personalizados recebem `KXF_OUTPUT`, `KXF_VERSION`,
+`KXF_PLATFORM`, `KXF_TARGET`, `KXF_PROJECT`, `GOOS` e `GOARCH`. Devem escrever
+um único executável em `{output}`; assets e runtimes devem estar embutidos ou
+empacotados pelo comando. A assinatura é obrigatória e nunca é omitida numa falha.
+Custom build commands must produce one self-contained executable at `{output}`.
+`--jobs N` limits simultaneous builds. Parallel invocations in one project are
+refused by a lock at `dist/.kxf-lock`; after an interrupted command, verify that
+no build is running before removing a stale lock.
+
+Idioma / Language: `KXF_LANG=pt-PT` ou `KXF_LANG=en-US`; por omissão usa
+`LC_ALL`/`LANG` (português se não houver idioma configurado). Diagnósticos das
+ferramentas externas conservam o idioma dessas ferramentas.
 
 A estrutura completa e descritiva do manifesto, com todos os campos e os targets deste projeto, está no [guia do manifesto](kxf-manifest.md).
 Full field reference and project-specific targets: [manifest guide](kxf-manifest.md).
+
+
+## Instaladores / Installers
+
+`kaxf bin installer TARGET` gera três variantes para cada plataforma; `--kind native|web|cli`
+(repetível ou com vírgulas) gera só as indicadas:
+
+| Ficheiro | Variante |
+|---|---|
+| `…-installer[.exe]` | **native**: janelas nativas, sem navegador (Windows: TaskDialog com o logo; Linux: zenity/kdialog; macOS: diálogos do sistema). Sem sessão gráfica usa o terminal. |
+| `…-installer-web[.exe]` | **web**: assistente no navegador predefinido (servidor local 127.0.0.1). |
+| `…-installer-cli[.exe]` | **cli**: terminal (`--mode`, `--reinstall`, `--uninstall`); no Windows é um programa de consola. |
+
+Por omissão os comandos geram só o instalador **nativo**: `kaxf bin installer TARGET` e
+`kaxf bin release|publish TARGET` (que o publica na release). `--no-installer` desativa-o;
+`--installer-web` e `--installer-cli` (combináveis) acrescentam essas variantes; `--kind`
+escolhe exatamente as variantes. / By default only the native installer is built (and
+uploaded by release/publish); `--no-installer` turns it off, `--installer-web` and
+`--installer-cli` add those flavours, `--kind` selects exactly.
+
+Cada comando `kaxf bin` reserva o projeto com `dist/.kxf-lock` (PID do dono). Um lock cujo
+processo já não existe (morto, Ctrl+C) é removido sozinho; Ctrl+C liberta-o. `kaxf bin
+unlock` para o comando bin ainda em execução e remove o lock; `--force` faz o mesmo antes de
+qualquer comando. / Stale locks are taken over; `unlock` or `--force` stops the owner.
+
+`kaxf bin build TARGET -p linux-amd64 --start [-- ARGS]` executa, no fim do build, o binário
+desta plataforma (com o terminal ligado e os argumentos depois de `--`), já sem o lock.
+Há uma só instância por target: o kxf que a iniciou escuta num socket de controlo
+(`$TMPDIR/kxf-start-<hash>.sock`) e o novo build pede-lhe, por esse socket, que encerre o
+binário anterior (e os processos que ele iniciou) antes de arrancar o novo; instâncias sem
+socket (kxf antigo ou morto) são encontradas pelo PID ou pelo programa em `dist/` e paradas.
+O lock do projeto só é libertado depois de o novo binário arrancar. / One instance per
+target: the new build asks the previous kxf, through its control socket, to stop it. / Runs the built
+binary of this computer when the build ends.
+
+## Atualizações automáticas / Automatic updates
+
+A estratégia fica no repositório do projeto, não nos binários. `bin.update` (ou
+`update` no target) é publicada em cada release como `kxf-update.json`, assinado pelo
+KXF (`kxf-update.json.sig`), com o SHA-256 de cada artefacto:
+
+```yaml
+bin:
+  update:
+    policy: user-decide   # auto | user-decide | auto-later (padrão: user-decide)
+    urgency: normal       # low | normal | critical (critical instala de imediato)
+    interval: 6h          # frequência da verificação (mínimo 5m)
+```
+
+Cada release pode impor a política só para essa versão, em `kaxf bin release|publish`:
+
+| Opção | Política | Comportamento |
+|---|---|---|
+| `--update-immediately` | `auto` | descarrega, instala e reinicia já o serviço e a aplicação em execução. |
+| `--update-on-restart` | `auto-later` | descarrega e deixa pronto; o **KXF Launcher** aplica-a no próximo arranque da aplicação ou do serviço, antes de o iniciar (ou o updater, no seu arranque). |
+| `--update-on-demand` | `user-decide` | abre a janela «Novas versões disponíveis» do KXF Updater; o utilizador instala já ou «Mais tarde». |
+
+Cada opção aceita os targets a que se aplica (até à opção seguinte); sem targets aplica-se
+a todos os outros publicados. Ao publicar vários targets (ou `'*'`):
+
+```sh
+kaxf bin publish '*' --update-immediately app1 srv2 --update-on-restart app3 --update-on-demand srv4 srv7 app0
+```
+
+Sem opção vale `bin.update.policy` (ou a do target). Um target não pode ter duas
+políticas, só uma opção pode vir sem targets, e os targets indicados têm de estar a ser
+publicados.
+
+- `user-decide` (on demand): a janela lista **todas** as aplicações e serviços com nova
+  versão à espera (Windows: janela WebView2 com «Instalar agora», «Mais tarde» e «Instalar
+  todas»; Linux: zenity/kdialog; macOS: diálogos do sistema). «Mais tarde» adia até ao
+  próximo arranque do KXF Updater na sessão (login ou arranque do computador), em que a
+  janela volta a mostrar tudo o que está pendente.
+
+O **KXF Updater** (`kxf-updater`) é instalado pelos instaladores e corre sempre como
+serviço, partilhado por todas as aplicações KXF: no Windows um serviço do sistema
+(`kxf-updater`, LocalSystem) mais um agente de sessão no arranque do utilizador; no Linux
+um serviço `systemd --user`; no macOS um LaunchAgent. Encontra as instalações KXF, lê o
+`kxf-update.json` da última release do repositório registado em cada instalação, valida
+a assinatura contra a raiz KXF fixada na instalação e o SHA-256 do artefacto da sua
+plataforma, e aplica-o. Logs: `%ProgramData%\KXF\updates\updater.log`,
+`~/.local/state/kxf-updater/updater.log`, `~/Library/Application Support/KXF/updater/updater.log`.
+Releases de repositórios privados não são acessíveis ao serviço.
+
+O **KXF Updater** também é uma aplicação: atalho «KXF Updater» no menu de aplicações (Windows:
+menu Iniciar; Linux: entrada `.desktop`). A janela lista as aplicações KXF instaladas — versão,
+aplicação/serviço/ambos, em execução — procura atualizações e instala-as a pedido. No Windows é
+uma janela nativa desenhada pelo WebView2 do sistema (sem navegador); aplicações com serviço
+são atualizadas pelo serviço KXF Updater, que tem os privilégios necessários. No Linux/macOS usa
+os diálogos do sistema.
+
+No Windows e no Linux o KXF Updater mostra um ícone na bandeja desde o login (estado das
+atualizações, abrir a janela, procurar agora); fechar o ícone não para as atualizações. No macOS
+ainda não há ícone. / A tray icon (Windows, Linux) shows the update state and opens the window.
+
+### Desinstalação
+
+O desinstalador guardado na pasta da instalação corre sempre como cópia temporária separada,
+para a pasta não ter ficheiros abertos. Para e remove o serviço, termina todos os processos que
+correm da instalação (aplicação, ícone na bandeja, host do serviço) e só depois apaga os ficheiros;
+a cópia temporária é apagada quando termina.
+
+The uninstaller runs as a separate temporary copy; it stops and removes the service and ends
+every process of the installation before deleting its files.
+
+### Desinstalar o KXF Updater
+
+O KXF Updater tem desinstalador próprio: a entrada «Desinstalar KXF Updater» do menu de
+aplicações (e, no Windows, «KXF Updater» em Aplicações e funcionalidades) e o botão com o mesmo
+nome no rodapé da janela KXF Updater. Pergunta o que remover:
+
+- **Apenas o KXF Updater** — remove o serviço de atualizações, o agente de login (ícone na
+  bandeja), as entradas do menu e o `kxf` de runtime no PATH (nunca o `kxf` de programador). As
+  aplicações continuam instaladas e a funcionar (o KXF Launcher fica), mas sem atualizações
+  automáticas; voltar a instalar qualquer aplicação KXF reinstala o updater.
+- **O KXF Updater e todas as aplicações** — corre primeiro o desinstalador de cada aplicação
+  KXF instalada e depois remove o updater, o KXF Launcher e o estado das atualizações. Se alguma
+  aplicação não for removida, o KXF Launcher fica (os atalhos dela precisam dele) e o erro é
+  mostrado no fim.
+
+No Windows o serviço e a pasta em `Program Files` são removidos com permissão de administrador
+(pedido UAC); a remoção corre de uma cópia temporária, apagada no fim.
+
+```bash
+kxf-updater uninstall-updater                      # pergunta (janela/diálogo ou terminal)
+kxf-updater uninstall-updater --updater-only --yes
+kxf-updater uninstall-updater --apps --yes
+kxf updater uninstall [--updater-only|--apps]      # o mesmo pelo kxf de runtime
+```
+
+KXF Updater has its own uninstaller («Uninstall KXF Updater» in the applications menu, Apps &
+features on Windows, and the window footer): it removes the KXF Updater only (applications stay,
+without automatic updates) or every KXF application and then the updater.
+
+### Ícone na bandeja de um serviço
+
+Um serviço corre fora da sessão do utilizador e não mostra ícone na bandeja.
+`installer.tray_args` declara os argumentos com que o programa arranca no login do utilizador
+quando é instalado como serviço (por exemplo, só o ícone na bandeja ligado ao serviço):
+
+```yaml
+installer:
+  mode: application
+  flexible: true
+  service_args: [-headless]
+  tray_args: [-service-tray]
+```
+
+The KXF Updater window (applications menu) lists the installed KXF applications and installs
+their updates. `installer.tray_args` starts the program at login when it runs as a service.
+
+The update strategy lives in the project repository and is published with every release
+(`kxf-update.json`, KXF-signed). The KXF Updater service, shared by all KXF applications,
+verifies it against the root pinned at installation and applies auto, user-decide or
+auto-later updates; critical releases are installed at once.
+
+## KXF Launcher
+
+Os instaladores instalam o **KXF Launcher** (`kxf-launcher`, uma cópia do programa KXF
+Updater), o ponto de entrada único de cada instalação. Atalhos do menu, serviços
+(systemd, LaunchAgent, serviço Windows), entradas de login (tray) e de desinstalação
+(atalho «Desinstalar …» e «Aplicações e funcionalidades») iniciam o launcher, nunca o
+binário: `kxf-launcher launch <recibo> <binário> [args]` aplica uma atualização pendente
+(on-restart ou aprovada) e inicia o binário; `kxf-launcher uninstall <recibo>` abre o
+desinstalador. Os atalhos mantêm o **ícone da aplicação** (Windows: `IconLocation` do
+executável; Linux: `Icon=` da entrada; macOS: o bundle executa um script que chama o
+launcher). Locais: `%LOCALAPPDATA%\Programs\KXF\kxf-launcher.exe` (no modo serviço do
+Windows, uma cópia junto do binário em `%ProgramFiles%\KXF\…`),
+`~/.local/share/kxf-updater/kxf-launcher`, `~/Library/Application Support/KXF/kxf-launcher`.
+Instalações anteriores e `kaxf bin install` (sem updater) continuam a iniciar o binário.
+/ Installers add the KXF Launcher: every shortcut, service, login and uninstall entry
+starts it; it applies a pending update before starting the binary and keeps each
+shortcut's own icon.
+
+## Contrato de controlo / Control contract (kxf-control/1)
+
+Todo o binário Go compilado por `kaxf bin` (pacote `main`) leva um runtime de controlo
+gerado no build (`kxf_control_gen.go`, adicionado com `go build -overlay` — os ficheiros do
+projeto não mudam; alvos com `command` próprio recebem-no por `GOFLAGS`/`KXF_OVERLAY`).
+`control: false` no target desativa-o.
+
+Quando o kxf (`build --start`) ou o KXF Launcher iniciam o binário, `KXF_CONTROL` indica um
+socket local (Unix domain socket; no Windows 10+ AF_UNIX). O runtime escuta nele (e retira a
+variável do ambiente, para os processos filhos não a herdarem) e responde a um pedido JSON
+por linha com `{"ok":true,"data":…}` ou `{"ok":false,"error":"…"}`:
+
+| Comando | Por omissão |
+|---|---|
+| `hello` | protocolo, projeto, target, versão, PID, SO/arquitetura e comandos |
+| `status` | PID, início e uptime (+ `app` com o que o programa reporta) |
+| `stop` | paragem graciosa: sinal Interrupt (Linux/macOS); `os.Exit(0)` no Windows sem hook |
+| `reload`, `focus`, `logs` | `unsupported`, salvo hook do programa |
+
+O programa estende o comportamento declarando em `package main`:
+
+```go
+func kxfControl(cmd string) (result any, handled bool)
+```
+
+Usos: `build --start` pede `stop` à instância anterior antes de a substituir (sinais só se
+não responder) e limpa os processos que ela deixou; `kaxf bin control TARGET
+hello|status|stop|reload|focus|logs` fala com a instância do `--start`; o KXF Launcher dá a
+cada instalação e papel (`app`, `service`, `tray`) o seu socket
+(`$TMPDIR/kxf-<id>-<papel>-<uid>.ctl`) e, ao abrir a aplicação já em execução, pede `focus`
+em vez de iniciar outra instância. Binários não Go podem implementar o mesmo protocolo.
+/ Every Go binary built by kxf answers hello, status, stop, reload, focus and logs on the
+socket named by KXF_CONTROL; programs extend it with `kxfControl`.
+
+## `kxf service` — aplicações instaladas no terminal / installed apps in the terminal
+
+```sh
+kxf service list                      # aplicações e serviços KXF deste computador
+kxf service status [ID...]            # estado, versão e atualização disponível
+kxf service start|stop|restart ID...  # o serviço (ou a aplicação, sem serviço)
+kxf service update [ID...|--all]      # instalar já a atualização disponível
+kxf service check                     # pedir ao KXF Updater uma verificação imediata
+kxf service logs ID [-f] [-n 200]     # log do serviço (journalctl no Linux; ficheiro no Windows)
+kxf service open ID                   # abrir a aplicação (pelo KXF Launcher)
+kxf service control ID CMD            # kxf-control/1: hello, status, stop, reload, focus, logs
+kxf service uninstall ID              # iniciar o desinstalador
+```
+
+`ID` é `kxf-<projeto>-<target>`, o target ou o título (sem distinguir maiúsculas). `stop`
+pede primeiro uma paragem graciosa pelo contrato de controlo.
+
+Os instaladores põem também o **KXF runtime CLI** no PATH, como `kxf` e `kaxf` (uma cópia do
+programa KXF Updater, só com `service`, `updater` e `version`): `~/.local/bin` (Linux,
+macOS) ou `%LOCALAPPDATA%\Programs\KXF\bin` (Windows, acrescentado ao PATH do
+utilizador; abrir um terminal novo). Um `kxf` de desenvolvimento já no PATH nunca é
+substituído nem tapado: nesse caso o runtime CLI não é instalado e `kxf service` vem do
+próprio kxf de desenvolvimento. / Installers add the runtime `kxf` (service, updater,
+version) to the PATH, never shadowing a developer kxf.
