@@ -1,6 +1,6 @@
 #!/usr/bin/env sh
 # Update and recovery policy for the installed launcher.
-. "$ROOT/scripts/stack/connectivity.sh"
+. "$ROOT/scripts/launcher/startup.sh"
 
 wharnex_launcher_make() (
   cd "$ROOT" || exit 1
@@ -23,6 +23,11 @@ wharnex_launcher_start_previous() (
 )
 
 wharnex_launcher_start() {
+  wharnex_startup_prepare || return 1
+  if [ "${WHARNEX_BOOT_PREVIOUS:-0}" = 1 ]; then
+    wharnex_launcher_start_previous
+    return $?
+  fi
   if [ -f "$WHARNEX_PROJECT_STATE/build-success" ] && WHARNESS_ROOT="$ROOT" "$ROOT/scripts/source-fingerprint.sh" matches; then
     wharnex_splash_update 'A iniciar o Desktop…'
     wharnex_launcher_make start || wharnex_launcher_start_previous
@@ -38,8 +43,12 @@ wharnex_launcher_start() {
   printf '%s source fingerprint changed or build missing; staging update before stopping Desktop.\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')"
   wharnex_splash_update 'A compilar a nova versão. Isto pode demorar alguns minutos…'
   if wharnex_launcher_make build; then
-    wharnex_splash_update 'Nova versão pronta. A reiniciar o Desktop…'
-    wharnex_launcher_make stop && wharnex_launcher_make start
+    if wharnex_startup_activation_ready; then
+      wharnex_splash_update 'Nova versão pronta. A reiniciar o Desktop…'
+      wharnex_launcher_make stop && wharnex_launcher_make start
+    else
+      wharnex_launcher_start_previous
+    fi
   else
     printf '%s update build failed; trying the last successful build.\n' "$(date '+%Y-%m-%dT%H:%M:%S%z')"
     wharnex_launcher_start_previous

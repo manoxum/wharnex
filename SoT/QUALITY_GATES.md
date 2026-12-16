@@ -122,6 +122,12 @@ The OS launcher MUST stage a source-change build before stopping the current Des
 
 The Desktop source fingerprint MUST ignore generated test output. The Compose frontend build MUST install dependencies from the same committed lockfile used to verify the host frontend build.
 
+Launcher migration regressions MUST cover both OS and direct startup, repeated
+launches with a live terminal or unfinished self-evolution, an unavailable prior
+build, a build that exits successfully without activation, and retry after the
+migration blocker clears. Blocked starts preserve the recorded source fingerprint
+and existing runtime; they do not build, stop Desktop or announce a ready update.
+
 Normal `make build`/`make start` MUST use `--no-recreate` for PostgreSQL and tunnel containers. Backend/frontend may roll independently with `--no-deps`; this preserves active temporary tunnel base URLs across application restart/self-evolution. First stack initialization migrates compatible PostgreSQL 17 data from the former checkout-owned PGDATA into the named volume before the new database starts. A distinct logical reconciliation marker MUST repair skipped/partial first migrations by idempotently merging the legacy PostgreSQL rows after the Compose database becomes healthy and verifying session counts before backend activation.
 Stack self-evolution MUST NOT execute its restart worker inside the backend container that will be replaced. The backend image MUST contain the local build/control toolchain required by `make build-stage`, and activation MUST be delegated to a detached supervisor container. Application rollout MUST retain the previous backend/frontend image IDs long enough to restore them on failed health checks; tunnel/database containers remain excluded from that rollback boundary.
 

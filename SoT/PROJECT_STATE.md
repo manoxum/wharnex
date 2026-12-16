@@ -81,6 +81,16 @@ may reuse the existing containers; explicit replacement activation fails locally
 instead of mixing new services with old native terminal processes. The source
 fingerprint is not marked activated until the transition completes.
 
+Automatic startup (the OS launcher and `make start`) MUST reuse the last
+available runtime while this migration is blocked, without building or stopping
+the Desktop. It MUST report that activation is pending and retain the old source
+fingerprint. Without a previous usable build, startup fails with migration
+guidance. Explicit `make build` may still stage artifacts. A successful build
+exit alone is not proof of activation: startup MUST check the successful source
+fingerprint before announcing a new version or restarting into it. Once the
+migration guard clears, normal fingerprint validation and activation resume.
+An unfinished self-evolution record is never cleared merely to enable startup.
+
 The lifecycle exports `WHARNEX_DEFER_PROJECT_STATE_MIGRATION=1` for that storage
 generation and includes it in the Compose backend environment. Backend, Desktop
 and child build commands then consistently use an existing plain `.harness`
