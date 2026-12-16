@@ -1,6 +1,7 @@
 import { useLayoutEffect, useRef, useState, type ReactNode } from 'react'
 import { translate as uiText } from '../../../../lib/workspace/localization'
 import { ControlPopover } from '../../../presentation/workbench'
+import { useEditorAssistant } from '../../../presentation/workbench/assistant'
 import { fitStatus } from './fitStatus'
 
 export type StatusItem = { id: string; label: string; content: ReactNode }
@@ -9,16 +10,18 @@ const moreButtonWidth = 32 // Shared IconButton without an adornment.
 const itemChrome = 'inline-flex w-max shrink-0 items-center whitespace-nowrap'
 
 export function CliStatusOverflow({ items }: { items: StatusItem[] }) {
+  const compact = useEditorAssistant()
   const row = useRef<HTMLDivElement>(null)
   const elements = useRef(new Map<string, HTMLDivElement>())
   const [visibleCount, setVisibleCount] = useState(items.length)
   const [open, setOpen] = useState(false)
-  const overflow = items.slice(visibleCount)
+  const shownCount = compact ? items.length : visibleCount
+  const overflow = items.slice(shownCount)
   const more = uiText('Mais controlos da CLI')
 
   useLayoutEffect(() => {
     const container = row.current
-    if (!container || typeof ResizeObserver === 'undefined') return
+    if (compact || !container || typeof ResizeObserver === 'undefined') return
     const measure = () => {
       if (!container.clientWidth) return
       const gap = parseFloat(getComputedStyle(container).columnGap) || 0
@@ -32,13 +35,13 @@ export function CliStatusOverflow({ items }: { items: StatusItem[] }) {
     for (const element of elements.current.values()) observer.observe(element)
     measure()
     return () => observer.disconnect()
-  }, [items, visibleCount, open])
+  }, [items, visibleCount, open, compact])
 
   const renderItem = ({ id, content }: StatusItem) => <div key={id} data-cli-status={id} className={`${itemChrome} [&_button[aria-pressed=true]]:!bg-whx-accent/15 [&_button[aria-pressed=true]]:!text-whx-accent`}
     ref={(node) => { if (node) elements.current.set(id, node); else elements.current.delete(id) }}>{content}</div>
 
-  return <div ref={row} data-cli-status-row className="relative flex h-8 w-full min-w-0 items-center gap-1 [&>button[aria-expanded=true]]:!bg-whx-accent/15 [&>button[aria-expanded=true]]:!text-whx-accent">
-    {items.slice(0, visibleCount).map(renderItem)}
+  return <div ref={row} data-cli-status-row className={`relative flex w-full min-w-0 items-center gap-1 ${compact ? 'flex-wrap' : 'h-8'} [&>button[aria-expanded=true]]:!bg-whx-accent/15 [&>button[aria-expanded=true]]:!text-whx-accent`}>
+    {items.slice(0, shownCount).map(renderItem)}
     {overflow.length > 0 && <ControlPopover label={more} icon="more-horizontal" density="compact" alignment="end"
       open={open} onOpenChange={setOpen} triggerTitle={more}>
       <div className="grid min-w-0 gap-0.5">

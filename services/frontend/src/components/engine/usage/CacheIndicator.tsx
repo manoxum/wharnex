@@ -31,9 +31,9 @@ export function CacheIndicator({ usage, engine }: { usage: CliUsageSnapshot | nu
     title = `${uiText('Cache automático: tokens reutilizados no último pedido')}: ${formatTokens(reused)} (${percent}%). ${uiText('Prazo de expiração indisponível; isto não garante um cache quente agora.')}`
     if (engine === 'claude') title += ` ${uiText('A duração depende do plano e das definições do Claude Code.')}`
   }
-  const tone = cache.kind === 'cold' || !usage ? 'text-whx-faint' : cache.kind === 'warm' && cache.remainingMs < 120_000 ? 'text-whx-warning' : 'text-whx-soft'
+  const tone = cache.kind === 'cold' ? '!text-whx-danger' : !usage ? 'text-whx-faint' : cache.kind === 'warm' && cache.remainingMs < 120_000 ? 'text-whx-warning' : 'text-whx-soft'
   return <span className={`${CLI_METER_CLASS} ${tone}`} role={cache.kind === 'warm' ? 'timer' : undefined}
     aria-label={uiText('Cache do prompt')} title={title}>
-    <Icon name="clock" size={12}/>{label}
+    <Icon name={cache.kind === 'cold' ? 'alert' : 'clock'} size={12}/>{label}
   </span>
 }
