@@ -17,6 +17,11 @@ _(reserved — no entries yet)_
 - O composer passa a permitir copiar o rascunho completo para outro chat, preservando texto, diretivas, regras e anexos. Ao colar, ajusta os nomes dos anexos à numeração do destino, evita colisões e mantém as referências a apontar para os ficheiros copiados.
 
 
+### Chat 1df8667b-8715-4fea-bf85-f0337538b919 (2026-12-14)
+
+- Corrige o envio de mensagens em chats Codex e Claude quando o projeto ainda usa a pasta `.harness` durante a migração do estado. Após reabrir o chat, o registo de tarefas conserva o mesmo ciclo.
+
+
 ### Chat 924c22df-5c15-4411-994f-d9bf16737dbd (2026-12-11)
 
 - A vista Docker deixa de voltar a resolver `docker compose config --services` para cada projeto em cada atualização: os serviços são reutilizados até os ficheiros Compose mudarem ou expirar a cache.

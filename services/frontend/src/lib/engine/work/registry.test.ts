@@ -21,10 +21,31 @@ it('reuses the current registry, resets it before a completed cycle and restores
   request.rollback()
   expect(readCliWork(scope).registry).toBe(previous)
 })
-it('refuses a staged task registry outside the owning project before publishing its pointer', async () => {
+it.each([
+  '/outside',
+  '/outside/.harness/cli-attachments/registry-invalid',
+  '/project/.harness/cli-attachments/another-chat',
+  '/outside/../project/.harness/cli-attachments/registry-invalid',
+])('refuses to publish a staged task registry from %s', async (directory) => {
   const scope = { chatId: 'registry-invalid', engine: 'claude' as const }
-  await expect(ensureCliRegistry(scope, '/project', async () => '/outside/20261202-160000.000-wharnex-tasks.json')).rejects.toThrow('não pertence')
+  await expect(ensureCliRegistry(scope, '/project', async () => `${directory}/20261202-160000.000-wharnex-tasks.json`)).rejects.toThrow('não pertence')
   expect(readCliWork(scope).registry).toBeUndefined()
+})
+
+it.each(['deferred', 'migrated'] as const)('resolves the same restored cycle when storage is %s', async (generation) => {
+  const scope = { chatId: `registry-restored-${generation}`, engine: 'codex' as const }
+  const cycleId = '11111111-1111-4111-8111-111111111111'
+  const fileName = '20261202-160000.000-wharnex-tasks.json'
+  const key = `wharnex.cli-work-registry.v1:${scope.chatId}:codex:default`
+  const legacyPath = `/project/.harness/cli-attachments/${scope.chatId}/${fileName}`
+  const filePath = generation === 'deferred' ? legacyPath : `/home/user/.wharnex/project/cli-attachments/${scope.chatId}/${fileName}`
+  localStorage.setItem(key, JSON.stringify({ chatId: scope.chatId, projectPath: '/project', cycleId, fileName, filePath: legacyPath }))
+  const save = vi.fn()
+  await expect(ensureCliRegistry(scope, '/project', save)).rejects.toThrow('A aguardar')
+  bindCliWork(scope, 'native')
+  receiveCliWork(scope, 'native', { state: 'working', completed: false, at: new Date().toISOString(), cycleAt: '', summary: '', summaryTruncated: false, tasksAt: '', tasks: [], registryId: cycleId, registryPath: filePath })
+  await expect(ensureCliRegistry(scope, '/project', save)).resolves.toMatchObject({ cycleId, filePath })
+  expect(save).not.toHaveBeenCalled()
 })
 it('persists the external path and refreshes a restored registry without changing its cycle', async () => {
   const scope = { chatId: 'registry-migration', engine: 'codex' as const }

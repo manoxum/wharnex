@@ -248,10 +248,12 @@ never interpreted as terminal input. Every terminal write remains bounded.
 Attention references to native images retain the original attachment name and
 the CLI's `[Image #N]` marker in paste-event order. Text/document attachments do
 not consume image numbers. Wharnex does not invent native attachment tokens.
-Files requiring a path are staged through `POST /api/sessions/{id}/cli-attachments`, which writes them
-under the project's runtime-owned `.harness/cli-attachments/<chat>/` (the host PTY runs in the
-backend's own mounts, so a path outside the project would not be visible to it) and returns the
-absolute path used by the native image paste or document reference. The endpoint keeps only a sanitised base name, requires
+Files requiring a path are staged through `POST /api/sessions/{id}/cli-attachments`. It writes into
+`cli-attachments/<chat>/` under the project's runtime state directory and returns the absolute path
+used by the native image paste or document reference. That directory is normally under `~/.wharnex/`
+and remains at the project's own `.harness/` while [state migration is deferred](../SoT/PROJECT_STATE.md).
+A restored task registry from deferred storage waits for Desktop to resolve its current location
+before it is referenced in another prompt. The endpoint keeps only a sanitised base name, requires
 a plain chat id, rejects symlinked directories and bounds each file to 25 MiB. A storage failure
 surfaces as an error and never triggers terminal recovery.
 

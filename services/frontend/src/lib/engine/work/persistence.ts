@@ -1,4 +1,5 @@
-import { isRegistryPath } from './registryPath'
+import { isLegacyRegistryPath, isRegistryPath, legacyRegistryPath } from './registryPath'
+import type { CliTaskRegistry } from './registry'
 import type { CliBaseline } from './baseline'
 /** Persist only bounded Git reference/path metadata, never native transcript or summary bodies. */
 export function loadBaseline(key: string): CliBaseline | undefined {
@@ -19,17 +20,21 @@ export function saveBaseline(key: string, baseline?: CliBaseline) {
   try { if (baseline) localStorage.setItem(key, JSON.stringify(baseline)); else localStorage.removeItem(key) } catch { /* Keep the live in-memory baseline. */ }
 }
 
-export function loadRegistry(key: string, chatId: string) {
+export function loadRegistry(key: string, chatId: string): CliTaskRegistry | undefined {
   try {
     const saved = JSON.parse(localStorage.getItem(key) || 'null')
-    if (!saved || saved.chatId !== chatId || !/^[0-9a-f-]{36}$/i.test(saved.cycleId || '') || !/^\d{8}-\d{6}\.\d{3}-wharnex-tasks\.json$/.test(saved.fileName || '') || typeof saved.projectPath !== 'string' || saved.projectPath.length > 4096) return
-    const projectPath = saved.projectPath.replaceAll('\\', '/').replace(/\/$/, '')
-    const filePath = saved.filePath ?? `${projectPath}/.harness/cli-attachments/${chatId}/${saved.fileName}`
-    const legacyPath = `${projectPath}/.harness/cli-attachments/${chatId}/${saved.fileName}`
-    if (typeof filePath !== 'string' || !isRegistryPath(filePath, chatId, saved.fileName) && filePath !== legacyPath) return
-    return { chatId, cycleId: String(saved.cycleId), fileName: String(saved.fileName), projectPath, filePath }
+    if (!saved || saved.chatId !== chatId) return
+    const { projectPath, fileName, cycleId } = saved
+    if (typeof cycleId !== 'string' || !/^[0-9a-f-]{36}$/i.test(cycleId) ||
+        typeof fileName !== 'string' || !/^\d{8}-\d{6}\.\d{3}-wharnex-tasks\.json$/.test(fileName) ||
+        typeof projectPath !== 'string' || projectPath.length > 4096) return
+    const filePath = saved.filePath ?? legacyRegistryPath(projectPath, chatId, fileName)
+    if (typeof filePath !== 'string' || !isRegistryPath(filePath, chatId, fileName, projectPath)) return
+    // A restart can migrate legacy state. Wait for Desktop to resolve the current generation.
+    const needsResolution = isLegacyRegistryPath(filePath, projectPath, chatId, fileName)
+    return { chatId, cycleId, fileName, projectPath, filePath, ...(needsResolution ? { needsResolution } : {}) }
   } catch { return }
 }
-export function saveRegistry(key: string, registry?: import('./registry').CliTaskRegistry) {
+export function saveRegistry(key: string, registry?: CliTaskRegistry) {
   try { if (registry) localStorage.setItem(key, JSON.stringify({ chatId: registry.chatId, cycleId: registry.cycleId, fileName: registry.fileName, projectPath: registry.projectPath, filePath: registry.filePath })); else localStorage.removeItem(key) } catch { /* The live registry remains usable. */ }
 }
