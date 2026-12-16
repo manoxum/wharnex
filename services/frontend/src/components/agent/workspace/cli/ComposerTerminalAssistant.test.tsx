@@ -36,3 +36,14 @@ it('does not initialize a hidden Host terminal when first opened inside the edit
   view.rerender(<EditorAssistantScope active={false}><ComposerTerminal session={session}><textarea aria-label="New draft"/></ComposerTerminal></EditorAssistantScope>)
   expect(screen.getByTestId('retained-terminal').dataset.visible).toBe('true')
 })
+
+it('switches the side assistant between the composer and the Host terminal', () => {
+  const session = { id: 'switch-assistant', project_path: '/work/switch' } as Session
+  render(<EditorAssistantScope active><ComposerTerminal session={session}><textarea aria-label="Switch draft" defaultValue="keep"/></ComposerTerminal></EditorAssistantScope>)
+  expect(screen.queryByTestId('retained-terminal')).toBeNull()
+  fireEvent.click(screen.getByRole('tab', { name: /Terminal/ }))
+  expect(screen.getByTestId('retained-terminal').dataset.visible).toBe('true')
+  fireEvent.click(screen.getByRole('tab', { name: /Composer/ }))
+  expect(screen.getByTestId('retained-terminal').dataset.visible).toBe('false')
+  expect(screen.getByRole('textbox', { name: 'Switch draft' })).toHaveProperty('value', 'keep')
+})
