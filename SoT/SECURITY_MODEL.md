@@ -301,5 +301,7 @@ Human Explorer listing can explicitly reveal the allowlisted generated folders
 regular text within these folders. This projection never changes model context
 or sandbox exports. Explicit ignore patterns, protected names/extensions, Git
 metadata, secret directories, traversal, symlink and size guards still apply
-through every ancestor. Generated directory traversal is opt-in and bounded;
-create/rename/delete/copy retain the existing stricter policy.
+through every ancestor. Generated directory traversal is opt-in and bounded.
+Human Explorer delete (2026-12-15) may remove regular files/directories inside
+these folders, but protected names/extensions (environment files, credentials,
+keys) stay undeletable there; create/rename/copy retain the stricter policy.

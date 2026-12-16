@@ -56,9 +56,12 @@ func Rename(root, from, to string) error {
 }
 
 func Delete(root, rel string) error {
-	path, info, err := safeExistingPath(root, rel)
+	path, info, err := safeExistingPathWithPolicy(root, rel, newGeneratedEditorPolicy(root))
 	if err != nil {
 		return err
+	}
+	if newGeneratedEditorPolicy(root).deleteExcluded(filepath.ToSlash(filepath.Clean(filepath.FromSlash(rel))), info.IsDir()) {
+		return errors.New("path is excluded by harness security/context policy")
 	}
 	if info.IsDir() {
 		if err := os.RemoveAll(path); err != nil {

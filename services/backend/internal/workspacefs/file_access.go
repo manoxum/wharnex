@@ -45,8 +45,7 @@ func safeTargetFile(root, rel string) (string, error) {
 		return "", errors.New("file path escapes project root")
 	}
 	relSlash := filepath.ToSlash(clean)
-	policy := newEditorPolicy(root)
-	policy.generated = []string{"dist", "build", "coverage", ".next", ".vite"}
+	policy := newGeneratedEditorPolicy(root)
 	if policy.excluded(relSlash, false, true) {
 		return "", errors.New("file is excluded by Wharnex security/context policy")
 	}
