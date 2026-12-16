@@ -3062,7 +3062,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
           )),
           completed: (activeChatOwnsSession && session.state === 'answered') || allAttentionItems.some(item => item.chatId === activeChatId && item.kind === 'task-completed'),
           cli: isCliEngine(activeEngine) ? { chatId: activeChatId, engine: activeEngine, accountId: activeChat?.cliAccount, paused: Boolean(activeChat?.cliHold) } : undefined,
-        }}
+  }
   return <main className={workbenchPresentation(workbench.focusMode, workbench.zenMode, Boolean(embeddedProject))}>
     {embeddedProject && <ProjectActivityReporter projectPath={embeddedProject} source={assistantActivitySource}/>}
     <WorkbenchCommandCenter zenMode={workbench.zenMode} onZen={() => workbench.setZenMode((value) => !value)} session={session} onMode={showWorkbenchMode} onTool={(drawer) => { if (drawer) showWorkbenchTool(drawer, railLayout.right.includes(drawer as WorkspaceTool) || railLayout.pinned.right.includes(drawer as WorkspaceTool) ? 'right' : 'left') }} onOpenFile={openFileFromChat} onSettings={() => setProjectSettingsOpen(true)} onTerminal={workbench.toggleTerminal} onFocus={() => workbench.setFocusMode((focus) => !focus)} onRestore={workbench.restoreLayout}/>
