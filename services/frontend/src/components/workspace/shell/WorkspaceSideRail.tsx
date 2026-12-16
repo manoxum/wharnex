@@ -1,4 +1,5 @@
 import { useNativeDockerAvailable } from '../../../lib/desktop/native-runtime'
+import { gitUnsentCount } from '../../../lib/git/workflow/gitProjectOverview'
 import { ExplorerVisibilityOptions } from '../../agent/explorer/visibility'
 import { isPrimaryDeskTool } from '../desk'
 import { Suspense, useEffect, useMemo, useState } from 'react'
@@ -76,11 +77,15 @@ ${drawer}`
   useEffect(() => {
     if (!tools.includes('git') && !pinnedTools.includes('git') && drawer !== 'git') return
     let cancelled = false
-    void (async () => {
-      try { const overview = await api.gitOverview(session.id); if (!cancelled) setPendingCommitCount(overview.pending.length) }
+    const load = async () => {
+      if (document.hidden) return
+      try { const overview = await api.gitOverview(session.id); if (!cancelled) setPendingCommitCount(gitUnsentCount(overview)) }
       catch { if (!cancelled) setPendingCommitCount(0) }
-    })()
-    return () => { cancelled = true }
+    }
+    void load()
+    // Edits made in terminals or editors do not change the session, so refresh on a slow cadence.
+    const timer = window.setInterval(() => void load(), 30_000)
+    return () => { cancelled = true; window.clearInterval(timer) }
   }, [session.id, session.last_host_applied_at, drawer, pinnedTools, tools])
 
   useEffect(() => {

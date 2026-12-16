@@ -7,7 +7,8 @@ import { ProjectTrigger } from '../projects/ProjectTrigger'
 import { WorkspaceSwitcher } from '../projects'
 
 type ProjectWindow = { windowId: string; projectPath: string; focused: boolean }
-export function DesktopProjectPicker({ projects, recent, activeProject, composerTypingProject, busy, onActivate, onUnbind, onOpen, onLink, onForget, onBrowse, onBrowseLink, onNewWindow }: {
+export function DesktopProjectPicker({ activity, projects, recent, activeProject, composerTypingProject, busy, onActivate, onUnbind, onOpen, onLink, onForget, onBrowse, onBrowseLink, onNewWindow }: {
+  activity?: Record<string, { working?: boolean; terminals?: number }>
   projects: string[]; recent: string[]; activeProject: string; composerTypingProject?: string; busy: boolean
   onActivate: (path: string) => void; onUnbind: (path: string) => void; onOpen?: (path: string) => void; onLink?: (path: string) => void
   onForget?: (path: string) => void; onBrowse?: () => void; onBrowseLink?: () => void; onNewWindow: () => void
@@ -41,7 +42,7 @@ export function DesktopProjectPicker({ projects, recent, activeProject, composer
   }
   return <>
     <ProjectTrigger path={activeProject} typing={Boolean(activeProject && activeProject === composerTypingProject)} open={open} busy={busy} triggerRef={trigger} onClick={() => void toggle()}/>
-    {open && <WorkspaceSwitcher projects={projects} recent={recent} activeProject={activeProject} otherWindows={windows.items.filter(item => item.windowId !== windows.currentWindowId)} busy={busy} anchor={anchor} panelRef={panel}
+    {open && <WorkspaceSwitcher activity={activity} projects={projects} recent={recent} activeProject={activeProject} otherWindows={windows.items.filter(item => item.windowId !== windows.currentWindowId)} busy={busy} anchor={anchor} panelRef={panel}
       onActivate={onActivate} onUnbind={onUnbind} onFocus={item => void focus(item)} onOpen={onOpen} onLink={onLink} onForget={onForget} onClose={close}
       footer={<div className="grid grid-cols-2 gap-1.5 [&_button]:!min-h-7 [&_button]:!py-1"><Button tone="primary" icon="folder" disabled={busy} onClick={() => { close(); onBrowse?.() }}>Open folder</Button><Button icon="link" disabled={busy} onClick={() => { close(); onBrowseLink?.() }}>Link folder</Button><Button className="col-span-2" icon="plus" onClick={() => { close(); onNewWindow() }}>New / clone project</Button></div>}/>}
   </>

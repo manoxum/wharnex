@@ -38,6 +38,7 @@ fi
 (( ${SAVEHIST:-0} > 0 )) || SAVEHIST=10000
 (( ${HISTSIZE:-0} >= SAVEHIST )) || HISTSIZE=$SAVEHIST
 setopt APPEND_HISTORY INC_APPEND_HISTORY HIST_IGNORE_SPACE
+unsetopt SHARE_HISTORY
 ` + internalHistoryFilter + `
 
 if [[ -z ${__WHARNEX_HISTORY_WIDGETS_READY:-} ]]; then

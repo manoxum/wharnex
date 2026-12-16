@@ -843,6 +843,9 @@ menus, notifications or runtime actions. Recent projects, create and clone are
 mutually exclusive content views in the same bounded area. Long lists and forms
 scroll internally. Theme and global settings remain accessible at the bottom.
 Startup and closing the last project in a workspace use this same chooser.
+Startup reopens each saved workspace with its placement and project bindings;
+stale chooser ids are never restored, and at most one chooser is open at a time:
+empty workspaces that fall back to the chooser share the existing one.
 When a workspace opens a different project, the confirmation offers replacing
 the current window, keeping it open beside the new window, or canceling. A new
 workspace shows its own loading canvas while project bindings are restored.

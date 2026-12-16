@@ -96,3 +96,11 @@ test('closing a maximized workspace preserves its placement across chooser creat
   assert.equal(layout.loadWindowPlacement(chooser.id, true).restoringWorkspace, undefined)
   assert.deepEqual(layout.loadWindowPlacement('another-workspace'), { x: 40, y: 50, width: 1350, height: 810, maximized: true })
 })
+
+test('startup layout skips stale chooser ids so only saved workspaces reopen', async (t) => {
+  const dir = await mkdtemp(path.join(tmpdir(), 'whx-layout-'))
+  t.after(() => rm(dir, { recursive: true, force: true }))
+  await writeFile(path.join(dir, 'wharness-window-layout.json'), JSON.stringify({ version: 3, windows: ['chooser-a', 'ws-1', 'chooser-b', 'ws-2'], bounds: { 'ws-1': { width: 1200, height: 800 }, 'ws-2': { width: 1200, height: 800 } } }))
+  const layout = createDesktopWindowLayout({ userDataPath: () => dir, windows: new Map(), displays: () => [] })
+  assert.deepEqual(layout.loadWindowLayout(), ['ws-1', 'ws-2'])
+})

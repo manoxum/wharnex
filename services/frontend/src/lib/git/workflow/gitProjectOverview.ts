@@ -51,3 +51,12 @@ export function repositoryOutgoing(entry: GitRepositoryOverviewEntry): number {
   const branch = currentBranch(overview)
   return branch?.has_upstream && !branch.gone ? branch.ahead : overview.commits.filter((commit) => !commit.pushed).length
 }
+
+/** Changes still to commit plus commits still to push, for the Git rail badge. */
+export function gitUnsentCount(overview?: GitOverview): number {
+  if (!overview) return 0
+  const working = overview.working.files.filter((file) => file.kind !== 'submodule' && file.kind !== 'embedded_repository').length
+  const branch = currentBranch(overview)
+  const outgoing = branch?.has_upstream && !branch.gone ? branch.ahead : overview.commits.filter((commit) => !commit.pushed).length
+  return working + overview.pending.length + outgoing
+}

@@ -1,6 +1,8 @@
 # KaxaFirme (KXF): native targets and service inventory / targets nativos e inventário
 project: wharnex
 bin:
+  # Logo PNG embutido nos binários e nos instaladores (kxf bin).
+  icon: docs/brand/wharnex-icon-512.png
   product: wharnex
   release:
     repository: project
@@ -70,6 +72,7 @@ bin:
         mode: service
         flexible: true
     desk-launcher:
+      gui: true
       dir: desk/launcher
       main: .
       platforms:

@@ -6,7 +6,8 @@ export function restoreDesktopWindowsAtStartup({
   const layout = loadWindowLayout()
   const restartIntent = consumeRestartIntent()
   const recovery = restartIntent ? undefined : consumeDesktopRecoverySession()
-  const restartLaunch = restartIntent ? { restorePlacement: true } : undefined
+  // Saved workspaces reopen as workspaces and restore their own project bindings.
+  const restartLaunch = { restorePlacement: true }
   if (restartIntent?.scope === 'current' && layout.includes(restartIntent.currentWindowId)) {
     // Restore the requesting window first, then the sibling topology.
     createWindow(restartIntent.currentWindowId, false, restartLaunch)

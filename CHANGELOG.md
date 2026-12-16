@@ -1,17 +1,15 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Chat 9dfc5b12-4811-4d45-ae31-a1406e6918f8 (2026-12-16)
+
+- fix(desktop): startup reopens saved workspaces with their projects instead of one project chooser per previous window; stale chooser ids are skipped and at most one chooser is open at a time.
+- feat(frontend): side assistant offers an icon-only Composer/Terminal switch; the Host terminal starts on first selection and is retained.
+- feat(frontend): Git rail badge counts files to commit plus commits to push, refreshed every 30s.
+- feat(frontend): project switcher shows open, chat-working and terminal-running dots per project.
+
+
 ### Chat c3e1c6f6-92bb-49e7-9b2c-dda412d82d5e (2026-12-14)
 
 - O composer passa a permitir copiar o rascunho completo para outro chat, preservando texto, diretivas, regras e anexos. Ao colar, ajusta os nomes dos anexos à numeração do destino, evita colisões e mantém as referências a apontar para os ficheiros copiados.
-
-
-### Chat 1df8667b-8715-4fea-bf85-f0337538b919 (2026-12-14)
-
-_(reserved — no entries yet)_
-
-
-### Chat 3340abde-0aa2-4081-ac18-9fb6fe435170 (2026-12-12)
-
-_(reserved — no entries yet)_
 
 
 ### Chat 924c22df-5c15-4411-994f-d9bf16737dbd (2026-12-11)

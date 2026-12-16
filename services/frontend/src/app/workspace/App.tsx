@@ -23,6 +23,7 @@ import { DeferredEditorWorkspace } from '../../components/editor'
 import { AttentionPopover, ErrorToast } from '../../components/attention'
 import { ProjectSettings } from '../../components/project'
 import { Icon } from '../../components/presentation'
+import { ProjectActivityReporter, type AssistantActivitySource } from '../../components/presentation/workbench/assistant'
 import { clearActiveWorkspace, deriveChatTitle, plannerChatTitle, loadActiveWorkspace, loadArchivedWorkspaceChats, loadSavedWorkspaceChats, loadChat, loadLegacyChat, loadAutomationMode, loadEffortLevel, loadRecentWorkspaces, loadWorkspaceChats, loadPendingProjectLaunch, loadPendingProjectPrompt, newWorkspaceChat, rememberRecent, reorderWorkspaceChats, restoreArchivedChat as restoreStoredChat, restoreSavedChat as restoreStoredSavedChat, saveActiveWorkspace, saveComposerDraft, saveComposerFileDraft, BOOTSTRAP_PROMPT_PREFIX, clearPendingProjectLaunch, clearPendingProjectPrompt, durableWorkspaceChat, saveAutomationMode, saveChat, saveEffortLevel, saveExecutionMode, saveWorkspaceChats, type ChatNaming, type WorkspaceChat, attachmentPromptSuffix, encodeChatAttachments, canonicalizeDirectives, projectFileReferenceSuffix, requiresProjectContextTransport, promptDeliveryFailureKind, type PromptDeliveryFailureKind, mergeDurableChatItems, activeChatBusy, contextIncrementMeta, contextIncrementNotice } from '../../lib/chat'
 import { chatgptConversationURL, desktopBridge, isDesktop, sameChatGPTConversation, confirmDialog, subscribeHeaderPopover, buildDesktopTrayProjectState, dispatchDesktopTrayProjectAction } from '../../lib/desktop'
 import { confirmGitPublication, conflictAutoDispatchable, gitConflictChatTitle } from '../../lib/git'
@@ -3054,7 +3055,16 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     onRunInTerminal: runInTerminal,
   } satisfies Partial<ComponentProps<typeof WorkspaceSideRail>>
 
+  const assistantActivitySource: AssistantActivitySource = {
+          working: activeBusy || (activeChatOwnsSession && (
+            Boolean(session.planner_in_flight) || (activeEngine === 'whx' && session.state === 'awaiting_plan' &&
+              preparedDrafts[activeChatId] === undefined && !failedPromptDeliveries[activeChatId])
+          )),
+          completed: (activeChatOwnsSession && session.state === 'answered') || allAttentionItems.some(item => item.chatId === activeChatId && item.kind === 'task-completed'),
+          cli: isCliEngine(activeEngine) ? { chatId: activeChatId, engine: activeEngine, accountId: activeChat?.cliAccount, paused: Boolean(activeChat?.cliHold) } : undefined,
+  }
   return <main className={workbenchPresentation(workbench.focusMode, workbench.zenMode, Boolean(embeddedProject))}>
+    {embeddedProject && <ProjectActivityReporter projectPath={embeddedProject} source={assistantActivitySource}/>}
     <WorkbenchCommandCenter zenMode={workbench.zenMode} onZen={() => workbench.setZenMode((value) => !value)} session={session} onMode={showWorkbenchMode} onTool={(drawer) => { if (drawer) showWorkbenchTool(drawer, railLayout.right.includes(drawer as WorkspaceTool) || railLayout.pinned.right.includes(drawer as WorkspaceTool) ? 'right' : 'left') }} onOpenFile={openFileFromChat} onSettings={() => setProjectSettingsOpen(true)} onTerminal={workbench.toggleTerminal} onFocus={() => workbench.setFocusMode((focus) => !focus)} onRestore={workbench.restoreLayout}/>
     {!embeddedProject && <WorkspaceTopbar recent={recent} onOpenProject={focusProject} config={config} session={session} mode={mode} executionMode={executionMode} automationMode={automationMode} attention={attentionSummary} restartPending={restartPending} restartBlocked={requestChainActive(session)} busy={busy} onMode={showWorkbenchMode} onAttention={() => setAttentionPreviewOpen((open) => !open)} onRestartPending={() => void openRestartConfirmation(activeChatId)} onSettings={() => setProjectSettingsOpen(true)} onClose={closeWorkspace} onSession={setSession} />}
     {attentionPreviewOpen && <AttentionPopover
@@ -3080,14 +3090,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     <ErrorToast open={Boolean(error)} message={error} onDismiss={() => setError(undefined)} onShowInChat={errorChatRef?.message === error ? () => void showErrorInChat() : undefined} />
     <div className={`workspace-body ${sideDrawer || rightDrawer ? 'drawer-open' : ''}`} style={{ ['--terminal-height' as string]: terminalOpen ? `${terminalHeight}px` : '0px' } as React.CSSProperties}>
       <WorkbenchDesk mode={mode} primaryDestination={primaryDestination} taskCanvas={taskCanvas} toolsVisible={!workbench.focusMode && !workbench.zenMode} assistant={assistant.visible} activeTool={assistant.tool} allowAssistant={assistant.allowed}
-        assistantActivity={{
-          working: activeBusy || (activeChatOwnsSession && (
-            Boolean(session.planner_in_flight) || (activeEngine === 'whx' && session.state === 'awaiting_plan' &&
-              preparedDrafts[activeChatId] === undefined && !failedPromptDeliveries[activeChatId])
-          )),
-          completed: (activeChatOwnsSession && session.state === 'answered') || allAttentionItems.some(item => item.chatId === activeChatId && item.kind === 'task-completed'),
-          cli: isCliEngine(activeEngine) ? { chatId: activeChatId, engine: activeEngine, accountId: activeChat?.cliAccount, paused: Boolean(activeChat?.cliHold) } : undefined,
-        }}
+        assistantActivity={assistantActivitySource}
         onToggleAssistant={assistant.toggle}
         left={<WorkspaceSideRail
         session={session}

@@ -54,14 +54,24 @@ __wharnex_flush_history_delta() {
 	: > "$WHARNEX_SESSION_HISTFILE"
 }
 
+# Each terminal inherits the project history once, at its first prompt, and
+# from then on only appends its own commands: concurrent terminals never pull
+# each other's new lines until they are closed and a new one is opened.
+__wharnex_history_loaded=
 __wharnex_project_history() {
 	[ -n "$WHARNEX_PROJECT_HISTFILE" ] || return 0
 	HISTFILE="$WHARNEX_PROJECT_HISTFILE"
+	if [[ -z $__wharnex_history_loaded ]]; then
+		__wharnex_history_loaded=1
+		history -c
+		__wharnex_history_filtered "$WHARNEX_PROJECT_HISTFILE" > "$WHARNEX_SESSION_HISTFILE"
+		history -r "$WHARNEX_SESSION_HISTFILE"
+		: > "$WHARNEX_SESSION_HISTFILE"
+		history -a "$WHARNEX_SESSION_HISTFILE"
+		: > "$WHARNEX_SESSION_HISTFILE"
+		return 0
+	fi
 	__wharnex_flush_history_delta
-	history -c
-	__wharnex_history_filtered "$WHARNEX_PROJECT_HISTFILE" > "$WHARNEX_SESSION_HISTFILE"
-	history -r "$WHARNEX_SESSION_HISTFILE"
-	: > "$WHARNEX_SESSION_HISTFILE"
 }
 
 __wharnex_history_collect_file() {

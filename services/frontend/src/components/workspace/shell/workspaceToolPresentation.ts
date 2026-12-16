@@ -21,7 +21,7 @@ export function workspaceToolMeta(tool: WorkspaceTool, context: MetaContext): Wo
   if (tool === 'project') return { label: uiText("Explorador do projeto"), title: uiText("Explorador do projeto"), icon: 'code', drawer: 'project' }
   if (tool === 'library') return { label: uiText("Biblioteca de ficheiros"), title: uiText("Biblioteca de ficheiros"), icon: 'layers', drawer: 'library' }
   if (tool === 'knowledge') return { label: uiText("Conhecimento do projeto"), title: uiText("Conhecimento adquirido"), icon: 'knowledge', drawer: 'knowledge' }
-  if (tool === 'git') return { label: uiText("Git do projeto"), title: uiText("Git do projeto"), icon: 'git', drawer: 'git', badge: context.pendingCommitCount }
+  if (tool === 'git') return { label: uiText("Git do projeto"), title: context.pendingCommitCount ? `${uiText("Git do projeto")} · ${context.pendingCommitCount} ${uiText("por commitar ou enviar")}` : uiText("Git do projeto"), icon: 'git', drawer: 'git', badge: context.pendingCommitCount }
   if (tool === 'agents') return { label: uiText("Gestão de agentes"), title: uiText("Supervisor e Workers"), icon: 'agent', drawer: 'agents' }
   if (tool === 'cli-accounts') return { label: uiText('Contas CLI'), title: uiText("Contas Codex e Claude Code · consumo e limites"), icon: 'accounts', drawer: 'cli-accounts' }
   if (tool === 'tasks') return { label: uiText("Tarefas do projeto"), title: uiText("Chats, workers, traduções, orquestração e execuções"), icon: 'task-check', drawer: 'tasks' }
