@@ -34,7 +34,7 @@ function fixture() {
     isProjectDirectory: (path) => path !== '/work/missing',
     schedule: (callback) => scheduled.push(callback),
   })
-  return { ...flow, current, windows, events, loaded, failed, scheduled }
+  return { ...flow, current, windows, events, loaded, failed, scheduled, makeWindow }
 }
 
 test('replacing waits for the destination load after claiming its project', async () => {
@@ -98,4 +98,15 @@ test('a missing project cannot replace the current workspace', async () => {
   await assert.rejects(f.open(f.current, { projectPath: '/work/missing', replaceCurrent: true }), /pasta do projeto/)
   assert.deepEqual(f.events, [])
   assert.equal(f.windows.has('current'), true)
+})
+test('empty workspaces asking for a chooser share the one already open', async () => {
+  const { open, events, windows, makeWindow } = fixture()
+  windows.delete('current')
+  const emptyA = makeWindow('empty-a', {})
+  const emptyB = makeWindow('empty-b', {})
+  const first = await open(emptyA, {})
+  const second = await open(emptyB, {})
+  assert.equal(first.windowId, 'chooser')
+  assert.equal(second.windowId, 'chooser')
+  assert.equal(events.filter(([kind]) => kind === 'create').length, 1)
 })

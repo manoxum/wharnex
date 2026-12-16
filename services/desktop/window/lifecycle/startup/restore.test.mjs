@@ -37,3 +37,13 @@ test('current-window restart recreates requester before siblings', () => {
     ['schedule', 900], ['create', 'primary', false, { restorePlacement: true }], ['persist', undefined],
   ])
 })
+
+test('plain startup reopens saved workspaces with their placement, not as choosers', () => {
+  const { events, dependencies } = fixture()
+  restoreDesktopWindowsAtStartup(dependencies)
+  assert.deepEqual(events, [
+    ['create', 'primary', false, { restorePlacement: true }],
+    ['create', 'secondary', false, { restorePlacement: true }],
+    ['persist', undefined],
+  ])
+})

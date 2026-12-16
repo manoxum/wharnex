@@ -85,7 +85,13 @@ export function createDesktopWindowLayout({ userDataPath, windows, displays }) {
     }, 180)
   }
 
-  function loadWindowLayout() { return readState().windows }
+  // Only saved workspaces are restored: a chooser never has a saved placement,
+  // so stale chooser ids cannot reopen one chooser per previous window.
+  function loadWindowLayout() {
+    const state = readState()
+    const workspaces = state.windows.filter((id) => state.bounds[id])
+    return workspaces.length ? workspaces : state.windows.slice(0, 1)
+  }
 
   function loadWindowPlacement(id, restorePlacement = false) {
     const state = readState()

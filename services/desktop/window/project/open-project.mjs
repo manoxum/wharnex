@@ -22,6 +22,12 @@ export function createProjectWindowOpening({
     const source = projectWindowToReplace(current)
 
     if (!requestedProject) {
+      // One chooser at a time: empty workspaces restored together share it.
+      const openChooser = !source && [...desktopWindows.values()].find(state => state.projectHome && !state.window.isDestroyed())
+      if (openChooser) {
+        show(openChooser)
+        return { ok: true, windowId: openChooser.id }
+      }
       const chooser = createWindow(undefined, true, { projectOpener: source })
       show(chooser)
       return { ok: true, windowId: chooser.id }
