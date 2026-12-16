@@ -1,4 +1,9 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Chat 9dfc5b12-4811-4d45-ae31-a1406e6918f8 (2026-12-16)
+
+_(reserved — no entries yet)_
+
+
 ### Chat c3e1c6f6-92bb-49e7-9b2c-dda412d82d5e (2026-12-14)
 
 - O composer passa a permitir copiar o rascunho completo para outro chat, preservando texto, diretivas, regras e anexos. Ao colar, ajusta os nomes dos anexos à numeração do destino, evita colisões e mantém as referências a apontar para os ficheiros copiados.
