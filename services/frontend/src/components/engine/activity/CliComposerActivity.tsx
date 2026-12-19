@@ -25,7 +25,7 @@ export function CliComposerActivity({ chatId, sessionId, engine, account, cliSes
         content: <CliPauseControl hold={scopedHold} working={working} onPause={onPause} onResume={onResume}/>,
       }] : []),
       { id: 'questions', label: 'Perguntas da CLI', content: <ComposerQuestionControl chatId={chatId}/> },
-      { id: 'tasks', label: 'Tarefas da CLI', content: <CliTaskControl scope={{ chatId, engine, accountId: account }}/> },
+      { id: 'tasks', label: 'Tarefas da CLI', content: <CliTaskControl scope={{ chatId, engine, accountId: account }} sessionId={cliSessionId}/> },
       { id: 'subagents', label: 'Subagentes', content: <SubagentControl key={`${chatId}:${engine}:${account || 'default'}:${cliSessionId || ''}`} engine={engine} accountId={account} sessionId={cliSessionId}/> },
       ...(queue ? [{ id: 'queue', label: 'Fila de espera', content: queue }] : []),
     ]}/>
