@@ -4,6 +4,10 @@ export const CLI_WORK_INSTRUCTIONS = 'Wharnex work tracking: before executing a 
 export function cliWorkFlags(engine: CliEngine) {
   return engine === 'codex' ? `-c ${quote(`developer_instructions=${JSON.stringify(CLI_WORK_INSTRUCTIONS)}`)}` : `--append-system-prompt ${quote(CLI_WORK_INSTRUCTIONS)}`
 }
-export function cliWorkPrompt(message: string, fresh: boolean, registryPath?: string) {
-  return `${message}\n\n<wharnex-work-tracking>\n${CLI_WORK_INSTRUCTIONS}\n${registryPath ? `Task registry: ${JSON.stringify(registryPath)}. Read it first and update it before starting work and after each task transition.\n` : ''}Cycle: ${fresh ? 'previous work completed; clear the old task list before starting this request' : 'continue the current task list; add this request and preserve unfinished tasks'}.\n</wharnex-work-tracking>`
+export type CliWorkRegistryRef = { filePath: string; cycleId: string }
+/** The registry file is new each cycle: naming its cycle_id stops a CLI from carrying one over from an earlier registry. */
+const registryLine = ({ filePath, cycleId }: CliWorkRegistryRef) =>
+  `Task registry: ${JSON.stringify(filePath)} (cycle_id ${JSON.stringify(cycleId)}). Read this file before writing it, keep that exact cycle_id, never copy ids from an earlier registry file, and update it before starting work and after each task transition.\n`
+export function cliWorkPrompt(message: string, fresh: boolean, registry?: CliWorkRegistryRef) {
+  return `${message}\n\n<wharnex-work-tracking>\n${CLI_WORK_INSTRUCTIONS}\n${registry ? registryLine(registry) : ''}Cycle: ${fresh ? 'previous work completed; clear the old task list before starting this request' : 'continue the current task list; add this request and preserve unfinished tasks'}.\n</wharnex-work-tracking>`
 }

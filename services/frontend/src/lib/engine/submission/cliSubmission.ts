@@ -1,4 +1,4 @@
-import { beginCliWorkRequest, cliWorkPrompt, prepareCliWorkSubmission, ensureCliRegistry } from '../work'
+import { beginCliWorkRequest, cliWorkPrompt, prepareCliWorkSubmission, ensureCliRegistry, type CliWorkRegistryRef } from '../work'
 import type { ChatAttachmentInfo, ChatItem, Session } from '../../../types'
 import { encodeChatAttachments } from '../../chat/attachments'
 import type { WorkspaceChat } from '../../chat'
@@ -65,13 +65,13 @@ export async function submitCliComposerMessage(input: Submission) {
   let sent = false
   let dispatchStarted = false
   let tracking: ReturnType<typeof beginCliWorkRequest> | undefined
-  let registryPath: string | undefined
+  let registry: CliWorkRegistryRef | undefined
   try {
     const scope = { chatId: input.chat.id, engine: input.chat.engine, accountId: input.chat.cliAccount }
     // Directive lookups and work-tracking preparation are independent reads; run them together.
     const preparation = input.trackWork ? (async () => {
       tracking = await prepareCliWorkSubmission(scope, input.session.id, input.chat.cliSessionId)
-      registryPath = (await ensureCliRegistry(scope, input.session.project_path, input.saveAttachment)).filePath
+      registry = await ensureCliRegistry(scope, input.session.project_path, input.saveAttachment)
     })() : Promise.resolve()
     const [known, tasks] = await Promise.all([
       input.knownProjects().catch(() => []),
@@ -90,7 +90,7 @@ export async function submitCliComposerMessage(input: Submission) {
     })
     const projectPaths = input.projectFiles.map((file) => `${input.session.project_path.replace(/\/$/, '')}/${file}`)
     dispatchStarted = true
-    sent = await sendCliAttachmentPrompt((data) => input.writeTerminal(terminalId, data), tracking ? cliWorkPrompt(text, tracking.fresh, registryPath) : text, projectPaths, attachments, input.chat.engine, input.observe?.(input.chat.id))
+    sent = await sendCliAttachmentPrompt((data) => input.writeTerminal(terminalId, data), tracking ? cliWorkPrompt(text, tracking.fresh, registry) : text, projectPaths, attachments, input.chat.engine, input.observe?.(input.chat.id))
     if (!sent) tracking?.rollback()
   } catch (failure) {
     tracking?.rollback()
