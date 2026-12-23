@@ -1,4 +1,9 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Chat a2857be2-e971-4e43-bcb2-94d59b8806f8 (2026-12-23)
+
+_(reserved — no entries yet)_
+
+
 ### Chat 9dfc5b12-4811-4d45-ae31-a1406e6918f8 (2026-12-16)
 
 - fix(desktop): startup reopens saved workspaces with their projects instead of one project chooser per previous window; stale chooser ids are skipped and at most one chooser is open at a time.
