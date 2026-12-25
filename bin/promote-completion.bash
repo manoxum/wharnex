@@ -48,6 +48,8 @@ _promote_auth_users() {
         # expand it as a filesystem glob. promote resolves it to project
         # profiles only.
         printf '%s\n' '*'
+        [ -d .kaxf ] && find .kaxf -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%f\n' 2>/dev/null
+        [ -d "${HOME}/.kaxf" ] && find "${HOME}/.kaxf" -mindepth 1 -maxdepth 1 -type d ! -name '.*' -printf '%f\n' 2>/dev/null
         [ -d .promote ] && find .promote -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null
         [ -d "${HOME}/.promote" ] && find "${HOME}/.promote" -mindepth 1 -maxdepth 1 -type d -printf '%f\n' 2>/dev/null
     } | awk 'NF && !seen[$0]++'

@@ -40,7 +40,7 @@ Create Docker authentication for a user
 Usage: bin/promote auth create <username>
 
 Description:
-  Creates a Docker authentication configuration in ~/.promote/<username>
+  Creates a Docker authentication configuration in ~/.kaxf/<username>
   This allows managing multiple Docker Hub accounts for different projects.
 
 Arguments:
@@ -62,7 +62,7 @@ EOF
     fi
 
     # Create promote config directory
-    local config_dir="$HOME/.promote"
+    local config_dir="$HOME/.kaxf"
     local user_config="$config_dir/$username"
 
     mkdir -p "$config_dir"
@@ -91,41 +91,116 @@ EOF
     fi
 }
 
+# Seconds since the epoch when the credentials of a profile were written (0: none).
+_profile_time() {
+    local time
+    time=$(stat -c %Y "$1/config.json" 2>/dev/null || stat -f %m "$1/config.json" 2>/dev/null) || time=0
+    printf '%s' "${time:-0}"
+}
+
+# Move .promote (the old name) to .kaxf inside $1. When both exist they are merged: of a profile in both, the most
+# recent stays and the other is kept in .kaxf/.old. Same rules as kxf (cli/internal/promote/credentials.go).
+_move_credentials() {
+    local from="$1/.promote" to="$1/.kaxf" src name loser kept n
+    if [ ! -e "$to" ]; then
+        mv "$from" "$to" || return 1
+    else
+        for src in "$from"/* "$from"/.[!.]*; do
+            [ -e "$src" ] || continue
+            name=$(basename -- "$src")
+            if [ -e "$to/$name" ]; then
+                loser="$src"
+                [ "$(_profile_time "$src")" -gt "$(_profile_time "$to/$name")" ] && loser="$to/$name"
+                mkdir -p "$to/.old" || return 1
+                kept="$to/.old/$name"
+                n=1
+                while [ -e "$kept" ]; do kept="$to/.old/$name-$n"; n=$((n + 1)); done
+                mv -- "$loser" "$kept" || return 1
+                [ "$loser" = "$src" ] && continue
+            fi
+            mv -- "$src" "$to/$name" || return 1
+        done
+        rmdir "$from" || return 1
+    fi
+    chmod 700 "$to"
+    log_success "Moved Docker credentials from $from to $to"
+}
+
+# Runs before every command. A failure never stops it: the profiles stay in .promote.
+migrate_credentials() {
+    local project_root="${1:-$(pwd)}" tracked=""
+    if [ -d "$HOME/.promote" ]; then
+        _move_credentials "$HOME" || log_warning "Could not move all of $HOME/.promote to $HOME/.kaxf"
+    fi
+    if [ -d "$project_root/.promote" ] && [ "$project_root" != "$HOME" ]; then
+        tracked=$(git -C "$project_root" ls-files -- .promote 2>/dev/null) || tracked=""
+        # The new folder must be ignored before any credential is in it.
+        if ! ensure_project_credentials_ignored "$project_root"; then
+            log_warning "Credentials kept in $project_root/.promote"
+        elif ! _move_credentials "$project_root"; then
+            log_warning "Could not move all of $project_root/.promote to $project_root/.kaxf"
+        elif [ -n "$tracked" ]; then
+            log_warning ".promote was tracked by git: commit its removal and change those passwords or tokens, they stay in the git history"
+        fi
+    fi
+    return 0
+}
+
 # Copy one stored authentication into its isolated project profile.
 # A Docker Hub config has one auth entry per registry, not per username, so
 # merging several accounts into one config.json makes the last one win.
-ensure_project_promote_ignored() {
+# Returns 1, and the credentials must not be written, when git would not ignore them.
+ensure_project_credentials_ignored() {
     local project_root="${1:-$(pwd)}"
     local ignore_file="$project_root/.gitignore"
+    local rule='\n# Docker credentials of kxf (kaxf). Never commit.\n/.kaxf/\n'
+    local probe='.kaxf/account/config.json'
 
     # Keep credentials out of the repository even for projects initialized
     # before promote gained per-account profiles. A repository-local rule is
     # intentional: it protects every clone and does not depend on a developer
     # having a global Git exclude configured.
     mkdir -p "$project_root"
-    if [ ! -f "$ignore_file" ]; then
-        : > "$ignore_file"
+    if ! grep -Eqx '/?\.kaxf/[[:space:]]*' "$ignore_file" 2>/dev/null; then
+        if ! printf "$rule" >> "$ignore_file"; then
+            log_error "Could not protect the credentials in $ignore_file"
+            return 1
+        fi
+        log_success "Added /.kaxf/ to $ignore_file"
     fi
-    if ! grep -Fqx '/.promote/' "$ignore_file" && ! grep -Fqx '.promote/' "$ignore_file"; then
-        printf '\n# Docker credentials copied by bin/promote auth copy. Never commit.\n/.promote/\n' >> "$ignore_file"
-        log_success "Added /.promote/ to $ignore_file"
+    git -C "$project_root" rev-parse --is-inside-work-tree >/dev/null 2>&1 || return 0
+    if [ -n "$(git -C "$project_root" ls-files -- .kaxf)" ]; then
+        log_error "Credentials in $project_root/.kaxf are already tracked by git; .gitignore does not protect them"
+        log_info "Stop tracking them with: git rm -r --cached .kaxf"
+        log_info "If they were ever committed, change the password or token: it stays in the git history"
+        return 1
+    fi
+    if ! git -C "$project_root" check-ignore -q --no-index -- "$probe"; then
+        # A later exception such as !/.kaxf/ cancels the rule: the last match wins.
+        printf "$rule" >> "$ignore_file" || return 1
+        if ! git -C "$project_root" check-ignore -q --no-index -- "$probe"; then
+            log_error "git still does not ignore $project_root/.kaxf; check the project's .gitignore"
+            return 1
+        fi
     fi
 }
 
 copy_auth_to_project_profile() {
     local username="$1"
     local project_root="${2:-$(pwd)}"
-    local user_config="$HOME/.promote/$username"
-    local profile_dir="$project_root/.promote/$username"
+    local user_config="$HOME/.kaxf/$username"
+    local profile_dir="$project_root/.kaxf/$username"
 
     if [ ! -f "$user_config/config.json" ]; then
         log_warning "No stored config.json found for '$username'"
+        log_info "Create it first with: bin/promote auth create $username"
         return 1
     fi
 
-    ensure_project_promote_ignored "$project_root"
+    ensure_project_credentials_ignored "$project_root" || return 1
     mkdir -p "$profile_dir"
-    cp "$user_config/config.json" "$profile_dir/config.json"
+    cp "$user_config/config.json" "$profile_dir/config.json" || return 1
+    chmod 600 "$profile_dir/config.json"
     log_success "Copied authentication for '$username' to $profile_dir"
 }
 
@@ -138,7 +213,7 @@ Copy Docker authentication from users to local project
 Usage: bin/promote auth copy <username> [username...]
 
 Description:
-  Copies Docker authentication from ~/.promote/<username> to the local project.
+  Copies Docker authentication from ~/.kaxf/<username> to the local project.
   This allows using pre-configured Docker Hub accounts in the current project.
 
 Arguments:
@@ -164,14 +239,12 @@ EOF
         log_info "Copying authentication from '$username' to local project..."
         if copy_auth_to_project_profile "$username" "$local_config"; then
             copied_any=true
-        else
-            log_info "Create it first with: bin/promote auth create $username"
         fi
     done
 
     if [ "$copied_any" = true ]; then
         log_success "Authentication setup complete"
-        log_info "Local profiles: $local_config/.promote/<username>/config.json"
+        log_info "Local profiles: $local_config/.kaxf/<username>/config.json"
     else
         log_error "No authentication was copied"
         exit 1
@@ -187,7 +260,7 @@ List available Docker authentications
 Usage: bin/promote auth list
 
 Description:
-  Lists all Docker Hub authentications stored in ~/.promote/
+  Lists all Docker Hub authentications stored in ~/.kaxf/
 
 Examples:
   bin/promote auth list
@@ -195,7 +268,7 @@ EOF
         exit 0
     fi
 
-    local config_dir="$HOME/.promote"
+    local config_dir="$HOME/.kaxf"
 
     if [ ! -d "$config_dir" ]; then
         log_info "No authentications found"
@@ -237,8 +310,8 @@ Description:
   the Docker Hub usernames from the image names. For each unique user:
 
   1. Checks if authentication exists locally (./config.json)
-  2. If not, tries to copy from ~/.promote/<username>
-  3. If not in ~/.promote, prompts to create authentication
+  2. If not, tries to copy from ~/.kaxf/<username>
+  3. If not in ~/.kaxf, prompts to create authentication
   4. Copies the authentication to the local project
 
   This ensures all required Docker Hub accounts are authenticated
@@ -320,7 +393,7 @@ EOF
     log_info "Found ${#docker_users[@]} unique Docker Hub user(s)"
 
     # Process each user
-    local config_dir="$HOME/.promote"
+    local config_dir="$HOME/.kaxf"
     local local_config="$(pwd)"
     local all_setup=true
 
@@ -329,16 +402,16 @@ EOF
         log_step "Processing" "Docker user: $username"
 
         # Check if an isolated profile already exists locally.
-        if [ -f "$local_config/.promote/$username/config.json" ] && [ "$force" = false ]; then
+        if [ -f "$local_config/.kaxf/$username/config.json" ] && [ "$force" = false ]; then
             log_success "Authentication for '$username' already exists locally"
             continue
         fi
 
         local user_config="$config_dir/$username"
 
-        # Check if auth exists in ~/.promote
+        # Check if auth exists in ~/.kaxf
         if [ -d "$user_config" ] && [ -f "$user_config/config.json" ]; then
-            log_info "Found stored authentication for '$username' in ~/.promote"
+            log_info "Found stored authentication for '$username' in ~/.kaxf"
             copy_auth_to_project_profile "$username" "$local_config" || all_setup=false
         else
             # Need to create authentication
@@ -365,7 +438,7 @@ EOF
     echo ""
     if [ "$all_setup" = true ]; then
         log_success "All Docker authentications setup complete"
-        log_info "Local profiles: $local_config/.promote/<username>/config.json"
+        log_info "Local profiles: $local_config/.kaxf/<username>/config.json"
     else
         log_warning "Some authentications failed. Please check the errors above."
         exit 1

@@ -47,10 +47,12 @@ source bin/src/promote-watch.sh
 source bin/src/promote-check.sh
 source bin/src/promote-context.sh
 
+migrate_credentials >&2
+
 # A command can target more than one Docker Hub account.  Run each target in
 # its own process so DOCKERHUB and PROMOTE_DOCKER_CONFIG never leak between
 # accounts.  A literal `*` means every credential profile copied to this
-# repository's .promote/ directory (not the user's global credential store).
+# repository's .kaxf/ directory (not the user's global credential store).
 run_dockerhub_fanout() {
     local command="${1:-}"
     local -a forwarded_args=() requested_accounts=() accounts=()
@@ -128,7 +130,7 @@ run_dockerhub_fanout() {
     done
 
     if [ "${#unique_accounts[@]}" -eq 0 ]; then
-        log_error "--dockerhub '*' found no copied profiles in $(pwd)/.promote"
+        log_error "--dockerhub '*' found no copied profiles in $(pwd)/.kaxf"
         log_info "Copy one first with: bin/promote auth copy <username>"
         exit 1
     fi

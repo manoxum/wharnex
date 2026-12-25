@@ -22,3 +22,6 @@ wharness-bundle-*.zip
 
 # Docker credentials copied by bin/promote auth copy. Never commit.
 /.promote/
+
+# Docker credentials of kxf (kaxf). Never commit.
+/.kaxf/

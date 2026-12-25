@@ -16,11 +16,11 @@ Leia [README.md](README.md) e todos os documentos relevantes em
 ## Segurança
 
 - Nunca imprima, versione ou combine `config.json` do Docker. Cada conta usa
-  o seu próprio diretório `.promote/<conta>/`.
-- Toda criação/cópia de credenciais deve garantir que `/.promote/` está no
+  o seu próprio diretório `.kaxf/<conta>/`.
+- Toda criação/cópia de credenciais deve garantir que `/.kaxf/` está no
   `.gitignore` do projeto consumidor.
 - `--dockerhub '*'` é estritamente local ao projeto: expanda somente perfis
-  já copiados para `./.promote/`, nunca `~/.promote/`.
+  já copiados para `./.kaxf/`, nunca `~/.kaxf/`.
 
 ## Verificação
 

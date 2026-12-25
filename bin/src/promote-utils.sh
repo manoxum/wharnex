@@ -28,8 +28,8 @@ is_valid_dockerhub_account() {
 
 set_dockerhub_override() {
     local dockerhub="${1:-}"
-    local project_auth_config="$(pwd)/.promote/${dockerhub}/config.json"
-    local stored_auth_config="${HOME}/.promote/${dockerhub}/config.json"
+    local project_auth_config="$(pwd)/.kaxf/${dockerhub}/config.json"
+    local stored_auth_config="${HOME}/.kaxf/${dockerhub}/config.json"
     if [ -z "$dockerhub" ] || [[ "$dockerhub" == --* ]]; then
         log_error "--dockerhub requires a Docker Hub account/namespace"
         return 1
@@ -57,16 +57,16 @@ set_dockerhub_override() {
 }
 
 # Return the Docker Hub profiles copied into this repository. Credentials are
-# deliberately never discovered from ~/.promote here: `--dockerhub '*'` is a
+# deliberately never discovered from ~/.kaxf here: `--dockerhub '*'` is a
 # project-scoped operation and must only use profiles the user explicitly
-# copied into .promote/.
+# copied into .kaxf/.
 get_project_dockerhub_profiles() {
     local project_root="${1:-$(pwd)}"
     local profile_dir profile
 
-    [ -d "$project_root/.promote" ] || return 0
+    [ -d "$project_root/.kaxf" ] || return 0
 
-    for profile_dir in "$project_root"/.promote/*; do
+    for profile_dir in "$project_root"/.kaxf/*; do
         [ -d "$profile_dir" ] || continue
         [ -f "$profile_dir/config.json" ] || continue
         profile=$(basename "$profile_dir")

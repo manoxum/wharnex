@@ -6,8 +6,8 @@ uma vez. Cada conta é executada isoladamente, com `DOCKERHUB` e
 autentiquem ou publiquem em nome de outra.
 
 `--dockerhub '*'` expande para todos os perfis com
-`.promote/<conta>/config.json` no projeto atual. O valor deve ser passado
-como `'*'` ou `\*`; ele não consulta `~/.promote/`.
+`.kaxf/<conta>/config.json` no projeto atual. O valor deve ser passado
+como `'*'` ou `\*`; ele não consulta `~/.kaxf/`.
 
 As contas são deduplicadas mantendo a ordem informada (perfis do curinga são
 ordenados por nome). As execuções são seriais para preservar logs claros e

@@ -20,7 +20,7 @@ específica deste submódulo está em [SoT/](SoT/README.md):
 ## Integração num projeto
 
 O projeto consumidor fornece `promote.yml`, os ficheiros Compose, `VERSION` e
-as variáveis de ambiente. Credenciais por conta ficam em `.promote/<conta>/`
+as variáveis de ambiente. Credenciais por conta ficam em `.kaxf/<conta>/`
 após `bin/promote auth copy <conta>`; esta pasta deve estar sempre ignorada
 pelo Git.
 
@@ -32,7 +32,7 @@ bin/promote publish --dockerhub '*'
 ```
 
 O `'*'` deve ser citado ou escapado para impedir a expansão pelo shell e só
-inclui perfis copiados para `.promote/` no projeto atual.
+inclui perfis copiados para `.kaxf/` no projeto atual.
 
 O `bin/promote` só constrói imagens Docker e envia-as para o Docker Hub: os builds
 exportam sempre `BUILD_WITH_TEST=false`, mesmo que o ambiente indique `true`, para que
