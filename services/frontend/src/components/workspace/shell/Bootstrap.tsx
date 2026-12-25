@@ -9,13 +9,12 @@ import { ProjectSettings } from '../../project/settings/ProjectSettings'
 import { BootstrapQuickStart, BootstrapRecentProjects, CreateProject, CloneProject, OpenProject, useFolderPicker, useRecentProjectActions } from './home'
 
 type SetupMode = 'open' | 'create' | 'clone'
-export function Bootstrap({ config, busy, error, recent, restoring, onStart, onCreate, onClone, onBootstrap, onRecentChanged }: {
+export function Bootstrap({ config, busy, error, recent, restoring, onStart, onCreate, onClone, onBootstrap }: {
   config?: AppConfig; busy: boolean; error?: string; recent: string[]; restoring: boolean
   onStart: (path: string) => Promise<void>
   onCreate: (parentPath: string, name: string) => Promise<void>
   onClone: (repositoryURL: string, parentPath: string, directory: string) => Promise<void>
   onBootstrap?: (parentPath: string, name: string, prompt: string, options: BootstrapLaunchOptions) => Promise<void>
-  onRecentChanged?: () => void
 }) {
   const [loaded, setLoaded] = useState(!restoring)
   useEffect(() => { if (!restoring) setLoaded(true) }, [restoring])
@@ -27,7 +26,7 @@ export function Bootstrap({ config, busy, error, recent, restoring, onStart, onC
   const [localError, setLocalError] = useState('')
   const [picking, setPicking] = useState(false)
   const { choose, picker } = useFolderPicker()
-  const history = useRecentProjectActions(recent, onStart, onRecentChanged)
+  const history = useRecentProjectActions(recent, onStart)
   async function browse(open: boolean) {
     setPicking(true); setLocalError('')
     try {

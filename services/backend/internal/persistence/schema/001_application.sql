@@ -12,6 +12,10 @@ CREATE TABLE IF NOT EXISTS harness_known_projects (
     name text NOT NULL DEFAULT '',
     last_seen_at timestamp NOT NULL DEFAULT (now())
 );
+CREATE TABLE IF NOT EXISTS harness_forgotten_projects (
+    project_path text PRIMARY KEY NOT NULL,
+    forgotten_at timestamp NOT NULL DEFAULT (now())
+);
 CREATE TABLE IF NOT EXISTS legacy_session_migrations (
     snapshot_sha256 text PRIMARY KEY NOT NULL,
     source_path text NOT NULL,

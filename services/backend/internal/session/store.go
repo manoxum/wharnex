@@ -10,6 +10,7 @@ import (
 	"sort"
 	"strings"
 	"sync"
+	"time"
 
 	"kernl.local/harness/backend/internal/domain"
 )
@@ -22,6 +23,8 @@ type persistenceEnvelope struct {
 	Version       int                `json:"version"`
 	Sessions      []persistedSession `json:"sessions"`
 	KnownProjects []KnownProject     `json:"known_projects,omitempty"`
+	// ForgottenProjects maps a removed project to when it left the list.
+	ForgottenProjects map[string]time.Time `json:"forgotten_projects,omitempty"`
 }
 
 // persistedSession keeps server-only artifact locations durable without ever
@@ -168,6 +171,8 @@ type Store struct {
 	// knownProjects is the non-Postgres fallback for Desktop-open project
 	// history. Production persists the same rows in harness_known_projects.
 	knownProjects map[string]KnownProject
+	// forgottenProjects is the matching fallback for harness_forgotten_projects.
+	forgottenProjects map[string]time.Time
 }
 
 func NewStore() *Store {
@@ -339,13 +344,16 @@ func (s *Store) Clear() error {
 	original := s.items
 	originalExecutionErrors := s.executionErrors
 	originalKnownProjects := s.knownProjects
+	originalForgottenProjects := s.forgottenProjects
 	s.items = make(map[string]domain.Session)
 	s.executionErrors = make(map[string]domain.ExecutionErrorRecord)
 	s.knownProjects = make(map[string]KnownProject)
+	s.forgottenProjects = nil
 	if err := s.persistLocked(); err != nil {
 		s.items = original
 		s.executionErrors = originalExecutionErrors
 		s.knownProjects = originalKnownProjects
+		s.forgottenProjects = originalForgottenProjects
 		return err
 	}
 	return nil
@@ -390,6 +398,7 @@ func (s *Store) load() error {
 		}
 		s.knownProjectFallback()[project.ProjectPath] = project
 	}
+	s.forgottenProjects = envelope.ForgottenProjects
 	return nil
 }
 
@@ -407,7 +416,7 @@ func (s *Store) persistLocked() error {
 		known = append(known, project)
 	}
 	sort.Slice(known, func(i, j int) bool { return known[i].ProjectPath < known[j].ProjectPath })
-	data, err := json.MarshalIndent(persistenceEnvelope{Version: persistenceVersion, Sessions: items, KnownProjects: known}, "", "  ")
+	data, err := json.MarshalIndent(persistenceEnvelope{Version: persistenceVersion, Sessions: items, KnownProjects: known, ForgottenProjects: s.forgottenProjects}, "", "  ")
 	if err != nil {
 		return fmt.Errorf("encode session state: %w", err)
 	}

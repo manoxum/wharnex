@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, expect, it, vi } from 'vitest'
 import { ShellChrome } from '../ShellChrome'
 import { setLocalePreference } from '../../../../../lib/workspace/localization'
@@ -45,4 +45,19 @@ it('keeps native folder selection and new-project callbacks available without ac
   fireEvent.click(screen.getByRole('button', { name: 'Open folder' })); expect(p.onBrowseOpen).toHaveBeenCalledOnce()
   open(); fireEvent.click(screen.getByRole('button', { name: 'Link folder' })); expect(p.onBrowseLink).toHaveBeenCalledOnce()
   open(); fireEvent.click(screen.getByRole('button', { name: 'New / clone project' })); expect(p.onNewWindow).toHaveBeenCalledOnce()
+})
+
+it('follows projects opened and closed in other windows while the list is on screen', async () => {
+  vi.useFakeTimers()
+  try {
+    let items = [{ windowId: 'other', projectPath: '/tmp/first', focused: false }]
+    window.wharnessDesktop = { windows: { projects: vi.fn(async () => ({ currentWindowId: 'current', items })) } } as unknown as WharnessDesktopBridge
+    render(<ShellChrome {...props()}/>); open()
+    await act(() => vi.advanceTimersByTimeAsync(0))
+    expect(screen.getByRole('button', { name: 'first · Bring window to front · /tmp/first' })).toBeTruthy()
+    items = [{ windowId: 'other', projectPath: '/tmp/second', focused: false }]
+    await act(() => vi.advanceTimersByTimeAsync(1600))
+    expect(screen.queryByRole('button', { name: 'first · Bring window to front · /tmp/first' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'second · Bring window to front · /tmp/second' })).toBeTruthy()
+  } finally { vi.useRealTimers() }
 })

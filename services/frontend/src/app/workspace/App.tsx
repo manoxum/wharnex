@@ -24,9 +24,11 @@ import { AttentionPopover, ErrorToast } from '../../components/attention'
 import { ProjectSettings } from '../../components/project'
 import { Icon } from '../../components/presentation'
 import { ProjectActivityReporter, type AssistantActivitySource } from '../../components/presentation/workbench/assistant'
-import { clearActiveWorkspace, deriveChatTitle, plannerChatTitle, loadActiveWorkspace, loadArchivedWorkspaceChats, loadSavedWorkspaceChats, loadChat, loadLegacyChat, loadAutomationMode, loadEffortLevel, loadRecentWorkspaces, loadWorkspaceChats, loadPendingProjectLaunch, loadPendingProjectPrompt, newWorkspaceChat, rememberRecent, reorderWorkspaceChats, restoreArchivedChat as restoreStoredChat, restoreSavedChat as restoreStoredSavedChat, saveActiveWorkspace, saveComposerDraft, saveComposerFileDraft, BOOTSTRAP_PROMPT_PREFIX, clearPendingProjectLaunch, clearPendingProjectPrompt, durableWorkspaceChat, saveAutomationMode, saveChat, saveEffortLevel, saveExecutionMode, saveWorkspaceChats, type ChatNaming, type WorkspaceChat, attachmentPromptSuffix, encodeChatAttachments, canonicalizeDirectives, projectFileReferenceSuffix, requiresProjectContextTransport, promptDeliveryFailureKind, type PromptDeliveryFailureKind, mergeDurableChatItems, activeChatBusy, contextIncrementMeta, contextIncrementNotice } from '../../lib/chat'
+import { clearActiveWorkspace, deriveChatTitle, plannerChatTitle, loadActiveWorkspace, loadArchivedWorkspaceChats, loadSavedWorkspaceChats, loadChat, loadLegacyChat, loadAutomationMode, loadEffortLevel, loadWorkspaceChats, loadPendingProjectLaunch, loadPendingProjectPrompt, newWorkspaceChat, rememberRecent, reorderWorkspaceChats, restoreArchivedChat as restoreStoredChat, restoreSavedChat as restoreStoredSavedChat, saveActiveWorkspace, saveComposerDraft, saveComposerFileDraft, BOOTSTRAP_PROMPT_PREFIX, clearPendingProjectLaunch, clearPendingProjectPrompt, durableWorkspaceChat, saveAutomationMode, saveChat, saveEffortLevel, saveExecutionMode, saveWorkspaceChats, type ChatNaming, type WorkspaceChat, attachmentPromptSuffix, encodeChatAttachments, canonicalizeDirectives, projectFileReferenceSuffix, requiresProjectContextTransport, promptDeliveryFailureKind, type PromptDeliveryFailureKind, mergeDurableChatItems, activeChatBusy, contextIncrementMeta, contextIncrementNotice } from '../../lib/chat'
 import { chatgptConversationURL, desktopBridge, isDesktop, sameChatGPTConversation, confirmDialog, subscribeHeaderPopover, buildDesktopTrayProjectState, dispatchDesktopTrayProjectAction } from '../../lib/desktop'
 import { confirmGitPublication, conflictAutoDispatchable, gitConflictChatTitle } from '../../lib/git'
+import { useRecentProjects } from '../../lib/project/catalog'
+import { rememberOpenedProject } from '../../lib/project/context/projectHistory'
 import { embeddedProjectInitiallyActive, embeddedProjectPath, persistOperationalEvidence, storedAttachmentFile, withProjectTodoPrePlan, reconcileTunnelConfig } from '../../lib/project'
 import { errorMessage as messageOf, subscribeWorkspaceRailLayout, workspaceSurfaceKey, workspaceSurfaceRequest, workspaceSurfaceTarget as createWorkspaceSurfaceTarget, workspaceSurfaceURL, type WorkspaceSplitDirection, type WorkspaceSurfaceTarget } from '../../lib/workspace'
 import { effortAttemptLimit } from '../agent'
@@ -70,7 +72,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   const [automationMode, setAutomationMode] = useState<AutomationMode>('auto')
   const [effortLevel, setEffortLevel] = useState<EffortLevel>('high')
   const [chatTransportMode, setChatTransportMode] = useState<ChatTransportMode>('scraper')
-  const [recent, setRecent] = useState<string[]>(loadRecentWorkspaces())
+  const [recent, refreshRecent] = useRecentProjects(!embeddedProject)
   const [restoring, setRestoring] = useState(Boolean(activeAtLoad || embeddedProject))
   const [busy, setBusyState] = useState(false)
   const [busyOwnerChatId, setBusyOwnerChatId] = useState('')
@@ -382,7 +384,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
   useEffect(() => {
     if (!session || !activeChatOwnsSession) return
     if (!embeddedProject) saveActiveWorkspace({ sessionId: session.id, projectPath: session.project_path, mode, chatId: activeChatId || undefined, executionMode, automationMode, effortLevel })
-    setRecent(loadRecentWorkspaces())
+    refreshRecent()
   }, [session, activeChatOwnsSession, mode, activeChatId, executionMode, automationMode, effortLevel, embeddedProject])
 
 
@@ -481,7 +483,8 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
       // Opening a project resumes its chat's session; only a project with nothing to resume pays for a new one.
       const { memory: remembered, session: resumed } = await resumeProjectSession(projectPath, surfaceRequest)
       const created = resumed || await api.createSession(projectPath, projectExecutionMode, projectAutomationMode, undefined, projectEffortLevel, pendingLaunch?.reasoningEffort || 'high')
-      rememberRecent(created.project_path); setRecent(loadRecentWorkspaces())
+      rememberRecent(created.project_path); refreshRecent()
+      if (!embeddedProject) void rememberOpenedProject(created.project_path).catch(() => undefined)
       const hydrated = created.project_path === projectPath ? remembered : await hydrateWorkspaceMemory(created.project_path)
       let nextChats = hydrated.active
       let selected = resumableChat(nextChats, surfaceRequest)
@@ -548,7 +551,7 @@ function ProjectApp({ embeddedProject = '' }: { embeddedProject?: string }) {
     }
     sourceRef.current?.close(); sourceRef.current = null
     clearActiveWorkspace(); setSession(undefined); setChats([]); setArchivedChats([]); activeChatIdRef.current = ''; setActiveChatId(''); setProjectSettingsOpen(false)
-    setEvents([]); setManualPrompt(''); setItems([]); setPreparedDrafts({}); setFailedPromptDeliveries({}); setError(undefined); setRecent(loadRecentWorkspaces())
+    setEvents([]); setManualPrompt(''); setItems([]); setPreparedDrafts({}); setFailedPromptDeliveries({}); setError(undefined); refreshRecent()
   }
 
   async function newChat(initialMessage = '') {

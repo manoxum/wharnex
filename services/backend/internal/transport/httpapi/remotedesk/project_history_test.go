@@ -17,11 +17,12 @@ import (
 )
 
 func projectHistoryAPI() *routes {
+	store := session.NewStore()
 	service := app.NewService(
-		session.NewStore(), audit.NewBus(), contextbundle.NewBuilder(1<<20, 1<<20),
+		store, audit.NewBus(), contextbundle.NewBuilder(1<<20, 1<<20),
 		manual.New(), policy.NewEngine(), sandbox.NewLocalRunner(),
 	)
-	return &routes{service: service}
+	return &routes{service: service, store: store}
 }
 
 func TestProjectHistoryRecordsDesktopOpenWithoutSession(t *testing.T) {

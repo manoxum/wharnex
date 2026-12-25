@@ -34,6 +34,10 @@ CREATE TABLE IF NOT EXISTS harness_known_projects (
     name text NOT NULL DEFAULT '',
     last_seen_at timestamptz NOT NULL DEFAULT now()
 );
+CREATE TABLE IF NOT EXISTS harness_forgotten_projects (
+    project_path text PRIMARY KEY,
+    forgotten_at timestamptz NOT NULL DEFAULT now()
+);
 CREATE INDEX IF NOT EXISTS harness_known_projects_seen_idx
     ON harness_known_projects (last_seen_at DESC, project_path);
 CREATE TABLE IF NOT EXISTS legacy_session_migrations (
@@ -412,6 +416,12 @@ func (s *Store) migrateLegacySnapshot(ctx context.Context, path string) error {
 			return fmt.Errorf("import known project %s: %w", projectPath, err)
 		}
 	}
+	for projectPath, forgottenAt := range envelope.ForgottenProjects {
+		if _, err := tx.ExecContext(ctx, `INSERT INTO harness_forgotten_projects (project_path, forgotten_at) VALUES ($1,$2)
+			ON CONFLICT (project_path) DO NOTHING`, projectPath, forgottenAt); err != nil {
+			return fmt.Errorf("import forgotten project %s: %w", projectPath, err)
+		}
+	}
 	if _, err := tx.ExecContext(ctx, `INSERT INTO legacy_session_migrations (snapshot_sha256, source_path, imported_records) VALUES ($1, $2, $3)`, digestText, path, imported); err != nil {
 		return fmt.Errorf("record legacy session migration: %w", err)
 	}
@@ -433,7 +443,7 @@ func (s *Store) postgresDelete(id string) error {
 }
 
 func (s *Store) postgresClear() error {
-	_, err := s.db.Exec(`TRUNCATE harness_tasks, harness_execution_errors, harness_events, harness_sessions, harness_known_projects CASCADE`)
+	_, err := s.db.Exec(`TRUNCATE harness_tasks, harness_execution_errors, harness_events, harness_sessions, harness_known_projects, harness_forgotten_projects CASCADE`)
 	return wrapPostgresError("clear sessions", err)
 }
 

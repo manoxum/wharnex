@@ -32,7 +32,7 @@ export function WorkspaceSwitcher({ activity = {}, projects, recent, activeProje
   function favorite(path: string) { const next = favorites.includes(path) ? favorites.filter((item) => item !== path) : [...favorites, path]; setFavorites(next); try { localStorage.setItem(FAVORITES, JSON.stringify(next)) } catch { /* best effort */ } }
   const matches = (path: string) => path.toLowerCase().includes(query.toLowerCase())
   const windows = new Map(otherWindows.map((item) => [item.projectPath, item]))
-  const known = [...new Set([...projects, ...windows.keys(), ...recent, ...favorites])]
+  const known = [...new Set([...projects, ...windows.keys(), ...recent])]
   const groups = [
     { id: 'favorites', label: uiText("Favoritos"), paths: known.filter((path) => favorites.includes(path)) },
     { id: 'current', label: uiText("Nesta janela"), paths: projects.filter((path) => !favorites.includes(path)) },

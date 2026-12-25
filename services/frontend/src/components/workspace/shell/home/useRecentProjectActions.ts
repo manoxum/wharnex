@@ -1,21 +1,25 @@
 import { useState } from 'react'
+import { forgetProject } from '../../../../lib/project/catalog'
 import { desktopBridge } from '../../../../lib/desktop/bridge/desktop'
 import { confirmDialog, noticeDialog } from '../../../../lib/desktop/bridge/appDialog'
-import { loadProjectLogo, removeRecent, savePendingProjectPrompt, saveProjectLogo } from '../../../../lib/chat/history/workspaceMemory'
+import { loadProjectLogo, savePendingProjectPrompt, saveProjectLogo } from '../../../../lib/chat/history/workspaceMemory'
 
-export function useRecentProjectActions(recent: string[], onStart: (path: string) => Promise<void>, onChanged?: () => void) {
+export function useRecentProjectActions(recent: string[], onStart: (path: string) => Promise<void>) {
   const [, revise] = useState(0)
   async function open(projectPath: string) {
     try { await onStart(projectPath) }
     catch (reason) { await noticeDialog({ title: 'Could not open project', message: message(reason), tone: 'danger' }) }
   }
 
-  function forget(projectPath: string) { removeRecent(projectPath); onChanged?.() }
+  async function forget(projectPath: string) {
+    try { await forgetProject(projectPath) }
+    catch (reason) { await noticeDialog({ title: 'Could not remove project from recents', message: message(reason), tone: 'danger' }) }
+  }
   async function trash(projectPath: string) {
     if (!await confirmDialog({ title: `Delete ${projectName(projectPath)}?`, message: 'Move this project to the system trash and remove it from recent projects.', tone: 'danger', confirmLabel: 'Move to trash' })) return
     const bridge = desktopBridge()
     if (!bridge?.projects.trash) return
-    try { await bridge.projects.trash(projectPath); forget(projectPath); saveProjectLogo(projectPath, '') }
+    try { await bridge.projects.trash(projectPath); await forget(projectPath); saveProjectLogo(projectPath, '') }
     catch (reason) { await noticeDialog({ title: 'Could not delete project', message: message(reason), tone: 'danger' }) }
   }
   async function logo(projectPath: string) {

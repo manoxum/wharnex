@@ -1,4 +1,12 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Lista de projetos em todas as janelas (2026-12-25)
+
+- A lista de projetos passa a ser do backend e atualiza-se sozinha em todas as janelas quando um projeto entra ou sai. Ver `adr/ADR-0108`.
+- Nova API `DELETE /api/projects/history?project_path=…`: retira um projeto da lista sem apagar a pasta nem os chats; voltar a abri-lo repõe-no.
+- Um projeto cuja pasta foi apagada sai da lista automaticamente.
+- O grupo «Outras janelas» acompanha os projetos abertos e fechados enquanto a lista está à vista.
+
+
 ### Chat 260f7d41-7d65-417d-b4fc-451c2d8419a8 (2026-12-25)
 
 _(reserved — no entries yet)_

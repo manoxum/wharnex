@@ -24,6 +24,7 @@ import (
 	"kernl.local/harness/backend/internal/domain"
 	"kernl.local/harness/backend/internal/gitlive"
 	"kernl.local/harness/backend/internal/pairing"
+	"kernl.local/harness/backend/internal/projectcatalog"
 	"kernl.local/harness/backend/internal/projectconfig"
 	"kernl.local/harness/backend/internal/session"
 	"kernl.local/harness/backend/internal/transport/httpapi/automationholds"
@@ -90,7 +91,8 @@ func New(service *app.Service, store *session.Store, bus *audit.Bus, cfg config.
 	mux.HandleFunc("POST /api/tunnel/test", a.testTunnel)
 	mux.HandleFunc("POST /api/tunnel/connections", a.connectTunnelProvider)
 	mux.HandleFunc("DELETE /api/tunnel/connections/{credential_ref}", a.disconnectTunnelProvider)
-	remoteRoutes := remotedesk.New(service, store, pairing.NewStore(filepath.Join(filepath.Dir(cfg.StateFile), "remote-pairing.json")), a.tunnelStatus)
+	catalog := projectcatalog.NewHub(3*time.Second, service.ProjectHistory)
+	remoteRoutes := remotedesk.New(service, store, pairing.NewStore(filepath.Join(filepath.Dir(cfg.StateFile), "remote-pairing.json")), a.tunnelStatus, catalog)
 	remoteRoutes.Register(mux)
 	knowledge.Register(mux, service, store, bus)
 	mux.HandleFunc("GET /api/remote-storage-config", a.remoteStorageConfig)
@@ -233,7 +235,7 @@ func New(service *app.Service, store *session.Store, bus *audit.Bus, cfg config.
 	mux.HandleFunc("POST /api/sessions/{id}/docker/resources/{kind}/{name}/remove", a.dockerResourceRemove)
 	mux.HandleFunc("POST /api/sessions/{id}/terminal/reset", a.resetTerminal)
 	gitapi.Register(mux, service, a.overviews)
-	streams.Register(mux, service, store, bus, cfg, a.gitHub)
+	streams.Register(mux, service, store, bus, cfg, a.gitHub, catalog)
 	a.registerConflictRoutes(mux)
 	a.registerOperationalLogRoutes(mux)
 	return originpolicy.CORS(remoteRoutes.Authenticate(observability.RequestLog(readcache.InvalidateOnMutation(a.overviews, readcache.ConditionalGET(mux)))), originpolicy.AllowedOrigins(cfg.FrontendOrigin))

@@ -1,5 +1,7 @@
 import { afterEach, expect, it, vi } from 'vitest'
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { rememberRecent } from '../../../../../lib/chat/history/workspaceMemory'
+import { useRecentProjects } from '../../../../../lib/project/catalog'
 import { ProjectMenu } from './ProjectMenu'
 afterEach(()=>{localStorage.clear();vi.restoreAllMocks()})
 it('opens a searchable project switcher and activates a recent project',async()=>{
@@ -37,11 +39,17 @@ it('opens the directory picker and switches only after selecting a folder',async
   }finally{delete window.wharnessDesktop}
 })
 
-it('removes a recent project without opening it or touching its files',()=>{
-  const open=vi.fn()
-  render(<ProjectMenu path="/work/current" recent={['/work/old']} busy={false} onOpen={open} onSettings={vi.fn()} onHome={vi.fn()}/>)
-  fireEvent.click(screen.getByRole('button',{name:'Switch project: current'}))
-  fireEvent.click(screen.getByRole('button',{name:'Project actions for old'}))
-  fireEvent.click(screen.getByRole('button',{name:'Remover old dos recentes'}))
-  expect(screen.queryByRole('button',{name:'old · /work/old'})).toBeNull();expect(open).not.toHaveBeenCalled()
+it('removes a recent project everywhere without opening it or touching its files',async()=>{
+  const open=vi.fn(), requested=vi.fn().mockResolvedValue(new Response(null,{status:204}))
+  vi.stubGlobal('fetch',requested);vi.stubGlobal('WebSocket',undefined)
+  try{
+    localStorage.setItem('wharnex.workspace.recents-imported.v1','1');rememberRecent('/work/old')
+    function Menu(){const [recent]=useRecentProjects();return <ProjectMenu path="/work/current" recent={recent} busy={false} onOpen={open} onSettings={vi.fn()} onHome={vi.fn()}/>}
+    render(<Menu/>)
+    fireEvent.click(screen.getByRole('button',{name:'Switch project: current'}))
+    fireEvent.click(screen.getByRole('button',{name:'Project actions for old'}))
+    fireEvent.click(screen.getByRole('button',{name:'Remover old dos recentes'}))
+    await waitFor(()=>expect(requested).toHaveBeenCalledWith(expect.stringContaining('/api/projects/history?project_path=%2Fwork%2Fold'),expect.objectContaining({method:'DELETE'})))
+    expect(screen.queryByRole('button',{name:'old · /work/old'})).toBeNull();expect(open).not.toHaveBeenCalled()
+  }finally{vi.unstubAllGlobals()}
 })

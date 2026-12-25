@@ -9,7 +9,8 @@ import { runningTerminalProcesses } from '../../terminal/runtime/terminalRuntime
 import { desktopBridge } from '../../../lib/desktop/bridge/desktop'
 import { sendToProject, useProjectHeaderOverlays } from './navigation'
 import { desktopWindowScope, loadBoundActiveProject, loadBoundProjects, rememberOpenedProject, saveBoundActiveProject, saveBoundProjects, syncOpenedProjectHistory } from '../../../lib/project/context/projectBindings'
-import { loadActiveWorkspace, loadRecentWorkspaces, rememberRecent, removeRecent, saveAutomationMode, saveEffortLevel, savePendingProjectLaunch, savePendingProjectPrompt, type BootstrapLaunchOptions } from '../../../lib/chat/history/workspaceMemory'
+import { loadActiveWorkspace, rememberRecent, saveAutomationMode, saveEffortLevel, savePendingProjectLaunch, savePendingProjectPrompt, type BootstrapLaunchOptions } from '../../../lib/chat/history/workspaceMemory'
+import { forgetProject, useRecentProjects } from '../../../lib/project/catalog'
 import type { AppConfig, WorkspaceMode } from '../../../types'
 import { Bootstrap } from './Bootstrap'
 import { ErrorToast } from '../../attention/center/ErrorToast'
@@ -34,7 +35,7 @@ export function WorkspaceShell() {
   const [projectWorking, setProjectWorking] = useState<Record<string, boolean>>({})
   const activeProjectRef = useRef(activeProject)
   activeProjectRef.current = activeProject
-  const [recent, setRecent] = useState<string[]>(loadRecentWorkspaces())
+  const [recent, refreshRecent] = useRecentProjects()
   const [busy, setBusy] = useState(true)
   const [initialized, setInitialized] = useState(false)
   const [canReplace, setCanReplace] = useState(false)
@@ -64,7 +65,7 @@ export function WorkspaceShell() {
     setBusy(false); setInitialized(true)
   }, [setActiveProject, windowRole])
   useEffect(() => {
-    let alive = true; void syncOpenedProjectHistory(loadRecentWorkspaces())
+    let alive = true
     void api.config().then(value => { if (alive) setConfig(value) }).catch(reason => { if (alive) setError(messageOf(reason)) })
     async function initialize() {
       const bridge = desktopBridge()
@@ -204,7 +205,7 @@ export function WorkspaceShell() {
       const bridge = desktopBridge()
       if (bridge && !projects.length) {
         if (!await openProjectFromHome(requested, bridge.windows, canReplace ? projectOpening.decide : undefined)) return false
-        rememberRecent(requested); setRecent(loadRecentWorkspaces()); void rememberOpenedProject(requested).catch(() => undefined)
+        rememberRecent(requested); refreshRecent(); void rememberOpenedProject(requested).catch(() => undefined)
         return true
       }
       const lock = bridge ? await bridge.projects.acquire(requested) as ProjectLockResult : { ok: true, path: requested }
@@ -215,7 +216,7 @@ export function WorkspaceShell() {
         throw new Error(`Esta janela já atingiu o limite de ${MAX_BOUND_PROJECTS} projetos vinculados.`)
       }
       if (!projects.includes(canonical)) setProjects((current) => [...current, canonical])
-      rememberRecent(canonical); setRecent(loadRecentWorkspaces()); setActiveProject(canonical); void rememberOpenedProject(canonical).catch(() => undefined)
+      rememberRecent(canonical); refreshRecent(); setActiveProject(canonical); void rememberOpenedProject(canonical).catch(() => undefined)
       return true
     } catch (reason) { setError(messageOf(reason)); return false } finally { setBusy(false) }
   }
@@ -228,13 +229,12 @@ export function WorkspaceShell() {
 
   const projectOpening = useProjectWindowOpening({
     activeProject, onActivate: setActiveProject, onBind: bindProject,
-    onRemember: (path) => { rememberRecent(path); setRecent(loadRecentWorkspaces()) },
+    onRemember: (path) => { rememberRecent(path); refreshRecent() },
     onError: (reason) => setError(messageOf(reason)),
   })
 
   function forgetRecent(projectPath: string) {
-    removeRecent(projectPath)
-    setRecent(loadRecentWorkspaces())
+    void forgetProject(projectPath).catch((reason) => setError(messageOf(reason)))
   }
 
   async function unbindProject(projectPath: string) {
@@ -324,7 +324,7 @@ export function WorkspaceShell() {
     {terminalClose.dialog}
     {projectOpening.dialog}
     {recoveryModal}
-    <Bootstrap config={config} busy={busy} error={error} recent={recent} restoring={busy && !initialized} onStart={async (projectPath) => { await bindProject(projectPath) }} onCreate={async (parentPath, name) => { await createProject(parentPath, name) }} onClone={async (repositoryURL, parentPath, directory) => { await cloneProject(repositoryURL, parentPath, directory) }} onBootstrap={bootstrapProject} onRecentChanged={() => setRecent(loadRecentWorkspaces())} />
+    <Bootstrap config={config} busy={busy} error={error} recent={recent} restoring={busy && !initialized} onStart={async (projectPath) => { await bindProject(projectPath) }} onCreate={async (parentPath, name) => { await createProject(parentPath, name) }} onClone={async (repositoryURL, parentPath, directory) => { await cloneProject(repositoryURL, parentPath, directory) }} onBootstrap={bootstrapProject} />
   </div>
 
   return <main className="desktop-shell-root">

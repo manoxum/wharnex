@@ -206,16 +206,18 @@ export function saveWorkspaceDirectory(projectPath: string) {
   } catch { /* storage unavailable/full */ }
 }
 
+export function saveRecentWorkspaces(paths: string[]) {
+  try { localStorage.setItem(RECENT_KEY, JSON.stringify(paths)) } catch { /* storage unavailable/full */ }
+}
+
 export function rememberRecent(projectPath: string) {
-  const next = [projectPath, ...loadRecentWorkspaces().filter((item) => item !== projectPath)]
-  try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)) } catch { /* storage unavailable/full */ }
+  saveRecentWorkspaces([projectPath, ...loadRecentWorkspaces().filter((item) => item !== projectPath)])
 }
 
 export function removeRecent(projectPath: string) {
   const target = projectPath.trim()
   if (!target) return
-  const next = loadRecentWorkspaces().filter((item) => item !== target)
-  try { localStorage.setItem(RECENT_KEY, JSON.stringify(next)) } catch { /* storage unavailable/full */ }
+  saveRecentWorkspaces(loadRecentWorkspaces().filter((item) => item !== target))
 }
 
 export function savePendingProjectPrompt(projectPath: string, prompt: string) {
