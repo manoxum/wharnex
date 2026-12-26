@@ -2,6 +2,7 @@ package hostrepo
 
 import (
 	"context"
+	"crypto/sha256"
 	"errors"
 	"fmt"
 	"net/url"
@@ -85,6 +86,18 @@ func Branches(ctx context.Context, root string) ([]Branch, error) {
 	}
 	annotateBranchCounterparts(ctx, root, branches)
 	return branches, nil
+}
+
+// RefsSignature fingerprints everything Branches and Tags report: both are
+// derived from the refs, the checked-out one and the configured upstreams. It
+// is one Git process that walks no history, so it is cheap enough to poll.
+func RefsSignature(ctx context.Context, root string) ([32]byte, error) {
+	output, err := runRaw(ctx, root, "for-each-ref", "--format=%(refname)%09%(objectname)%09%(HEAD)%09%(upstream)",
+		"refs/heads", "refs/remotes", "refs/tags")
+	if err != nil {
+		return [32]byte{}, fmt.Errorf("list refs: %s", output)
+	}
+	return sha256.Sum256([]byte(output)), nil
 }
 
 func annotateBranchCounterparts(ctx context.Context, root string, branches []Branch) {

@@ -28,23 +28,17 @@ func Snapshot(ctx context.Context, projectPath string) (map[string][32]byte, err
 		if err != nil {
 			continue
 		}
-		branches, err := hostrepo.Branches(ctx, unit.Root)
-		if err != nil {
-			continue
-		}
-		tags, err := hostrepo.Tags(ctx, unit.Root, 50)
+		refs, err := hostrepo.RefsSignature(ctx, unit.Root)
 		if err != nil {
 			continue
 		}
 		payload, err := json.Marshal(struct {
-			Head     string
-			Branch   string
-			Working  hostrepo.WorkingState
-			Files    map[string]fileStamp
-			Staged   [32]byte
-			Branches any
-			Tags     any
-		}{unit.Topology.HeadSHA, unit.Topology.Branch, working, changedFileStamps(unit.Root, working), hostrepo.StagedSignature(ctx, unit.Root), branches, tags})
+			Head    string
+			Branch  string
+			Working [32]byte
+			Files   map[string]fileStamp
+			Refs    [32]byte
+		}{unit.Topology.HeadSHA, unit.Topology.Branch, working.Signature, changedFileStamps(unit.Root, working), refs})
 		if err == nil {
 			signatures[unit.Path] = sha256.Sum256(payload)
 		}

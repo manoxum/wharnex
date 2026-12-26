@@ -2,6 +2,7 @@ package hostrepo
 
 import (
 	"context"
+	"crypto/sha256"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -46,6 +47,9 @@ type WorkingState struct {
 	EmbeddedRepositories []string
 	// Unmerged lists paths with unresolved conflict stages.
 	Unmerged []string
+	// Signature fingerprints the raw status, staged contents included: it
+	// changes whenever anything above, the index or the kind of a path does.
+	Signature [32]byte
 }
 
 // Clean reports a worktree with nothing at all to preserve.
@@ -78,7 +82,7 @@ func Working(ctx context.Context, root string) (WorkingState, error) {
 	if err != nil {
 		return WorkingState{}, fmt.Errorf("inspect host working tree: %s", output)
 	}
-	state := WorkingState{Statuses: map[string]string{}}
+	state := WorkingState{Statuses: map[string]string{}, Signature: sha256.Sum256([]byte(output))}
 	for _, record := range strings.Split(output, "\x00") {
 		if record == "" {
 			continue
