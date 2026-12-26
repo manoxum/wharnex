@@ -107,3 +107,35 @@ func TestInspectDetectsAnInProgressMerge(t *testing.T) {
 		t.Fatalf("expected an in-progress merge, got %q", topology.InProgress)
 	}
 }
+
+// One combined query answers for a born HEAD; it must agree with Git's separate
+// answers on every shape of HEAD.
+func TestInspectReadsEveryShapeOfHead(t *testing.T) {
+	requireGit(t)
+	root := newRepo(t, "README.md", "root\n")
+	check := func(shape string) {
+		t.Helper()
+		topology, err := Inspect(context.Background(), root)
+		if err != nil {
+			t.Fatalf("%s: %v", shape, err)
+		}
+		sha, _ := run(context.Background(), root, "rev-parse", "--verify", "-q", "HEAD")
+		branch, branchErr := run(context.Background(), root, "symbolic-ref", "--quiet", "--short", "HEAD")
+		if branchErr != nil {
+			branch = ""
+		}
+		if topology.HeadSHA != sha || topology.HeadBorn != (sha != "") || topology.Branch != branch || topology.Detached != (branch == "") {
+			t.Errorf("%s: %+v, want sha=%q branch=%q", shape, topology, sha, branch)
+		}
+	}
+	git(t, root, "branch", "-M", "main")
+	check("branch")
+	git(t, root, "tag", "main")
+	check("tag named like the branch")
+	git(t, root, "switch", "-q", "-c", "feature/one")
+	check("branch with a slash")
+	git(t, root, "switch", "-q", "--detach")
+	check("detached")
+	git(t, root, "switch", "-q", "--orphan", "empty")
+	check("unborn")
+}

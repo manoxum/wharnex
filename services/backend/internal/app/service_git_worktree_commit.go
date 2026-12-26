@@ -42,7 +42,7 @@ func (s *Service) commitWorkingFiles(ctx context.Context, sessionID, message str
 	if message == "" {
 		return GitWorktreeCommitResult{}, fmt.Errorf("a commit message is required")
 	}
-	repoRoot, repoPath, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, repoPath, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitWorktreeCommitResult{}, err
 	}

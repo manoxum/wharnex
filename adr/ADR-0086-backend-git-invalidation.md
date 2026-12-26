@@ -9,6 +9,15 @@ publishes a durable `git.changed` event for each subscribed session when the sig
 HEAD, branch and tag refs, staged diff, worktree status and changed file metadata. The frame contains only
 the session identity and event type; the client reloads authoritative snapshots.
 Concurrent readers of the same GET snapshot share one in-flight HTTP request.
+Overview reads of one refresh also share one measurement of the project's
+repository inventory, dropped by the same invalidation, so a project with N
+repositories is measured once per refresh and not N times. Operations that
+change a repository never use the shared measurement.
+
+An observer rests at least nine times as long as its last sample took, up to
+30 seconds, so a project with many repositories is sampled less often instead
+of keeping Git running continuously. A newly attached stream is still sampled
+at once.
 
 The first successful backend sample also notifies every newly attached stream,
 closing the gap between WebSocket open and the observer's baseline. The first

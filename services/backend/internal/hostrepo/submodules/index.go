@@ -44,6 +44,9 @@ func Inspect(ctx context.Context, root string) ([]Link, error) {
 
 func registeredPaths(ctx context.Context, root string) map[string]bool {
 	paths := map[string]bool{}
+	if _, err := os.Lstat(filepath.Join(root, ".gitmodules")); os.IsNotExist(err) {
+		return paths // most repositories have none; do not start Git to learn it
+	}
 	output, err := gitops.Combined(ctx, root, "config", "-f", ".gitmodules", "--get-regexp", `^submodule\..*\.path$`)
 	if err != nil {
 		return paths

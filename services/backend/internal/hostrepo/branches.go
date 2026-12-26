@@ -88,6 +88,15 @@ func Branches(ctx context.Context, root string) ([]Branch, error) {
 }
 
 func annotateBranchCounterparts(ctx context.Context, root string, branches []Branch) {
+	divergence := func(local, remote *Branch) (ahead, behind int, err error) {
+		switch {
+		case local.CommitSHA == remote.CommitSHA:
+			return 0, 0, nil
+		case local.Upstream == remote.Name && !local.Gone:
+			return local.Ahead, local.Behind, nil // for-each-ref already counted it
+		}
+		return branchDivergence(ctx, root, local.Name, remote.Name)
+	}
 	locals := make(map[string]int)
 	remotes := make(map[string]int)
 	remoteUpstreams := make(map[string]string)
@@ -126,7 +135,7 @@ func annotateBranchCounterparts(ctx context.Context, root string, branches []Bra
 			continue
 		}
 		remote.Counterpart, remote.HasCounterpart = localName, true
-		if ahead, behind, err := branchDivergence(ctx, root, localName, remote.Name); err == nil {
+		if ahead, behind, err := divergence(&branches[locals[localName]], remote); err == nil {
 			remote.Ahead, remote.Behind = ahead, behind
 		}
 	}
@@ -158,7 +167,7 @@ func annotateBranchCounterparts(ctx context.Context, root string, branches []Bra
 			continue
 		}
 		local.Counterpart, local.HasCounterpart = remoteName, true
-		if ahead, behind, err := branchDivergence(ctx, root, name, remoteName); err == nil {
+		if ahead, behind, err := divergence(local, &branches[remotes[remoteName]]); err == nil {
 			local.Ahead, local.Behind = ahead, behind
 		}
 	}

@@ -41,7 +41,7 @@ func (s *Service) PushBranch(ctx context.Context, sessionID, remote, branch stri
 		return GitPushResult{}, err
 	}
 
-	repoRoot, repoPath, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, repoPath, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitPushResult{}, err
 	}
@@ -111,7 +111,7 @@ func (s *Service) PushSelectedCommits(ctx context.Context, sessionID string, com
 		return GitPushResult{}, err
 	}
 
-	repoRoot, repoPath, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, repoPath, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitPushResult{}, err
 	}
@@ -204,7 +204,7 @@ func (s *Service) MergeBranchIntoCurrent(ctx context.Context, sessionID, ref str
 		return GitMergeResult{}, err
 	}
 
-	repoRoot, repoPath, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, repoPath, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitMergeResult{}, err
 	}
@@ -257,7 +257,7 @@ func (s *Service) FetchRemote(ctx context.Context, sessionID, remote string) (Gi
 		return GitBranchActionResult{}, err
 	}
 
-	repoRoot, repoPath, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, repoPath, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitBranchActionResult{}, err
 	}
@@ -281,7 +281,7 @@ func (s *Service) SwitchBranch(ctx context.Context, sessionID, branch string) (G
 		return GitBranchActionResult{}, err
 	}
 
-	repoRoot, repoPath, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, repoPath, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitBranchActionResult{}, err
 	}
@@ -344,7 +344,7 @@ func (s *Service) MergeRemoteBranches(ctx context.Context, sessionID, targetRef 
 		return hostrepo.RemoteBranchMergeResult{}, err
 	}
 
-	repoRoot, repoPath, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, repoPath, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return hostrepo.RemoteBranchMergeResult{}, err
 	}
@@ -464,7 +464,7 @@ func (s *Service) PullBranch(ctx context.Context, sessionID, remote, branch stri
 		return GitBranchActionResult{}, err
 	}
 
-	repoRoot, repoPath, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, repoPath, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitBranchActionResult{}, err
 	}

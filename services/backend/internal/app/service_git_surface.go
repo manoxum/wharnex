@@ -302,7 +302,7 @@ func (s *Service) GitHead(ctx context.Context, sessionID string) (GitHeadState, 
 	if err != nil {
 		return GitHeadState{}, err
 	}
-	repoRoot, _, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, _, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitHeadState{}, err
 	}
@@ -352,7 +352,7 @@ func (s *Service) GitFileDiff(ctx context.Context, sessionID, path string) (GitF
 	if err != nil {
 		return GitFileDiff{}, err
 	}
-	repoRoot, _, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, _, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitFileDiff{}, err
 	}
@@ -397,7 +397,8 @@ func (s *Service) GitOverview(ctx context.Context, sessionID string) (GitOvervie
 		ConflictStrategy: string(projectSettings.ConflictStrategy),
 		AuthorSettings:   s.globalGitSettings(),
 	}
-	repoRoot, repoPath, repositories, repositoryErr := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	unit, repositories, repositoryErr := s.gitRepositoryUnit(ctx, item.ProjectPath)
+	repoRoot, repoPath, topology := unit.Root, unit.Path, unit.Topology
 	overview.Repository = repoPath
 	overview.Repositories = repositories
 	if repositoryErr != nil {
@@ -412,11 +413,6 @@ func (s *Service) GitOverview(ctx context.Context, sessionID string) (GitOvervie
 		// then override would be a lie about what the button does.
 		overview.CommitMode = string(gitsettings.CommitModeAuto)
 		overview.CommitModeFixed = true
-	}
-	topology, err := hostrepo.Inspect(ctx, repoRoot)
-	if err != nil {
-		overview.Unavailable = err.Error()
-		return overview, nil
 	}
 	overview.Available = true
 	overview.CurrentBranch = topology.Branch
@@ -500,7 +496,7 @@ func (s *Service) GitUnpushed(ctx context.Context, sessionID string) (GitUnpushe
 	if err != nil {
 		return GitUnpushedOverview{}, err
 	}
-	repoRoot, _, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, _, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitUnpushedOverview{}, err
 	}
@@ -538,7 +534,7 @@ func (s *Service) GitUnpushedCommit(ctx context.Context, sessionID, sha string) 
 	if err != nil {
 		return GitCommitDetail{}, err
 	}
-	repoRoot, _, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, _, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitCommitDetail{}, err
 	}
@@ -566,7 +562,7 @@ func (s *Service) GitHistory(ctx context.Context, sessionID string, refs []strin
 	if err != nil {
 		return nil, err
 	}
-	repoRoot, _, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, _, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return nil, err
 	}
@@ -614,7 +610,7 @@ func (s *Service) GitHistoryPage(ctx context.Context, sessionID string, refs []s
 	if err != nil {
 		return GitHistoryPage{}, err
 	}
-	repoRoot, _, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, _, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitHistoryPage{}, err
 	}
@@ -675,7 +671,7 @@ func (s *Service) GitHistoryCommit(ctx context.Context, sessionID, sha string) (
 	if err != nil {
 		return GitCommitDetail{}, err
 	}
-	repoRoot, _, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, _, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitCommitDetail{}, err
 	}
@@ -695,7 +691,7 @@ func (s *Service) GitMergeCandidates(ctx context.Context, sessionID, targetRef s
 	if err != nil {
 		return nil, err
 	}
-	repoRoot, _, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, _, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return nil, err
 	}

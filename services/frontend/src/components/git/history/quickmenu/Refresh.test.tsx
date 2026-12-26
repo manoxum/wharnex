@@ -5,12 +5,16 @@ import { api } from '../../../../lib/transport/http/api'
 import { announceGitChanged } from '../../../../lib/git/workflow/gitLiveSync'
 import { ProjectGitBadge } from '../ProjectGitBadge'
 beforeEach(()=>{vi.clearAllMocks();vi.mocked(api.gitOverview).mockResolvedValue(overview())})
-  it('refreshes remote refs every minute without opening the popup', async () => {
+  it('refreshes remote refs every five minutes without opening the popup', async () => {
     vi.useFakeTimers()
     vi.mocked(api.gitFetch).mockResolvedValue({ outcome: 'fetched', remote: 'origin' })
     const view = render(<ProjectGitBadge sessionID="ses_1" busy={false}/>)
     try {
       await act(async () => { await Promise.resolve() })
+      await act(async () => {
+        vi.advanceTimersByTime(4 * 60_000)
+      })
+      expect(api.gitFetch).not.toHaveBeenCalled()
       await act(async () => {
         vi.advanceTimersByTime(60_000)
         await Promise.resolve()

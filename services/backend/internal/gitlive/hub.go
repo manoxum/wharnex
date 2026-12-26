@@ -24,6 +24,18 @@ type Hub struct {
 	changed     func(string)
 }
 
+// A project with many repositories costs seconds of Git processes per sample.
+// Resting sampleRest times as long as the sample took keeps an observer near a
+// tenth of its cost whatever the project, up to maxSampleRest.
+const (
+	sampleRest    = 9
+	maxSampleRest = 30 * time.Second
+)
+
+func rest(delay, sampled time.Duration) time.Duration {
+	return max(delay, min(sampleRest*sampled, maxSampleRest))
+}
+
 // idleBackoffFactor bounds the idle cadence relative to the base interval.
 const idleBackoffFactor = 4
 
@@ -88,11 +100,11 @@ func (h *Hub) run(ctx context.Context, projectPath string, current *watch) {
 		return h.sample(attempt, projectPath)
 	}
 	var previous map[string][32]byte
-	delay := h.interval
+	delay, sampled := h.interval, time.Duration(0)
 	timer := time.NewTimer(delay)
 	defer timer.Stop()
 	wait := func() bool {
-		timer.Reset(delay)
+		timer.Reset(rest(delay, sampled))
 		select {
 		case <-ctx.Done():
 			return false
@@ -103,7 +115,9 @@ func (h *Hub) run(ctx context.Context, projectPath string, current *watch) {
 		return true
 	}
 	for {
+		started := time.Now()
 		latest, err := read()
+		sampled = time.Since(started)
 		if err != nil {
 			if !wait() {
 				return

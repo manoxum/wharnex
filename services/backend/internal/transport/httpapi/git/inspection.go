@@ -15,7 +15,16 @@ import (
 func (a *routes) gitOverview(w http.ResponseWriter, r *http.Request) {
 	id, repository := r.PathValue("id"), r.URL.Query().Get("repository")
 	value, err := a.overviews.Do(readcache.Key(id, repository), func() (any, error) {
-		return a.service.GitOverview(app.WithGitRepository(context.WithoutCancel(r.Context()), repository), id)
+		ctx := app.WithGitRepository(context.WithoutCancel(r.Context()), repository)
+		// Every repository of the project is asked for in the same refresh.
+		// Without a shared inventory each of them would measure all the others.
+		shared, err := a.overviews.Do(readcache.Key(id, inventoryDetail), func() (any, error) {
+			return a.service.GitInventory(ctx, id)
+		})
+		if err == nil {
+			ctx = app.WithGitInventory(ctx, shared.(app.GitInventory))
+		}
+		return a.service.GitOverview(ctx, id)
 	})
 	if err != nil {
 		response.Error(w, http.StatusNotFound, "session_not_found", err.Error())
@@ -23,6 +32,9 @@ func (a *routes) gitOverview(w http.ResponseWriter, r *http.Request) {
 	}
 	response.JSON(w, http.StatusOK, value)
 }
+
+// inventoryDetail cannot collide with a repository path, which has no NUL.
+const inventoryDetail = "\x00inventory"
 
 // OverviewCacheTTL bounds how long one Git overview is shared between the
 // surfaces and change events that poll it; mutations and observed Git changes

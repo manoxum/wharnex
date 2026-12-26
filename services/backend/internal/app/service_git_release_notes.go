@@ -43,7 +43,7 @@ func (s *Service) GenerateGitReleaseNotes(ctx context.Context, sessionID, branch
 	if err != nil {
 		return GitReleaseNotesResult{}, err
 	}
-	repoRoot, repoPath, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, repoPath, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitReleaseNotesResult{}, err
 	}

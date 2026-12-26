@@ -1,4 +1,12 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Consumo de recursos em repouso (2026-12-26)
+
+- fix(desktop): os medidores de consumo do Claude liam de novo todas as transcrições dos últimos 30 dias a cada amostra e ocupavam um núcleo do processador sem parar. Cada transcrição passa a ser lida uma vez e depois só no que lhe for acrescentado; os totais são os mesmos.
+- perf(git): a vista Git de um projeto com submódulos media todos os repositórios outra vez por cada repositório mostrado. Os pedidos de uma mesma atualização partilham uma só medição; as operações que alteram repositórios continuam a medir no momento.
+- perf(git): menos processos Git em repouso. Uma operação sobre um repositório já não mede os outros, a distância entre ramos aproveita a contagem que o Git já deu, o estado de cada repositório lê-se num só processo em vez de três e não se repete no resumo, e o observador descansa em proporção ao custo de cada amostra (até 30 s).
+- change(git): a procura automática de novidades nos remotos passa de cada minuto para cada 5 minutos.
+- test(backend): os testes da aplicação usam uma pasta pessoal própria e deixam de criar estado em `~/.wharnex`.
+
 ### Lista de projetos em todas as janelas (2026-12-25)
 
 - A lista de projetos passa a ser do backend e atualiza-se sozinha em todas as janelas quando um projeto entra ou sai. Ver `adr/ADR-0108`.

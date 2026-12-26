@@ -62,7 +62,7 @@ func (s *Service) GitContributors(ctx context.Context, sessionID string) (GitCon
 	if err != nil {
 		return GitContributorsOverview{}, err
 	}
-	repoRoot, _, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, _, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitContributorsOverview{}, err
 	}

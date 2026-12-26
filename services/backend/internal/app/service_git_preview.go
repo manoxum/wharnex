@@ -46,7 +46,7 @@ func (s *Service) PreviewGitOperation(ctx context.Context, sessionID string, req
 	lock.Lock()
 	defer lock.Unlock()
 	ctx = WithGitRepository(ctx, req.Repository)
-	root, repoPath, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	root, repoPath, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitOperationPreview{}, err
 	}

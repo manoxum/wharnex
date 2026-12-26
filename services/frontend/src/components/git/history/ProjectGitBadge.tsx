@@ -14,6 +14,9 @@ import { GitOperationModal, type GitOperationTarget } from '../review/GitOperati
 import { GitQuickMenu } from './quickmenu'
 import { copyEditorText } from '../../../lib/editor/files'
 
+// Each turn contacts the remote of every repository of the project, submodules included.
+const AUTO_FETCH_MS = 5 * 60_000
+
 export function ProjectGitBadge({ session, sessionID, busy, onSession, onSync }: { session?: Session; sessionID?: string; busy: boolean; onSession?: (session: Session) => void; onSync?: () => void }) {
   const id = session?.id || sessionID || ''
   const [snapshot, setSnapshot] = useState<{ id: string; root: GitOverview; entries: GitRepositoryOverviewEntry[] }>()
@@ -78,19 +81,19 @@ export function ProjectGitBadge({ session, sessionID, busy, onSession, onSync }:
   useEffect(() => {
     if (!id) return
     const timer = window.setInterval(() => {
-      if (busy || working || operation || autoFetchRunning.current || !claimGitAutoFetch(id, 60_000)) return
+      if (busy || working || operation || autoFetchRunning.current || !claimGitAutoFetch(id, AUTO_FETCH_MS)) return
       autoFetchRunning.current = true
       void (async () => {
         try {
           const project = await loadGitProjectOverviews(id)
           for (const entry of project.entries) for (const remote of entry.overview?.remotes || []) await api.gitFetch(id, remote.name, entry.repository.path)
-          await refresh(); announceGitChanged(id)
+          announceGitChanged(id)
         } catch { /* best-effort periodic fetch */ }
         finally { autoFetchRunning.current = false }
       })()
-    }, 60_000)
+    }, AUTO_FETCH_MS)
     return () => window.clearInterval(timer)
-  }, [id, busy, working, operation, refresh])
+  }, [id, busy, working, operation])
 
   async function runForRepositories(paths: string[], action: (entry: GitRepositoryOverviewEntry) => Promise<string>) {
     const successes: string[] = []; const failures: string[] = []

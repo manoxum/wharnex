@@ -34,7 +34,7 @@ func (s *Service) CreateBranch(ctx context.Context, sessionID, branch, startPoin
 	if err != nil {
 		return GitBranchMutationResult{}, err
 	}
-	repoRoot, repoPath, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, repoPath, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitBranchMutationResult{}, err
 	}
@@ -54,7 +54,7 @@ func (s *Service) DeleteBranch(ctx context.Context, sessionID, branch string) (G
 	if err != nil {
 		return GitBranchMutationResult{}, err
 	}
-	repoRoot, repoPath, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, repoPath, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitBranchMutationResult{}, err
 	}
@@ -116,7 +116,7 @@ func (s *Service) CreateGitRelease(ctx context.Context, sessionID, branch, tagSu
 	if err != nil {
 		return GitReleaseResult{}, err
 	}
-	repoRoot, repoPath, _, err := s.gitRepositoryRoot(ctx, item.ProjectPath)
+	repoRoot, repoPath, err := s.gitRepositoryTarget(ctx, item.ProjectPath)
 	if err != nil {
 		return GitReleaseResult{}, err
 	}

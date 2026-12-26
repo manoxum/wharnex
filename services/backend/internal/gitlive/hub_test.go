@@ -96,3 +96,16 @@ func TestHubBacksOffWhileIdleAndWakesForNewStreams(t *testing.T) {
 		t.Fatal("a new stream waited for the backed-off cadence")
 	}
 }
+
+func TestRestGrowsWithTheCostOfASampleAndStaysBounded(t *testing.T) {
+	for _, test := range []struct{ delay, sampled, want time.Duration }{
+		{3 * time.Second, 100 * time.Millisecond, 3 * time.Second},
+		{3 * time.Second, time.Second, 9 * time.Second},
+		{3 * time.Second, time.Minute, maxSampleRest},
+		{time.Hour, time.Second, time.Hour},
+	} {
+		if got := rest(test.delay, test.sampled); got != test.want {
+			t.Errorf("rest(%s, %s) = %s, want %s", test.delay, test.sampled, got, test.want)
+		}
+	}
+}

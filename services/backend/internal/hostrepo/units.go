@@ -118,6 +118,36 @@ func InspectUnits(ctx context.Context, root string) (Units, error) {
 	return units, nil
 }
 
+// FindUnit measures only the repositories on the way to one unit, for callers
+// that act on a single repository and do not need the whole inventory. It
+// reports false when the project has no such unit.
+func FindUnit(ctx context.Context, root, path string) (Unit, bool, error) {
+	topology, err := Inspect(ctx, root)
+	if err != nil {
+		return Unit{}, false, err
+	}
+	unit := Unit{
+		Path: RootUnitPath, Root: topology.Root, Depth: 0,
+		Initialized: true, Measured: true, Topology: topology,
+	}
+	path = normalizeUnitPath(path)
+	for unit.Path != path {
+		if !unit.Measured || unit.Depth >= maxUnitDepth {
+			return Unit{}, false, nil
+		}
+		rest := path
+		if unit.Path != RootUnitPath {
+			rest = strings.TrimPrefix(path, unit.Path+"/")
+		}
+		submodule, found := unit.Topology.SubmoduleFor(rest)
+		if !found {
+			return Unit{}, false, nil
+		}
+		unit = measureSubmoduleUnit(ctx, unit, submodule)
+	}
+	return unit, true, nil
+}
+
 // measureSubmoduleUnits measures a parent's submodules concurrently (each costs several Git children).
 func measureSubmoduleUnits(ctx context.Context, parent Unit) []Unit {
 	measured := make([]Unit, len(parent.Topology.Submodules))

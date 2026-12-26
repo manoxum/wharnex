@@ -2,6 +2,8 @@ package hostrepo
 
 import (
 	"context"
+	"path/filepath"
+	"reflect"
 	"testing"
 )
 
@@ -76,5 +78,49 @@ func TestInspectUnitsMeasuresAnOrdinaryProjectAsOneRepository(t *testing.T) {
 	}
 	if units.HasSubmodules() || len(units.List) != 1 {
 		t.Fatalf("an ordinary project must measure as exactly one unit, got %+v", units.List)
+	}
+}
+
+func TestFindUnitAgreesWithTheFullInventory(t *testing.T) {
+	requireGit(t)
+	root, _ := newRepoWithSubmodule(t, "mod/app")
+	ctx := context.Background()
+	units, err := InspectUnits(ctx, root)
+	if err != nil {
+		t.Fatal(err)
+	}
+	for _, want := range units.List {
+		got, found, err := FindUnit(ctx, root, want.Path)
+		if err != nil || !found || !reflect.DeepEqual(got, want) {
+			t.Fatalf("FindUnit(%q) = %+v, %v, %v; want %+v", want.Path, got, found, err, want)
+		}
+	}
+	for _, path := range []string{"mod", "mod/app/inside", "mod/application", "../escape", "/etc"} {
+		if unit, found, err := FindUnit(ctx, root, path); err != nil || found {
+			t.Fatalf("FindUnit(%q) = %+v, %v, %v; want no unit", path, unit, found, err)
+		}
+	}
+}
+
+func TestBranchesCountDivergenceWithAndWithoutAnUpstream(t *testing.T) {
+	requireGit(t)
+	origin := newRepo(t, "README.md", "root\n")
+	clone := filepath.Join(t.TempDir(), "clone")
+	git(t, origin, "branch", "-M", "main")
+	git(t, origin, "clone", "-q", origin, clone)
+	git(t, clone, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-q", "--allow-empty", "-m", "local")
+	for _, upstream := range []bool{true, false} {
+		if !upstream {
+			git(t, clone, "branch", "--unset-upstream")
+		}
+		branches, err := Branches(context.Background(), clone)
+		if err != nil {
+			t.Fatal(err)
+		}
+		for _, branch := range branches {
+			if !branch.HasCounterpart || branch.Ahead != 1 || branch.Behind != 0 {
+				t.Fatalf("upstream=%v: %+v, want one commit ahead of its counterpart", upstream, branch)
+			}
+		}
 	}
 }

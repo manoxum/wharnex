@@ -64,6 +64,8 @@ type Topology struct {
 	// LinkedWorktree reports whether Root is a secondary worktree of another
 	// repository rather than its primary checkout.
 	LinkedWorktree bool
+	// HeadSHA is the commit HEAD resolves to, empty when it is unborn.
+	HeadSHA string
 	// HeadBorn is false for a repository with no commit yet, whose HEAD
 	// resolves to nothing.
 	HeadBorn bool
@@ -124,34 +126,23 @@ func Inspect(ctx context.Context, root string) (Topology, error) {
 		return Topology{}, fmt.Errorf("resolve project root: %w", err)
 	}
 	topology := Topology{Root: abs}
-	gitDir, err := run(ctx, abs, "rev-parse", "--absolute-git-dir")
-	if err != nil {
-		return Topology{}, fmt.Errorf("resolve git directory: %s", gitDir)
-	}
-	topology.GitDir = gitDir
-	commonDir, err := run(ctx, abs, "rev-parse", "--path-format=absolute", "--git-common-dir")
-	if err != nil || commonDir == "" {
-		// --path-format landed in Git 2.31; fall back to the plain form, which
-		// may be relative to the worktree root.
-		commonDir, _ = run(ctx, abs, "rev-parse", "--git-common-dir")
-		if commonDir != "" && !filepath.IsAbs(commonDir) {
-			commonDir = filepath.Join(abs, commonDir)
+	if !readBornHead(ctx, &topology) {
+		gitDir, commonDir, err := gitDirectories(ctx, abs)
+		if err != nil {
+			return Topology{}, err
+		}
+		topology.GitDir = gitDir
+		topology.CommonDir = filepath.Clean(commonDir)
+		if head, headErr := run(ctx, abs, "rev-parse", "--verify", "-q", "HEAD"); headErr == nil && head != "" {
+			topology.HeadBorn, topology.HeadSHA = true, head
+		}
+		if branch, branchErr := run(ctx, abs, "symbolic-ref", "--quiet", "--short", "HEAD"); branchErr == nil {
+			topology.Branch = branch
+		} else if topology.HeadBorn {
+			topology.Detached = true
 		}
 	}
-	if commonDir == "" {
-		commonDir = gitDir
-	}
-	topology.CommonDir = filepath.Clean(commonDir)
 	topology.LinkedWorktree = filepath.Clean(topology.GitDir) != topology.CommonDir
-
-	if head, headErr := run(ctx, abs, "rev-parse", "--verify", "-q", "HEAD"); headErr == nil && head != "" {
-		topology.HeadBorn = true
-	}
-	if branch, branchErr := run(ctx, abs, "symbolic-ref", "--quiet", "--short", "HEAD"); branchErr == nil {
-		topology.Branch = branch
-	} else if topology.HeadBorn {
-		topology.Detached = true
-	}
 	topology.InProgress = detectInProgress(topology.GitDir)
 	submodules, err := submodules.Inspect(ctx, abs)
 	if err != nil {
@@ -159,6 +150,49 @@ func Inspect(ctx context.Context, root string) (Topology, error) {
 	}
 	topology.Submodules = submodules
 	return topology, nil
+}
+
+// readBornHead reads the directories, the commit and the branch in one Git
+// process: topology is read for every repository of a project on every refresh,
+// so each process counts. It reports false, leaving the topology untouched, for
+// an unborn HEAD, an old Git or any output it does not fully recognize.
+func readBornHead(ctx context.Context, topology *Topology) bool {
+	output, err := run(ctx, topology.Root, "rev-parse", "--path-format=absolute", "--absolute-git-dir", "--git-common-dir",
+		"HEAD", "--abbrev-ref", "HEAD")
+	lines := strings.Split(output, "\n")
+	if err != nil || len(lines) != 4 || !filepath.IsAbs(lines[0]) || !filepath.IsAbs(lines[1]) || len(lines[2]) < 40 || lines[3] == "" {
+		return false
+	}
+	topology.GitDir, topology.CommonDir = lines[0], filepath.Clean(lines[1])
+	topology.HeadBorn, topology.HeadSHA = true, lines[2]
+	if lines[3] == "HEAD" {
+		topology.Detached = true
+	} else {
+		topology.Branch = lines[3]
+	}
+	return true
+}
+
+// gitDirectories asks for both directories in one Git process.
+func gitDirectories(ctx context.Context, root string) (gitDir, commonDir string, err error) {
+	both, err := run(ctx, root, "rev-parse", "--path-format=absolute", "--absolute-git-dir", "--git-common-dir")
+	if lines := strings.Split(both, "\n"); err == nil && len(lines) == 2 && filepath.IsAbs(lines[0]) && filepath.IsAbs(lines[1]) {
+		return lines[0], lines[1], nil
+	}
+	// --path-format landed in Git 2.31; the plain form may be relative to the
+	// worktree root.
+	gitDir, err = run(ctx, root, "rev-parse", "--absolute-git-dir")
+	if err != nil {
+		return "", "", fmt.Errorf("resolve git directory: %s", gitDir)
+	}
+	commonDir, _ = run(ctx, root, "rev-parse", "--git-common-dir")
+	if commonDir == "" {
+		return gitDir, gitDir, nil
+	}
+	if !filepath.IsAbs(commonDir) {
+		commonDir = filepath.Join(root, commonDir)
+	}
+	return gitDir, commonDir, nil
 }
 
 // detectInProgress reads the marker files Git itself uses to remember an
