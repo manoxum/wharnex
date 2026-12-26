@@ -108,6 +108,7 @@ const maxRetainedBaselineNotices = 200
 
 type Service struct {
 	gitRemote               gitremote.Client
+	gitReadings             hostrepo.Readings
 	EditorHistory           *workspaceediting.History
 	integrationRecovery     integrationRecoveryLedger
 	store                   *session.Store

@@ -14,6 +14,14 @@ repository inventory, dropped by the same invalidation, so a project with N
 repositories is measured once per refresh and not N times. Operations that
 change a repository never use the shared measurement.
 
+An overview reuses the branches, tags, commits and line counts it last read from
+a repository only while a signature taken for that same request (refs,
+upstreams, HEAD, raw status and changed file metadata) is unchanged. The
+signature, not elapsed time, decides, so reuse never delays a change. Line
+counts are also read again every five minutes, because a file replaced by one of
+equal size and time leaves no trace. Identity, remotes and the working state are
+read every time.
+
 An observer rests at least nine times as long as its last sample took, up to
 30 seconds, so a project with many repositories is sampled less often instead
 of keeping Git running continuously. A newly attached stream is still sampled

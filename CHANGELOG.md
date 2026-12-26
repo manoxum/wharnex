@@ -5,6 +5,7 @@
 - perf(git): a vista Git de um projeto com submódulos media todos os repositórios outra vez por cada repositório mostrado. Os pedidos de uma mesma atualização partilham uma só medição; as operações que alteram repositórios continuam a medir no momento.
 - perf(git): menos processos Git em repouso. Uma operação sobre um repositório já não mede os outros, a distância entre ramos aproveita a contagem que o Git já deu, o estado de cada repositório lê-se num só processo em vez de três e não se repete no resumo, e o observador descansa em proporção ao custo de cada amostra (até 30 s).
 - perf(git): o observador de alterações Git usa dois processos a menos por repositório em cada amostra e deixa de percorrer o histórico; continua a ver todas as mudanças de ficheiros, índice, ramos, remotos e tags.
+- perf(git): a vista Git só volta a ler o histórico, os ramos, as tags e a contagem de linhas de um repositório quando algo nele mudou. A mudança é confirmada em cada pedido, por isso a vista nunca mostra um estado antigo.
 - change(git): a procura automática de novidades nos remotos passa de cada minuto para cada 5 minutos.
 - test(backend): os testes da aplicação usam uma pasta pessoal própria e deixam de criar estado em `~/.wharnex`.
 

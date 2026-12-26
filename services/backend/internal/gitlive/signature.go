@@ -5,8 +5,6 @@ import (
 	"crypto/sha256"
 	"encoding/json"
 	"fmt"
-	"os"
-	"path/filepath"
 
 	"kernl.local/harness/backend/internal/hostrepo"
 )
@@ -36,36 +34,13 @@ func Snapshot(ctx context.Context, projectPath string) (map[string][32]byte, err
 			Head    string
 			Branch  string
 			Working [32]byte
-			Files   map[string]fileStamp
 			Refs    [32]byte
-		}{unit.Topology.HeadSHA, unit.Topology.Branch, working.Signature, changedFileStamps(unit.Root, working), refs})
+		}{unit.Topology.HeadSHA, unit.Topology.Branch, working.ContentSignature(unit.Root), refs})
 		if err == nil {
 			signatures[unit.Path] = sha256.Sum256(payload)
 		}
 	}
 	return signatures, nil
-}
-
-type fileStamp struct {
-	Size     int64
-	Modified int64
-	Mode     os.FileMode
-}
-
-func stamp(path string) fileStamp {
-	info, err := os.Lstat(path)
-	if err != nil {
-		return fileStamp{}
-	}
-	return fileStamp{Size: info.Size(), Modified: info.ModTime().UnixNano(), Mode: info.Mode()}
-}
-
-func changedFileStamps(root string, working hostrepo.WorkingState) map[string]fileStamp {
-	files := make(map[string]fileStamp, len(working.Statuses))
-	for path := range working.Statuses {
-		files[path] = stamp(filepath.Join(root, filepath.FromSlash(path)))
-	}
-	return files
 }
 
 // Changed reports only repositories whose state appeared or changed. A

@@ -419,21 +419,14 @@ func (s *Service) GitOverview(ctx context.Context, sessionID string) (GitOvervie
 	overview.Detached = topology.Detached
 	overview.InProgress = string(topology.InProgress)
 	overview.HasIdentity = hostrepo.HasCommitIdentity(ctx, repoRoot)
-	if branches, branchErr := hostrepo.Branches(ctx, repoRoot); branchErr == nil {
-		overview.Branches = branches
-	}
+	history := s.gitReadings.History(ctx, topology)
+	overview.Branches, overview.Tags, overview.Commits = history.Branches, history.Tags, history.Commits
 	if remotes, remoteErr := hostrepo.Remotes(ctx, repoRoot); remoteErr == nil {
 		overview.Remotes = remotes
 	}
-	if tags, tagErr := hostrepo.Tags(ctx, repoRoot, 50); tagErr == nil {
-		overview.Tags = tags
-	}
-	if commits, logErr := hostrepo.Log(ctx, repoRoot, 50); logErr == nil {
-		overview.Commits = commits
-	}
 	if state, stateErr := hostrepo.Working(ctx, repoRoot); stateErr == nil {
 		overview.Working = GitWorkingSummary{
-			Clean: state.Clean(), StageableCount: len(state.Stageable), Files: gitWorkingFiles(state, hostrepo.WorktreeStats(ctx, repoRoot)),
+			Clean: state.Clean(), StageableCount: len(state.Stageable), Files: gitWorkingFiles(state, s.gitReadings.WorktreeStats(ctx, topology, state)),
 			DirtySubmodules: state.DirtySubmodules, EmbeddedRepositories: state.EmbeddedRepositories,
 			UnmergedPaths: state.Unmerged,
 		}
