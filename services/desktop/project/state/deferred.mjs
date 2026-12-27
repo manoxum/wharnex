@@ -1,7 +1,19 @@
-import { lstat } from 'node:fs/promises'
+import { lstat, readdir } from 'node:fs/promises'
 import { createHash } from 'node:crypto'
 import path from 'node:path'
 import { relocatedState } from './relocation.mjs'
+
+/**
+ * Counterpart of backend projectstate/residual.go: only real logs/run
+ * directories without pid records leave the external state authoritative.
+ */
+async function assertResidual(legacy) {
+  const entries = await readdir(legacy, { withFileTypes: true })
+  const known = entries.every((entry) => entry.isDirectory() && ['logs', 'run'].includes(entry.name))
+  const records = known && entries.some((entry) => entry.name === 'run') ? await readdir(path.join(legacy, 'run')) : []
+  if (known && !records.some((name) => name.endsWith('.pid'))) return
+  throw new Error('Existem dois estados para o projeto; é necessário reconciliá-los.')
+}
 
 /** Read the storage generation selected by the owning Desktop lifecycle. */
 export async function deferredProjectState(root, base, owner) {
@@ -15,9 +27,10 @@ export async function deferredProjectState(root, base, owner) {
   const suffix = createHash('sha256').update(root).digest('hex').slice(0, 16)
   const candidates = [path.join(base, path.basename(root)), path.join(base, `${path.basename(root)}-${suffix}`)]
   for (const candidate of candidates) {
-    try { if (await owner(candidate) === root) throw new Error('Existem dois estados para o projeto; é necessário reconciliá-los.') }
-    catch (error) { if (error.code !== 'ENOENT') throw error }
+    let recorded
+    try { recorded = await owner(candidate) } catch (error) { if (error.code !== 'ENOENT') throw error }
+    if (recorded === root) return assertResidual(legacy)
   }
-  if (await relocatedState(base, root, owner)) throw new Error('Existem dois estados para o projeto; é necessário reconciliá-los.')
+  if (await relocatedState(base, root, owner)) return assertResidual(legacy)
   return legacy
 }

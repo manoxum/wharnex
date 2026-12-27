@@ -9,6 +9,7 @@
 - change(git): a procura automática de novidades nos remotos passa de cada minuto para cada 5 minutos.
 - test(backend): os testes da aplicação usam uma pasta pessoal própria e deixam de criar estado em `~/.wharnex`.
 
+
 ### Lista de projetos em todas as janelas (2026-12-25)
 
 - A lista de projetos passa a ser do backend e atualiza-se sozinha em todas as janelas quando um projeto entra ou sai. Ver `adr/ADR-0108`.
@@ -19,7 +20,7 @@
 
 ### Chat 260f7d41-7d65-417d-b4fc-451c2d8419a8 (2026-12-25)
 
-_(reserved — no entries yet)_
+- Corrige a abertura de projetos cujas próprias ferramentas guardam logs ou locks em `.harness`: quando o estado externo do projeto já existe e essa pasta só contém `logs/` e `run/` sem registos PID, o Wharnex usa o estado externo e não toca na pasta. Qualquer outro conteúdo continua a exigir reconciliação.
 
 
 ### Chat 9dfc5b12-4811-4d45-ae31-a1406e6918f8 (2026-12-16)

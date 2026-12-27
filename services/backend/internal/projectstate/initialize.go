@@ -60,15 +60,18 @@ func Ensure(project string) (string, error) {
 	if legacyErr != nil && !os.IsNotExist(legacyErr) {
 		return "", legacyErr
 	}
-	if legacyErr == nil {
-		if !info.IsDir() {
-			return "", fmt.Errorf("legacy project state must be a real directory: %s", legacy)
-		}
-		if _, err := os.Lstat(target); err == nil {
-			return "", fmt.Errorf("both legacy and external project state exist; reconcile %s with %s before reopening", legacy, target)
-		} else if !os.IsNotExist(err) {
+	if legacyErr == nil && !info.IsDir() {
+		return "", fmt.Errorf("legacy project state must be a real directory: %s", legacy)
+	}
+	_, targetErr := os.Lstat(target)
+	if targetErr != nil && !os.IsNotExist(targetErr) {
+		return "", targetErr
+	}
+	if legacyErr == nil && targetErr == nil {
+		if err := legacyConflict(legacy, target); err != nil {
 			return "", err
 		}
+	} else if legacyErr == nil {
 		if _, err := os.Lstat(filepath.Join(legacy, identityFile)); !os.IsNotExist(err) {
 			return "", fmt.Errorf("legacy state contains a reserved ownership record")
 		}

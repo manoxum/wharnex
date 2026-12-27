@@ -46,9 +46,7 @@ func TestDeferredGenerationNeverCreatesLegacyOrCombinesStates(t *testing.T) {
 	if _, err := os.Lstat(legacy); !os.IsNotExist(err) {
 		t.Fatal("created legacy state for a new project")
 	}
-	if err := os.Mkdir(legacy, 0o700); err != nil {
-		t.Fatal(err)
-	}
+	writeLegacy(t, project, "terminal/history")
 	for _, resolve := range []func(string) (string, error){Location, Ensure} {
 		if _, err := resolve(project); err == nil {
 			t.Fatal("combined two state trees")

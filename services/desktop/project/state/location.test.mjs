@@ -54,7 +54,15 @@ test('a bound live generation reads legacy state without requiring an initialize
   const external = path.join(home, '.wharnex/project')
   await mkdir(external, { recursive: true })
   await writeFile(path.join(external, '.wharnex-project'), project)
-  await assert.rejects(projectStateDirectory(project, home, { deferLegacy: true }), /dois estados/)
+  await mkdir(path.join(legacy, 'logs'))
+  await mkdir(path.join(legacy, 'run'))
+  await writeFile(path.join(legacy, 'run/launcher.lock'), '')
+  assert.equal(await projectStateDirectory(project, home, { deferLegacy: true }), external)
+  for (const name of ['run/electron.pid', 'env']) {
+    await writeFile(path.join(legacy, name), '1')
+    await assert.rejects(projectStateDirectory(project, home, { deferLegacy: true }), /dois estados/)
+    await rm(path.join(legacy, name))
+  }
   await rm(legacy, { recursive: true })
   assert.equal(await projectStateDirectory(project, home, { deferLegacy: true }), external)
 })

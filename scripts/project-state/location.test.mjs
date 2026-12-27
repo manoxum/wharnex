@@ -67,3 +67,24 @@ test('concurrent runtime lookups never release each other\'s migration lock', as
     assert.deepEqual(failures, [])
   }
 })
+
+test('another tool\'s logs and locks in .harness leave the owned external state authoritative', (t) => {
+  const { project, run } = fixture(t)
+  const state = run('--runtime')
+  const legacy = path.join(project, '.harness')
+  mkdirSync(path.join(legacy, 'logs'), { recursive: true }); mkdirSync(path.join(legacy, 'run'))
+  writeFileSync(path.join(legacy, 'run/launcher.lock'), '')
+  for (const mode of ['--existing', '--locate', '--runtime', '']) assert.equal(run(mode), state)
+  assert.equal(existsSync(path.join(legacy, 'run/launcher.lock')), true)
+})
+
+test('durable or live legacy state beside external state still requires reconciliation', (t) => {
+  for (const name of ['terminal/history', 'env', 'run/electron.pid']) {
+    const { project, run } = fixture(t)
+    run('--runtime')
+    const file = path.join(project, '.harness', name)
+    mkdirSync(path.dirname(file), { recursive: true }); writeFileSync(file, '1')
+    for (const mode of ['--locate', '--runtime']) assert.throws(() => run(mode), /Both legacy and external/)
+    assert.equal(readFileSync(file, 'utf8'), '1')
+  }
+})

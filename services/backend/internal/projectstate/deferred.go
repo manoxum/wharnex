@@ -34,7 +34,7 @@ func deferredLegacy(project, target string) (string, error) {
 		return "", fmt.Errorf("legacy project state must be a real directory: %s", legacy)
 	}
 	if _, err := os.Lstat(target); err == nil {
-		return "", fmt.Errorf("both legacy and external project state exist; reconcile %s with %s before reopening", legacy, target)
+		return "", legacyConflict(legacy, target)
 	} else if !os.IsNotExist(err) {
 		return "", err
 	}

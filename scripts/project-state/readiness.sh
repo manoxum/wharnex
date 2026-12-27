@@ -1,3 +1,14 @@
+# Counterpart of backend projectstate/residual.go: only real logs/run directories
+# without pid records. Other tools use .harness for their own logs and locks; any
+# other content, or a failed listing, stays a conflict.
+legacy_state_residual() {
+  residual_extra=$(find "$1" -mindepth 1 -maxdepth 1 ! \( -type d \( -name logs -o -name run \) \)) || return 1
+  [ -z "$residual_extra" ] || return 1
+  [ -d "$1/run" ] || return 0
+  residual_pids=$(find "$1/run" -mindepth 1 -maxdepth 1 -name '*.pid') || return 1
+  [ -z "$residual_pids" ]
+}
+
 # Read-only migration guard. Return 2 for a live/unfinished runtime, 1 for invalid data.
 project_state_migration_ready() {
   migration_legacy=$1

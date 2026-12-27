@@ -23,7 +23,14 @@ For existing projects, initialization moves the legacy `.harness` directory to
 the external location with an atomic rename, preserving its contents. Failed
 moves, including cross-filesystem renames, stop initialization with actionable
 source/destination context and preserve the source. If both locations exist,
-stop for reconciliation without overwriting either. A bounded migration lock
+stop for reconciliation without overwriting either. The one exception is a
+residual `.harness`: when the project's owned external state exists and
+`.harness` contains nothing but real `logs/` and/or `run/` directories with no
+`run/*.pid` record, there is no durable or live state to reconcile. Other tools
+use that directory name for their own logs and locks. The external state is then
+authoritative and the residual tree MUST be left untouched. Any other entry
+remains a conflict. Backend, lifecycle scripts and Desktop apply the same rule.
+A bounded migration lock
 serializes initializers; an abandoned lock requires operator attention.
 The legacy `.harness` context exclusion and Git ignore rule remain compatibility
 protections. Runtime state is never project source or planner-editable content.

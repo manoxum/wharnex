@@ -95,14 +95,25 @@ resolve() {
 }
 if [ "${2:-}" = --existing ] && [ -e "$project/.harness" ]; then
   [ ! -L "$project/.harness" ] && [ -d "$project/.harness" ] || fail 'Legacy project state must be a real directory.'
-  printf '%s\n' "$project/.harness"
-  exit
+  target=''
+  if legacy_state_residual "$project/.harness"; then resolve; fi
+  if [ -z "$target" ] || [ ! -e "$target" ]; then
+    printf '%s\n' "$project/.harness"
+    exit
+  fi
 fi
+# True when a legacy tree must be handled; false when absent or when this
+# project's external state exists and the tree holds nothing to reconcile.
+legacy_pending() {
+  [ -e "$legacy" ] || [ -L "$legacy" ] || return 1
+  [ ! -L "$legacy" ] && [ -d "$legacy" ] || fail "Legacy project state must be a real directory: $legacy"
+  [ -e "$target" ] || [ -L "$target" ] || return 0
+  legacy_state_residual "$legacy" || fail "Both legacy and external state exist; reconcile $legacy with $target before reopening."
+  return 1
+}
 resolve
 legacy="$project/.harness"
-if [ -e "$legacy" ] || [ -L "$legacy" ]; then
-  [ ! -L "$legacy" ] && [ -d "$legacy" ] || fail "Legacy project state must be a real directory: $legacy"
-  [ ! -e "$target" ] && [ ! -L "$target" ] || fail "Both legacy and external state exist; reconcile $legacy with $target before reopening."
+if legacy_pending; then
   if [ "${WHARNEX_DEFER_PROJECT_STATE_MIGRATION:-0}" = 1 ]; then
     printf '%s\n' "$legacy"
     exit
@@ -140,10 +151,7 @@ while ! flock -n 9; do
 done
 trap 'exit 1' HUP INT TERM
 resolve
-legacy="$project/.harness"
-if [ -e "$legacy" ] || [ -L "$legacy" ]; then
-  [ ! -L "$legacy" ] && [ -d "$legacy" ] || fail "Legacy project state must be a real directory: $legacy"
-  [ ! -e "$target" ] && [ ! -L "$target" ] || fail "Both legacy and external state exist; reconcile $legacy with $target before reopening."
+if legacy_pending; then
   [ ! -e "$legacy/.wharnex-project" ] && [ ! -L "$legacy/.wharnex-project" ] || fail 'Legacy state contains a reserved ownership record.'
   if project_state_migration_ready "$legacy"; then :
   elif [ "${2:-}" = --runtime ]; then
