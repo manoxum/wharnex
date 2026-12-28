@@ -5,6 +5,7 @@ import { EditorTabs } from './EditorTabs'
 import { useDocumentActions, useEditorDocumentReorder } from './tabs'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { api, APIError } from '../../../lib/transport/http/api'
+import { mergeExternalChange } from './mergeExternalChange'
 import { disposeEditorModel } from '../../../lib/editor/runtime/monaco'
 import { editorExecutableOptions, loadEditorRunHistory, parentDirectory, recentEditorRunOptions, rememberEditorRun, selectionCommand } from '../../../lib/editor/runtime/editorExecution'
 import { type WorkspaceSurfaceTransferPoint } from '../../../lib/workspace/layout/workspaceSurface'
@@ -52,6 +53,8 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
   const [editorMemoryReady, setEditorMemoryReady] = useState(false)
   const [savingPaths, setSavingPaths] = useState<Set<string>>(new Set())
   const autosaveTimersRef = useRef(new Map<string, { id: number; draft: string }>())
+  const activePathRef = useRef<string | undefined>(undefined)
+  activePathRef.current = activePath
   const savePromisesRef = useRef(new Map<string, Promise<boolean>>())
   const failedAutosaveDraftsRef = useRef(new Map<string, string>())
   const [cursor, setCursor] = useState<Cursor>({ line: 1, column: 1 })
@@ -261,7 +264,18 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
       const operationSessionID = session.id
       setSavingPaths((items) => new Set(items).add(path))
       try {
-        const saved = await api.writeFile(operationSessionID, { path: document.path, content: draft, sha256: document.sha256 })
+        let saved: WorkspaceFile
+        try {
+          saved = await api.writeFile(operationSessionID, { path: document.path, content: draft, sha256: document.sha256 })
+        } catch (error) {
+          if (!/changed on disk/i.test(messageOf(error))) throw error
+          // The file moved on disk since it was opened: rebase the draft over the disk version.
+          const disk = await api.readFile(operationSessionID, document.path)
+          const merged = mergeExternalChange(document.content, draft, disk.content)
+          if (merged === null) throw error
+          if (merged === disk.content) saved = disk
+          else saved = await api.writeFile(operationSessionID, { path: document.path, content: merged, sha256: disk.sha256 })
+        }
         if (sessionIDRef.current !== operationSessionID) return false
         failedAutosaveDraftsRef.current.delete(path)
         let fullySaved = true
@@ -288,6 +302,32 @@ export function EditorWorkspace({ session, onError, onRunInTerminal, openPath, o
     savePromisesRef.current.set(saveKey, operation)
     try { return await operation } finally { savePromisesRef.current.delete(saveKey) }
   }, [onError, refreshFiles, refreshGitState, session.id])
+
+  // Pull external disk changes (agent, git) into open documents that have no
+  // pending edits, so their SHA never goes stale and saves do not conflict.
+  useEffect(() => {
+    if (!active) return
+    let stopped = false
+    const sync = async (all: boolean) => {
+      if (document.visibilityState === 'hidden') return
+      const sessionId = session.id
+      const targets = documentsRef.current.filter((item) => !isBinaryPreview(item.path) && item.draft === item.content && !savePromisesRef.current.has(`${sessionId}:${item.path}`) && (all || item.path === activePathRef.current))
+      for (const item of targets) {
+        try {
+          const disk = await api.readFile(sessionId, item.path)
+          if (stopped || sessionIDRef.current !== sessionId || disk.sha256 === item.sha256) continue
+          const next = documentsRef.current.map((current) => current.path === item.path && current.sha256 === item.sha256 && current.draft === current.content ? { ...disk, draft: disk.content } : current)
+          documentsRef.current = next
+          setDocuments(next)
+        } catch { /* removed or unreadable: leave as is */ }
+      }
+    }
+    const timer = window.setInterval(() => void sync(false), 4000)
+    const onFocus = () => void sync(true)
+    window.addEventListener('focus', onFocus)
+    window.addEventListener('wharnex:git-working-tree-changed', onFocus)
+    return () => { stopped = true; window.clearInterval(timer); window.removeEventListener('focus', onFocus); window.removeEventListener('wharnex:git-working-tree-changed', onFocus) }
+  }, [active, session.id])
 
   useEffect(() => {
     const openPaths = new Set(documents.map((document) => document.path))
