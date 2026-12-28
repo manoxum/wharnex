@@ -1,4 +1,21 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
+### Chat 0f5235e9-6e84-4a51-b62c-7f42d615d97e (2026-12-28)
+
+_(reserved — no entries yet)_
+
+
+### Conversas Claude longas (2026-12-27)
+
+- fix(desktop): numa conversa Claude com histórico acima de 64 MiB, aplicar as configurações da CLI (conta, modelo, permissões) falhava com «Metadados de título CLI indisponíveis ou demasiado grandes». O título passa a ser lido qualquer que seja o tamanho.
+
+### Arranque com o socket X11 morto (2026-12-27)
+
+- fix(desktop): quando outro servidor X que partilha o `/tmp` deixa o ficheiro `/tmp/.X11-unix/X<n>` sem ninguém do outro lado, o Desktop (isolado na rede) não abria: `Missing X server or $DISPLAY`. Passa a arrancar em Wayland nesse caso.
+
+### Subagentes mortos (2026-12-27)
+
+- fix(desktop): depois de uma sessão do Claude cair ou reiniciar, os subagentes que ela levou consigo ficavam para sempre «A trabalhar» no painel. Passam a aparecer como parados quando o registo de processos do Claude Code prova que já não podem estar a correr (Linux).
+
 ### Consumo de recursos em repouso (2026-12-26)
 
 - fix(desktop): os medidores de consumo do Claude liam de novo todas as transcrições dos últimos 30 dias a cada amostra e ocupavam um núcleo do processador sem parar. Cada transcrição passa a ser lida uma vez e depois só no que lhe for acrescentado; os totais são os mesmos.
