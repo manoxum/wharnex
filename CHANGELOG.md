@@ -1,9 +1,4 @@
 ## Unreleased — Wharnex / WHX identity, concurrency and account lifecycle
-### Chat 0f5235e9-6e84-4a51-b62c-7f42d615d97e (2026-12-28)
-
-_(reserved — no entries yet)_
-
-
 ### Conversas Claude longas (2026-12-27)
 
 - fix(desktop): numa conversa Claude com histórico acima de 64 MiB, aplicar as configurações da CLI (conta, modelo, permissões) falhava com «Metadados de título CLI indisponíveis ou demasiado grandes». O título passa a ser lido qualquer que seja o tamanho.
