@@ -216,6 +216,7 @@ bin:
 backup:
   before_update:
     enabled: true
+    compression: medium # feita na origem, antes da rede
     components:
       - service: database
         methods: [pg_dump]
