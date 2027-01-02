@@ -210,3 +210,15 @@ bin:
     signing_environment:
     - KXF_URL
     - KXF_SIGN_TOKEN
+
+# Backup rápido proposto pelo KXF antes de atualizar a stack; o utilizador pode alterar os componentes e as modalidades.
+# Os marcados com enabled: false são críticos mas podem ser grandes: ficam ao critério de quem atualiza.
+backup:
+  before_update:
+    enabled: true
+    components:
+      - service: database
+        methods: [pg_dump]
+      - volume: wharness-tunnel
+      - volume: wharness-minio
+        enabled: false
